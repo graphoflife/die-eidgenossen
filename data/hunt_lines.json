@@ -1,0 +1,137 @@
+[
+ {
+  "id": "hunt_start_1",
+  "speaker": "hunter",
+  "gsw": "Los zerscht. Denn lueg. Denn gang. Ond denn wart no einisch so lang.",
+  "de": "Hör zuerst. Dann schau. Dann geh. Und dann warte noch einmal so lang.",
+  "en": "Listen first. Then look. Then go. And then wait as long again.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "hunt_leave_1",
+  "speaker": "hunter",
+  "gsw": "Hase ond Fuchs, do seit niemer nüt. S Gämsi nor, wel de Vogt mer s erloubt het. De Hirsch ghört de Herre. Au we s keni meh het.",
+  "de": "Hase und Fuchs, da sagt niemand etwas. Die Gämse nur, weil der Vogt es mir erlaubt hat. Der Hirsch gehört den Herren. Auch wenn es keine mehr hat.",
+  "en": "Hare and fox, nobody says a word. The chamois only because the bailiff gave me leave. The stag belongs to the lords. Even if there are none left.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "hunt_wind_1",
+  "speaker": "hunter",
+  "gsw": "De Wend seit em alles. Gang so, dass er der is Gsicht bloost.",
+  "de": "Der Wind sagt ihm alles. Geh so, dass er dir ins Gesicht bläst.",
+  "en": "The wind tells it everything. Walk so that it blows in your face.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "hunt_track_1",
+  "speaker": "hunter",
+  "gsw": "D Spetze zeiged, wo s häregoht. Am Rand no füecht: s esch no ned lang här.",
+  "de": "Die Spitzen zeigen, wohin es geht. Am Rand noch feucht: Es ist nicht lange her.",
+  "en": "The points show where it goes. Still damp at the edge: not long ago.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "hunt_wrong_1",
+  "speaker": "hunter",
+  "gsw": "Do esch nüt dörre. Gang zrugg a d Gable.",
+  "de": "Hier ist nichts durch. Geh zurück zur Gabelung.",
+  "en": "Nothing came through here. Go back to the fork.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "hunt_near_1",
+  "speaker": "hunter",
+  "gsw": "Jetz abe. Wenn s frisst, gohsch. Wenn s lueget, besch e Stei.",
+  "de": "Jetzt runter. Wenn es frisst, gehst du. Wenn es schaut, bist du ein Stein.",
+  "en": "Now down. When it feeds, you go. When it looks, you are a stone.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "hunt_smelled_1",
+  "speaker": "hunter",
+  "gsw": "Es het di gschmöckt. Vo z Chäs bis z Schweiss.",
+  "de": "Es hat dich gerochen. Vom Käse bis zum Schweiss.",
+  "en": "It smelled you. From the cheese to the sweat.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "hunt_heard_1",
+  "speaker": "hunter",
+  "gsw": "E Trummler esch liislicher.",
+  "de": "Ein Trommler ist leiser.",
+  "en": "A drummer is quieter.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "hunt_seen_1",
+  "speaker": "hunter",
+  "gsw": "Es het di gseh. Morn esch au e Tag.",
+  "de": "Es hat dich gesehen. Morgen ist auch ein Tag.",
+  "en": "It saw you. Tomorrow is another day.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "hunt_miss_1",
+  "speaker": "hunter",
+  "gsw": "Dernäbe. Besser so als halb.",
+  "de": "Daneben. Besser so als halb.",
+  "en": "Missed. Better than half a hit.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "hunt_hurt_1",
+  "speaker": "hunter",
+  "gsw": "Troffe, aber ned guet. Jetz gohsch em noh. Bis am Ändi. Das besch em schuldig.",
+  "de": "Getroffen, aber nicht gut. Jetzt gehst du ihm nach. Bis ans Ende. Das bist du ihm schuldig.",
+  "en": "Hit, but not well. Now you follow it. To the end. You owe it that.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "hunt_clean_1",
+  "speaker": "hunter",
+  "gsw": "Es het nüt gmerkt. Gang häre. Langsam.",
+  "de": "Es hat nichts gemerkt. Geh hin. Langsam.",
+  "en": "It felt nothing. Go to it. Slowly.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "hunt_thanks_1",
+  "speaker": "player",
+  "gsw": "Merci. Ond verzieh.",
+  "de": "Danke. Und verzeih.",
+  "en": "Thank you. And forgive me.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "hunt_lost_1",
+  "speaker": "hunter",
+  "gsw": "Verlore. Dra dänksch hött znacht.",
+  "de": "Verloren. Daran denkst du heute Nacht.",
+  "en": "Lost. You will think of that tonight.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "hunt_done_1",
+  "speaker": "hunter",
+  "gsw": "Es Tier, drei Familie. Meh bruucht s ned.",
+  "de": "Ein Tier, drei Familien. Mehr braucht es nicht.",
+  "en": "One animal, three families. No more is needed.",
+  "audio": null,
+  "reviewed": false
+ }
+]

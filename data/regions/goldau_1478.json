@@ -1,0 +1,4 @@
+{"id": "goldau_1478", "name": "Goldau", "middle": [684297, 211370], "from": 1400, "to": 1806, "status": 2,
+ "shape": "res://scripts/goldau/goldau_shape.gd", "scene": "res://scenes/goldau_1478.tscn",
+ "words": "Between two lakes, under a mountain\nthat nobody looks at twice",
+ "notes": "Road, bridge, chapel and fork after Zay's map of 1807. The houses are guessed: about twenty, in the look of 1478. It stays like this until 1806, although the village grew. See docs/GOLDAU.md."}

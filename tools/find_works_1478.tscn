@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/find_works_1478.gd" id="1"]
+
+[node name="FindWorks1478" type="Node"]
+script = ExtResource("1")

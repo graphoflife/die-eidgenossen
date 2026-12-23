@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/pilatus_test.gd" id="1"]
+
+[node name="RigiTest" type="Node"]
+script = ExtResource("1")
+summit = &"rigi"
+look_around = false
+climb_from = 0.67
+climb_to = 1.0

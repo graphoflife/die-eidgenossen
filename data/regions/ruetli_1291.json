@@ -1,0 +1,4 @@
+{"id": "ruetli_1291", "name": "Rütli", "middle": [687807, 202626], "from": 1200, "to": 1450, "status": 2,
+ "shape": "res://scripts/ruetli/ruetli_shape.gd", "scene": "res://scenes/ruetli_1291.tscn",
+ "words": "Over the lake to a small clearing.\nPeople will say later that something happened here",
+ "notes": "The land is measured, the meadow of 1291 is guessed. No source of the time names this place or an oath on it; the story is first told in the White Book of Sarnen, about 1470. See docs/RUETLI.md."}

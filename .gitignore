@@ -1,0 +1,15 @@
+# Godot
+.godot/
+*.translation
+export_credentials.cfg
+/build/
+# Python
+__pycache__/
+# OS
+.DS_Store
+Thumbs.db
+# Working copies of agents
+/.claude/worktrees/
+
+# Throw-away scenes of tests and pictures
+tools/_tmp_*

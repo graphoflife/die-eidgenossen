@@ -1,0 +1,46 @@
+extends Node
+## Autoload "Quality". Low, medium or high graphics; remembers the choice.
+## Other systems listen to `changed` and take the values they need.
+
+signal changed
+
+const SETTINGS_FILE: String = "user://settings.cfg"
+const LEVELS: Dictionary = {
+	&"low": {render_scale = 0.67, shadow_size = 2048, shafts = false, ssao = false, beams = false, cloud_steps = 5,
+		grass_share = 0.45, grass_reach = 45.0, tree_detail = 45.0},
+	&"medium": {render_scale = 0.8, shadow_size = 2048, shafts = true, ssao = false, beams = true, cloud_steps = 13,
+		grass_share = 0.7, grass_reach = 60.0, tree_detail = 65.0},
+	&"high": {render_scale = 1.0, shadow_size = 3072, shafts = true, ssao = true, beams = true, cloud_steps = 15,
+		grass_share = 1.0, grass_reach = 70.0, tree_detail = 85.0},
+}
+
+var level: StringName = &"high"
+var values: Dictionary = LEVELS[&"high"]
+
+
+func _ready() -> void:
+	var file := ConfigFile.new()
+	file.load(SETTINGS_FILE)
+	var weak: bool = RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
+	var stored: StringName = file.get_value("graphics", "quality", &"medium" if weak else &"high")
+	use(stored if LEVELS.has(stored) else &"high")
+
+
+## Switch without remembering it, for tools.
+func use(id: StringName) -> void:
+	level = id
+	values = LEVELS[id]
+	var view: Viewport = get_tree().root
+	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if values.render_scale < 1.0 else Viewport.SCALING_3D_MODE_BILINEAR
+	view.scaling_3d_scale = values.render_scale
+	RenderingServer.directional_shadow_atlas_set_size(values.shadow_size, true)
+	changed.emit()
+
+
+## Switch and remember it for the next start.
+func choose(id: StringName) -> void:
+	use(id)
+	var file := ConfigFile.new()
+	file.load(SETTINGS_FILE)
+	file.set_value("graphics", "quality", id)
+	file.save(SETTINGS_FILE)

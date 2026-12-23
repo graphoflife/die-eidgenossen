@@ -1,0 +1,650 @@
+{
+ "alpine": {
+  "page": "https://archive.org/details/aporee_65017_75100",
+  "file": "AlpineStreamII.mp3",
+  "title": "5CCH+49 Hollersbach im Pinzgau, Austria - Alpine Stream 2",
+  "author": "htuggle",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 1.3
+ },
+ "bell_allgau": {
+  "page": "https://archive.org/details/aporee_19585_22744",
+  "file": "20130906kuhglockengruenten.mp3",
+  "title": "Grünten, Allgäu (Rettenberg, Deutschland) - kuhglocken (cow bells)",
+  "author": "fanfar@fan...",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 0.9
+ },
+ "bell_cierfs": {
+  "page": "https://archive.org/details/aporee_29416_33855",
+  "file": "KuhglockenOfenpass.mp3",
+  "title": "Cierfs, Schweiz - Kuhglocken",
+  "author": "jm-f",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 1.7
+ },
+ "bell_dark": {
+  "page": "https://archive.org/details/aporee_14369_16722",
+  "file": "BastendorfKircheGlocke11Uhr.mp3",
+  "title": "Bastendorf, Tandel, Luxemburg - Bastendorf, church, bell",
+  "author": "Frank Schulte",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 1.5
+ },
+ "camp": {
+  "page": "https://archive.org/details/aporee_57170_65434",
+  "file": "CampFireBuryanekStateRecreationArea202206052045.mp3",
+  "title": "Buryanek State Recreation Area - Camp Fire",
+  "author": "Matt Todd",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 1.5
+ },
+ "cats": {
+  "page": "https://archive.org/details/aporee_47995_54581",
+  "file": "cats2.mp3",
+  "title": "39 Rue Alkadira, Asilah 90055, Morocco - Cats wailing",
+  "author": "bradley.davies90",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 2.2
+ },
+ "chaffinch": {
+  "page": "https://archive.org/details/aporee_52821_60364",
+  "file": "20210324dnicedronepitchglisandoclschffnchdistskylarkbassfast1140edit.mp3",
+  "title": "Wind farm: a rotating humming generator in the green environment, cycles of birds, weather, distance; audio stream, 16321 Bernau bei Berlin, Germany - Varying rotation in the late morning, a chaffinch sings",
+  "author": "Peter Cusack",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 4.0
+ },
+ "chop": {
+  "page": "https://archive.org/details/aporee_47547_54025",
+  "file": "STE031.mp3",
+  "title": "Sněžné, Vysočina, Czech Republic - chopping wood in the shed",
+  "author": "martinpufin",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 1.5
+ },
+ "cow_breath": {
+  "page": "https://archive.org/details/aporee_25840_29907",
+  "file": "CowseatinggrassinBourgueil.mp3",
+  "title": "Bourgueil, France - Cows eating grass in Bourgueil",
+  "author": "RorySmith",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 4.0
+ },
+ "cow_bucket": {
+  "page": "https://archive.org/details/aporee_34763_39962",
+  "file": "CowsEatingFromBucketsPunnettsTownUK.mp3",
+  "title": "Punnetts Town, UK - Lizzie and Betty (cows) eating from bucket",
+  "author": "rubicana@gma...",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 5.4
+ },
+ "cow_choir": {
+  "page": "https://archive.org/details/aporee_54279_62059",
+  "file": "VachesautourdunetangdansledesertORTFAZ210816T001.mp3",
+  "title": "Arivaca Desert (Arizona) - Cows’ choir around a pound in the desert",
+  "author": "Felix BLUME",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 14.0
+ },
+ "cow_stall": {
+  "page": "https://archive.org/details/aporee_23976_27844",
+  "file": "20140706HalenfeldKuhstall.mp3",
+  "title": "Halenfeld, 54608 Buchet, Deutschland - Kuhstall / Cowshed",
+  "author": "Matthes",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 1.7
+ },
+ "cricket_cz": {
+  "page": "https://archive.org/details/aporee_57793_66161",
+  "file": "cvrccipoeticaedit.mp3",
+  "title": "Crickets, Václavice, Provodov-Šonov, Czechia - Cvrčci nad Václavicemi",
+  "author": "Milos Vojtěchovsky",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 4.0
+ },
+ "cuckoo": {
+  "page": "https://archive.org/details/aporee_44137_50206",
+  "file": "cuckoomorning01May2019.mp3",
+  "title": "Punnetts Town, Heathfield TN21 9PJ, UK - Cuckoo Calling 1 May 2019",
+  "author": "rubicana",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 4.0
+ },
+ "cuckoo2": {
+  "page": "https://archive.org/details/aporee_17657_20539",
+  "file": "kukavica27april201318161.mp3",
+  "title": "stump, Piramida, Slovenia - cuckoo",
+  "author": "OR poiesis",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 0.9
+ },
+ "dog_fence": {
+  "page": "https://archive.org/details/aporee_23408_27179",
+  "file": "dog33.mp3",
+  "title": "Poznan, Mateckigo road - fenced dog",
+  "author": "maciej janasik",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 4.0
+ },
+ "dogs": {
+  "page": "https://archive.org/details/aporee_30066_34577",
+  "file": "150913marianskeradcicemorningdogs.mp3",
+  "title": "Mariánské Radčice, Tschechische Republik - Dogs",
+  "author": "info@afternatu...",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 3.6
+ },
+ "door_squeak": {
+  "page": "https://archive.org/details/aporee_20976_24336",
+  "file": "OpechenskyPosadJuly282013summerdaydoor.mp3",
+  "title": "Opechensky Posad, Novgorodskaya region, Russia - Opechensky_Posad_July_28_2013_summer_day_door",
+  "author": "antkuryshev@yan...",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 1.5
+ },
+ "fox": {
+  "page": "https://archive.org/details/aporee_42442_48404",
+  "file": "FoxScreamingColchesterHomeGarden.mp3",
+  "title": "3 Harp Meadow Ln, Colchester CO2 7LB, UK - Fox Screaming, 1am.",
+  "author": "philipmill6",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 4.0
+ },
+ "frogs_bern": {
+  "page": "https://archive.org/details/aporee_64560_74505",
+  "file": "20240501WorblaufenFrogs.mp3",
+  "title": "XFH4+62 Ittigen, Schweiz - Frog pond",
+  "author": "oliver_schaer",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 4.0
+ },
+ "goat_bells": {
+  "page": "https://archive.org/details/aporee_29270_33685",
+  "file": "bell30.mp3",
+  "title": "south from Machico - goat bells",
+  "author": "maciej janasik",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 4.0
+ },
+ "greattit": {
+  "page": "https://archive.org/details/aporee_66364_76731",
+  "file": "0021225RiverBlythripplesbridgebywavywalldistscaffoldinggrtitfootstepsfishingdistrobinhalfhourchimeedit.mp3",
+  "title": "Ripples under the foot bridge, passers by, a great tit sings, 132 Chediston St, Halesworth IP19 8BJ, UK - Ripples under the foot bridge, passers by, a great tit sings",
+  "author": "Peter Cusack",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 4.0
+ },
+ "grebe": {
+  "page": "https://archive.org/details/aporee_67357_77945",
+  "file": "2503141819duskcitypresencedistsngthrshlgrebecloserthrshtramsedit.mp3",
+  "title": "Fauler See audio stream, mid March 2025, Berlin-Weissensee, Am Faulen See, 13088 Berlin, Germany - Dusk, late birds of the day, song thrushes and a little grebe, Berlin city roar, rumbling trams",
+  "author": "Peter Cusack",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 4.0
+ },
+ "horse_close": {
+  "page": "https://archive.org/details/aporee_49937_56951",
+  "file": "57BISantoriniEncounterwithhorsebinaural.mp3",
+  "title": "Horse, Santorini, Grecja - (57) BI Horse - close encounter",
+  "author": "Piotrek Zyla",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 4.0
+ },
+ "horse_mil": {
+  "page": "https://archive.org/details/aporee_36887_42270",
+  "file": "Horses.mp3",
+  "title": "Greycoat Place - Military Horses",
+  "author": "Toby Cottrell",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 1.9
+ },
+ "jackdaw": {
+  "page": "https://archive.org/details/aporee_64958_75044",
+  "file": "2407280748humwdpgnrooksfancooleronedit.mp3",
+  "title": "Chediston Hall Solar Farm audio stream day and night, hums, passing birds and distant bangs, 9F2C+GH Halesworth, UK - Hum, jackdaws, cooling fans turn 'on'",
+  "author": "Peter Cusack",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 4.0
+ },
+ "kid_goats": {
+  "page": "https://archive.org/details/aporee_56429_64547",
+  "file": "Zicklein.mp3",
+  "title": "Gut Adolfshof, Hämelerwald - Zicklein",
+  "author": "jm-f",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 2.9
+ },
+ "lambs": {
+  "page": "https://archive.org/details/aporee_52780_60299",
+  "file": "LambingShedBredenbury.mp3",
+  "title": "New Born Lambs in the lambing shed. - Bredenbury, herefordshire, UK",
+  "author": "david.j.pitt",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 4.0
+ },
+ "mallard": {
+  "page": "https://archive.org/details/aporee_71113_82937",
+  "file": "0161245ducksmallardspickingupcrumbsfightingeachothercootdisttramsedit.mp3",
+  "title": "Frenetic mallard ducks competing for bread crumbs on the banks of the frozen lake, Berlin, Germany - Frenetic mallard ducks competing for bread crumbs on the banks of the frozen lake",
+  "author": "Peter Cusack",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 4.0
+ },
+ "marmot": {
+  "page": "https://archive.org/details/aporee_63356_72892",
+  "file": "Marmottedelamontage001.mp3",
+  "title": "6PH4+PG Allos, France - Marmot in the morning",
+  "author": "Justine Piquard",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 2.1
+ },
+ "mud2": {
+  "page": "https://archive.org/details/aporee_19888_23140",
+  "file": "muddywalk.mp3",
+  "title": "Copse by Portesham, Dorset, UK - Muddy walk",
+  "author": "jhearing@btintern...",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 1.2
+ },
+ "pigs": {
+  "page": "https://archive.org/details/aporee_34298_39429",
+  "file": "Pigsapproachsniffeat.mp3",
+  "title": "Atherington EX37, UK - Pigs grunt, sniff, eat",
+  "author": "RorySmith",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 3.4
+ },
+ "rain_forest": {
+  "page": "https://archive.org/details/aporee_19885_23137",
+  "file": "sintrapath.mp3",
+  "title": "Sintra, trail towards Castelo dos Mouros - rain in the forest",
+  "author": "maciej janasik",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 1.5
+ },
+ "rain_leaf": {
+  "page": "https://archive.org/details/aporee_58350_66941",
+  "file": "Langelandsoundofrainonleaves.mp3",
+  "title": "4WVP+JF Tranekær, Danmark - Langeland sound of rain on leaves",
+  "author": "audiotraction",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 1.5
+ },
+ "rain_slate": {
+  "page": "https://archive.org/details/aporee_64131_73979",
+  "file": "StreamBoxRoofPolarmuseet.mp3",
+  "title": "Polarmuseet, Søndre Tollbodgate 11B, 9008 Tromsø / Romsa, North Norway / Sápmi - Streambox recording of rain on the roofslates of the Polarmuseet",
+  "author": "anguscarlyle",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 1.5
+ },
+ "raven": {
+  "page": "https://archive.org/details/aporee_16619_19308",
+  "file": "kruk.mp3",
+  "title": "Suchy Las, road surrounding the landfill site - raven passing",
+  "author": "maciej janasik",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 2.4
+ },
+ "rooster": {
+  "page": "https://archive.org/details/aporee_59290_68050",
+  "file": "APOREELauretogalloEDIT.mp3",
+  "title": "SP216, 50, 70010 Fasano BR, Italia - Rooster, birds and sparse traffic",
+  "author": "info",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 4.0
+ },
+ "rope": {
+  "page": "https://archive.org/details/aporee_63401_72939",
+  "file": "rope.mp3",
+  "title": "Piazza del Porto, 8, 08020 La Caletta NU, Italy - boat rope",
+  "author": "maciej janasik",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 1.5
+ },
+ "sheep_bells": {
+  "page": "https://archive.org/details/aporee_62622_72057",
+  "file": "Schafe20240115215454.mp3",
+  "title": "FHJG+HM Ilvesheim, Deutschland - Sheeps bells",
+  "author": "matthias.feuersenger",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 3.7
+ },
+ "sheep_tent": {
+  "page": "https://archive.org/details/aporee_36704_42062",
+  "file": "heathfieldshowsheep270517.mp3",
+  "title": "Broad Oak, Heathfield TN21, UK - Heathfield Show Sheep Tent",
+  "author": "rubicana",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 4.0
+ },
+ "smith": {
+  "page": "https://archive.org/details/aporee_14355_16708",
+  "file": "HosingenNaturparkhausFamilienfestSchmiedNageln.mp3",
+  "title": "Hosingen, Luxemburg - Hosingen, nature park house, summer fair, forging stand",
+  "author": "Frank Schulte",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 1.5
+ },
+ "stag": {
+  "page": "https://archive.org/details/aporee_58365_66958",
+  "file": "BrameducerfForetdeMormalDPAORTF06H58GPS501856293697415962420221004STSTEM.mp3",
+  "title": "5MPW+5X Locquignol, France - Brame du cerf à 7h",
+  "author": "Emmanuel Faivre",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 4.0
+ },
+ "steps_stones": {
+  "page": "https://archive.org/details/aporee_15263_17798",
+  "file": "kotstenehoja1.mp3",
+  "title": "quarry, Marušići, Croatia - void voices - stony chambers of exploitation - steps",
+  "author": "Petra Kapš",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 1.5
+ },
+ "stork": {
+  "page": "https://archive.org/details/aporee_69611_81042",
+  "file": "TorredeConjurarVilafrancaCigonyesaVilafranca170825184628.mp3",
+  "title": "Vilafranca, Comunitat Valenciana, Espanya - Cigonyes a Vilafranca / Storks in Vilafranca",
+  "author": "Pau Monfort (paumm)",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 1.7
+ },
+ "swallow": {
+  "page": "https://archive.org/details/aporee_46184_52468",
+  "file": "swallow20190905072807.mp3",
+  "title": "Poland, Poznan, Sobieskiego housing complex - swallows",
+  "author": "maciej janasik",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 4.0
+ },
+ "tawny2": {
+  "page": "https://archive.org/details/aporee_61556_70799",
+  "file": "OWLS2amHANLEYROAD8923.mp3",
+  "title": "Owls, Hanley Rd, Malvern, UK",
+  "author": "david.j.pitt",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 4.0
+ },
+ "waterfall": {
+  "page": "https://archive.org/details/aporee_70170_81768",
+  "file": "wodospadsiklavica11041630.mp3",
+  "title": "Zakopane, Poland, Siklawica waterfall",
+  "author": "alas23/sala",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 1.5
+ },
+ "woodpecker": {
+  "page": "https://archive.org/details/aporee_52384_59831",
+  "file": "210302SpechtWestduinpark.mp3",
+  "title": "Kwartelpad, 2566 DB Den Haag, Nederland - Great Spotted Woodpecker",
+  "author": "Thijs Geritz",
+  "licence": "Public Domain Mark 1.0",
+  "date": "2026-12-22",
+  "mb": 1.5
+ },
+ "casket": {
+  "page": "https://commons.wikimedia.org/wiki/File:Creaky_wooden_casket.ogg",
+  "file": "Creaky wooden casket.ogg",
+  "title": "Creaky wooden casket",
+  "author": "stephan",
+  "licence": "Public domain",
+  "date": "2026-12-23",
+  "mb": 0.03
+ },
+ "cellardoor": {
+  "page": "https://commons.wikimedia.org/wiki/File:Springlocked_cellar_door.ogg",
+  "file": "Springlocked cellar door.ogg",
+  "title": "Springlocked cellar door",
+  "author": "stephan",
+  "licence": "Public domain",
+  "date": "2026-12-23",
+  "mb": 0.56
+ },
+ "cock2": {
+  "page": "https://commons.wikimedia.org/wiki/File:Medium_rooster_crowing.ogg",
+  "file": "Medium rooster crowing.ogg",
+  "title": "Medium rooster crowing",
+  "author": "alys",
+  "licence": "Public domain",
+  "date": "2026-12-23",
+  "mb": 0.12
+ },
+ "doorold": {
+  "page": "https://commons.wikimedia.org/wiki/File:Closing_an_old_door.ogg",
+  "file": "Closing an old door.ogg",
+  "title": "Closing an old door",
+  "author": "ezwa",
+  "licence": "Public domain",
+  "date": "2026-12-23",
+  "mb": 0.08
+ },
+ "goatherd": {
+  "page": "https://commons.wikimedia.org/wiki/File:Herd_of_goats_bleating.ogg",
+  "file": "Herd of goats bleating.ogg",
+  "title": "Herd of goats bleating",
+  "author": "stephan",
+  "licence": "Public domain",
+  "date": "2026-12-23",
+  "mb": 1.27
+ },
+ "grassfire": {
+  "page": "https://commons.wikimedia.org/wiki/File:Dry_grass_burning_in_open_fireplace.ogg",
+  "file": "Dry grass burning in open fireplace.ogg",
+  "title": "Dry grass burning in open fireplace",
+  "author": "ezwa",
+  "licence": "Public domain",
+  "date": "2026-12-23",
+  "mb": 0.51
+ },
+ "gravelrock": {
+  "page": "https://commons.wikimedia.org/wiki/File:Assorted_gravel_rock_and_stones.ogg",
+  "file": "Assorted gravel rock and stones.ogg",
+  "title": "Assorted gravel rock and stones",
+  "author": "stephan",
+  "licence": "Public domain",
+  "date": "2026-12-23",
+  "mb": 2.37
+ },
+ "gull1": {
+  "page": "https://commons.wikimedia.org/wiki/File:Gull_1.ogg",
+  "file": "Gull 1.ogg",
+  "title": "Gull 1",
+  "author": "avphillips",
+  "licence": "Public domain",
+  "date": "2026-12-23",
+  "mb": 0.17
+ },
+ "gull2": {
+  "page": "https://commons.wikimedia.org/wiki/File:Gull_2.ogg",
+  "file": "Gull 2.ogg",
+  "title": "Gull 2",
+  "author": "avphillips",
+  "licence": "Public domain",
+  "date": "2026-12-23",
+  "mb": 0.06
+ },
+ "handle": {
+  "page": "https://commons.wikimedia.org/wiki/File:Door_handle_creaking.ogg",
+  "file": "Door handle creaking.ogg",
+  "title": "Door handle creaking",
+  "author": "stephan",
+  "licence": "Public domain",
+  "date": "2026-12-23",
+  "mb": 0.15
+ },
+ "henegg": {
+  "page": "https://commons.wikimedia.org/wiki/File:Hen_announcing_shes_lain_an_egg.ogg",
+  "file": "Hen announcing shes lain an egg.ogg",
+  "title": "Hen announcing shes lain an egg",
+  "author": "alys",
+  "licence": "Public domain",
+  "date": "2026-12-23",
+  "mb": 0.14
+ },
+ "henscoop": {
+  "page": "https://commons.wikimedia.org/wiki/File:Hens_leaving_coop.ogg",
+  "file": "Hens leaving coop.ogg",
+  "title": "Hens leaving coop",
+  "author": "alys",
+  "licence": "Public domain",
+  "date": "2026-12-23",
+  "mb": 0.1
+ },
+ "hummel": {
+  "page": "https://commons.wikimedia.org/wiki/File:Hummel_bee.ogg",
+  "file": "Hummel bee.ogg",
+  "title": "Hummel bee",
+  "author": "soerena",
+  "licence": "Public domain",
+  "date": "2026-12-23",
+  "mb": 1.38
+ },
+ "owlmale": {
+  "page": "https://commons.wikimedia.org/wiki/File:Joseph_SARDIN_-_Chouette_hulotte_2.ogg",
+  "file": "Joseph SARDIN - Chouette hulotte 2.ogg",
+  "title": "Joseph SARDIN - Chouette hulotte 2",
+  "author": "Joseph SARDIN",
+  "licence": "CC0",
+  "date": "2026-12-23",
+  "mb": 0.11
+ },
+ "pole": {
+  "page": "https://commons.wikimedia.org/wiki/File:Hitting_wooden_pole.ogg",
+  "file": "Hitting wooden pole.ogg",
+  "title": "Hitting wooden pole",
+  "author": "stephan",
+  "licence": "Public domain",
+  "date": "2026-12-23",
+  "mb": 0.07
+ },
+ "ravenB": {
+  "page": "https://commons.wikimedia.org/wiki/File:Common_Raven_Grand_Teton_National_Park.ogg",
+  "file": "Common Raven Grand Teton National Park.ogg",
+  "title": "Common Raven Grand Teton National Park",
+  "author": "National Park Service",
+  "licence": "Public domain",
+  "date": "2026-12-23",
+  "mb": 0.16
+ },
+ "ravenC": {
+  "page": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Common_Raven_-_001.mp3",
+  "file": "Yellowstone sound library - Common Raven - 001.mp3",
+  "title": "Yellowstone sound library - Common Raven - 001",
+  "author": "NPS/David Restivo",
+  "licence": "Public domain",
+  "date": "2026-12-23",
+  "mb": 0.41
+ },
+ "sheepb": {
+  "page": "https://commons.wikimedia.org/wiki/File:Sheep_bleating.ogg",
+  "file": "Sheep bleating.ogg",
+  "title": "Sheep bleating",
+  "author": "earthcalling",
+  "licence": "Public domain",
+  "date": "2026-12-23",
+  "mb": 0.16
+ },
+ "splash": {
+  "page": "https://commons.wikimedia.org/wiki/File:Bathtub_water_splashes.ogg",
+  "file": "Bathtub water splashes.ogg",
+  "title": "Bathtub water splashes",
+  "author": "gradha",
+  "licence": "Public domain",
+  "date": "2026-12-23",
+  "mb": 0.77
+ },
+ "squeakdoor": {
+  "page": "https://commons.wikimedia.org/wiki/File:Squeaky_door.ogg",
+  "file": "Squeaky door.ogg",
+  "title": "Squeaky door",
+  "author": "leonmire",
+  "licence": "Public domain",
+  "date": "2026-12-23",
+  "mb": 0.1
+ },
+ "tschilp": {
+  "page": "https://commons.wikimedia.org/wiki/File:Joseph_Sardin_-_Passer_domesticus_tschilp_call.oga",
+  "file": "Joseph Sardin - Passer domesticus tschilp call.oga",
+  "title": "Joseph Sardin - Passer domesticus tschilp call",
+  "author": "Joseph Sardin",
+  "licence": "CC0",
+  "date": "2026-12-23",
+  "mb": 0.14
+ },
+ "twang": {
+  "page": "https://commons.wikimedia.org/wiki/File:Deep_twang_of_loose_bow_string.ogg",
+  "file": "Deep twang of loose bow string.ogg",
+  "title": "Deep twang of loose bow string",
+  "author": "stephan",
+  "licence": "Public domain",
+  "date": "2026-12-23",
+  "mb": 0.31
+ },
+ "twig": {
+  "page": "https://commons.wikimedia.org/wiki/File:Snapping_twig.ogg",
+  "file": "Snapping twig.ogg",
+  "title": "Snapping twig",
+  "author": "stephan",
+  "licence": "Public domain",
+  "date": "2026-12-23",
+  "mb": 0.14
+ },
+ "nri-ChickensMIMA": {
+  "page": "https://www.nps.gov/subjects/sound/sounds-chickens.htm",
+  "file": "nri-ChickensMIMA.mp3",
+  "title": "Chickens, Minute Man National Historical Park",
+  "author": "NPS",
+  "licence": "Public domain (US National Park Service)",
+  "date": "2026-12-22",
+  "mb": 0.1
+ }
+}

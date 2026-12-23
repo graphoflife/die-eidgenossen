@@ -1,0 +1,37 @@
+class_name Swell
+extends RefCounted
+## Long waves that lift boats, made by the wind. The same sum of waves as in
+## water.gdshader, so that a hull lies on the water one sees.
+
+## [length in metres, direction x, z, share of the height, metres per second]
+const WAVES: Array[Array] = [[17.0, 0.97, -0.24, 0.50, 5.1], [10.5, 0.80, -0.60, 0.32, 4.0], [7.0, 0.90, 0.43, 0.18, 3.3]]
+const GROUP: StringName = &"boat_water"
+
+
+## Metres from middle to crest.
+static func strength() -> float:
+	return 0.02 + 0.42 * smoothstep(3.0, 15.0, Weather.wind.length())
+
+
+static func seconds() -> float:
+	return fmod(Time.get_ticks_msec() / 1000.0, 3600.0)
+
+
+## depth: metres of water here; waves die out at the shore.
+static func height_at(at: Vector3, depth: float) -> float:
+	var t: float = seconds()
+	var sum: float = 0.0
+	for wave: Array in WAVES:
+		sum += float(wave[3]) * sin(TAU / float(wave[0]) * (at.x * float(wave[1]) + at.z * float(wave[2]) - float(wave[4]) * t))
+	return sum * strength() * smoothstep(0.2, 3.0, depth)
+
+
+## Tells every lake here about the waves and about the hull that must stay dry.
+static func show_on(tree: SceneTree, hull: Node3D, half: Vector2) -> void:
+	for lake: Node in tree.get_nodes_in_group(GROUP):
+		var paint: ShaderMaterial = (lake as GeometryInstance3D).material_override
+		paint.set_shader_parameter(&"swell", strength())
+		paint.set_shader_parameter(&"swell_seconds", seconds())
+		if hull != null:
+			paint.set_shader_parameter(&"dry_hull", Vector4(hull.global_position.x, hull.global_position.z, sin(hull.global_rotation.y), cos(hull.global_rotation.y)))
+			paint.set_shader_parameter(&"dry_half", half)

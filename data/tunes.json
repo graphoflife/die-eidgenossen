@@ -1,0 +1,23 @@
+{
+ "lhomme_arme": {
+  "title": "L'homme armé", "instrument": "fife", "beat_seconds": 0.36,
+  "source": "Song of the 15th century, in many Masses and song books of that time; no rights. Notes after the printed melody in Dorian mode.",
+  "second_source": "our own second voice",
+  "phrases": [
+   {"notes": [1, 1, 4, 4, 3, 2, 1], "beats": [2, 1, 2, 1, 1, 2, 3], "second": [5, 5, 6, 6, 5, 7, 8]},
+   {"notes": [5, 5, 1, 5, 5, 5, 4, 3, 2, 1], "beats": [1, 1, 2, 1, 1, 1, 2, 1, 2, 3], "second": [3, 3, 5, 3, 3, 3, 6, 5, 7, 8]},
+   {"notes": [8, 8, 7, 7, 8, 8, 5], "beats": [2, 1, 2, 1, 2, 1, 3], "second": [6, 6, 5, 5, 6, 6, 3]},
+   {"notes": [5, 8, 9, 8, 7, 6, 5], "beats": [2, 1, 2, 1, 1, 2, 3], "second": [3, 6, 7, 6, 5, 4, 1]}
+  ]
+ },
+ "evening_call": {
+  "title": "Evening call", "instrument": "alphorn", "beat_seconds": 0.52,
+  "source": "our own tune, invented for the game from the natural notes of the horn",
+  "second_source": "our own",
+  "phrases": [
+   {"notes": [4, 5, 7, 6, 5, 4], "beats": [1, 1, 2, 1, 1, 3], "second": [2, 3, 5, 4, 3, 2]},
+   {"notes": [4, 5, 7, 9, 8, 7, 5], "beats": [1, 1, 1, 3, 1, 1, 3], "second": [2, 3, 5, 7, 6, 5, 3]},
+   {"notes": [7, 6, 5, 4, 3, 4], "beats": [1, 1, 1, 1, 2, 4], "second": [5, 4, 3, 2, 1, 2]}
+  ]
+ }
+}

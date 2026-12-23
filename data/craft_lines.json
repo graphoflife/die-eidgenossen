@@ -1,0 +1,569 @@
+[
+ {
+  "id": "fell_intro_1",
+  "speaker": "woodcutter",
+  "gsw": "Jede Baum esch e Sturchopf. Lueg zerscht, wohi er sälber wott.",
+  "de": "Jeder Baum ist ein Sturkopf. Schau zuerst, wohin er selber will.",
+  "en": "Every tree is stubborn. First look where it wants to go by itself.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_intro_2",
+  "speaker": "woodcutter",
+  "gsw": "Of die Siite, wo n er söll hiigheie, chond de Fallcherb. E Viertel tüüf.",
+  "de": "Auf die Seite, wo er hinfallen soll, kommt die Fallkerbe. Ein Viertel tief.",
+  "en": "The notch goes on the side where it shall fall. A quarter of the way in.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_intro_3",
+  "speaker": "woodcutter",
+  "gsw": "De gohsch hinde dure ond hausch, bes er redt. Wenn s chnarret, hesch no es paar Schnüüf.",
+  "de": "Dann gehst du hinten herum und haust, bis er redet. Wenn es knarrt, hast du noch ein paar Atemzüge.",
+  "en": "Then you go round to the back and chop until it talks. When it creaks, you have a few breaths left.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_intro_4",
+  "speaker": "woodcutter",
+  "gsw": "Ond de schräg hindere wägg! Ned grad hindere, de Stamm schloht uus wie nes Ross.",
+  "de": "Und dann schräg nach hinten weg! Nicht gerade nach hinten, der Stamm schlägt aus wie ein Pferd.",
+  "en": "Then away, backwards at a slant! Not straight back, the trunk kicks like a horse.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_intro_5",
+  "speaker": "woodcutter",
+  "gsw": "Gsehsch de Pfohl det? Wenn d en triffsch, zahl i eis. Bes jetz hani no nie zahlt.",
+  "de": "Siehst du den Pfahl dort? Wenn du ihn triffst, zahle ich eins. Bis jetzt habe ich noch nie bezahlt.",
+  "en": "See that stake? Hit it and I buy you a drink. I have never had to pay yet.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_nothing_1",
+  "speaker": "woodcutter",
+  "gsw": "Fuschte mache cha jede. Suech der e Baum.",
+  "de": "In die Luft hauen kann jeder. Such dir einen Baum.",
+  "en": "Anyone can hit the air. Find yourself a tree.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_read_1",
+  "speaker": "woodcutter",
+  "gsw": "D Axt hanget grad. De Baum ned. Me gsehts, wenn mes wott gseh.",
+  "de": "Die Axt hängt gerade. Der Baum nicht. Man sieht es, wenn man es sehen will.",
+  "en": "The axe hangs straight. The tree does not. You see it if you want to.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_leans_1",
+  "speaker": "woodcutter",
+  "gsw": "Dä hanget uf di ander Siite! Dä chond der is Gnick.",
+  "de": "Der hängt auf die andere Seite! Der kommt dir ins Genick.",
+  "en": "That one leans the other way! It will land on your neck.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_notch_1",
+  "speaker": "woodcutter",
+  "gsw": "Lass d Axt schaffe. D Axt esch schwär gnueg.",
+  "de": "Lass die Axt arbeiten. Die Axt ist schwer genug.",
+  "en": "Let the axe do the work. It is heavy enough.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_notch_2",
+  "speaker": "woodcutter",
+  "gsw": "Einisch schräg, einisch grad. De springt de Schpoon.",
+  "de": "Einmal schräg, einmal gerade. Dann springt der Span.",
+  "en": "One slanting, one level. Then the chip flies.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_other_side_1",
+  "speaker": "woodcutter",
+  "gsw": "Tüüf gnueg. Jetz hinde dure.",
+  "de": "Tief genug. Jetzt hinten herum.",
+  "en": "Deep enough. Now round to the back.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_too_deep_1",
+  "speaker": "woodcutter",
+  "gsw": "Halt! Wottsch, dass er der uf d Füess gheit?",
+  "de": "Halt! Willst du, dass er dir auf die Füsse fällt?",
+  "en": "Stop! Do you want it on your feet?",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_side_1",
+  "speaker": "woodcutter",
+  "gsw": "Ned vo de Siite! So tanzet er, wie n er wott.",
+  "de": "Nicht von der Seite! So tanzt er, wie er will.",
+  "en": "Not from the side! That way it dances as it likes.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_no_notch_1",
+  "speaker": "woodcutter",
+  "gsw": "Ohni rächte Cherb? De verriisst s en, ond de gnad der Gott.",
+  "de": "Ohne rechte Kerbe? Dann zerreisst es ihn, und dann gnade dir Gott.",
+  "en": "Without a proper notch? It will split, and God help you then.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_soon_1",
+  "speaker": "woodcutter",
+  "gsw": "Ghörsch? Er redt scho. Lueg, wo d usechonsch.",
+  "de": "Hörst du? Er redet schon. Schau, wo du hinauskommst.",
+  "en": "Hear that? It is talking. Look for your way out.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_run_1",
+  "speaker": "woodcutter",
+  "gsw": "Er chond! Wägg do!",
+  "de": "Er kommt! Weg da!",
+  "en": "Here it comes! Get away!",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_run_2",
+  "speaker": "woodcutter",
+  "gsw": "Obacht! Schräg hindere!",
+  "de": "Achtung! Schräg nach hinten!",
+  "en": "Look out! Back at a slant!",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_hung_1",
+  "speaker": "woodcutter",
+  "gsw": "Gopferdammi, ufghänkt! Ned drunder stoh!",
+  "de": "Gopferdammi, aufgehängt! Nicht darunter stehen!",
+  "en": "Damn it, it got caught! Do not stand under it!",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_stake_1",
+  "speaker": "woodcutter",
+  "gsw": "Mitts druf. Gopferdammi. Jetz choscht s mi eis.",
+  "de": "Mitten drauf. Gopferdammi. Jetzt kostet es mich eins.",
+  "en": "Right on it. Damn. Now I owe you a drink.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_near_1",
+  "speaker": "woodcutter",
+  "gsw": "De Pfohl het zitteret. Zale tueni nonig.",
+  "de": "Der Pfahl hat gezittert. Zahlen tue ich noch nicht.",
+  "en": "The stake trembled. I am not paying yet.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_down_1",
+  "speaker": "woodcutter",
+  "gsw": "Er liit. Ond du stohsch. Das esch s Wichtigschte.",
+  "de": "Er liegt. Und du stehst. Das ist das Wichtigste.",
+  "en": "It is down. And you are standing. That is what matters.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_bad_1",
+  "speaker": "woodcutter",
+  "gsw": "Das esch ned gfällt. Das esch umgheit.",
+  "de": "Das ist nicht gefällt. Das ist umgefallen.",
+  "en": "That was not felled. That fell over.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_brushed_1",
+  "speaker": "woodcutter",
+  "gsw": "De Chratz hesch verdient.",
+  "de": "Den Kratzer hast du verdient.",
+  "en": "You earned that scratch.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_hit_1",
+  "speaker": "woodcutter",
+  "gsw": "Läbsch no? De los s nöchscht Mol uf de Baum, wenn scho ned uf mi.",
+  "de": "Lebst du noch? Dann hör das nächste Mal auf den Baum, wenn schon nicht auf mich.",
+  "en": "Still alive? Then listen to the tree next time, if not to me.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_bare_1",
+  "speaker": "woodcutter",
+  "gsw": "Suber. Jetz ablänge. Viermol e guete Schrett, de hausch dure.",
+  "de": "Sauber. Jetzt ablängen. Vier Meter, dann haust du durch.",
+  "en": "Clean. Now cut it to length. Four good paces, then chop through.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fell_log_1",
+  "speaker": "woodcutter",
+  "gsw": "Das esch es Trämel. Nemm de Hoogge ond ab i d Riisi.",
+  "de": "Das ist ein Stück Stammholz. Nimm den Haken und ab in die Rutsche.",
+  "en": "That is a proper log. Take the hook, and off to the chute.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "haul_start_1",
+  "speaker": "woodcutter",
+  "gsw": "Ned lüpfe, zie! Mit em Rogge bliibsch de ganz Winter.",
+  "de": "Nicht heben, ziehen! Am Rücken leidest du sonst den ganzen Winter.",
+  "en": "Do not lift, pull! Or your back will complain all winter.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "haul_start_2",
+  "speaker": "woodcutter",
+  "gsw": "Ho-ruck, ond schnuufe. Ho-ruck, ond schnuufe.",
+  "de": "Ho-ruck, und atmen. Ho-ruck, und atmen.",
+  "en": "Heave, and breathe. Heave, and breathe.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "haul_runs_1",
+  "speaker": "woodcutter",
+  "gsw": "Lass s go! S Holz gwönnt immer.",
+  "de": "Lass los! Das Holz gewinnt immer.",
+  "en": "Let go! The wood always wins.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "haul_shout_1",
+  "speaker": "woodcutter",
+  "gsw": "Holz chond! Wägg do onde!",
+  "de": "Holz kommt! Weg da unten!",
+  "en": "Timber coming! Clear off down there!",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "haul_hit_1",
+  "speaker": "woodcutter",
+  "gsw": "E Riisi esch ke Wäg, du Lappi.",
+  "de": "Eine Holzrutsche ist kein Weg, du Dummkopf.",
+  "en": "A log chute is not a path, you fool.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "rock_intro_1",
+  "speaker": "quarrywoman",
+  "gsw": "Wer nor druf hout, macht Lärm. Lueg zerscht, wo n er sälber usenand wott.",
+  "de": "Wer nur draufhaut, macht Lärm. Schau zuerst, wo er selber auseinander will.",
+  "en": "Hitting makes noise. First look where it wants to come apart.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "rock_intro_2",
+  "speaker": "quarrywoman",
+  "gsw": "En Schrond, wo quer dor d Lage lauft, esch nor Huut. Dä, wo dore gohd, esch dine.",
+  "de": "Ein Riss, der quer durch die Lagen läuft, ist nur Haut. Der, der durchgeht, ist deiner.",
+  "en": "A crack across the layers is only skin. The one that goes through is yours.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "rock_intro_3",
+  "speaker": "quarrywoman",
+  "gsw": "Drü Löcher, drü Chiil. Ond alli glich tüüf.",
+  "de": "Drei Löcher, drei Keile. Und alle gleich tief.",
+  "en": "Three holes, three wedges. And all to the same depth.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "rock_intro_4",
+  "speaker": "quarrywoman",
+  "gsw": "Ond lueg ufe! Was obe loos esch, chond abe. Emmer.",
+  "de": "Und schau nach oben! Was oben lose ist, kommt herunter. Immer.",
+  "en": "And look up! Whatever is loose up there comes down. Always.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "rock_read_1",
+  "speaker": "quarrywoman",
+  "gsw": "Nöcher. Chlopf dra ond los.",
+  "de": "Näher. Klopf daran und hör hin.",
+  "en": "Closer. Knock on it and listen.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "rock_good_1",
+  "speaker": "quarrywoman",
+  "gsw": "Hesch ghört? So tönt e Stei, wo nogid.",
+  "de": "Gehört? So tönt ein Stein, der nachgibt.",
+  "en": "Hear that? That is the sound of a stone giving in.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "rock_wrong_1",
+  "speaker": "quarrywoman",
+  "gsw": "Do brichsch nor de Pickel. Ond d Zähn.",
+  "de": "Da brichst du nur den Pickel. Und die Zähne.",
+  "en": "There you only break the pick. And your teeth.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "rock_loose_1",
+  "speaker": "quarrywoman",
+  "gsw": "Obacht, vo obe!",
+  "de": "Achtung, von oben!",
+  "en": "Look out, above!",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "rock_toes_1",
+  "speaker": "quarrywoman",
+  "gsw": "Besch no ganz? Jetz weisch, was obe heisst.",
+  "de": "Bist du noch ganz? Jetzt weisst du, was oben heisst.",
+  "en": "Still in one piece? Now you know what above means.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "rock_wedges_1",
+  "speaker": "quarrywoman",
+  "gsw": "Drü schöni Löcher. Jetz d Chiil ine.",
+  "de": "Drei schöne Löcher. Jetzt die Keile hinein.",
+  "en": "Three nice holes. Now put the wedges in.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "rock_evenly_1",
+  "speaker": "quarrywoman",
+  "gsw": "Schön der Reihe noh. Wenn eine voruus wott, gumpet er use.",
+  "de": "Schön der Reihe nach. Wenn einer voraus will, springt er heraus.",
+  "en": "One after the other. If one runs ahead, it jumps out.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "rock_even_1",
+  "speaker": "quarrywoman",
+  "gsw": "Do hesch s. Eine elei hebt ned. Das esch bi de Lüüt gliich.",
+  "de": "Da hast du es. Einer allein hält nicht. Das ist bei den Leuten gleich.",
+  "en": "There. One alone does not hold. Same as with people.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "rock_cracks_1",
+  "speaker": "quarrywoman",
+  "gsw": "Los! Er redt. Zrogg!",
+  "de": "Hör! Er redet. Zurück!",
+  "en": "Listen! It is talking. Back!",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "rock_open_1",
+  "speaker": "quarrywoman",
+  "gsw": "Do inne esch no niemer gsi. Lueg s wiisse Band aa.",
+  "de": "Da drin ist noch niemand gewesen. Schau dir das weisse Band an.",
+  "en": "Nobody has ever been in there. Look at the white band.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "rock_full_1",
+  "speaker": "quarrywoman",
+  "gsw": "Voll. Gang mit em Ohr em Band noh.",
+  "de": "Voll. Geh mit dem Ohr dem Band nach.",
+  "en": "Solid. Follow the band with your ear.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "rock_hollow_1",
+  "speaker": "quarrywoman",
+  "gsw": "Hohl! Do hockt öppis dehinder.",
+  "de": "Hohl! Da sitzt etwas dahinter.",
+  "en": "Hollow! Something sits behind it.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "rock_crystals_1",
+  "speaker": "quarrywoman",
+  "gsw": "Heiligi Barbara. Strahle! Jetz ganz sachte, nor aatüpfle.",
+  "de": "Heilige Barbara. Strahlen! Jetzt ganz sachte, nur antippen.",
+  "en": "Saint Barbara. Crystals! Now very gently, only tap them.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "rock_broken_1",
+  "speaker": "quarrywoman",
+  "gsw": "Das esch jetz tüürs Salz.",
+  "de": "Das ist jetzt teures Salz.",
+  "en": "That is now expensive salt.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "rock_fine_1",
+  "speaker": "quarrywoman",
+  "gsw": "Ganz, ond klar wie s Märzewasser. De Händler vo Mailand zahlt der es Chueli.",
+  "de": "Ganz, und klar wie das Wasser im März. Der Händler aus Mailand zahlt dir eine Kuh.",
+  "en": "Whole, and clear as water in March. The dealer from Milan will pay you a cow.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "rock_some_1",
+  "speaker": "quarrywoman",
+  "gsw": "Es langed för nes guets Paar Schue. S nöchscht Mol liechter.",
+  "de": "Es reicht für ein gutes Paar Schuhe. Das nächste Mal leichter.",
+  "en": "Enough for a good pair of shoes. Lighter next time.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "rock_none_1",
+  "speaker": "quarrywoman",
+  "gsw": "Ewig gwachse, ond du hesch es Vaterunser brucht.",
+  "de": "Ewig gewachsen, und du hast ein Vaterunser lang gebraucht.",
+  "en": "It grew for ages, and you needed one Our Father.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "swing_intro_1",
+  "speaker": "wrestler",
+  "gsw": "Rächti Hand a Gort, linggi is Hosebei. Ond losloh tuet kene.",
+  "de": "Rechte Hand an den Gurt, linke ans Hosenbein. Und loslassen tut keiner.",
+  "en": "Right hand on the belt, left on the leg of the breeches. And nobody lets go.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "swing_intro_2",
+  "speaker": "wrestler",
+  "gsw": "Ned rupfe. I be schwärer als du. Wart, bes i sälber gang, ond de hilfsch mer.",
+  "de": "Nicht reissen. Ich bin schwerer als du. Warte, bis ich selber gehe, und dann hilfst du mir.",
+  "en": "No jerking. I am heavier than you. Wait until I move by myself, then help me along.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "swing_intro_3",
+  "speaker": "wrestler",
+  "gsw": "Wenn i schnuufe wie ne Muni, chond s vo mer. De gägehalte.",
+  "de": "Wenn ich schnaufe wie ein Stier, kommt es von mir. Dann dagegenhalten.",
+  "en": "When I snort like a bull, it comes from me. Then lean against it.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "swing_go_1",
+  "speaker": "wrestler",
+  "gsw": "Guet! Mer hend.",
+  "de": "Gut! Wir haben gegriffen.",
+  "en": "Good! We have our grip.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "swing_early_1",
+  "speaker": "wrestler",
+  "gsw": "Do stoht e Baum, ond du zupfsch am Laub.",
+  "de": "Da steht ein Baum, und du zupfst am Laub.",
+  "en": "Here stands a tree, and you pluck at the leaves.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "swing_early_2",
+  "speaker": "wrestler",
+  "gsw": "Z früeh. I be jo no gar ned onderwägs.",
+  "de": "Zu früh. Ich bin ja noch gar nicht unterwegs.",
+  "en": "Too early. I am not even on my way yet.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "swing_wrong_1",
+  "speaker": "wrestler",
+  "gsw": "Falschi Siite. Aber schön gschnuufet.",
+  "de": "Falsche Seite. Aber schön geschnauft.",
+  "en": "Wrong side. But nicely puffed.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "swing_won_1",
+  "speaker": "wrestler",
+  "gsw": "Gopferdammi. Suber uf e Rogge.",
+  "de": "Gopferdammi. Sauber auf den Rücken.",
+  "en": "Damn it. Clean on my back.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "swing_won_2",
+  "speaker": "wrestler",
+  "gsw": "Hesch mi mit mim eigete Gwecht gschlage. Frächheit.",
+  "de": "Du hast mich mit meinem eigenen Gewicht geschlagen. Frechheit.",
+  "en": "You beat me with my own weight. The cheek.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "swing_lost_1",
+  "speaker": "wrestler",
+  "gsw": "Schöne Himmel hött, gäll?",
+  "de": "Schöner Himmel heute, nicht wahr?",
+  "en": "Nice sky today, isn't it?",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "swing_lost_2",
+  "speaker": "wrestler",
+  "gsw": "Liisch guet? Stand uf, i botz di ab.",
+  "de": "Liegst du gut? Steh auf, ich putze dich ab.",
+  "en": "Lying well? Get up, I will brush you off.",
+  "audio": null,
+  "reviewed": false
+ }
+]

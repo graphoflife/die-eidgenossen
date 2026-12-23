@@ -1,0 +1,74 @@
+[
+ {
+  "id": "teach_lhomme_arme_1",
+  "speaker": "piper",
+  "gsw": "Los zerscht. Denn du. S Lied chond us em Burgond, aber es cha nüt derfür.",
+  "de": "Hör zuerst. Dann du. Das Lied kommt aus dem Burgund, aber es kann nichts dafür.",
+  "en": "Listen first. Then you. The song comes from Burgundy, but that is not its fault.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "teach_evening_call_1",
+  "speaker": "herdsman",
+  "gsw": "Las d Luft säuber schaffe. Zerscht i, denn du. D Chüe säge scho, wenns fautsch esch.",
+  "de": "Lass die Luft selber arbeiten. Zuerst ich, dann du. Die Kühe sagen schon, wenn es falsch ist.",
+  "en": "Let the air do the work. First me, then you. The cows will say if it is wrong.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "teach_again_1",
+  "speaker": "teacher",
+  "gsw": "Nomou? Guet. Ha hött nüt anders vor.",
+  "de": "Nochmals? Gut. Ich habe heute nichts anderes vor.",
+  "en": "Again? Good. I have no other plans today.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "teach_together_1",
+  "speaker": "teacher",
+  "gsw": "Jetz zäme. Fang aa, i chome scho noche.",
+  "de": "Jetzt zusammen. Fang an, ich komme schon nach.",
+  "en": "Now together. You begin, I will keep up.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "teach_done_1",
+  "speaker": "teacher",
+  "gsw": "Ned schlächt. Morn ghörsch es no em Chopf.",
+  "de": "Nicht schlecht. Morgen hörst du es noch im Kopf.",
+  "en": "Not bad. Tomorrow you will still hear it in your head.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "teach_done_2",
+  "speaker": "teacher",
+  "gsw": "Das hed jo tönt wie Musig.",
+  "de": "Das hat ja geklungen wie Musik.",
+  "en": "Why, that sounded like music.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "music_coin_1",
+  "speaker": "villager",
+  "gsw": "Do hesch öppis. För e Dorscht, ned för d Schuelde.",
+  "de": "Da hast du etwas. Für den Durst, nicht für die Schulden.",
+  "en": "Here, take this. For your thirst, not for your debts.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "music_coin_2",
+  "speaker": "villager",
+  "gsw": "S Bei tued weh, aber schön esch gsi.",
+  "de": "Das Bein tut weh, aber schön war es.",
+  "en": "My leg hurts, but it was lovely.",
+  "audio": null,
+  "reviewed": false
+ }
+]

@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/cost_check.gd" id="1"]
+
+[node name="CostCheck" type="Node"]
+script = ExtResource("1")
+take_screenshots = false
+measure_speed = true
+only = Array[String](["42_flowers"])

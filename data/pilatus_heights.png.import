@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bmsswsic0hs3r"
+path="res://.godot/imported/pilatus_heights.png-fa5fd3d58e4b80572c39d0008d6e7a1b.image"
+
+[deps]
+
+source_file="res://data/pilatus_heights.png"
+dest_files=["res://.godot/imported/pilatus_heights.png-fa5fd3d58e4b80572c39d0008d6e7a1b.image"]
+
+[params]
+

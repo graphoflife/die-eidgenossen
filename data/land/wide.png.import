@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://byvt1vdnml8rx"
+path="res://.godot/imported/wide.png-39b7c9d1187e9601bc2f1ccd80faea29.image"
+
+[deps]
+
+source_file="res://data/land/wide.png"
+dest_files=["res://.godot/imported/wide.png-39b7c9d1187e9601bc2f1ccd80faea29.image"]
+
+[params]
+

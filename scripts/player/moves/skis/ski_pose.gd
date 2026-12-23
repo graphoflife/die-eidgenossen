@@ -1,0 +1,261 @@
+class_name SkiPose
+extends RefCounted
+## Puts skis, pole and figure where the run needs them. The skis lie on the
+## snow, the feet stand on the skis, and the hips follow on a spring, so every
+## bump and turn has weight.
+
+const TOP: float = SkiGear.THICK + 0.008
+const ANKLE: float = 0.09
+const APART: float = 0.105
+
+## Places of both skis in the world.
+var skis: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
+
+var _s: Skiing
+var _gear: SkiGear
+var _pose: GivenPose
+## Aside, up, ahead; lean of the trunk: aside, forward, twist; which ski is ahead.
+var _hips := Follower.new(2.1, 0.62)
+var _trunk := Follower.new(1.6, 0.66)
+var _scissor := Follower.new(1.5, 0.85)
+var _pole_tip := Follower.new(2.6, 0.8)
+var _pole_top := Follower.new(2.6, 0.8)
+var _heights: Array[float] = [0.0, 0.0]
+var _lie: float = 0.0
+var _time: float = 0.0
+
+
+func _init(skiing: Skiing, gear: SkiGear) -> void:
+	_s = skiing
+	_gear = gear
+	_pose = skiing.motion.given
+
+
+func set_up() -> void:
+	_pose.plain()
+	_hips.set_to(Vector3(0, 0.86, 0))
+	_pole_tip.set_to(Vector3(0.45, 0.05, 0.35))
+	_pole_top.set_to(Vector3(-0.1, 1.3, -0.5))
+	advance(0.001)
+
+
+func advance(delta: float) -> void:
+	_time += delta
+	_lay_skis(delta)
+	_move_body(delta)
+
+
+# --- Skis --------------------------------------------------------------------------
+
+func _lay_skis(delta: float) -> void:
+	var s: Skiing = _s
+	var stride: float = sin(s.beat)
+	var walks: float = s.pushing * smoothstep(3.6, 2.0, absf(s.speed))
+	# In a turn the outer ski runs ahead: a deep step in telemark, a small one otherwise.
+	var much: float = clampf(absf(s.lean) / 0.45, 0.0, 1.0)
+	var ahead: float = -signf(s.lean) * much * lerpf(0.10, 0.36, s.telemark) * (0.0 if absf(s.lean) < 0.03 else 1.0)
+	ahead = lerpf(ahead, 0.26 * stride, walks)
+	ahead = _scissor.follow(Vector3(ahead, 0, 0), delta).x
+	var flying: float = 1.0 if s.state == Skiing.State.AIR else 0.0
+	for i: int in 2:
+		var side: float = -1.0 if i == 0 else 1.0
+		var step: float = maxf(sin(s.beat * 2.0 + (PI if i == 0 else 0.0)), 0.0)
+		var open: float = lerpf(APART * lerpf(1.0, 0.86, s.telemark), 0.155, maxf(s.plough, s.herringbone))
+		open = lerpf(open, 0.17, _lie)
+		# Tips together in the plough, apart in the herringbone.
+		var turned: float = side * (-0.42 * s.plough + 0.40 * s.herringbone)
+		var lift: float = 0.0
+		if s.herringbone > 0.0:
+			lift = 0.10 * step * s.herringbone * absf(s.stick().y)
+		if s.sidestep > 0.0:
+			lift = maxf(lift, 0.12 * step * s.sidestep)
+			open += 0.10 * s.sidestep * absf(cos(s.beat)) * (1.0 if side == s.uphill_side else -0.2)
+		var forward: float = ahead * (1.0 if i == 0 else -1.0)
+		var local := Vector3(side * (open + 0.32 * s.plough), 0.0, -forward + 0.10 * s.plough)
+		var facing := Basis(Vector3.UP, s.yaw)
+		var at: Vector3 = s.player.global_position + facing * local
+		var own_yaw: float = s.yaw - turned
+		var n: Vector3 = s.normal
+		if flying > 0.0:
+			_heights[i] = lerpf(_heights[i], s.player.global_position.y, 1.0 - exp(-12.0 * delta))
+			n = n.slerp((Vector3.UP + OtherWay.heading(s.yaw) * clampf(-s.player.velocity.y * 0.10, -0.15, 0.5)).normalized(), 0.8)
+		else:
+			var hit: Dictionary = s.ground_under(Vector3(at.x, s.player.global_position.y, at.z), 0.8, 1.2)
+			var high: float = hit.position.y if not hit.is_empty() else s.player.global_position.y
+			_heights[i] = lerpf(high, _heights[i], exp(-30.0 * delta)) if absf(high - _heights[i]) < 0.8 else high
+		at.y = _heights[i] + lift + 0.006
+		var z: Vector3 = -OtherWay.heading(own_yaw)
+		z = (z - n * z.dot(n)).normalized()
+		var lying := Basis(n.cross(z).normalized(), n, z)
+		# On edge: towards the hill, into the turn, both inside edges in the plough.
+		var edge: float = -s.lean * 0.75 + side * (0.26 * s.plough + 0.24 * s.herringbone)
+		edge += s.sidestep * -s.uphill_side * 0.25
+		edge = lerpf(edge, -s.fall_side * 0.5, _lie)
+		skis[i] = Transform3D(lying * Basis(Vector3.BACK, edge), at)
+		if flying > 0.0:
+			skis[i].basis = skis[i].basis * Basis(Vector3.RIGHT, 0.10 * sin(_time * 7.0 + i * 1.3) * s.air_time)
+		_gear.skis[i].global_transform = skis[i]
+
+
+# --- Body ---------------------------------------------------------------------------
+
+func _move_body(delta: float) -> void:
+	var s: Skiing = _s
+	var lies: float = 0.0
+	if s.state == Skiing.State.FALLEN:
+		lies = smoothstep(0.0, 0.45, s.state_time)
+	elif s.state == Skiing.State.RISING:
+		lies = 1.0 - smoothstep(0.1, 1.15, s.state_time)
+	_lie = lies
+	var into: Transform3D = s.figure.global_transform.affine_inverse()
+	var fast: float = smoothstep(2.0, 12.0, absf(s.speed))
+	var walks: float = s.pushing
+	var beat: float = maxf(sin(s.beat), 0.0)
+	var climbing: float = maxf(s.herringbone, s.sidestep)
+	var local_n: Vector3 = into.basis.orthonormalized() * s.normal
+	# Deep and loose at speed, deeper when crouching and in telemark.
+	var high: float = 0.895 - 0.055 * fast - 0.27 * s.crouch - 0.13 * s.telemark * clampf(absf(s.lean) * 2.5, 0.35, 1.0) - 0.10 * s.plough
+	high -= walks * (0.05 + 0.09 * beat) + 0.03 * climbing + 0.20 * s.knock
+	high -= 0.05 * absf(s.lean) + 0.012 * sin(_time * 9.0) * fast
+	if s.state == Skiing.State.AIR:
+		high -= 0.10
+	var aside: float = sin(s.lean) * 0.52
+	var back: float = 0.05 + 0.12 * s.crouch + 0.07 * s.plough
+	var goal := Vector3(aside, high, back)
+	# On a slope the body stays square to the snow while it runs, upright when it stands.
+	var tip: float = lerpf(0.10, 0.92, fast)
+	goal += Vector3(local_n.x * tip * 0.35, 0, local_n.z * tip) * 0.86
+	var hips: Vector3 = _hips.follow(goal, delta)
+	hips.y = maxf(hips.y, 0.42)
+
+	var slope_ahead: float = atan2(local_n.z, local_n.y)
+	var bend: float = 0.12 + 0.50 * s.crouch + 0.10 * s.plough + walks * (0.12 + 0.34 * beat) + 0.16 * climbing + 0.25 * s.knock + 0.10 * s.telemark
+	bend -= slope_ahead * tip * 0.6
+	var bank: float = -s.lean * 0.55 + (-0.10 if climbing > 0.5 else 0.0) * s.uphill_side * s.sidestep
+	# Shaky: the trunk swings, the arms fly.
+	var shaky: float = 1.0 - s.balance
+	bank += shaky * 0.28 * sin(_time * 8.3)
+	bend += shaky * 0.16 * sin(_time * 6.1 + 1.0)
+	var twist: float = -s.lean * 0.45 + 0.18 * sin(s.beat) * walks
+	var trunk: Vector3 = _trunk.follow(Vector3(bank, bend, twist), delta)
+
+	_pose.hips = hips
+	_pose.turn = Quaternion(Vector3.UP, trunk.z * 0.4) * Quaternion(Vector3.BACK, trunk.x) * Quaternion(Vector3.RIGHT, -trunk.y * 0.62)
+	_pose.curl = rad_to_deg(trunk.y) * 0.62 + 6.0
+	_pose.twist = trunk.z * 0.6
+	_pose.head = -rad_to_deg(trunk.y) * 0.95 - 4.0
+	_pose.look = clampf(-s.lean * 0.7, -0.6, 0.6)
+	for i: int in 2:
+		var ski: Transform3D = into * skis[i]
+		var behind: float = clampf(_scissor.value.x * (-1.0 if i == 0 else 1.0) / 0.36, 0.0, 1.0)
+		var heel: float = behind * lerpf(0.35, 0.85, s.telemark) * lerpf(1.0, 0.8, walks)
+		# Free heel: the ball of the foot stays, the heel rises.
+		_pose.ankles[i] = ski * Vector3(0, TOP + ANKLE + 0.115 * sin(heel), 0.012 - 0.055 * (1.0 - cos(heel)))
+		_pose.tilts[i] = -heel + asin(clampf(-ski.basis.z.normalized().y, -0.9, 0.9))
+		_pose.toes[i] = heel * 0.9
+		_pose.yaws[i] = atan2(ski.basis.z.x, ski.basis.z.z)
+	if lies > 0.0:
+		_lie_down(lies, into)
+	_arms(delta, shaky, fast)
+
+
+## On the hip in the snow, legs downhill, one arm out.
+func _lie_down(share: float, into: Transform3D) -> void:
+	var s: Skiing = _s
+	var side: float = s.fall_side
+	var up: Vector3 = into.basis.orthonormalized() * s.normal
+	var ground := func(x: float, z: float) -> float: return -(up.x * x + up.z * z) / maxf(up.y, 0.4)
+	var seat := Vector3(side * 0.42, 0.0, 0.10)
+	seat.y = ground.call(seat.x, seat.z) + 0.15
+	var getting_up: float = 1.0 if s.state == Skiing.State.RISING else 0.0
+	var roll: float = 0.05 * sin(_time * 11.0) * clampf(s.speed / 4.0, 0.0, 1.0)
+	_pose.hips = _pose.hips.lerp(seat, share)
+	_pose.turn = _pose.turn.slerp(Quaternion(Vector3.BACK, -side * (1.02 - 0.25 * getting_up) + roll) * Quaternion(Vector3.UP, side * 0.25), share)
+	_pose.curl = lerpf(_pose.curl, 26.0 + 14.0 * getting_up, share)
+	_pose.head = lerpf(_pose.head, 12.0, share)
+	_pose.look = lerpf(_pose.look, 0.0, share)
+
+
+# --- Arms and pole ---------------------------------------------------------------------
+
+## The pole trails behind on the right; it pushes on the flat and is a third
+## leg on the inside of a turn. Both hands are on it, as in the old pictures.
+func _arms(delta: float, shaky: float, fast: float) -> void:
+	var s: Skiing = _s
+	var into: Transform3D = s.figure.global_transform.affine_inverse()
+	var up: Vector3 = into.basis.orthonormalized() * s.normal
+	var ground := func(x: float, z: float) -> float: return -(up.x * x + up.z * z) / maxf(up.y, 0.4)
+	var hips: Vector3 = _pose.hips
+	# Running free: held across the body, tip behind on the right.
+	var tip := Vector3(0.62, hips.y - 0.42, 0.62)
+	var top := Vector3(-0.42, hips.y + 0.30, -0.42)
+	# Pushing: planted beside the boot, then drawn past the hip.
+	var push: float = s.pushing
+	if push > 0.0:
+		var swing: float = sin(s.beat)
+		var way: float = cos(s.beat)
+		var planted := Vector3(0.40, 0.0, -0.15 - 0.62 * way)
+		planted.y = ground.call(planted.x, planted.z) + 0.02 + 0.16 * maxf(-swing, 0.0)
+		var grip := Vector3(0.24, hips.y + 0.42 - 0.10 * maxf(swing, 0.0), -0.44 - 0.10 * way)
+		tip = tip.lerp(planted, push)
+		top = top.lerp(planted + (grip - planted).normalized() * SkiGear.POLE, push)
+	var climbing: float = maxf(s.herringbone, s.sidestep)
+	if climbing > 0.0:
+		var side: float = -s.uphill_side if s.sidestep > 0.4 else 1.0
+		var foot := Vector3(0.42 * side, 0.0, 0.16 + 0.10 * sin(s.beat))
+		foot.y = ground.call(foot.x, foot.z)
+		tip = tip.lerp(foot, climbing)
+		top = top.lerp(foot + Vector3(-0.10 * side, 1.0, -0.30).normalized() * SkiGear.POLE, climbing)
+	# In a turn the pole swings to the inside and the tip strokes the snow.
+	var much: float = smoothstep(0.12, 0.45, absf(s.lean)) * (1.0 - push)
+	if much > 0.0:
+		var side: float = signf(s.lean)
+		var stroke := Vector3(side * 0.98, 0.0, 0.30)
+		stroke.y = ground.call(stroke.x, stroke.z) + 0.02
+		var other := Vector3(-side * 0.34, hips.y + 0.34, -0.36)
+		tip = tip.lerp(stroke, much)
+		top = top.lerp(stroke + (other - stroke).normalized() * SkiGear.POLE, much)
+	if s.plough > 0.0:
+		# Between the legs and behind: the old way to brake.
+		var brake := Vector3(0.52, 0.0, 0.70)
+		brake.y = ground.call(brake.x, brake.z)
+		tip = tip.lerp(brake, s.plough * (1.0 - much))
+		top = top.lerp(brake + (Vector3(-0.26, hips.y + 0.24, -0.34) - brake).normalized() * SkiGear.POLE, s.plough * (1.0 - much))
+	if _lie > 0.0:
+		var fell: float = s.fall_side
+		var there := Vector3(-fell * 0.15, 0.0, -0.75)
+		there.y = ground.call(there.x, there.z) + 0.05
+		tip = tip.lerp(there, _lie)
+		top = top.lerp(there + Vector3(fell * 0.9, 0.18, 0.35).normalized() * SkiGear.POLE, _lie)
+	tip += Vector3(0.15 * sin(_time * 7.1), 0.12 * sin(_time * 8.7), 0.0) * shaky * fast
+	tip = _pole_tip.follow(tip, delta)
+	top = _pole_top.follow(top, delta)
+	var axis: Vector3 = (top - tip).normalized()
+	var pole: Transform3D = Skill.pointing(tip, axis, Vector3.FORWARD)
+	_gear.pole.global_transform = s.figure.global_transform * pole
+
+	# Each hand takes the pole where it is nearest to its shoulder.
+	var chest: Vector3 = hips + _pose.turn * Vector3(0, 0.46, -0.06)
+	var grips: Array[Transform3D] = []
+	var places: Array[float] = []
+	for i: int in 2:
+		var side: float = -1.0 if i == 0 else 1.0
+		var reach: Vector3 = chest + _pose.turn * Vector3(side * 0.24, -0.26, -0.30)
+		places.append(clampf((reach - tip).dot(axis), 0.55, SkiGear.POLE - 0.06))
+	if absf(places[0] - places[1]) < 0.24:
+		var middle: float = (places[0] + places[1]) * 0.5
+		var upper: float = signf(places[0] - places[1]) if places[0] != places[1] else 1.0
+		places = [middle + upper * 0.12, middle - upper * 0.12]
+	for i: int in 2:
+		var thumb: Transform3D = pole.translated_local(Vector3(0, places[i], 0))
+		grips.append(thumb)
+	_s.motion.grips = grips
+	# Falling or flailing, the left hand lets go.
+	var free_hand: float = clampf(maxf(_lie, smoothstep(0.45, 0.8, shaky)), 0.0, 1.0)
+	_s.motion.grip_weight = Vector2(1.0 - free_hand, 1.0)
+	_pose.hands[0] = chest + Vector3(-0.62, 0.10 + 0.22 * sin(_time * 8.3), -0.12 + 0.15 * sin(_time * 6.0))
+	if _lie > 0.0:
+		var support := Vector3(s.fall_side * 0.75, 0.0, -0.30) if s.fall_side < 0.0 else Vector3(-0.25, 0.0, -0.45)
+		support.y = ground.call(support.x, support.z) + 0.07
+		_pose.hands[0] = _pose.hands[0].lerp(support, _lie)
+	_pose.hands[1] = chest + Vector3(0.4, -0.2, -0.3)

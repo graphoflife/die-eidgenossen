@@ -1,0 +1,4 @@
+{"id": "goldau_1807", "name": "Goldau, after the slide", "middle": [684297, 211370], "from": 1807, "to": 1810, "status": 2,
+ "shape": "res://scripts/goldau/goldau_after_shape.gd", "scene": "res://scenes/goldau_1807.tscn",
+ "words": "There was a village here.\nSpeak softly",
+ "notes": "Mounds, plains of clay, trunks, three ponds, a footpath and a stone cross are documented by Zay in 1807; where each lies is guessed. It ends when the priest's house stood again, about 1811. See docs/GOLDAU.md."}

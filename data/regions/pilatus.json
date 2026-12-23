@@ -1,0 +1,4 @@
+{"id": "pilatus", "name": "Pilatus", "middle": [661075, 202850], "status": 2,
+ "shape": "res://scripts/pilatus/pilatus_shape.gd", "scene": "res://scenes/pilatus.tscn",
+ "words": "Before daybreak, past the last alps.\nThe council forbids it. Nobody asked the council.",
+ "notes": "The same in every year. The herders' hut stands for all of them."}

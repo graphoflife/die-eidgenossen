@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/sky.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2"]
+[ext_resource type="Script" path="res://scripts/world/terrain.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/world/forest.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/world/grass.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/weather/rain.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/ui/debug_panel.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/audio/soundscape.gd" id="10"]
+[ext_resource type="Script" path="res://scripts/weather/snowfall.gd" id="11"]
+[ext_resource type="Script" path="res://scripts/mountain/footprints.gd" id="13"]
+[ext_resource type="Script" path="res://scripts/travel/lucerne_1478_place.gd" id="17"]
+[ext_resource type="Script" path="res://scripts/lucerne1478/quays.gd" id="23"]
+[ext_resource type="Script" path="res://scripts/lucerne1478/bridge_1993.gd" id="30"]
+
+[node name="Lucerne1993" type="Node3D"]
+script = ExtResource("17")
+arrival = Vector3(80, -17, 160)
+
+[node name="Sky" parent="." instance=ExtResource("1")]
+
+[node name="World" type="Node3D" parent="."]
+
+[node name="Terrain" type="Node3D" parent="World"]
+script = ExtResource("3")
+
+[node name="Forest" type="Node3D" parent="World"]
+script = ExtResource("4")
+
+[node name="Grass" type="Node3D" parent="World"]
+script = ExtResource("5")
+
+[node name="Quays" type="Node3D" parent="World"]
+script = ExtResource("23")
+
+[node name="Bridge" type="Node3D" parent="World"]
+script = ExtResource("30")
+
+[node name="Rain" type="Node3D" parent="."]
+script = ExtResource("8")
+
+[node name="Snowfall" type="Node3D" parent="."]
+script = ExtResource("11")
+
+[node name="Player" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -377, 0, 506)
+
+[node name="Footprints" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("13")
+
+[node name="Soundscape" type="Node3D" parent="."]
+script = ExtResource("10")
+
+[node name="DebugPanel" type="CanvasLayer" parent="."]
+script = ExtResource("9")

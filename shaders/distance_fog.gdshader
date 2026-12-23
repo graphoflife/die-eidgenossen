@@ -1,0 +1,208 @@
+shader_type spatial;
+// Fullscreen layer: haze and valley fog over any distance, integrated along the
+// view ray. The built-in volumetric fog only reaches a short way and adds shafts.
+render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
+#include "include/fog_height.gdshaderinc"
+#include "include/sky_gradient.gdshaderinc"
+#include "include/sun_light.gdshaderinc"
+#include "include/room.gdshaderinc"
+#include "include/cloud_sheets.gdshaderinc"
+
+uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
+uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
+global uniform vec2 wind_travel;
+uniform vec3 fog_color;
+uniform vec3 shade_color;   // haze where no sun reaches
+uniform vec3 sun_part;      // the share of fog_color that comes from the sun
+uniform vec3 glow_color;
+global uniform vec3 sun_dir;
+uniform float haze_density = 0.0003;
+uniform float haze_scale = 650.0;
+uniform float fog_density = 0.0;
+uniform float fog_top = 40.0;
+uniform float fog_waves = 1.0;    // how many times larger the billows of the fog are
+uniform float near_share = 1.0;   // valley fog close by that is left to this layer
+uniform float near_range = 160.0; // the rest is drawn by the volumetric fog, up to here
+uniform float closed = 0.0;       // 1 = closed cloud cover
+uniform vec3 cover_light;         // colours of the closed cover, as in sky.gdshader
+uniform vec3 cover_dark;
+uniform vec4 deck;                // high fog: lower edge, upper edge, amount
+uniform float sky_closed = 0.0;   // share of the closed cover in the sky
+uniform float below_deck;         // 1 = the camera looks at it from below
+uniform sampler2D cell_tex : repeat_enable, filter_linear_mipmap;
+uniform float layered = 0.0;      // broken layers that let single beams through
+uniform vec3 gap_beam;            // their colour
+uniform vec2 cloud_travel;        // km
+uniform vec3 beam_color;          // light shafts around the sun, black = none
+
+const int LIGHT_STEPS = 10;
+const int BEAM_STEPS = 14;
+const int GAP_STEPS = 14;
+const float GAP_REACH = 9000.0;   // metres in front of the camera where beams show
+uniform float sky_distance = 6000.0;
+uniform float blue_from = 300.0;  // between these distances haze turns blue
+uniform float blue_to = 2600.0;
+
+// Shafts of light between ridges, trees and towers: how much open sky lies
+// between this pixel and the sun?
+float beams(vec2 uv, vec4 sun_clip, float jitter, sampler2D depths) {
+	if (sun_clip.w <= 0.0) {
+		return 0.0;
+	}
+	vec2 sun_uv = sun_clip.xy / sun_clip.w * 0.5 + 0.5;
+	vec2 off = abs(sun_uv - 0.5);
+	float in_view = 1.0 - smoothstep(0.5, 0.85, max(off.x, off.y));
+	if (in_view <= 0.0) {
+		return 0.0;
+	}
+	vec2 hop = (sun_uv - uv) * 0.92 / float(BEAM_STEPS);
+	float open = 0.0;
+	for (int i = 0; i < BEAM_STEPS; i++) {
+		vec2 at = clamp(uv + hop * (float(i) + jitter), vec2(0.002), vec2(0.998));
+		open += step(textureLod(depths, at, 0.0).r, 0.0000001);
+	}
+	open /= float(BEAM_STEPS);
+	return open * open * in_view;
+}
+
+// How much sun comes through the gaps of a broken layer along this ray, 0-1?
+float gap_beams(vec3 from, vec3 dir, float dist, float jitter) {
+	// As in the sky, the layer lies this far above the eye.
+	float under = LAYER_BASE * 1000.0;
+	float way = min(dist, GAP_REACH);
+	if (dir.y > 0.001) {
+		way = min(way, under / dir.y);
+	}
+	vec2 slant = sun_dir.xz / max(sun_dir.y, 0.12);
+	float sum = 0.0;
+	for (int i = 0; i < GAP_STEPS; i++) {
+		vec3 p = from + dir * way * (float(i) + jitter) / float(GAP_STEPS);
+		vec2 km = (p.xz + slant * (under + from.y - p.y)) * 0.001 - cloud_travel;
+		sum += 1.0 - smoothstep(-0.10, 0.07, layer_depth(km, cell_tex, noise_tex, layered));
+	}
+	sum /= float(GAP_STEPS);
+	// More contrast between beam and shade.
+	return smoothstep(0.05, 0.75, sum) * smoothstep(0.0, GAP_REACH * 0.35, way);
+}
+
+// Height of the billows on the sea of fog, about -0.5 to 0.5.
+float deck_wave(vec2 at, float scale) {
+	return textureLod(noise_tex, at * 0.00070 / scale, 1.0).r * 0.72 + textureLod(noise_tex, at * vec2(0.0031, 0.0042) / scale + 0.3, 1.0).r * 0.28 - 0.5;
+}
+
+void vertex() {
+	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
+}
+
+void fragment() {
+	float depth = texture(depth_tex, SCREEN_UV).r;
+	vec4 view = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, max(depth, 0.0000001), 1.0);
+	view.xyz /= view.w;
+	vec3 dir = normalize((INV_VIEW_MATRIX * vec4(view.xyz, 0.0)).xyz);
+	bool is_sky = depth <= 0.0000001;
+	float dist = is_sky ? sky_distance : min(length(view.xyz), sky_distance);
+	vec3 from = CAMERA_POSITION_WORLD;
+	vec3 to = from + dir * dist;
+
+	// Waves in the fog surface, taken where the ray meets the fog top.
+	float to_top = abs(dir.y) > 0.001 ? (fog_top - from.y) / dir.y : dist;
+	vec2 surface = from.xz + dir.xz * clamp(to_top, 0.0, dist);
+	float wave = textureLod(noise_tex, (surface - wind_travel) * 0.0016 / fog_waves, 0.0).r;
+	wave = mix(wave, textureLod(noise_tex, (surface - wind_travel * 1.6) * 0.0061 / fog_waves, 0.0).r, 0.3) - 0.5;
+	float top = fog_top + wave * 34.0 * fog_waves;
+
+	// Close by the volumetric fog takes over, because it knows light and shadow.
+	float fog_way = max(dist - min(dist, near_range) * (1.0 - near_share), 0.0);
+	float fog_tau = fog_density * fog_way * fog_mean(from.y, to.y, top);
+	float y0 = max(from.y, 0.0);
+	float y1 = max(to.y, 0.0);
+	float dy = y1 - y0;
+	float haze_mean = abs(dy) < 0.5 ? exp(-y0 / haze_scale) : haze_scale * (exp(-y0 / haze_scale) - exp(-y1 / haze_scale)) / dy;
+	float haze_tau = haze_density * dist * haze_mean;
+	if (is_sky) {
+		haze_tau *= mix(1.0, 0.22, smoothstep(0.03, 0.30, dir.y));  // folds of the clouds stay visible
+	}
+
+	float open_air = 1.0 - way_through_room(from, dir, dist) / max(dist, 0.01);
+	fog_tau *= open_air;
+	haze_tau *= open_air;
+	float tau = fog_tau + haze_tau;
+	float sun_amount = max(dot(dir, sun_dir), 0.0);
+	vec3 glow = glow_color * (pow(sun_amount, 6.0) * 0.45 + pow(sun_amount, 40.0) * 0.25);
+	// Haze takes the sky colour near the horizon in this direction.
+	vec3 haze_color = sky_gradient(normalize(vec3(dir.x, clamp(dir.y, 0.0, 0.10), dir.z)), sun_dir);
+	// Much clean air scatters blue: far mountains turn blue, not yellow.
+	if (!is_sky) {
+		haze_color *= mix(vec3(1.0), mix(vec3(0.70, 0.90, 1.16), vec3(0.92, 0.97, 1.02), closed), smoothstep(blue_from, blue_to, dist));
+	}
+	// Under dark clouds distant slopes melt into the cover behind them and never outshine it.
+	haze_color = mix(haze_color, mix(cover_light, cover_dark, 0.55 * smoothstep(0.02, 0.30, dir.y)), closed);
+	vec3 direct = sun_part;
+	float jitter = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+	if (!is_sky) {
+		// How much of the air in front of this spot does the sun reach?
+		float lit = 0.0;
+		for (int i = 0; i < LIGHT_STEPS; i++) {
+			float part = (float(i) + jitter) / float(LIGHT_STEPS);
+			lit += light_reaches(from + dir * dist * part);
+		}
+		lit /= float(LIGHT_STEPS);
+		glow *= lit;
+		direct *= lit;
+		// High slopes still melt into the bright sky behind them.
+		// Once the sun is down no air is warm any more in front of dark slopes.
+		float day = smoothstep(0.0, 0.14, sun_dir.y);
+		haze_color = mix(shade_color, haze_color, max(lit * day, smoothstep(-0.03, 0.22, dir.y) * mix(0.15, 0.65, day)));
+	}
+	vec3 fog = (fog_color + direct) * (1.0 + wave * 0.45) + glow * 0.8;
+	vec3 color = mix(haze_color + glow, fog, fog_tau / max(tau, 0.000001));
+	float cover = 1.0 - exp(-tau);
+	if (layered > 0.01) {
+		// Beams are seen best when one looks towards the sun.
+		vec3 beam = gap_beam * gap_beams(from, dir, dist, jitter) * (0.12 + 0.88 * pow(sun_amount, 4.0)) * open_air;
+		float share = max(cover, 0.05);
+		color = (color * cover + beam) / share;
+		cover = share;
+	}
+	if (deck.z > 0.01) {
+		float thick = deck.y - deck.x;
+		float outside = max(from.y - deck.y, deck.x - from.y);
+		float scale = thick / 45.0;
+		float to_deck = abs(dir.y) > 0.0005 ? ((below_deck > 0.5 ? deck.x : deck.y) - from.y) / dir.y : dist;
+		// A ray that never meets the surface takes the billow at its far end, but not straight up.
+		float billow = to_deck < 0.0 ? smoothstep(0.14, 0.0, abs(dir.y)) : 1.0;
+		to_deck = to_deck < 0.0 ? dist : min(to_deck, dist);
+		vec2 at = from.xz + dir.xz * to_deck - wind_travel * 2.0;
+		// Inside the deck there is no surface to see.
+		float seen_from_outside = smoothstep(0.0, thick * 0.4, outside);
+		float height = deck_wave(at, scale) * seen_from_outside * billow;
+		float upper = deck.y + height * thick * 0.75;
+		float lower = deck.x + height * thick * 0.45;
+		float inside = max(fog_mean(from.y, to.y, upper) - fog_mean(from.y, to.y, lower), 0.0);
+		float deck_tau = deck.z * deck.z * 4.0 / thick * dist * inside * open_air;
+		if (is_sky) {
+			// Well below it the closed cover of the sky shows a little too.
+			deck_tau *= 1.0 - 0.85 * below_deck * sky_closed * smoothstep(0.0, thick * 0.5, deck.x - from.y);
+		}
+		// From above: a sea in the sun, with light and shadow on its billows.
+		float ahead = deck_wave(at + normalize(sun_dir.xz + 0.0001) * 110.0 * scale, scale);
+		float slope = seen_from_outside * clamp((height - ahead) * 2.6 / max(sun_dir.y + 0.35, 0.35), -0.45, 0.45) * exp(-to_deck * 0.00025 / scale);
+		vec3 sea = fog_color * (1.0 + height * 0.35) * 1.02 + sun_part * (1.12 + slope * 1.5) + glow * 0.5 * seen_from_outside;
+		sea = mix(sea, haze_color, (1.0 - exp(-haze_tau * 0.8)) * seen_from_outside);
+		// From below: the grey of the cover.
+		vec3 grey = mix(fog_color * 1.1, mix(cover_light, cover_dark, 0.45 + height * 0.5), sky_closed);
+		float deck_cover = 1.0 - exp(-deck_tau);
+		vec3 both = mix(color * cover, mix(sea, grey, below_deck), deck_cover);
+		cover = 1.0 - (1.0 - cover) * (1.0 - deck_cover);
+		color = both / max(cover, 0.0001);
+	}
+	float around_sun = pow(sun_amount, 6.0);
+	if (beam_color.r * around_sun > 0.002) {
+		vec3 beam = beam_color * beams(SCREEN_UV, PROJECTION_MATRIX * (VIEW_MATRIX * vec4(sun_dir, 0.0)), jitter, depth_tex);
+		beam *= around_sun * open_air;
+		color = (color * cover + beam) / max(cover, 0.03);
+		cover = max(cover, 0.03);
+	}
+	ALBEDO = color;
+	ALPHA = cover;
+}

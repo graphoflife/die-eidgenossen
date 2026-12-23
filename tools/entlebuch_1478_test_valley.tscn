@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/entlebuch_1478_test.gd" id="1"]
+
+[node name="Entlebuch1478Test" type="Node"]
+script = ExtResource("1")
+part = 0
+scene = "res://scenes/entlebuch_1478.tscn"
+low_down = 470.0
+high_up = 1164.0

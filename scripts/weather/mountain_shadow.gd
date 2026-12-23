@@ -1,0 +1,152 @@
+extends SubViewport
+## Keeps the map of mountain shadows up to date while sun or moon moves, and
+## lays the shadows of drifting clouds over it. Its third channel shows water the clouds.
+
+## Half the side of the mapped square, metres.
+@export var reach: float = 3584.0
+@export var map_pixels: int = 384
+@export var height_pixels: int = 384
+## The map is redrawn when the light has moved this far, degrees.
+@export var redraw_angle: float = 0.05
+## Share of the light that a thick fair-weather cloud takes away.
+@export_range(0.0, 1.0) var cloud_strength: float = 0.55
+## Clouds drift slowly, so their shadows are redrawn only every few frames.
+@export var cloud_frames: int = 5
+
+## The same for the whole view of a place on the big map, half the side in metres.
+@export var wide_reach: float = 60000.0
+@export var wide_pixels: int = 1024
+
+const MAP_SHADER: Shader = preload("res://shaders/mountain_shadow_map.gdshader")
+const CLOUD_SHADER: Shader = preload("res://shaders/cloud_shadow.gdshader")
+
+var _material := ShaderMaterial.new()
+var _drawn_for := Vector3.ZERO
+var _cloud_map := SubViewport.new()
+var _cloud_material := ShaderMaterial.new()
+var _rows: Array[PackedFloat32Array] = []
+## On the big map a second, coarser one of these covers the whole view.
+var _is_wide: bool = false
+var _wide: SubViewport
+var _heights: ImageTexture
+
+
+func _ready() -> void:
+	size = Vector2i(map_pixels, map_pixels)
+	disable_3d = true
+	use_hdr_2d = true  # heights need more than 8 bits
+	render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_material.shader = MAP_SHADER
+	if _is_wide:
+		_heights = _stored_heights(_material, "land")
+	else:
+		_heights = _make_height_texture()
+	_material.set_shader_parameter(&"land_height", _heights)
+	_material.set_shader_parameter(&"reach", reach)
+	var canvas := ColorRect.new()
+	canvas.size = Vector2(size)
+	canvas.material = _material
+	add_child(canvas)
+	_add_cloud_map()
+	var id: String = "mountain_shadow_wide" if _is_wide else "mountain_shadow"
+	RenderingServer.global_shader_parameter_set(id, _cloud_map.get_texture())
+	RenderingServer.global_shader_parameter_set(id + "_reach", reach)
+	if _is_wide:
+		return
+	RenderingServer.global_shader_parameter_set(&"mountain_heights", _heights)
+	RenderingServer.global_shader_parameter_set(&"mountain_shadow_wide_reach", 0.0)
+	if TerrainShape.shared().is_true_size():
+		_add_wide_map()
+
+
+func _add_wide_map() -> void:
+	_wide = (get_script() as GDScript).new()
+	_wide.set(&"_is_wide", true)
+	_wide.set(&"reach", wide_reach)
+	_wide.set(&"map_pixels", wide_pixels)
+	_wide.set(&"height_pixels", wide_pixels)
+	add_child(_wide)
+	# Looks further apart, up to 60 kilometres away.
+	(_wide.get(&"_material") as ShaderMaterial).set_shader_parameter(&"hop", 60.0)
+	(_wide.get(&"_material") as ShaderMaterial).set_shader_parameter(&"hop_growth", 0.075)
+	_material.set_shader_parameter(&"hop_growth", 0.085)
+	_material.set_shader_parameter(&"wide_height", _stored_heights(_material, "wide"))
+	_material.set_shader_parameter(&"wide_reach", wide_reach)
+
+
+func follow_light(towards: Vector3) -> void:
+	if _wide != null:
+		_wide.call(&"follow_light", towards)
+	if _drawn_for != Vector3.ZERO and rad_to_deg(towards.angle_to(_drawn_for)) < redraw_angle:
+		return
+	_drawn_for = towards
+	var flat := Vector2(towards.x, towards.z)
+	_material.set_shader_parameter(&"step_dir", flat.normalized())
+	_material.set_shader_parameter(&"light_slope", maxf(towards.y / maxf(flat.length(), 0.001), 0.002))
+	render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## Clouds as the sky shows them. travel in kilometres.
+func follow_clouds(cover: float, travel: Vector2, towards: Vector3) -> void:
+	if _wide != null:
+		_wide.call(&"follow_clouds", cover, travel, towards)
+	# The two maps are redrawn in different frames.
+	if Engine.get_process_frames() % cloud_frames != (1 if _is_wide else 0):
+		return
+	# Clouds stand about two kilometres up; a very low sun would throw their shadows too far.
+	_cloud_material.set_shader_parameter(&"to_cloud", Vector2(towards.x, towards.z) / maxf(towards.y, 0.25) * 1.7)
+	_cloud_material.set_shader_parameter(&"cloud_travel", travel)
+	_cloud_material.set_shader_parameter(&"cloud_cover", cover)
+	_cloud_material.set_shader_parameter(&"layered", Weather.current.layered)
+	_cloud_material.set_shader_parameter(&"fleece", Weather.current.fleece)
+	# Under a closed cover the whole land is grey, without single shadows.
+	_cloud_material.set_shader_parameter(&"strength", cloud_strength * smoothstep(0.9, 0.5, cover))
+	_cloud_map.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+func _add_cloud_map() -> void:
+	_cloud_map.size = Vector2i(map_pixels, map_pixels)
+	_cloud_map.disable_3d = true
+	_cloud_map.use_hdr_2d = true
+	_cloud_material.shader = CLOUD_SHADER
+	_cloud_material.set_shader_parameter(&"mountains", get_texture())
+	_cloud_material.set_shader_parameter(&"cloud_map", CloudMap.shared())
+	_cloud_material.set_shader_parameter(&"cell_tex", CloudCells.shared())
+	_cloud_material.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
+	_cloud_material.set_shader_parameter(&"reach", reach)
+	var canvas := ColorRect.new()
+	canvas.size = Vector2(_cloud_map.size)
+	canvas.material = _cloud_material
+	_cloud_map.add_child(canvas)
+	add_child(_cloud_map)
+
+
+## The heights of the whole country are on the graphics card already.
+func _stored_heights(material: ShaderMaterial, name_of: String) -> ImageTexture:
+	var shape: TrueShape = TerrainShape.shared()
+	material.set_shader_parameter(name_of + "_frame", SwissLand.frame(SwissLand.WIDE, SwissLand.WIDE_CORNER, SwissLand.WIDE_STEP, shape.zero))
+	material.set_shader_parameter(name_of + "_scale", Vector2(65535.0 * SwissLand.UNIT, -TrueShape.SEA_LEVEL_OF_ZERO))
+	return shape.land.wide_heights
+
+
+func _make_height_texture() -> ImageTexture:
+	_rows.resize(height_pixels)
+	TerrainShape.shared()
+	var task: int = WorkerThreadPool.add_group_task(_compute_row, height_pixels)
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	var heights := PackedFloat32Array()
+	for row: PackedFloat32Array in _rows:
+		heights.append_array(row)
+	_rows.clear()
+	return ImageTexture.create_from_image(Image.create_from_data(
+			height_pixels, height_pixels, false, Image.FORMAT_RF, heights.to_byte_array()))
+
+
+func _compute_row(row: int) -> void:
+	var shape: TerrainShape = TerrainShape.shared()
+	var line := PackedFloat32Array()
+	line.resize(height_pixels)
+	var z: float = ((row + 0.5) / height_pixels * 2.0 - 1.0) * reach
+	for i: int in height_pixels:
+		line[i] = shape.compute_height(((i + 0.5) / height_pixels * 2.0 - 1.0) * reach, z)
+	_rows[row] = line

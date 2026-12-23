@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/pilatus_test.gd" id="1"]
+
+[node name="PilatusTest" type="Node"]
+script = ExtResource("1")
+climb_from = 0.34
+climb_to = 0.68
+look_around = false

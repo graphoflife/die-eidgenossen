@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://ch06swvyat8eu"
+path="res://.godot/imported/water_ripples.glsl-6e186f0a6c812dc2932ea888ae043844.res"
+
+[deps]
+
+source_file="res://shaders/water_ripples.glsl"
+dest_files=["res://.godot/imported/water_ripples.glsl-6e186f0a6c812dc2932ea888ae043844.res"]
+
+[params]
+

@@ -1,0 +1,353 @@
+[
+ {
+  "id": "lesson_guard_1",
+  "speaker": "master",
+  "gsw": "Lueg uf mini Schoultere. D Muus uf d Siite, wo s chond, ond rächts hebe.",
+  "de": "Schau auf meine Schultern. Die Maus auf die Seite, von der es kommt, und rechts halten.",
+  "en": "Watch my shoulders. Mouse to the side it comes from, and hold the right button.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "lesson_parry_1",
+  "speaker": "master",
+  "gsw": "Guet. Jetz ned eifach häre hebe. Wart. Ond erscht em letschte Momänt!",
+  "de": "Gut. Jetzt nicht einfach hinhalten. Warte. Und erst im letzten Moment!",
+  "en": "Good. Now do not just hold it there. Wait. And only at the last moment!",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "lesson_early_1",
+  "speaker": "master",
+  "gsw": "Z früeh. Du hesch mi ufghalte, meh ned.",
+  "de": "Zu früh. Du hast mich aufgehalten, mehr nicht.",
+  "en": "Too early. You stopped me, no more.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "lesson_early_2",
+  "speaker": "master",
+  "gsw": "So wird nor dis Holz müed. Spöter!",
+  "de": "So wird nur dein Holz müde. Später!",
+  "en": "That only tires your wood. Later!",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "lesson_answer_1",
+  "speaker": "master",
+  "gsw": "Gspürsch es? Jetz stohni offe do wi es Schüüretor. Schlah zrugg!",
+  "de": "Spürst du es? Jetzt stehe ich offen da wie ein Scheunentor. Schlag zurück!",
+  "en": "Feel that? Now I stand open like a barn door. Strike back!",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "lesson_step_1",
+  "speaker": "master",
+  "gsw": "Jo! Ond jetz gar ned do sii: Leertaschte ond uf d Siite, wenn s abechond.",
+  "de": "Ja! Und jetzt gar nicht da sein: Leertaste und zur Seite, wenn es herunterkommt.",
+  "en": "Yes! And now do not be there at all: space bar and aside when it comes down.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "lesson_done_1",
+  "speaker": "master",
+  "gsw": "Meh cha der niemer biibringe. De Räscht esch Schnuuf. Ond am beschte gohsch dervo.",
+  "de": "Mehr kann dir niemand beibringen. Der Rest ist Atem. Und am besten gehst du weg.",
+  "en": "Nobody can teach you more. The rest is breath. And best of all, walk away.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_master_start_1",
+  "speaker": "master",
+  "gsw": "Chom. Ond schlah ned zerscht, süsch lernsch nüt.",
+  "de": "Komm. Und schlag nicht zuerst, sonst lernst du nichts.",
+  "en": "Come. And do not strike first, or you will learn nothing.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_master_hit_1",
+  "speaker": "master",
+  "gsw": "Guet gschlage.",
+  "de": "Gut geschlagen.",
+  "en": "Well struck.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_master_hit_2",
+  "speaker": "master",
+  "gsw": "Das het gsässe.",
+  "de": "Das hat gesessen.",
+  "en": "That one landed.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_master_struck_1",
+  "speaker": "master",
+  "gsw": "Lueg uf d Schoultere, ned uf s Schwärt!",
+  "de": "Schau auf die Schultern, nicht auf das Schwert!",
+  "en": "Watch the shoulders, not the sword!",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_master_struck_2",
+  "speaker": "master",
+  "gsw": "Z spot.",
+  "de": "Zu spät.",
+  "en": "Too late.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_master_struck_3",
+  "speaker": "master",
+  "gsw": "Ned zrugg. Uf d Siite!",
+  "de": "Nicht zurück. Zur Seite!",
+  "en": "Not back. Aside!",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_master_tired_1",
+  "speaker": "master",
+  "gsw": "Du schnuufisch wi ne Chue am Bärg. Gang zrugg ond los em Schnuuf.",
+  "de": "Du schnaufst wie eine Kuh am Berg. Geh zurück und hör auf den Atem.",
+  "en": "You puff like a cow on a hill. Step back and listen to your breath.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_master_broken_1",
+  "speaker": "master",
+  "gsw": "En schwäre Schlag hebt me ned uuf. Däm goht me us em Wäg.",
+  "de": "Einen schweren Schlag hält man nicht auf. Dem geht man aus dem Weg.",
+  "en": "You do not stop a heavy blow. You get out of its way.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_master_won_1",
+  "speaker": "master",
+  "gsw": "Gnueg. Du hesch mi. Säg s niemerem.",
+  "de": "Genug. Du hast mich. Sag es niemandem.",
+  "en": "Enough. You have me. Tell nobody.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_master_lost_1",
+  "speaker": "master",
+  "gsw": "So hocksch guet. Dänk drüber noh, denn stohsch uuf.",
+  "de": "So sitzt du gut. Denk darüber nach, dann stehst du auf.",
+  "en": "You sit well there. Think about it, then get up.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_master_lost_2",
+  "speaker": "master",
+  "gsw": "Do onde gseht me d Füess vom andere. Lueg si aa.",
+  "de": "Hier unten sieht man die Füsse des anderen. Schau sie an.",
+  "en": "From down there you see the other man's feet. Look at them.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_youth_start_1",
+  "speaker": "youth",
+  "gsw": "Du besch de vo Grandson? Du luegsch müed dri.",
+  "de": "Du bist der von Grandson? Du siehst müde aus.",
+  "en": "You are the one from Grandson? You look tired.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_youth_start_2",
+  "speaker": "youth",
+  "gsw": "Chom, Grossvatter. Ech tue der ned weh.",
+  "de": "Komm, Grossvater. Ich tue dir nicht weh.",
+  "en": "Come on, grandad. I will not hurt you.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_youth_hit_1",
+  "speaker": "youth",
+  "gsw": "Au! Das zellt ned!",
+  "de": "Au! Das zählt nicht!",
+  "en": "Ow! That does not count!",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_youth_hit_2",
+  "speaker": "youth",
+  "gsw": "Glöck gha!",
+  "de": "Glück gehabt!",
+  "en": "Lucky!",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_youth_struck_1",
+  "speaker": "youth",
+  "gsw": "Ha! Hesch gseh?",
+  "de": "Ha! Hast du gesehen?",
+  "en": "Ha! Did you see?",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_youth_struck_2",
+  "speaker": "youth",
+  "gsw": "Wach uuf!",
+  "de": "Wach auf!",
+  "en": "Wake up!",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_youth_won_1",
+  "speaker": "youth",
+  "gsw": "Ech... ech mues no mälche!",
+  "de": "Ich... ich muss noch melken!",
+  "en": "I... I still have to milk!",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_youth_lost_1",
+  "speaker": "youth",
+  "gsw": "Das verzellich em ganze Dorf. Zwöimol.",
+  "de": "Das erzähle ich dem ganzen Dorf. Zweimal.",
+  "en": "I will tell the whole village. Twice.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_two_start_1",
+  "speaker": "youth",
+  "gsw": "Er het gseit, mer dörfed z zwöit. Er het s ned verbotte, uf all Fäll.",
+  "de": "Er hat gesagt, wir dürfen zu zweit. Er hat es jedenfalls nicht verboten.",
+  "en": "He said we may come two at once. He did not forbid it, anyway.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_two_won_1",
+  "speaker": "friend",
+  "gsw": "Ech ha gseit, mer sölled ned.",
+  "de": "Ich habe gesagt, wir sollen nicht.",
+  "en": "I said we should not.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_two_lost_1",
+  "speaker": "friend",
+  "gsw": "Tuet s weh? Söll ech öpper hole?",
+  "de": "Tut es weh? Soll ich jemanden holen?",
+  "en": "Does it hurt? Shall I fetch someone?",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_friend_hit_1",
+  "speaker": "friend",
+  "gsw": "Exgüsi! Aso, au!",
+  "de": "Entschuldigung! Also, au!",
+  "en": "Sorry! I mean, ow!",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_friend_struck_1",
+  "speaker": "friend",
+  "gsw": "Ben ech das gsi?",
+  "de": "War das ich?",
+  "en": "Was that me?",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_halberdier_start_1",
+  "speaker": "halberdier",
+  "gsw": "Z Murte hani eine kennt, de het au so glueget. Aso, mach.",
+  "de": "In Murten habe ich einen gekannt, der hat auch so geschaut. Also, mach.",
+  "en": "At Murten I knew one who looked like that, too. Well, go on.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_halberdier_hit_1",
+  "speaker": "halberdier",
+  "gsw": "Hm.",
+  "de": "Hm.",
+  "en": "Hm.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_halberdier_hit_2",
+  "speaker": "halberdier",
+  "gsw": "Jo. So goht s.",
+  "de": "Ja. So geht es.",
+  "en": "Yes. That is how it is done.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_halberdier_struck_1",
+  "speaker": "halberdier",
+  "gsw": "Z wiit wägg. Chom inne, det beni blind.",
+  "de": "Zu weit weg. Komm herein, dort bin ich blind.",
+  "en": "Too far off. Come inside, there I am blind.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_halberdier_struck_2",
+  "speaker": "halberdier",
+  "gsw": "De Stiel esch lang, gäll.",
+  "de": "Der Stiel ist lang, gell.",
+  "en": "Long shaft, is it not.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_halberdier_won_1",
+  "speaker": "halberdier",
+  "gsw": "Gnueg. För das git s weder Sold no Suppe.",
+  "de": "Genug. Dafür gibt es weder Sold noch Suppe.",
+  "en": "Enough. There is neither pay nor soup for this.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_halberdier_lost_1",
+  "speaker": "halberdier",
+  "gsw": "Bliib hocke. Wär z Murte ghocket esch, läbt no.",
+  "de": "Bleib sitzen. Wer in Murten gesessen ist, lebt noch.",
+  "en": "Stay down. Those who sat down at Murten are still alive.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fight_left_1",
+  "speaker": "master",
+  "gsw": "Devolaufe esch au e Kunscht. Die bescht sogar.",
+  "de": "Davonlaufen ist auch eine Kunst. Die beste sogar.",
+  "en": "Running away is an art, too. The best one, even.",
+  "audio": null,
+  "reviewed": false
+ }
+]

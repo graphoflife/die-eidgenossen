@@ -1,0 +1,60 @@
+class_name Lesson
+extends Node
+## A teacher's short words while somebody tries a new way to move. The lines
+## come from data/move_lines.json, in order; each waits until the learner has
+## done what `until` names, or until `seconds` have passed.
+
+const FILE: String = "res://data/move_lines.json"
+const PAUSE: float = 1.1
+
+static var _known: Dictionary = {}
+
+var _lines: Array[Dictionary] = []
+var _now: int = -1
+var _left: float = 0.4
+
+
+## topic: beginning of the ids. Nobody hears the same lesson twice in a run,
+## except what they have not managed yet.
+static func start(way: OtherWay, topic: String) -> void:
+	var lesson := Lesson.new()
+	for line: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(FILE)):
+		if str(line.id).begins_with(topic + "_lesson_") and not _known.has(line.id):
+			lesson._lines.append(line)
+	way.add_child(lesson)
+	way.did.connect(lesson._on_did)
+
+
+## One of the remarks "topic_what_1", "topic_what_2" ...
+static func remark(group: String, seconds: float = 3.0) -> void:
+	var choice: Array[Dictionary] = []
+	for line: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(FILE)):
+		if str(line.id).rsplit("_", true, 1)[0] == group:
+			choice.append(line)
+	if not choice.is_empty():
+		_show(choice.pick_random(), seconds)
+
+
+static func _show(line: Dictionary, seconds: float) -> void:
+	var keys: String = "\n" + str(line.keys) if line.get("keys") else ""
+	Prompt.tell("«%s»\n%s%s" % [line.gsw, line.en, keys], seconds)
+
+
+func _process(delta: float) -> void:
+	_left -= delta
+	if _left > 0.0:
+		return
+	_now += 1
+	if _now >= _lines.size():
+		queue_free()
+		return
+	var line: Dictionary = _lines[_now]
+	_left = float(line.get("seconds", 8.0))
+	_show(line, _left)
+
+
+func _on_did(what: StringName) -> void:
+	if _now < 0 or _now >= _lines.size() or str(_lines[_now].get("until", "")) != String(what):
+		return
+	_known[_lines[_now].id] = true
+	_left = minf(_left, PAUSE)

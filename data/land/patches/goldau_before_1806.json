@@ -1,0 +1,4 @@
+{"name": "Goldau before the rockslide", "to": 1806, "over": "middle", "corner": [682800, 215500],
+ "picture": "goldau_before_1806.png",
+ "source": "made by tools/make_goldau.py from today's heights; volumes and section after Thuro, Berner, Eberhardt 2006, outline after Zay's map; the ground below the debris is guessed, see docs/GOLDAU.md",
+ "notes": "The slide came on 2 September 1806. Our calendar has whole years, so 1806 still shows the land before it."}

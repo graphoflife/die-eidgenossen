@@ -1,0 +1,344 @@
+[
+ {
+  "id": "fish_bite_1",
+  "speaker": "fisherwoman",
+  "gsw": "Jetz! Zieh!",
+  "de": "Jetzt! Zieh!",
+  "en": "Now! Pull!",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fish_early_1",
+  "speaker": "fisherwoman",
+  "gsw": "Z früeh. De het nor gschnupperet.",
+  "de": "Zu früh. Der hat nur geschnuppert.",
+  "en": "Too early. It was only sniffing.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fish_early_2",
+  "speaker": "fisherwoman",
+  "gsw": "Nid so gsprängt! E Fisch isch ke Burgunder.",
+  "de": "Nicht so hastig! Ein Fisch ist kein Burgunder.",
+  "en": "Not so hasty! A fish is no Burgundian.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fish_missed_1",
+  "speaker": "fisherwoman",
+  "gsw": "Wägg. Ond de Wurm au.",
+  "de": "Weg. Und der Wurm auch.",
+  "en": "Gone. And so is the worm.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fish_missed_2",
+  "speaker": "fisherwoman",
+  "gsw": "Hesch gschlofe?",
+  "de": "Hast du geschlafen?",
+  "en": "Were you asleep?",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fish_broken_1",
+  "speaker": "fisherwoman",
+  "gsw": "Abgresse! Gopferdammi, das esch mis Rosshoor gsi.",
+  "de": "Abgerissen! Gopferdammi, das war mein Rosshaar.",
+  "en": "Snapped! Damn it, that was my horsehair.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fish_slack_1",
+  "speaker": "fisherwoman",
+  "gsw": "Wenn d Schnuer lampet, seit de Fisch adie.",
+  "de": "Wenn die Schnur durchhängt, sagt der Fisch adieu.",
+  "en": "When the line hangs slack, the fish says goodbye.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fish_landed_1",
+  "speaker": "fisherwoman",
+  "gsw": "Lueg do! Dä chond i d Pfanne.",
+  "de": "Schau an! Der kommt in die Pfanne.",
+  "en": "Look at that! Into the pan with it.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fish_landed_2",
+  "speaker": "fisherwoman",
+  "gsw": "Ned schlächt för eine met Stifel.",
+  "de": "Nicht schlecht für einen mit Stiefeln.",
+  "en": "Not bad for a man in boots.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fish_grass_1",
+  "speaker": "fisherwoman",
+  "gsw": "Fisch hets im Wasser.",
+  "de": "Fische hat es im Wasser.",
+  "en": "The fish are in the water.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "herb_good_1",
+  "speaker": "brother",
+  "gsw": "Das esch s rächte. D Nase het ned gloge.",
+  "de": "Das ist das richtige. Die Nase hat nicht gelogen.",
+  "en": "That is the right one. Your nose did not lie.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "herb_bad_1",
+  "speaker": "brother",
+  "gsw": "Hm. Das wörd e langi Nacht.",
+  "de": "Hm. Das wird eine lange Nacht.",
+  "en": "Hm. This will be a long night.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "herb_bad_2",
+  "speaker": "brother",
+  "gsw": "Ich ha au scho eis verwächslet. Einisch.",
+  "de": "Ich habe auch schon eines verwechselt. Einmal.",
+  "en": "I mixed one up myself. Once.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "sword_start_1",
+  "speaker": "master",
+  "gsw": "Chom. Ond schlah nid zerscht, süsch lernsch nüt.",
+  "de": "Komm. Und schlag nicht zuerst, sonst lernst du nichts.",
+  "en": "Come. And do not strike first, or you will learn nothing.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "sword_hit_1",
+  "speaker": "master",
+  "gsw": "Guet gschlage.",
+  "de": "Gut geschlagen.",
+  "en": "Well struck.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "sword_hit_2",
+  "speaker": "master",
+  "gsw": "Das het gsässe.",
+  "de": "Das hat gesessen.",
+  "en": "That one landed.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "sword_struck_1",
+  "speaker": "master",
+  "gsw": "Lueg uf d Schoultere, ned uf s Schwärt!",
+  "de": "Schau auf die Schultern, nicht auf das Schwert!",
+  "en": "Watch the shoulders, not the sword!",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "sword_struck_2",
+  "speaker": "master",
+  "gsw": "Z spot.",
+  "de": "Zu spät.",
+  "en": "Too late.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "sword_won_1",
+  "speaker": "master",
+  "gsw": "Gnueg. Du hesch mi. Säg s niemerem.",
+  "de": "Genug. Du hast mich. Sag es niemandem.",
+  "en": "Enough. You have me. Tell nobody.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "sword_lost_1",
+  "speaker": "master",
+  "gsw": "Tot. Ufstoh, no einisch.",
+  "de": "Tot. Aufstehen, noch einmal.",
+  "en": "Dead. Get up, once more.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "bow_gold_1",
+  "speaker": "archer",
+  "gsw": "Parbleu! Jo, das zellt.",
+  "de": "Parbleu! Ja, das zählt.",
+  "en": "Parbleu! Yes, that counts.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "bow_miss_1",
+  "speaker": "archer",
+  "gsw": "De Baum het der nüt gmacht.",
+  "de": "Der Baum hat dir nichts getan.",
+  "en": "That tree did you no harm.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "bow_miss_2",
+  "speaker": "archer",
+  "gsw": "Wenigschtens rüefts niemer aua.",
+  "de": "Wenigstens ruft niemand aua.",
+  "en": "At least nobody is shouting ouch.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "smith_cold_1",
+  "speaker": "smith",
+  "gsw": "Z chalt! Ghörsch ned, wie s brüelet?",
+  "de": "Zu kalt! Hörst du nicht, wie es schreit?",
+  "en": "Too cold! Can you not hear it scream?",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "smith_burnt_1",
+  "speaker": "smith",
+  "gsw": "Verbrönnt. Jetz hesch Schlacke gschmidet.",
+  "de": "Verbrannt. Jetzt hast du Schlacke geschmiedet.",
+  "en": "Burnt. Now you have forged slag.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "smith_good_1",
+  "speaker": "smith",
+  "gsw": "So. Das tönt noch Arbet.",
+  "de": "So. Das klingt nach Arbeit.",
+  "en": "There. That sounds like work.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "smith_done_bad_1",
+  "speaker": "smith",
+  "gsw": "Mit dem chasch Anke striiche. Bim Föhn.",
+  "de": "Damit kannst du Butter streichen. Bei Föhn.",
+  "en": "You can spread butter with that. In a warm wind.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "smith_done_ok_1",
+  "speaker": "smith",
+  "gsw": "Es Mässer. Me gseht s, wenn me s weiss.",
+  "de": "Ein Messer. Man sieht es, wenn man es weiss.",
+  "en": "A knife. You can see it, once you know.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "smith_done_great_1",
+  "speaker": "smith",
+  "gsw": "Rüüdig guet. Das bhalt i sälber.",
+  "de": "Verdammt gut. Das behalte ich selbst.",
+  "en": "Damned good. I am keeping that one myself.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "drink_wine_1",
+  "speaker": "innkeeper",
+  "gsw": "Gsondheit. De zwöit goht schnäller.",
+  "de": "Gesundheit. Der zweite geht schneller.",
+  "en": "Health. The second goes quicker.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "drink_cider_1",
+  "speaker": "innkeeper",
+  "gsw": "Moscht vo hür. Suur macht lostig.",
+  "de": "Most von diesem Jahr. Sauer macht lustig.",
+  "en": "This year's cider. Sour makes merry.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "drink_spirit_1",
+  "speaker": "innkeeper",
+  "gsw": "Das esch Medizin! Nor es Schlöckli!",
+  "de": "Das ist Medizin! Nur ein Schlückchen!",
+  "en": "That is medicine! Only a sip!",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "drink_water_1",
+  "speaker": "innkeeper",
+  "gsw": "Wasser? Besch chrank?",
+  "de": "Wasser? Bist du krank?",
+  "en": "Water? Are you ill?",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "drink_poppy_1",
+  "speaker": "bath keeper",
+  "gsw": "Es tuet nömme weh. Nüt tuet meh weh.",
+  "de": "Es tut nicht mehr weh. Nichts tut mehr weh.",
+  "en": "It no longer hurts. Nothing hurts any more.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "drink_smoke_1",
+  "speaker": "bath keeper",
+  "gsw": "Muul uf, ischnuufe. D Zahnwörm händ das gar ned gärn.",
+  "de": "Mund auf, einatmen. Die Zahnwürmer mögen das gar nicht.",
+  "en": "Open your mouth, breathe in. The tooth worms hate this.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "drink_theriac_1",
+  "speaker": "bath keeper",
+  "gsw": "Us Venedig! Hilft gäge alles. Vorallem gäge s Gäld.",
+  "de": "Aus Venedig! Hilft gegen alles. Vor allem gegen das Geld.",
+  "en": "From Venice! Good against everything. Money above all.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "drink_much_1",
+  "speaker": "mercenary",
+  "gsw": "I bi ned ... de Bode esch schreg.",
+  "de": "Ich bin nicht ... der Boden ist schief.",
+  "en": "I am not ... the floor is crooked.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "drink_much_2",
+  "speaker": "mercenary",
+  "gsw": "Wär het de Wäg verschobe? Gopferdammi.",
+  "de": "Wer hat den Weg verschoben? Gopferdammi.",
+  "en": "Who moved the road? Damn it.",
+  "audio": null,
+  "reviewed": false
+ }
+]

@@ -1,0 +1,209 @@
+[
+ {
+  "id": "fire_tale_1",
+  "speaker": "carter",
+  "gsw": "Hock ab. S Füür froget ned, wohär de chonsch.",
+  "de": "Setz dich. Das Feuer fragt nicht, woher du kommst.",
+  "en": "Sit down. The fire does not ask where you come from.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fire_tale_2",
+  "speaker": "carter",
+  "gsw": "Mis Ross het meh vo de Wält gseh als de Schultheiss. Ond redt weniger.",
+  "de": "Mein Pferd hat mehr von der Welt gesehen als der Schultheiss. Und redet weniger.",
+  "en": "My horse has seen more of the world than the mayor. And talks less.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fire_tale_3",
+  "speaker": "carter",
+  "gsw": "Z Murte hani gfrore. Ned wäge de Chelti.",
+  "de": "In Murten habe ich gefroren. Nicht wegen der Kälte.",
+  "en": "At Murten I shivered. Not because of the cold.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fire_tale_4",
+  "speaker": "carter",
+  "gsw": "Noch em dritte Schiit esch jede e Held. Drom gohni vorhär go schlofe.",
+  "de": "Nach dem dritten Scheit ist jeder ein Held. Darum gehe ich vorher schlafen.",
+  "en": "After the third log everybody is a hero. So I go to sleep before that.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fire_tale_5",
+  "speaker": "carter",
+  "gsw": "Die einte hend Burgunder Silber. Die andere hend trochni Söck. I weiss, wär besser schloft.",
+  "de": "Die einen haben Burgunder Silber. Die anderen haben trockene Socken. Ich weiss, wer besser schläft.",
+  "en": "Some have Burgundian silver. Others have dry socks. I know who sleeps better.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fire_tale_6",
+  "speaker": "carter",
+  "gsw": "Los einisch. ... Nüt. Schöner werds hött nömme.",
+  "de": "Hör einmal. ... Nichts. Schöner wird es heute nicht mehr.",
+  "en": "Listen. ... Nothing. It will not get better than this today.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fire_wet_1",
+  "speaker": "mercenary",
+  "gsw": "Pflotschnass. Do bruuchts Geduld ond e Fluech.",
+  "de": "Klatschnass. Da braucht es Geduld und einen Fluch.",
+  "en": "Soaking wet. This takes patience and a curse.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fire_lit_1",
+  "speaker": "mercenary",
+  "gsw": "So. Brav.",
+  "de": "So. Brav.",
+  "en": "There. Good boy.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fire_lit_2",
+  "speaker": "mercenary",
+  "gsw": "Es brönnt. Ond i ha no beidi Augsbraue.",
+  "de": "Es brennt. Und ich habe noch beide Augenbrauen.",
+  "en": "It burns. And I still have both eyebrows.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "view_1",
+  "speaker": "mercenary",
+  "gsw": "Do blibi no chli.",
+  "de": "Hier bleibe ich noch ein wenig.",
+  "en": "I will stay here a little longer.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "view_2",
+  "speaker": "mercenary",
+  "gsw": "Ond das alles choscht nüt. Seg s niemerem z Lozärn.",
+  "de": "Und das alles kostet nichts. Sag es niemandem in Luzern.",
+  "en": "And all this costs nothing. Do not tell anyone in Lucerne.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "view_3",
+  "speaker": "mercenary",
+  "gsw": "Drü Johr Chrieg. Ond do esch eifach Friitig.",
+  "de": "Drei Jahre Krieg. Und hier ist einfach Freitag.",
+  "en": "Three years of war. And here it is simply Friday.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fish_scared_1",
+  "speaker": "fisherwoman",
+  "gsw": "Bravo. Em Fisch grad uf e Chopf.",
+  "de": "Bravo. Dem Fisch gerade auf den Kopf.",
+  "en": "Well done. Right on its head.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fish_weed_1",
+  "speaker": "fisherwoman",
+  "gsw": "Jetz hockt er im Chrut ond lachet. Wenn er abe wott, muesch hebe.",
+  "de": "Jetzt sitzt er im Kraut und lacht. Wenn er hinunter will, musst du halten.",
+  "en": "Now it sits in the weed and laughs. When it dives, you must hold.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fish_leapt_1",
+  "speaker": "fisherwoman",
+  "gsw": "Wenn er gompet, muesch noogä. Ned risse.",
+  "de": "Wenn er springt, musst du nachgeben. Nicht reissen.",
+  "en": "When it leaps, you must give. Do not pull.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fish_torn_1",
+  "speaker": "fisherwoman",
+  "gsw": "Z grob. Das Muul esch kei Rossgschirr.",
+  "de": "Zu grob. Das Maul ist kein Pferdegeschirr.",
+  "en": "Too rough. That mouth is no harness.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fish_legend_1",
+  "speaker": "fisherwoman",
+  "gsw": "Gopferdammi. Dä hani scho als Meitli gseh.",
+  "de": "Gopferdammi. Den habe ich schon als Mädchen gesehen.",
+  "en": "Goddamn. I saw that one when I was a girl.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "ruetli_fire_1",
+  "speaker": "boatman",
+  "gsw": "Hesch s Schiff aabonde?",
+  "de": "Hast du das Schiff angebunden?",
+  "en": "Did you tie up the boat?",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "ruetli_fire_2",
+  "speaker": "carrier",
+  "gsw": "Jo. Das hani s letscht Mol au gseit.",
+  "de": "Ja. Das habe ich letztes Mal auch gesagt.",
+  "en": "Yes. I said that last time too.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "ruetli_fire_3",
+  "speaker": "elder",
+  "gsw": "Drü Manne am ene Füür, ond kene het Salz mitbrocht.",
+  "de": "Drei Männer an einem Feuer, und keiner hat Salz mitgebracht.",
+  "en": "Three men at one fire, and nobody has brought salt.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "ruetli_fire_4",
+  "speaker": "carrier",
+  "gsw": "Üsi Chue stoht wider bim Nochber. Er seit, es gfall ere det.",
+  "de": "Unsere Kuh steht wieder beim Nachbarn. Er sagt, es gefalle ihr dort.",
+  "en": "Our cow is at the neighbour's again. He says she likes it there.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "ruetli_fire_5",
+  "speaker": "elder",
+  "gsw": "I ha chalti Füess. Verzell das de Chend, wenns einisch froged.",
+  "de": "Ich habe kalte Füsse. Erzähl das den Kindern, wenn sie einmal fragen.",
+  "en": "My feet are cold. Tell that to the children if they ever ask.",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "ruetli_fire_6",
+  "speaker": "boatman",
+  "gsw": "Schriib das jo ned uf. - Wie au? Vo üs cha kene schriibe.",
+  "de": "Schreib das ja nicht auf. - Wie auch? Von uns kann keiner schreiben.",
+  "en": "Don't you write this down. - How could I? None of us can write.",
+  "audio": null,
+  "reviewed": false
+ }
+]

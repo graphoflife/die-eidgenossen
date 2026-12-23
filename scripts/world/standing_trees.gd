@@ -1,0 +1,151 @@
+class_name StandingTrees
+extends RefCounted
+## Knows every tree that forest.gd has planted, and can take a single one out
+## of the forest: out of all its pictures (near, far, tiny, shadow) and out of
+## the collision. falling_tree.gd then puts a real tree there. A script says
+## where that is allowed: allow().
+
+class One:
+	var kind: String
+	## Foot, turn and size, as in the MultiMesh.
+	var place: Transform3D
+	## Brightness, warmth, luck and kind for the shader.
+	var custom: Color
+
+	func foot() -> Vector3:
+		return place.origin
+
+	func height() -> float:
+		var tall: float = LeafTrees.KINDS[kind].high if TreeKinds.is_leafy(kind) else TreeMeshes.HIGH
+		return tall * place.basis.y.length()
+
+
+class Cell:
+	var kinds: Dictionary = {}
+	var customs: Dictionary = {}
+	## [MultiMesh, the places in it].
+	var drawn: Array[Array] = []
+	var body: RID
+	var trunks := PackedVector3Array()
+
+
+## Too thin to be felled: they are not looked for.
+const NOT_FOR_THE_AXE: Array[String] = ["young"]
+const NOWHERE := Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
+
+static var _cells: Dictionary[Vector2i, Cell] = {}
+static var _cell_size: float = 64.0
+## Middle and radius of the woods where trees may be felled.
+static var _allowed: Array[Vector3] = []
+
+
+static func forget() -> void:
+	PreparedTree.forget()
+	_cells.clear()
+	_allowed.clear()
+
+
+## All trees of one cell of the forest.
+static func keep(key: Vector2i, size: float, kinds: Dictionary) -> void:
+	_cell_size = size
+	_cell(key).kinds = kinds
+
+
+static func keep_customs(key: Vector2i, kind: String, customs: Array[Color]) -> void:
+	_cell(key).customs[kind] = customs
+
+
+static func keep_drawn(key: Vector2i, instance: MultiMeshInstance3D, places: Array[Transform3D]) -> void:
+	_cell(key).drawn.append([instance.multimesh, places])
+
+
+## feet: in the order of the shapes in the body.
+static func keep_body(key: Vector2i, body: RID, feet: PackedVector3Array) -> void:
+	_cell(key).body = body
+	_cell(key).trunks = feet
+
+
+static func allow(middle: Vector2, radius: float) -> void:
+	_allowed.append(Vector3(middle.x, middle.y, radius))
+	_warm(middle, radius)
+
+
+## Reading back from the graphics card stops the picture for a moment. Here
+## that happens while the place is built, not at the first blow of the axe.
+static func _warm(middle: Vector2, radius: float) -> void:
+	for tree: One in around(Vector3(middle.x, 0, middle.y), radius):
+		TreeKinds.near_arrays(tree.kind)
+	for key: Vector2i in _cells:
+		var near: Vector2 = middle.clamp(Vector2(key) * _cell_size, Vector2(key + Vector2i.ONE) * _cell_size)
+		if near.distance_to(middle) > radius:
+			continue
+		for entry: Array in _cells[key].drawn:
+			(entry[0] as MultiMesh).get_instance_transform(0)
+
+
+static func may_fell(at: Vector3) -> bool:
+	for wood: Vector3 in _allowed:
+		if Vector2(at.x - wood.x, at.z - wood.y).length() < wood.z:
+			return true
+	return false
+
+
+## All full-grown trees around a point.
+static func around(at: Vector3, reach: float) -> Array[One]:
+	var found: Array[One] = []
+	var from := Vector2i(((Vector2(at.x, at.z) - Vector2.ONE * reach) / _cell_size).floor())
+	var to := Vector2i(((Vector2(at.x, at.z) + Vector2.ONE * reach) / _cell_size).floor())
+	for z: int in range(from.y, to.y + 1):
+		for x: int in range(from.x, to.x + 1):
+			var cell: Cell = _cells.get(Vector2i(x, z))
+			if cell == null:
+				continue
+			for kind: String in cell.kinds:
+				if kind in NOT_FOR_THE_AXE:
+					continue
+				var places: Array[Transform3D] = cell.kinds[kind]
+				for i: int in places.size():
+					var foot: Vector3 = places[i].origin
+					if places[i].basis.x == Vector3.ZERO or Vector2(foot.x - at.x, foot.z - at.z).length() > reach:
+						continue
+					var tree := One.new()
+					tree.kind = kind
+					tree.place = places[i]
+					tree.custom = cell.customs[kind][i] if cell.customs.has(kind) else Color(1, 1, 0.5, TreeKinds.KINDS[kind][1])
+					found.append(tree)
+	return found
+
+
+static func nearest(at: Vector3, reach: float) -> One:
+	var best: One = null
+	for tree: One in around(at, reach):
+		if best == null or tree.foot().distance_squared_to(at) < best.foot().distance_squared_to(at):
+			best = tree
+	return best
+
+
+## The tree is gone from the forest, for good.
+static func take(tree: One) -> void:
+	var foot: Vector3 = tree.foot()
+	var cell: Cell = _cells.get(Vector2i(floori(foot.x / _cell_size), floori(foot.z / _cell_size)))
+	if cell == null:
+		return
+	for entry: Array in cell.drawn:
+		var places: Array[Transform3D] = entry[1]
+		for i: int in places.size():
+			if places[i].origin == foot:
+				(entry[0] as MultiMesh).set_instance_transform(i, NOWHERE)
+	for i: int in cell.trunks.size():
+		if cell.trunks[i] == foot and cell.body.is_valid():
+			PhysicsServer3D.body_set_shape_disabled(cell.body, i, true)
+	for kind: String in cell.kinds:
+		var places: Array[Transform3D] = cell.kinds[kind]
+		for i: int in places.size():
+			if places[i].origin == foot:
+				places[i] = Transform3D(NOWHERE.basis, foot)
+
+
+static func _cell(key: Vector2i) -> Cell:
+	if not _cells.has(key):
+		_cells[key] = Cell.new()
+	return _cells[key]

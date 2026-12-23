@@ -1,0 +1,162 @@
+class_name FigureRig
+extends RefCounted
+## The bones of every figure and which bones move which part of the body.
+## A figure looks along -z; left is -x. All bones rest without rotation.
+
+enum {HIPS, SPINE, CHEST, NECK, HEAD, HAT, FEATHER, EYE_L, EYE_R,
+	COLLAR_L, ARM_L, FOREARM_L, HAND_L, FINGERS_L, TIPS_L, THUMB_L,
+	COLLAR_R, ARM_R, FOREARM_R, HAND_R, FINGERS_R, TIPS_R, THUMB_R,
+	THIGH_L, SHIN_L, FOOT_L, TOES_L, THIGH_R, SHIN_R, FOOT_R, TOES_R,
+	SKIRT_FL, SKIRT_FR, SKIRT_BL, SKIRT_BR, SWORD, BAG, CAPE, HILT}
+
+## Parts that hang on several bones; every smaller number is one single bone.
+enum Part {TORSO = 100, NECKLINE, ARM, HAND, LEG, SHOE, SKIRT, CAPE_CLOTH}
+
+const NAMES: Array[String] = ["hips", "spine", "chest", "neck", "head", "hat", "feather", "eye_l", "eye_r",
+	"collar_l", "arm_l", "forearm_l", "hand_l", "fingers_l", "tips_l", "thumb_l",
+	"collar_r", "arm_r", "forearm_r", "hand_r", "fingers_r", "tips_r", "thumb_r",
+	"thigh_l", "shin_l", "foot_l", "toes_l", "thigh_r", "shin_r", "foot_r", "toes_r",
+	"skirt_fl", "skirt_fr", "skirt_bl", "skirt_br", "sword", "bag", "cape", "hilt"]
+const PARENTS: Array[int] = [-1, HIPS, SPINE, CHEST, NECK, HEAD, HAT, HEAD, HEAD,
+	CHEST, COLLAR_L, ARM_L, FOREARM_L, HAND_L, FINGERS_L, HAND_L,
+	CHEST, COLLAR_R, ARM_R, FOREARM_R, HAND_R, FINGERS_R, HAND_R,
+	HIPS, THIGH_L, SHIN_L, FOOT_L, HIPS, THIGH_R, SHIN_R, FOOT_R,
+	HIPS, HIPS, HIPS, HIPS, HIPS, HIPS, CHEST, SWORD]
+## Where each joint is when the figure stands straight, metres, for 1.80 m.
+const JOINTS: Array[Vector3] = [Vector3(0, 0.94, 0), Vector3(0, 1.06, 0.005), Vector3(0, 1.24, 0.010), Vector3(0, 1.490, 0.022), Vector3(0, 1.615, 0.012),
+	Vector3(0, 1.735, 0), Vector3(0.095, 1.775, 0.02), Vector3(-0.0315, 1.682, -0.071), Vector3(0.0315, 1.682, -0.071),
+	Vector3(-0.025, 1.455, 0.0), Vector3(-0.172, 1.432, 0.010), Vector3(-0.204, 1.147, 0.018), Vector3(-0.222, 0.898, 0.004), Vector3(-0.226, 0.812, -0.002), Vector3(-0.223, 0.770, -0.002), Vector3(-0.212, 0.868, -0.024),
+	Vector3(0.025, 1.455, 0.0), Vector3(0.172, 1.432, 0.010), Vector3(0.204, 1.147, 0.018), Vector3(0.222, 0.898, 0.004), Vector3(0.226, 0.812, -0.002), Vector3(0.223, 0.770, -0.002), Vector3(0.212, 0.868, -0.024),
+	Vector3(-0.092, 0.910, 0), Vector3(-0.096, 0.495, -0.004), Vector3(-0.098, 0.09, 0.012), Vector3(-0.102, 0.026, -0.113),
+	Vector3(0.092, 0.910, 0), Vector3(0.096, 0.495, -0.004), Vector3(0.098, 0.09, 0.012), Vector3(0.102, 0.026, -0.113),
+	Vector3(-0.05, 1.02, -0.06), Vector3(0.05, 1.02, -0.06), Vector3(-0.05, 1.02, 0.06), Vector3(0.05, 1.02, 0.06),
+	Vector3(-0.19, 1.0, 0.0), Vector3(0.19, 1.04, 0.05), Vector3(0, 1.44, 0.05), Vector3(-0.215, 1.03, -0.055)]
+
+
+static func make_skeleton() -> Skeleton3D:
+	var skeleton := Skeleton3D.new()
+	for i: int in NAMES.size():
+		skeleton.add_bone(NAMES[i])
+		skeleton.set_bone_parent(i, PARENTS[i])
+		skeleton.set_bone_rest(i, Transform3D(Basis.IDENTITY, offset(i)))
+	skeleton.reset_bone_poses()
+	return skeleton
+
+
+## From the parent joint to this one.
+static func offset(bone: int) -> Vector3:
+	return JOINTS[bone] - (JOINTS[PARENTS[bone]] if PARENTS[bone] >= 0 else Vector3.ZERO)
+
+
+## Adds the four bones and weights that hold a point of this part.
+static func hold(part: int, p: Vector3, bones: PackedInt32Array, weights: PackedFloat32Array) -> void:
+	var left: bool = p.x < 0.0
+	match part:
+		Part.TORSO:
+			_torso(p, bones, weights)
+		Part.NECKLINE:
+			# The throat follows the head before the back of the neck does.
+			var tilted: float = p.y - p.z * 0.5
+			var head: float = smoothstep(1.545, 1.600, tilted)
+			var chest: float = smoothstep(1.520, 1.462, p.y)
+			_add(bones, weights, HEAD, head, NECK, (1.0 - head) * (1.0 - chest), CHEST, (1.0 - head) * chest)
+		Part.ARM:
+			_arm(p, COLLAR_L if left else COLLAR_R, bones, weights)
+		Part.HAND:
+			_hand(p, HAND_L if left else HAND_R, bones, weights)
+		Part.LEG:
+			_leg(p, THIGH_L if left else THIGH_R, bones, weights)
+		Part.SHOE:
+			var toes: float = smoothstep(-0.095, -0.135, p.z)
+			var shin: float = smoothstep(0.085, 0.165, p.y)
+			var foot: int = FOOT_L if left else FOOT_R
+			_add(bones, weights, foot, (1.0 - toes) * (1.0 - shin), foot + 1, toes * (1.0 - shin), foot - 1, shin)
+		Part.SKIRT:
+			_skirt(p, bones, weights)
+		Part.CAPE_CLOTH:
+			var free: float = smoothstep(1.42, 1.22, p.y)
+			_add(bones, weights, CHEST, 1.0 - free, CAPE, free)
+		_:
+			_add(bones, weights, part, 1.0)
+
+
+static func _add(bones: PackedInt32Array, weights: PackedFloat32Array, a: int, wa: float, b: int = 0, wb: float = 0.0, c: int = 0, wc: float = 0.0, d: int = 0, wd: float = 0.0) -> void:
+	bones.append(a)
+	bones.append(b)
+	bones.append(c)
+	bones.append(d)
+	var sum: float = 1.0 / maxf(wa + wb + wc + wd, 0.0001)
+	weights.append(wa * sum)
+	weights.append(wb * sum)
+	weights.append(wc * sum)
+	weights.append(wd * sum)
+
+
+static func _torso(p: Vector3, bones: PackedInt32Array, weights: PackedFloat32Array) -> void:
+	var side: float = absf(p.x)
+	var hips: float = smoothstep(1.13, 0.98, p.y)
+	var chest: float = smoothstep(1.12, 1.31, p.y)
+	# The outer shoulder rises and turns with collarbone and arm.
+	var collar: float = smoothstep(0.075, 0.165, side) * smoothstep(1.27, 1.40, p.y)
+	var neck: float = smoothstep(1.475, 1.55, p.y) * (1.0 - collar)
+	var left: bool = p.x < 0.0
+	if p.y < 1.27:
+		_add(bones, weights, HIPS, hips, SPINE, (1.0 - hips) * (1.0 - chest), CHEST, chest)
+		return
+	var arm: float = collar * smoothstep(0.155, 0.215, side) * 0.55
+	_add(bones, weights, CHEST, (1.0 - collar) * (1.0 - neck), COLLAR_L if left else COLLAR_R, collar - arm, ARM_L if left else ARM_R, arm, NECK, neck)
+
+
+static func _arm(p: Vector3, collar: int, bones: PackedInt32Array, weights: PackedFloat32Array) -> void:
+	var side: float = absf(p.x)
+	if p.y > 1.27:
+		# Along the slanted line from neck to armpit.
+		var out: float = side - (p.y - 1.40) * 0.45
+		var arm: float = smoothstep(0.115, 0.205, out)
+		_add(bones, weights, collar, (1.0 - arm) * 0.8, collar + 1, arm, CHEST, (1.0 - arm) * 0.2)
+	elif p.y > 1.02:
+		var lower: float = smoothstep(1.205, 1.090, p.y)
+		_add(bones, weights, collar + 1, 1.0 - lower, collar + 2, lower)
+	else:
+		var hand: float = smoothstep(0.925, 0.872, p.y)
+		_add(bones, weights, collar + 2, 1.0 - hand, collar + 3, hand)
+
+
+static func _hand(p: Vector3, hand: int, bones: PackedInt32Array, weights: PackedFloat32Array) -> void:
+	# The thumb lies in front of the palm; its root reaches further back.
+	var edge: float = lerpf(-0.0365, -0.018, smoothstep(0.830, 0.872, p.y))
+	var thumb: float = smoothstep(edge, edge - 0.008, p.z) * smoothstep(0.890, 0.862, p.y) * smoothstep(0.755, 0.765, p.y)
+	var fingers: float = smoothstep(0.826, 0.800, p.y) * (1.0 - thumb)
+	var tips: float = smoothstep(0.780, 0.760, p.y) * fingers
+	_add(bones, weights, hand, 1.0 - thumb - fingers, hand + 1, fingers - tips, hand + 2, tips, hand + 3, thumb)
+
+
+static func _leg(p: Vector3, thigh: int, bones: PackedInt32Array, weights: PackedFloat32Array) -> void:
+	if p.y > 0.72:
+		# Buttock and groin stay with the pelvis longer than the outer thigh.
+		var hips: float = smoothstep(0.80, 0.985, p.y + p.z * 0.35)
+		_add(bones, weights, thigh, 1.0 - hips, HIPS, hips)
+	elif p.y > 0.26:
+		var shin: float = smoothstep(0.575, 0.425, p.y)
+		_add(bones, weights, thigh, 1.0 - shin, thigh + 1, shin)
+	else:
+		var foot: float = smoothstep(0.165, 0.075, p.y)
+		_add(bones, weights, thigh + 1, 1.0 - foot, thigh + 2, foot)
+
+
+## Skirts hang on four hinges at the waist, which the legs push outwards.
+static func _skirt(p: Vector3, bones: PackedInt32Array, weights: PackedFloat32Array) -> void:
+	if p.y > 1.03:
+		_torso(p, bones, weights)
+		return
+	var free: float = smoothstep(1.03, 0.90, p.y)
+	var right: float = smoothstep(-0.10, 0.10, p.x)
+	var back: float = smoothstep(-0.09, 0.09, p.z)
+	# Weights for four hinges; the hips keep what is left near the waist.
+	var w: Array[float] = [(1.0 - right) * (1.0 - back), right * (1.0 - back), (1.0 - right) * back, right * back]
+	if free < 1.0:
+		var nearest: int = (SKIRT_FL if back < 0.5 else SKIRT_BL)
+		var share: float = maxf(back, 1.0 - back)
+		_add(bones, weights, HIPS, 1.0 - free * share, nearest, free * share * (1.0 - right), nearest + 1, free * share * right)
+	else:
+		_add(bones, weights, SKIRT_FL, w[0], SKIRT_FR, w[1], SKIRT_BL, w[2], SKIRT_BR, w[3])

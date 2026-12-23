@@ -1,0 +1,258 @@
+class_name Figure
+extends Node3D
+## A person of about 1478, built in code. `look` says what they look like,
+## FigureMotion moves them. Used by the player, the townspeople and later by
+## story characters: set `look`, add to the tree, then set `motion` values.
+## `motion.feet.touched` tells of every foot that touches the ground.
+
+@export var look: FigureLook
+## Off for crowds: their owner calls animate() when it is needed.
+@export var animate_itself: bool = true
+## Share of the wind that reaches the figure, 0 in a closed room.
+@export var exposed: float = 1.0
+@export var motion_seed: int = 1
+
+## A woman's head sits lower over her narrower neck, metres.
+const NECK_DROP_WOMAN: float = 0.034
+const NECK_DROP_MAN: float = 0.014
+## Children have short necks.
+const NECK_DROP_CHILD: float = 0.036
+
+var motion: FigureMotion
+
+var _bones: Skeleton3D
+var _body: MeshInstance3D
+var _head: MeshInstance3D
+var _hair: MeshInstance3D
+var _beard: MeshInstance3D
+var _far_head: MeshInstance3D
+var _cloak: Cloak
+## Its hood and brooch.
+var _cloak_top: MeshInstance3D
+## Clothes only for the cold months, and only without them.
+var _winter: MeshInstance3D
+var _shared_skin: Skin
+var _facing: float = 0.0
+var _snowed: float = 0.0
+## Drawn beforehand in a thread, see draw().
+var _drawn: ArrayMesh
+var _hair_drawn: ArrayMesh
+
+static var _material: ShaderMaterial
+static var _skin: ShaderMaterial
+static var _hairs: ShaderMaterial
+static var _trims: ShaderMaterial
+
+
+func _ready() -> void:
+	if look == null:
+		look = FigureLook.new()
+	_build()
+	motion = FigureMotion.new(_bones, motion_seed)
+	motion.stoop = look.stoop
+	motion.neck_drop = (NECK_DROP_WOMAN if look.woman else NECK_DROP_MAN) + NECK_DROP_CHILD * look.childlike
+	motion.long_skirt = look.garment in [FigureLook.Garment.KIRTLE, FigureLook.Garment.GOWN, FigureLook.Garment.HABIT]
+	if look.garment != FigureLook.Garment.DOUBLET:
+		motion.skirt_share = Vector2(0.5, 0.75)
+	motion.carries = look.carries
+	motion.has_sword = look.armed
+	motion.has_cape = look.cape
+	motion.has_hat = look.headwear == FigureLook.Headwear.FELT_HAT or look.headwear == FigureLook.Headwear.STRAW_HAT
+	motion.settle()
+	motion.advance(0.0)
+	_facing = global_rotation.y
+	set_process(animate_itself)
+	Season.changed.connect(_dress_for)
+	_dress_for(Season.current)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and motion != null:
+		motion.let_go()
+
+
+func _process(delta: float) -> void:
+	animate(delta)
+
+
+func animate(delta: float) -> void:
+	var facing: float = global_rotation.y
+	motion.turning = lerpf(motion.turning, angle_difference(_facing, facing) / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
+	_facing = facing
+	var wind := Vector3(Weather.wind.x, 0, Weather.wind.y) * exposed
+	var local: Vector3 = wind.rotated(Vector3.UP, -facing)
+	motion.wind = Vector2(local.x, local.z)
+	motion.advance(delta)
+	_snowed = lerpf(_snowed, smoothstep(0.1, 0.6, Weather.snowfall_at(global_position.y) * exposed) * 0.85, 1.0 - exp(-0.25 * delta))
+	_body.set_instance_shader_parameter(&"snowed", _snowed)
+	if _head.visible and not motion.simple:
+		_show_face()
+		_shade_face()
+	if _cloak != null and _cloak.visible:
+		_cloak.wind = wind
+		_cloak.floor_height = 0.0 if motion.act in FigureActs.ON_GROUND else -100.0
+		_cloak.set_instance_shader_parameter(&"snowed", _snowed)
+		_cloak.advance(delta)
+
+
+func _show_face() -> void:
+	for part: MeshInstance3D in [_head, _beard]:
+		if part != null:
+			part.set(&"blend_shapes/blink", motion.blink)
+			part.set(&"blend_shapes/open", motion.mouth_open)
+			part.set(&"blend_shapes/smile", motion.smile)
+			part.set(&"blend_shapes/frown", motion.frown)
+			part.set(&"blend_shapes/raise", motion.raised)
+
+
+## Tells the skin where the brim of the hat is.
+func _shade_face() -> void:
+	if not motion.has_hat:
+		return
+	var hat: Transform3D = _bones.global_transform * _bones.get_bone_global_pose(FigureRig.HAT)
+	var middle: Vector3 = hat * Vector3(0, 0.0, -0.014)
+	for part: MeshInstance3D in [_head, _hair, _beard]:
+		if part != null:
+			part.set_instance_shader_parameter(&"brim", Vector4(middle.x, middle.y, middle.z, 0.222 * look.height))
+			part.set_instance_shader_parameter(&"brim_up", hat.basis.y.normalized())
+
+
+## Seen from afar a plain head and simple movements are enough.
+func set_near(near: bool, head_shadow: bool = true) -> void:
+	if _far_head == null:
+		return
+	_head.visible = near
+	if _beard != null:
+		_beard.visible = near
+	# The plain head throws the shadow for both: locks of hair are expensive there.
+	_far_head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if near else (GeometryInstance3D.SHADOW_CASTING_SETTING_ON if head_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+
+
+## On a bench or in a boat. Heights are metres over the figure's own origin.
+func sit(seat_height: float = 0.50, floor_height: float = 0.0) -> void:
+	motion.sitting = true
+	motion.seat_height = seat_height / look.height
+	motion.seat_floor = floor_height / look.height
+	motion.slope = Vector2.ZERO
+	motion.velocity = Vector3.ZERO
+	motion.airborne = false
+	motion.water = 0.0
+
+
+func stand() -> void:
+	motion.sitting = false
+	motion.handles = []
+	motion.settle()
+
+
+## After a jump to another place.
+func settle() -> void:
+	_facing = global_rotation.y
+	motion.turning = 0.0
+	motion.settle()
+	motion.advance(0.0)
+	if _cloak != null:
+		_cloak.reset()
+
+
+## Everything that needs no scene; crowds call it in threads before _ready().
+func draw() -> void:
+	var sketch := BodySketch.new()
+	sketch.detail = 0.64 if look.fine else 0.46
+	FigureClothes.new(look, sketch).build()
+	FigureHats.new(look, sketch).build()
+	FigureGear.new(look, sketch).build()
+	_drawn = sketch.commit(not look.fine)
+	_hair_drawn = FigureHead.hair(look)
+
+
+func _build() -> void:
+	_make_materials()
+	_bones = FigureRig.make_skeleton()
+	_bones.scale = Vector3(lerpf(1.0, look.height, 0.75), look.height, lerpf(1.0, look.height, 0.75))
+	_bones.set_bone_pose_scale(FigureRig.HEAD, Vector3.ONE * look.head_size)
+	add_child(_bones)
+	if _drawn == null:
+		draw()
+	_body = _hang_up(_drawn, _material)
+	var face: FigureFace = FigureHead.face(look)
+	_head = _hang_up(face.near, null)
+	_head.set_surface_override_material(0, _skin)
+	_head.set_surface_override_material(1, _trims)
+	_color_head(_head)
+	if _hair_drawn != null:
+		_hair = _hang_up(_hair_drawn, _hairs)
+		# Its shadow on the face would be a grid of dots.
+		_hair.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_color_head(_hair)
+	if look.beard > FigureHead.GROWN and face.beard != null:
+		_beard = _hang_up(face.long_beard if look.beard > FigureHead.FULL_BEARD else face.beard, _hairs)
+		_beard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_color_head(_beard)
+	if not look.fine:
+		_far_head = _hang_up(face.far, _skin)
+		_color_head(_far_head)
+		_head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_far_head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	if look.fine and not look.cape and look.has_cloak:
+		_cloak = Cloak.new(_bones, look)
+		add_child(_cloak)
+		_cloak_top = _hang_up(Cloak.draw_top(look).commit(false), _material)
+
+
+static func _make_materials() -> void:
+	if _material != null:
+		return
+	_material = ShaderMaterial.new()
+	_material.shader = preload("res://shaders/figure.gdshader")
+	_material.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
+	_material.set_shader_parameter(&"hand_paint", preload("res://assets/people/hands.webp"))
+	_skin = ShaderMaterial.new()
+	_skin.shader = preload("res://shaders/head.gdshader")
+	_skin.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
+	_skin.set_shader_parameter(&"skins", preload("res://assets/people/skins.webp"))
+	_hairs = ShaderMaterial.new()
+	_hairs.shader = preload("res://shaders/hair.gdshader")
+	_hairs.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
+	_hairs.set_shader_parameter(&"strands", preload("res://assets/people/hair.webp"))
+	_trims = ShaderMaterial.new()
+	_trims.shader = preload("res://shaders/trim.gdshader")
+	_trims.set_shader_parameter(&"strands", preload("res://assets/people/hair.webp"))
+
+
+func _hang_up(mesh: ArrayMesh, material: ShaderMaterial) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.material_override = material
+	_bones.add_child(part)
+	# One for all parts, or the bones would travel to the graphics card once for each.
+	if _shared_skin == null:
+		_shared_skin = _bones.create_skin_from_rest_transforms()
+	part.skin = _shared_skin
+	part.skeleton = part.get_path_to(_bones)
+	return part
+
+
+func _color_head(head: MeshInstance3D) -> void:
+	head.set_instance_shader_parameter(&"skin_color", Vector3(look.skin.r, look.skin.g, look.skin.b))
+	head.set_instance_shader_parameter(&"hair_color", Vector3(look.hair.r, look.hair.g, look.hair.b))
+	head.set_instance_shader_parameter(&"eye_color", Vector3(look.eyes.r, look.eyes.g, look.eyes.b))
+	var shaved: float = look.stubble if look.beard <= FigureHead.GROWN and not look.woman and look.childlike < 0.3 else (1.1 if look.beard > FigureHead.GROWN else 0.0)
+	head.set_instance_shader_parameter(&"traits", Vector4(look.age, shaved, -1.0 if look.garment == FigureLook.Garment.HABIT else look.freckles, look.ruddy * (-1.0 if FigureHead.hides_ears(look) else 1.0)))
+
+
+## Fur around the neck in winter; the cloak stays at home in summer.
+func _dress_for(season: StringName) -> void:
+	if _cloak != null:
+		_cloak.visible = season != &"summer"
+		_cloak_top.visible = _cloak.visible
+		motion.has_cloak = _cloak.visible
+		if _cloak.visible:
+			_cloak.reset()
+	if season == &"winter" and _winter == null and look.headwear != FigureLook.Headwear.HOOD and look.headwear != FigureLook.Headwear.VEIL:
+		var sketch := BodySketch.new()
+		sketch.detail = 1.0 if look.fine else 0.5
+		FigureClothes.new(look, sketch).build_winter_collar()
+		_winter = _hang_up(sketch.commit(not look.fine), _material)
+	if _winter != null:
+		_winter.visible = season == &"winter"
