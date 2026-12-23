@@ -1,4 +1,4 @@
-# After the Loot (working title)
+# Die Eidgenossen
 
 A quiet walking and adventure game through old Switzerland, in true size. An early prototype, made with Godot.
 
