@@ -161,6 +161,8 @@ static func _push_loose(root: Node3D, place: Vector3, reach: float, strong: floa
 static func _push(body: RigidBody3D, place: Vector3, reach: float, strong: float) -> void:
 	var to: Vector3 = body.global_position - place
 	var near: float = 1.0 - to.length() / (reach * 1.15)
+	if near > 0.0 and body is HeavyThing:
+		(body as HeavyThing).loosen()
 	if near <= 0.0 or body.freeze:
 		return
 	body.sleeping = false

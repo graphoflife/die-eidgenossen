@@ -1,0 +1,19 @@
+{
+ "id": "lauberhorn_2026",
+ "name": "Lauberhorn", "name_de": "Lauberhorn",
+ "middle": [638095, 159482],
+ "size": 2112,
+ "fine": "jungfrau",
+ "course": "lauberhorn",
+ "from": 2026,
+ "status": 2,
+ "shape": "res://scripts/ski/downhill_shape.gd",
+ "scene": "res://scenes/lauberhorn_2026.tscn",
+ "words": "Up to the Lauberhorn,\nEiger, Mönch and Jungfrau across the valley",
+ "words_de": "Hinauf aufs Lauberhorn,\ngegenüber Eiger, Mönch und Jungfrau",
+ "notes": "Heights are measured, every 2 metres along the course (©swisstopo). The passages stand where published heights and the form of the ground agree; the exact line of a race, start house, nets and the arch of the railway are guessed. See docs/SKI_2026.md.",
+ "landmarks": [
+  {"id": "start", "en": "At the start", "de": "Am Start", "at": [639003, 159612], "turn": 163},
+  {"id": "hundschopf", "en": "At the Hundschopf", "de": "Am Hundschopf", "at": [638362, 158640], "turn": 250},
+  {"id": "finish", "en": "At the finish", "de": "Im Ziel", "at": [637190, 160330], "turn": 180}]
+}

@@ -60,8 +60,7 @@ func _cut(way: GradedWay) -> void:
 			_pieces[row - low].append(i)
 	_found.clear()
 	_found.resize(_pieces.size())
-	var task: int = WorkerThreadPool.add_group_task(_grade_row, _pieces.size())
-	WorkerThreadPool.wait_for_group_task_completion(task)
+	Ahead.compute(_grade_row, _pieces.size())
 	for row: int in _found.size():
 		var values: PackedFloat32Array = _found[row]
 		var start: int = (row + low) * TerrainShape.RES

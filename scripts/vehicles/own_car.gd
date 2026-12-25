@@ -84,7 +84,7 @@ func call_it() -> bool:
 	_guide = CarGuide.new(car, _player)
 	_guide.stuck.connect(_come_nearer)
 	car.add_child(_guide)
-	SkillSounds.play(car, &"car_start", car.global_position, 2.0)
+	SkillSounds.play(car, car.sound_start, car.global_position, 2.0)
 	SkillSounds.play(car, &"car_horn", car.global_position, 4.0)
 	return true
 

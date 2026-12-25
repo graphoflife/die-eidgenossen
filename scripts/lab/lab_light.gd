@@ -190,7 +190,7 @@ func to_sky() -> void:
 		_outside.add_child(one)
 	# No church stands here.
 	_outside.get_child(-1).set("prayer_hours", [] as Array[int])
-	_task = WorkerThreadPool.add_task(Ahead.build.bind(_outside), false, "sky of the lab")
+	_task = Ahead.add(Ahead.build.bind(_outside), false, "sky of the lab")
 
 
 func _open() -> void:
@@ -334,7 +334,8 @@ func _tell_shaders(towards: Vector3) -> void:
 	open.fill(Color(-1.0, 1.0, 0.0, 1.0))
 	var air: Color = backdrop.srgb_to_linear()
 	var soft: Color = ambient.srgb_to_linear() * ambient_energy
-	for one: Array in [[&"mountain_shadow", ImageTexture.create_from_image(open)], [&"mountain_shadow_reach", 1000.0], [&"mountain_shadow_wide_reach", 0.0],
+	LastingPicture.give(&"mountain_shadow", ImageTexture.create_from_image(open))
+	for one: Array in [[&"mountain_shadow_reach", 1000.0], [&"mountain_shadow_wide_reach", 0.0],
 			[&"sun_dir", towards], [&"sky_zenith", Vector3(air.r, air.g, air.b)], [&"sky_horizon", Vector3(air.r, air.g, air.b)],
 			[&"sky_ambient", Vector3(soft.r, soft.g, soft.b)], [&"sky_pastel", 0.0], [&"sky_fire", Vector2.ZERO]]:
 		RenderingServer.global_shader_parameter_set(one[0], one[1])

@@ -20,6 +20,8 @@ void vertex() {
 	vec3 seen = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	away = length(seen);
 	seen *= 1.0 - (0.010 + 0.0032 * max(away - 9.0, 0.0) + UV2.x * (0.006 + 0.0012 * away)) / max(away, 0.1);
+	// Far off the ground is drawn with a coarse net that would cut through the piste.
+	seen += (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz * clamp((away - 110.0) * 0.0022, 0.0, 1.2);
 	POSITION = PROJECTION_MATRIX * vec4(seen, 1.0);
 }
 

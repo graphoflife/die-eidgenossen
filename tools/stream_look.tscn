@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://tools/stream_test.gd" id="1"]
+[ext_resource type="Script" path="res://tools/stream_look.gd" id="1"]
 
-[node name="StreamTest" type="Node"]
+[node name="StreamLook" type="Node"]
 script = ExtResource("1")
-pictures = true

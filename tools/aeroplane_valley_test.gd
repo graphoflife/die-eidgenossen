@@ -1,9 +1,13 @@
 extends Node
+## Two tests: this one, and aeroplane_valley_test_wild.tscn, which flies about without a plan.
 ## Open tools/aeroplane_valley_test.tscn and press F6, works headless. Flies the
 ## small aeroplane through the valley; with a window also pictures in .godot/lab/.
 
 const FOLDER: String = "res://.godot/lab/"
 const KEYS: Array[StringName] = [&"move_forward", &"move_back", &"move_left", &"move_right", &"run", &"interact"]
+
+## Only fly about, straight at the walls.
+@export var wild: bool = false
 
 var _failures: int = 0
 var _player: Player
@@ -33,13 +37,12 @@ func _ready() -> void:
 	await _wait(1.0)
 	_check(_plane.above() < 0.3 and _plane.above() > -0.3, "stands on the meadow (%.2f m)" % _plane.above())
 	await _look_from("valley_plane", Vector3(-7.0, 1.4, -7.0))
-	if not _has_window:
+	if not _has_window and not wild:
 		await _forbidden(meadow)
 	await _rises()
-	if _has_window:
-		await _lands()
-	else:
+	if wild:
 		await _wild()
+	else:
 		await _lands()
 	print("aeroplane valley test: %d failure(s)" % _failures)
 	get_tree().quit(_failures)

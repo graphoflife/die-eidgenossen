@@ -85,7 +85,7 @@ func startle(at: Vector3) -> void:
 		if one.mood == PondFish.Mood.ROAMS and _flat(one.global_position, at) < 1.6:
 			one.goal = one.global_position + ((one.global_position - at) * Vector3(1, 0, 1)).normalized() * 2.0
 			one.speed = 5.0
-			one._left = 0.5
+			one.roams_on = 0.5
 
 
 func _process(delta: float) -> void:
@@ -103,10 +103,10 @@ func _process(delta: float) -> void:
 
 
 func _roam(one: PondFish, delta: float) -> void:
-	one._left -= delta
-	if one._left > 0.0 and _flat(one.global_position, one.goal) > 0.4:
+	one.roams_on -= delta
+	if one.roams_on > 0.0 and _flat(one.global_position, one.goal) > 0.4:
 		return
-	one._left = _rng.randf_range(3.0, 7.0)
+	one.roams_on = _rng.randf_range(3.0, 7.0)
 	one.speed = _rng.randf_range(0.5, 1.3)
 	for i: int in 6:
 		one.goal = global_position + _somewhere()

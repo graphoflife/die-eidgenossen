@@ -9,6 +9,8 @@ extends Node3D
 
 const WELL_STONE := Color(0.345, 0.310, 0.240, 1.0)
 const WELL_RADIUS: float = 1.05
+## Age of a chapel from which plaster is missing.
+const CHAPEL_WORN_FROM: float = 0.8
 
 
 const GROUP: StringName = &"kit_towns"
@@ -34,28 +36,36 @@ func build_ahead() -> void:
 	var land := func(at: Vector2) -> float: return shape.height_at(at.x, at.y)
 	var water := func(at: Vector2) -> float: return shape.water_level_at(at.x, at.y)
 	var places := TownPlaces.new(places_file)
+	# Every core draws a house; they enter in the order of the file.
+	var words: Array[Dictionary] = []
 	for building: Dictionary in places.buildings:
+		words.append({} if building.kind == "chapel" else TownStates.words(place, building))
+	var houses: Array[KitHouse] = []
+	houses.resize(words.size())
+	var nodes: Array[Node3D] = []
+	nodes.resize(words.size())
+	Ahead.wait_for_group(Ahead.add_group(func(i: int) -> void:
+		var building: Dictionary = places.buildings[i]
 		var at := Vector2(building.at[0], building.at[1])
 		var facing: float = deg_to_rad(building.facing)
-		var node: Node3D
 		if building.kind == "chapel":
-			var chapel := Chapel.new()
-			chapel.can_enter = not building.get("closed", false)
-			chapel.luck = int(building.wish.get("luck", 5))
-			node = chapel
-			node.transform = Transform3D(Basis(Vector3.UP, facing), Vector3(at.x, building.floor, at.y))
+			nodes[i] = _chapel(building, Transform3D(Basis(Vector3.UP, facing), Vector3(at.x, building.floor, at.y)))
 		else:
-			var house := KitHouse.new(KitWish.from(TownStates.words(place, building)), at, facing, land, water)
-			house.draw()
-			node = house.node()
-			if house.leaf != null:
-				doors[building.name] = house.leaf
-			if house.chimney != Vector3.ZERO and house.lived_in and not building.get("smokeless", false):
-				var smoke := RoofSmoke.new()
-				smoke.position = house.chimney
-				add_child(smoke)
-		node.name = String(building.name).to_pascal_case()
-		add_child(node)
+			houses[i] = KitHouse.new(KitWish.from(words[i]), at, facing, land, water)
+			houses[i].draw()
+			nodes[i] = houses[i].node()
+		Ahead.build(nodes[i]), words.size()))
+	for i: int in nodes.size():
+		var building: Dictionary = places.buildings[i]
+		var house: KitHouse = houses[i]
+		if house != null and house.leaf != null:
+			doors[building.name] = house.leaf
+		if house != null and house.chimney != Vector3.ZERO and house.lived_in and not building.get("smokeless", false):
+			var smoke := RoofSmoke.new()
+			smoke.position = house.chimney
+			add_child(smoke)
+		nodes[i].name = String(building.name).to_pascal_case()
+		add_child(nodes[i])
 	for one: Dictionary in places.rock_doors:
 		var closing := KitRockDoor.new()
 		closing.opening = Vector2(one.opening[0], one.opening[1])
@@ -75,6 +85,16 @@ func build_ahead() -> void:
 	yard.add_to(around)
 	if not places.square.is_empty():
 		_well(places.square, land)
+
+
+func _chapel(building: Dictionary, stands: Transform3D) -> Chapel:
+	var chapel := Chapel.new()
+	chapel.can_enter = not building.get("closed", false)
+	chapel.luck = int(building.wish.get("luck", 5))
+	# People look after their chapel longer than after their houses.
+	chapel.kept = 1.0 if float(building.wish.get("age", 0.4)) < CHAPEL_WORN_FROM else 0.98
+	chapel.transform = stands
+	return chapel
 
 
 func _well(square: PackedVector2Array, land: Callable) -> void:

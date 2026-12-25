@@ -54,6 +54,8 @@ var heights := PackedFloat32Array()
 var height_texture: ImageTexture
 ## Red: forest. Green: bare rubble and earth, see bare_at().
 var forest_texture: ImageTexture
+## The same as numbers, once it is there.
+var forest_image: Image
 ## Height of the nearest water surface. Ground below it is under water.
 var water_texture: ImageTexture
 ## Lanes and house plots, see Trodden.
@@ -62,6 +64,8 @@ var trodden_texture: ImageTexture
 var tended_texture: ImageTexture
 ## A place where the grass is kept short: x, z, radius in metres, share eaten 0-1.
 var grazed := Vector4.ZERO
+## A second such place.
+var grazed_too := Vector4.ZERO
 ## How much steeper than usual grass still grows: 0 = earth shows from about 38
 ## degrees, 0.1 = from about 47, as on alps and grassy ridges.
 var turf_holds: float = 0.0
@@ -115,9 +119,9 @@ static func built() -> TerrainShape:
 
 ## Built once, on first use.
 static func shared() -> TerrainShape:
-	if between != null and OS.get_thread_caller_id() == OS.get_main_thread_id():
+	if between != null and Ahead.is_game():
 		return between
-	if is_loading and OS.get_thread_caller_id() == OS.get_main_thread_id():
+	if is_loading and Ahead.is_game():
 		push_error("The land is asked for while a journey is still building it.")
 	if _shared == null:
 		_shared = (load(PLACES.get(place, Regions.find(place).get("shape", ""))) as GDScript).new()
@@ -189,13 +193,14 @@ func _build() -> void:
 	_ridges.fractal_type = FastNoiseLite.FRACTAL_RIDGED
 	_prepare()
 	var store: LandStore = LandStore.open([place, WorldTime.year, OpenShape.middle if self is OpenShape else Vector2.ZERO, SIZE])
-	heights = store.recall(&"heights", func() -> PackedFloat32Array: return _refine(_run_rows(_compute_row)))
+	heights = store.recall(&"heights", func() -> PackedFloat32Array: return _refine(_coarse_heights()))
 	banks.resize(RES * RES)
 	_shape_land()
 	bank_texture = ImageTexture.create_from_image(Image.create_from_data(RES, RES, false, Image.FORMAT_R8, banks))
 	height_texture = _grid_texture(heights)
-	forest_texture = ImageTexture.create_from_image(store.recall_image(&"woods", _make_forest_image))
-	_water_levels = store.recall(&"water", func() -> PackedFloat32Array: return _refine(_run_rows(_compute_water_row)))
+	forest_image = store.recall_image(&"woods", _make_forest_image)
+	forest_texture = ImageTexture.create_from_image(forest_image)
+	_water_levels = store.recall(&"water", func() -> PackedFloat32Array: return _refine(_coarse_water()))
 	_add_water(_water_levels)
 	water_texture = _grid_texture(_water_levels)
 	# Whoever keeps hold of the land that holds him stays in memory for ever.
@@ -210,11 +215,19 @@ func _build() -> void:
 	trodden_texture = ImageTexture.create_from_image(trodden_image)
 
 
+## Heights and levels of the water, every COARSE_STEP metres. A big place may know a quicker way.
+func _coarse_heights() -> PackedFloat32Array:
+	return _run_rows(_compute_row)
+
+
+func _coarse_water() -> PackedFloat32Array:
+	return _run_rows(_compute_water_row)
+
+
 ## Fills a grid on all processor cores, row by row.
 func _run_rows(compute: Callable, count: int = COARSE_RES) -> PackedFloat32Array:
 	_rows.resize(count)
-	var task: int = WorkerThreadPool.add_group_task(compute, count)
-	WorkerThreadPool.wait_for_group_task_completion(task)
+	Ahead.compute(compute, count)
 	var values := PackedFloat32Array()
 	for row: PackedFloat32Array in _rows:
 		values.append_array(row)

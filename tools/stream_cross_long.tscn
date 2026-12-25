@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/stream_cross_test.gd" id="1"]
+
+[node name="StreamCrossLong" type="Node"]
+script = ExtResource("1")
+leaps = false
+limit = 1700.0
+corners = Array[Vector2]([Vector2(780000, 170000), Vector2(690000, 200000), Vector2(600000, 200000), Vector2(500000, 125000)])

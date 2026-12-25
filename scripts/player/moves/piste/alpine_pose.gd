@@ -6,6 +6,12 @@ extends RefCounted
 
 const ANKLE: float = 0.09
 const APART: float = 0.150
+## While skating and in the herringbone step the skis point so far outwards, radians.
+const SKATE_OUT: float = 0.22
+const CLIMB_OUT: float = 0.34
+## Between the tails, from middle to ski, metres; and half a step ahead and back.
+const CLEAR: float = 0.06
+const STRIDE: float = 0.17
 ## The body leans no further in the picture, radians.
 const MOST: float = 0.98
 
@@ -56,7 +62,7 @@ func _bed_here() -> float:
 func advance(delta: float) -> void:
 	_time += delta
 	var r: SkiRun = _a.run
-	_n = _n.slerp(r.normal if not r.flying else (r.normal + Vector3.UP * 0.25).normalized(), 1.0 - exp(-(18.0 if not r.flying else 3.0) * delta)).normalized()
+	_n = _n.lerp(r.normal if not r.flying else (r.normal + Vector3.UP * 0.25).normalized(), 1.0 - exp(-(18.0 if not r.flying else 3.0) * delta)).normalized()
 	_tuck = lerpf(_tuck, r.tuck, 1.0 - exp(-7.0 * delta))
 	_lean = lerpf(_lean, clampf(atan(r.tilt), -MOST, MOST), 1.0 - exp(-16.0 * delta))
 	_air = move_toward(_air, 1.0 if r.flying else 0.0, delta * (3.0 if r.flying else 7.0))
@@ -83,9 +89,14 @@ func _lay_skis(delta: float) -> void:
 		var inner: bool = signf(_lean) == side
 		var step: float = maxf(sin(beat + (0.0 if i == 0 else PI)), 0.0)
 		var apart: float = lerpf(APART, 0.20, much) if _tuck < 0.5 else lerpf(APART, 0.17, _tuck)
-		apart += 0.22 * plough + 0.06 * skates + 0.05 * r.climbing
+		apart += 0.22 * plough
 		var ahead: float = 0.13 * much * (1.0 if inner else -0.5) * clampf(1.0 - absf(r.slip), 0.2, 1.0)
-		var turned: float = side * (-0.38 * plough + 0.34 * skates + 0.45 * r.climbing)
+		var out: float = SKATE_OUT * skates + CLIMB_OUT * r.climbing
+		var turned: float = side * (-0.38 * plough + out)
+		# Skis that point outwards come together behind the heels: the feet stand so wide that they never cross.
+		apart = maxf(apart, lerpf(apart, _a.gear.long * PisteGear.BEHIND * sin(out) + CLEAR, clampf(skates + r.climbing, 0.0, 1.0)))
+		# The free ski swings ahead, the other one pushes off behind.
+		ahead -= STRIDE * cos(beat + (0.0 if i == 0 else PI)) * skates
 		var lift: float = 0.11 * step * (skates + r.climbing)
 		var at: Vector3 = middle + facing * Vector3(side * apart, 0.0, -ahead)
 		var h: float = _a._height(at.x, at.z)
@@ -145,9 +156,11 @@ func _move_body(delta: float) -> void:
 	var lean: float = _lean
 	var axis: Vector3 = n.rotated(Vector3.BACK, -lean).normalized()
 	# On slow skis the body stands upright, at speed square to the snow.
-	axis = axis.slerp((Vector3.UP * 1.0 + n * 0.35).normalized(), stands * (1.0 - absf(lean)))
+	axis = axis.lerp((Vector3.UP * 1.0 + n * 0.35).normalized(), stands * (1.0 - absf(lean))).normalized()
 	var goal: Vector3 = axis * (long + 0.06 * absf(sin(lean)) + PisteGear.TOP)
 	# A chair behind the heels: hips back, knees and chest ahead.
+	# The weight goes over the ski that glides.
+	goal.x += 0.09 * sin(r.beat) * skates * (1.0 - r.climbing)
 	goal += Vector3(0, 0, 0.12 + 0.10 * _tuck + 0.12 * clampf(0.80 - long, 0.0, 0.4))
 	var hips: Vector3 = _hips.follow(goal * tall, delta)
 	hips.y = maxf(hips.y, 0.33)

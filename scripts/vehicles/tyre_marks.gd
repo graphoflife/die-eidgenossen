@@ -54,7 +54,7 @@ func _physics_process(_delta: float) -> void:
 	_dust.emitting = skids and absf(_car.speed) > 4.0
 	_dust.global_position = _car.global_transform * Vector3(0, 0.1, 1.2)
 	for i: int in 2:
-		var at: Vector3 = _car.global_transform * (CarBody.WHEELS[2 + i] * Vector3(1, 0, 1)) + Vector3.UP * 0.014
+		var at: Vector3 = _car.global_transform * (_car.body.wheels[2 + i] * Vector3(1, 0, 1)) + Vector3.UP * 0.014
 		if not skids:
 			_last[i] = Vector3.INF
 		elif _last[i] == Vector3.INF:

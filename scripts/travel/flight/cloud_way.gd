@@ -22,6 +22,8 @@ var _camera := Camera3D.new()
 var _cloud := MeshInstance3D.new()
 var _paint := ShaderMaterial.new()
 var _from := Transform3D.IDENTITY
+## The eye of the traveller who already walks while the cloud opens. null = the camera stands still.
+var _eye: Camera3D
 var _seconds: float = 0.0
 ## 0 = clear, 1 = nothing but cloud.
 var _closed: float = 0.0:
@@ -35,6 +37,8 @@ var _hidden: Array[CanvasLayer] = []
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# After the eye has moved in this picture.
+	process_priority = 100
 	add_child(loader)
 	add_child(_camera)
 	var quad := QuadMesh.new()
@@ -55,6 +59,14 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_seconds += delta
 	_paint.set_shader_parameter(&"way", _seconds * pace + 5.0)
+	if is_instance_valid(_eye):
+		_from = _eye.global_transform
+		_camera.fov = _eye.fov
+		_lift_camera()
+
+
+func _lift_camera() -> void:
+	_camera.global_transform = _from.translated(Vector3.UP * lift * _closed * _closed)
 
 
 ## Closes the cloud and takes the old scene away.
@@ -103,15 +115,22 @@ func arrive(trip: Trip, scene: String) -> bool:
 	if trip.hour >= 0.0:
 		DayClock.set_hours(trip.hour)
 	Journey.begin_card(loader.place)
-	await loader.wake()
+	# Keys pressed while there is nothing but cloud do nothing: the traveller sleeps, only the eye
+	# behind them already finds its place.
 	var player: Player = loader.place.get_node(^"Player")
-	var eye: Camera3D = player.get_node(^"CameraRig").find_children("*", "Camera3D", true, false)[0]
+	var rig: Node = player.get_node(^"CameraRig")
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	rig.process_mode = Node.PROCESS_MODE_ALWAYS
+	await loader.wake()
+	var eye: Camera3D = rig.find_children("*", "Camera3D", true, false)[0]
 	for i: int in 6:
 		await get_tree().process_frame
-	_camera.fov = eye.fov
 	_camera.far = eye.far
-	_from = eye.global_transform
+	_eye = eye
+	rig.process_mode = Node.PROCESS_MODE_INHERIT
+	player.process_mode = Node.PROCESS_MODE_INHERIT
 	await _drift(1.0, 0.0, open_seconds)
+	_eye = null
 	eye.make_current()
 	for layer: CanvasLayer in _hidden:
 		if is_instance_valid(layer):
@@ -134,7 +153,7 @@ func _drift(from: float, to: float, seconds: float) -> void:
 		gone += minf(get_process_delta_time(), 0.05)
 		var now: float = lerpf(from, to, smoothstep(0.0, 1.0, gone / seconds))
 		_closed = now
-		_camera.global_transform = _from.translated(Vector3.UP * lift * now * now)
+		_lift_camera()
 		if not _camera.current:
 			_camera.make_current()
 		await get_tree().process_frame

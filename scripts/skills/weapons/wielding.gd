@@ -29,12 +29,12 @@ signal opened
 @export_group("View")
 ## Close to somebody the camera goes further aside, up and back, metres.
 @export var view_aside: float = 1.05
-@export var view_up: float = 0.62
+@export var view_up: float = 0.40
 @export var view_back: float = 0.10
 ## With two around it goes so much further back and looks further down, and a little more for
 ## each further one, so that all fit into the picture and nobody stands before it.
-@export var view_two: float = 1.6
-@export var view_many: float = 0.30
+@export var view_two: float = 0.65
+@export var view_many: float = 0.14
 ## Further back while a tree falls that one has struck, and for so long after, seconds.
 @export var view_tree: float = 3.2
 @export var after_tree: float = 1.4
@@ -145,7 +145,7 @@ func _begin() -> void:
 	_long = _measure(_model)
 	# Whatever sword it is: the one at the hip is in the hand now.
 	motion.sword_drawn = id in [&"sword", &"two_hander"]
-	motion.twist_hips = 0.45
+	motion.twist_hips = 0.62 if play.weapon.bashes else 0.45
 	_low.set_to(_lowered().origin)
 	_low_way.set_to(_lowered().basis.y)
 	if strikes_at_once:
@@ -383,9 +383,11 @@ func _meet(ahead: Vector3, wide: float) -> void:
 		if made_of == Hit.MISSED:
 			continue
 		weight = maxf(weight, HitFeel.weight(made_of))
-		if _passed > 0.0 and made_of in [&"wood", &"stone"]:
-			# A tree, a wall: here the round ends.
-			play.break_off(0.5)
+		if play.goes_round and made_of in [&"wood", &"stone"]:
+			# A tree, a wall: here the round ends, or does not even begin.
+			if _passed > 0.0:
+				play.break_off(0.5)
+			play.goes_round = false
 		if made_of == &"flesh" and Options.blood and id not in Hit.BLUNT:
 			_stained = minf(_stained + 0.3, 1.0)
 		landed.emit(what, made_of)
@@ -452,7 +454,7 @@ func _warn() -> void:
 	hud.warn = Vector3.INF
 	if one == null or not one.is_visible_in_tree() or one.blow.held().origin.distance_to(player.global_position) > 7.0:
 		return
-	hud.warn = one.blow.held().origin + Vector3.UP * 2.35 * one.look.height
+	hud.warn = one.blow.held().origin + Vector3.UP * 2.2 * one.look.height
 	hud.warn_near = one.blow.will.threat
 
 
@@ -607,7 +609,12 @@ func _show(delta: float) -> void:
 	var place: Transform3D = low.interpolate_with(play.place(delta), share)
 	motion.twist = play.twist_now() * share
 	motion.lunge.follow_blow(play)
-	place.origin += Vector3(0.0, -0.15, -0.20) * motion.lunge.into * motion.lunge.share
+	place.origin += motion.lunge.carries()
+	if play.goes_round and play.met:
+		# The head stays with whom it is meant for as long as it can, and is there first again.
+		var there: float = angle_difference(figure.rotation.y, atan2(-_way.x, -_way.z))
+		motion.look_at = Vector2(clampf(there, -1.2, 1.2), 0.0)
+		motion.look_weight = 1.0
 	motion.crouch = maxf(motion.crouch, 0.16 * share)
 	hold(place, motion.along(0, place, play.left_now()) if _row.pole else float(_row.left), play.right_now())
 	var left_free: bool = player.hands.is_free(0) and player.other_way == null

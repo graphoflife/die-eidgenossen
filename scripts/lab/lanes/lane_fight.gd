@@ -10,7 +10,7 @@ const KINDS: Array[Dictionary] = [{"id": &"hard", "title": "A: Few and hard", "t
 const ROUNDS: Dictionary[StringName, Array] = {&"hard": [[1], [3], [2, 2, 3]], &"weak": [[3], [6], [5, 5, 5]]}
 ## Who they are: kind and weapon, in turn.
 const PEOPLE: Dictionary[StringName, Array] = {
-	&"hard": [[Fighters.Kind.MERCENARY, &"sword"], [Fighters.Kind.GUARD, &"halberd"], [Fighters.Kind.MERCENARY, &"two_hander"]],
+	&"hard": [[Fighters.Kind.MERCENARY, &"sword"], [Fighters.Kind.MERCENARY, &"halberd"], [Fighters.Kind.MERCENARY, &"two_hander"]],
 	&"weak": [[Fighters.Kind.ROBBER, &"cudgel"], [Fighters.Kind.ROBBER, &"dagger"], [Fighters.Kind.ROBBER, &"axe"],
 		[Fighters.Kind.ROBBER, &"cudgel"], [Fighters.Kind.ROBBER, &"axe"], [Fighters.Kind.ROBBER, &"dagger"]],
 }
@@ -78,7 +78,11 @@ func furnish() -> void:
 			var dice := RandomNumberGenerator.new()
 			dice.seed = 1476 + i * 7 + PEOPLE.keys().find(way) * 100
 			var kind: Fighters.Kind = PEOPLE[way][i][0]
-			var one := Spare.new(func() -> Node: return Fighters.make(kind, dice))
+			var hard: bool = way == &"hard"
+			var one := Spare.new(func() -> Node:
+				var made: Figure = Fighters.make(kind, dice)
+				_dress(made.look, hard)
+				return made)
 			one.make()
 			all.append(one)
 		_people[way] = all
@@ -89,6 +93,26 @@ func _notification(what: int) -> void:
 		for all: Array in _people.values():
 			for one: Spare in all:
 				one.drop()
+
+
+## From afar one sees who is dangerous: tall, broad, in red and gold with a cloak;
+## or small and grey under a hood.
+func _dress(look: FigureLook, hard: bool) -> void:
+	if hard:
+		look.height = 1.13
+		look.stoutness = 1.24
+		look.main_color = Color(0.34, 0.018, 0.012)
+		look.second_color = Color(0.72, 0.42, 0.04)
+		look.hose_left = look.main_color
+		look.hose_right = Color(0.60, 0.33, 0.03)
+		look.hat_color = Color(0.20, 0.012, 0.010)
+		look.has_cloak = true
+		look.cloak_color = Color(0.040, 0.030, 0.030)
+		look.lining_color = Color(0.60, 0.33, 0.03)
+	else:
+		look.height *= 0.93
+		look.stoutness = 0.96
+		look.headwear = FigureLook.Headwear.HOOD
 
 
 func versions() -> Array[Dictionary]:
@@ -265,9 +289,9 @@ func _step_in() -> void:
 	var way: StringName = chosen()
 	var which: int = _slot % PEOPLE[way].size()
 	var one := (_people[way][which] as Spare).take() as Figure
-	var number: int = ROUNDS[way][round_now][0]
+	var count: int = ROUNDS[way][round_now][0]
 	if state == State.WAITS:
-		one.position = RING + Vector3((_slot - (number - 1) * 0.5) * (2.6 if number < 5 else 2.0), 0, -1.0 - 0.8 * (_slot % 2))
+		one.position = RING + Vector3((_slot - (count - 1) * 0.5) * (2.6 if count < 5 else 2.0), 0, -1.0 - 0.8 * (_slot % 2))
 	else:
 		var here: Vector3 = to_local(player().global_position)
 		var gates: Array[Vector3] = []

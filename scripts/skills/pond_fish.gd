@@ -12,8 +12,8 @@ var mood: Mood = Mood.ROAMS
 var goal := Vector3.ZERO
 var speed: float = 0.8
 var velocity := Vector3.ZERO
-
-var _left: float = 0.0
+## Seconds until it looks for a new goal; the pond counts them.
+var roams_on: float = 0.0
 
 
 func _init(kind: FishKind, weight: float) -> void:

@@ -33,6 +33,8 @@ var _missing := PackedVector2Array()
 var _hills: LandOccluder
 ## On a journey the land under the tiles changes.
 var _is_aloft: bool = false
+## Another land is taking the place of the one shown, see change_land().
+var _changing: Tween
 ## Finer tiles over far summits; they stay where they were built.
 var _sharp: Array[MeshInstance3D] = []
 
@@ -90,14 +92,26 @@ func _paint_reliefs() -> void:
 	_near_wanted = true
 	_paint_relief(&"middle_relief", true, middle, _land.middle.get_size(), _land.middle_heights, middle, 25.0)
 	_paint_relief(&"wide_relief", true, wide, SwissLand.WIDE.get_size(), _land.wide_heights, wide, 100.0)
-	_paint_relief(&"near_relief", false, Vector4(-near_side * 0.5, -near_side * 0.5, near_side, near_side), Vector2i(near_pixels, near_pixels), _land.middle_heights, middle, 25.0)
+	_paint_relief(&"near_relief", false, Vector4(-near_side * 0.5, -near_side * 0.5, near_side, near_side), Vector2i(near_pixels, near_pixels), _land.middle_heights, middle, 25.0, wide if _land.is_big_map() else Vector4.ZERO)
 
 
-func _paint_relief(id: StringName, keep: bool, square: Vector4, pixels: Vector2i, heights: Texture2D, frame: Vector4, spacing: float) -> void:
+func _paint_relief(id: StringName, keep: bool, square: Vector4, pixels: Vector2i, heights: Texture2D, frame: Vector4, spacing: float, wide := Vector4.ZERO) -> void:
 	LandRelief.paint(self, _land, id, keep, square, pixels, heights, frame, spacing, TrueShape.pattern_of(_zero), func(picture: Texture2D) -> void:
 		_material.set_shader_parameter(id, picture)
 		if id == &"near_relief" and _near_wanted:
-			_material.set_shader_parameter(&"near_side", near_side))
+			_material.set_shader_parameter(&"near_middle", Vector2.ZERO)
+			_material.set_shader_parameter(&"near_side", near_side), wide)
+
+
+## The fine relief that a flier brings along serves until the own one is painted.
+func take_relief(from: FarLand) -> void:
+	# Without a window nothing is painted at all.
+	var there: Variant = _material.get_shader_parameter(&"near_side")
+	var brought: Variant = from.material().get_shader_parameter(&"near_side")
+	if there == null or brought == null or from.near_side != near_side or from.zero() != _zero or there >= near_side:
+		return
+	for id: StringName in [&"near_relief", &"near_middle", &"near_side"]:
+		_material.set_shader_parameter(id, from.material().get_shader_parameter(id))
 
 
 func _build_nets() -> void:
@@ -179,12 +193,11 @@ func fill_middle() -> void:
 	if _hills != null:
 		_hills.queue_free()
 		_hills = null
-	for tile: Node in get_children():
-		if tile is MeshInstance3D and (tile as MeshInstance3D).mesh == _net:
-			var box: AABB = (tile as MeshInstance3D).custom_aabb
-			box.position.y = -DEEPEST
-			box.size.y = DEEPEST + TALLEST
-			(tile as MeshInstance3D).custom_aabb = box
+	for tile: MeshInstance3D in _nets.get_children():
+		var box: AABB = tile.custom_aabb
+		box.position.y = -DEEPEST
+		box.size.y = DEEPEST + TALLEST
+		tile.custom_aabb = box
 	_material.set_shader_parameter(&"half_place", 0.0)
 	close_hole()
 
@@ -194,6 +207,23 @@ func close_hole() -> void:
 	for at: Vector2 in _missing:
 		_add_tile(_net, at, finest_cell)
 	_missing.clear()
+
+
+## Does every tile reach from the lowest to the highest land? Else some vanish once the nets have moved.
+func fits_everywhere() -> bool:
+	return _nets.get_children().all(func(tile: MeshInstance3D) -> bool: return tile.custom_aabb.position.y <= -DEEPEST and tile.custom_aabb.end.y >= TALLEST)
+
+
+func material() -> ShaderMaterial:
+	return _material
+
+
+func zero() -> Vector2:
+	return _zero
+
+
+func land() -> SwissLand:
+	return _land
 
 
 ## The nets follow a flier, in steps of the coarsest cell so that no hill moves.
@@ -225,21 +255,36 @@ func leave_water() -> void:
 
 
 ## x = 0, z = 0 becomes another point of the country.
-func move_zero(zero: Vector2) -> void:
-	_zero = zero
-	_near_wanted = false
-	_material.set_shader_parameter(&"near_side", 1.0)
-	_material.set_shader_parameter(&"middle_frame", SwissLand.frame(_land.middle, _land.corner, SwissLand.MIDDLE_STEP, zero))
-	_material.set_shader_parameter(&"wide_frame", SwissLand.frame(SwissLand.WIDE, SwissLand.WIDE_CORNER, SwissLand.WIDE_STEP, zero))
-	_material.set_shader_parameter(&"pattern_zero", TrueShape.pattern_of(zero))
+## keeps_near: whoever flies on takes the fine relief along, see StreamRelief.
+func move_zero(to: Vector2, keeps_near: bool = false) -> void:
+	_zero = to
+	if not keeps_near:
+		_near_wanted = false
+		_material.set_shader_parameter(&"near_side", 1.0)
+	_material.set_shader_parameter(&"middle_frame", SwissLand.frame(_land.middle, _land.corner, SwissLand.MIDDLE_STEP, to))
+	_material.set_shader_parameter(&"wide_frame", SwissLand.frame(SwissLand.WIDE, SwissLand.WIDE_CORNER, SwissLand.WIDE_STEP, to))
+	_material.set_shader_parameter(&"pattern_zero", TrueShape.pattern_of(to))
 	leave_water()
 
 
+## The same for a flier who looks on: the small fine square melts into the wide
+## heights, and out of those comes the middle picture of the big map.
+func change_land(to: SwissLand, seconds: float) -> void:
+	if _changing != null:
+		_changing.kill()
+	var share: Callable = func(value: float) -> void: _material.set_shader_parameter(&"middle_share", value)
+	_changing = create_tween()
+	_changing.tween_method(share, 1.0, 0.0, seconds)
+	_changing.tween_callback(use_land.bind(to))
+	_changing.tween_interval(0.2)
+	_changing.tween_method(share, 0.0, 1.0, seconds)
+
+
 ## The big map instead of the small square of one place. Call under a cloud.
-func use_land(land: SwissLand) -> void:
+func use_land(to: SwissLand) -> void:
 	# The relief of the same square in another year stays until the new one is painted.
-	var same_square: bool = land.corner == _land.corner
-	_land = land
+	var same_square: bool = to.corner == _land.corner
+	_land = to
 	_near_wanted = false
 	_material.set_shader_parameter(&"near_side", 1.0)
 	for id: StringName in [&"middle_heights", &"wide_heights", &"middle_lakes", &"wide_lakes"]:

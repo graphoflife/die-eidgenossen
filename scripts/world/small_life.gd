@@ -12,6 +12,8 @@ const SHARES: Dictionary = {&"low": 0.5, &"medium": 0.8, &"high": 1.0, &"very_hi
 ## In a frame longer than this many steps the animals simply do less: living
 ## through all of it would make the next frame long as well.
 @export var most_steps: int = 3
+## Time per picture in which animals take their places where one arrives, milliseconds.
+@export var arrive_ms: float = 2.0
 @export var mayflies: int = 70
 @export var moths: int = 7
 
@@ -19,6 +21,10 @@ var kinds: Dictionary = {}
 var sense := Surroundings.new()
 var sounds := LifeSounds.new()
 
+## Those that have not taken their places yet.
+var _to_come: Array[LifeKind] = []
+## The windows for the moths are looked for last, in a picture of their own.
+var _seeks_windows: bool = false
 var _marks := WaterMarks.new()
 var _tracks := HareTracks.new()
 var _traces := AnimalTraces.new()
@@ -101,15 +107,19 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	if not sense.update(self, delta):
 		return
-	if sense.arrived:
-		_swarms[1].windows = _find_windows(get_parent())
 	_flowers.refresh(sense.eye)
 	var steps: int = clampi(ceili(delta / longest_step), 1, most_steps)
 	var arrived: bool = sense.arrived
+	if arrived:
+		_to_come.assign(kinds.values())
+		for kind: LifeKind in _to_come:
+			kind.comes_anew()
+	sense.arrived = false
 	for i: int in steps:
-		sense.arrived = arrived and i == 0
 		for kind: LifeKind in kinds.values():
-			kind.live(minf(delta / steps, longest_step))
+			if not kind in _to_come:
+				kind.live(minf(delta / steps, longest_step))
+	_come_in(minf(delta, longest_step))
 	sense.arrived = arrived
 	for swarm: InsectSwarm in _swarms:
 		swarm.live(delta)
@@ -120,10 +130,33 @@ func _process(delta: float) -> void:
 	sounds.live(delta)
 
 
+## Everybody has taken their place since one arrived.
+func has_come() -> bool:
+	return _to_come.is_empty() and not sense.arrived
+
+
+## Kind after kind takes its places, a few in each picture: all at once would stop it.
+func _come_in(delta: float) -> void:
+	if _to_come.is_empty():
+		if _seeks_windows:
+			_seeks_windows = false
+			_swarms[1].windows = _find_windows(get_parent())
+		return
+	_seeks_windows = true
+	sense.arrived = true
+	var end: int = Time.get_ticks_usec() + int(arrive_ms * 1000.0)
+	while not _to_come.is_empty() and Time.get_ticks_usec() < end:
+		_to_come[0].take_places(end)
+		_to_come[0].live(delta)
+		if _to_come[0].still_to_come > 0:
+			return
+		_to_come.pop_front()
+
+
 ## Windows of the log houses that glow in the evening.
 func _find_windows(from: Node) -> Array[Node]:
 	var found: Array[Node] = []
-	for child: Node in from.find_children("*", "Node3D", true, false):
-		if child is WindowGlow and (child as WindowGlow).casts_light:
-			found.append(child)
+	for window: Node in get_tree().get_nodes_in_group(WindowGlow.GROUP):
+		if from.is_ancestor_of(window):
+			found.append(window)
 	return found

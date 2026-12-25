@@ -72,6 +72,7 @@ func _init() -> void:
 	door_text = "Fly"
 	door_radius = 3.4
 	tool = &"car"
+	meets_from = 2.9
 	camera_far = 4.2
 	camera_low = -0.5
 	add_child(body)
@@ -226,9 +227,9 @@ func _point(delta: float) -> void:
 		var there: Vector3 = here + ahead() * flat
 		var high: float = _floor(there)
 		var steep: float = smoothstep(slope.x, slope.y, (high - _floor(here)) / flat)
-		var lift: float = atan2(here.y - easy_keeps_off * steep - high, flat)
-		goal = minf(goal, maxf(lift, -0.80))
-		if lift < -0.62 and flat > 20.0:
+		var climbs: float = atan2(here.y - easy_keeps_off * steep - high, flat)
+		goal = minf(goal, maxf(climbs, -0.80))
+		if climbs < -0.62 and flat > 20.0:
 			# Too steep to climb over: round it, to the lower side.
 			var left: float = _floor(here + ahead().rotated(Vector3.UP, 0.8) * flat)
 			var right: float = _floor(here + ahead().rotated(Vector3.UP, -0.8) * flat)

@@ -60,6 +60,10 @@ func _shots() -> Dictionary:
 			await _run(20.0, 7.0, true)
 			await _wait(0.8)
 			await _save(id),
+		"skate": func(id: String) -> void:
+			await _push(id, 462.0, 1.0),
+		"herringbone": func(id: String) -> void:
+			await _push(id, 430.0, -1.0),
 		"tuck": func(id: String) -> void:
 			await _run(36.0, 22.0, true, 1.0)
 			await _wait(1.1)
@@ -129,6 +133,24 @@ func _shots() -> Dictionary:
 			await _wait(0.5)
 			await _save(id, Vector3(-6.0, 5.0, 30.0), 9.0),
 	}
+
+
+## Pushing with the stick up, down or up the slope: four pictures of one step.
+func _push(id: String, down: float, way: float) -> void:
+	var skis: AlpineSkiing = await _run(down, 0.0, true)
+	_pilot.on = false
+	SkiPilot.let_go()
+	if way < 0.0:
+		var yaw: float = skis.run.yaw + PI
+		skis.run.place(_player.global_position, yaw)
+		_rig.set("yaw", yaw)
+		_rig.call("snap")
+	SkiPilot.send(JOY_AXIS_LEFT_Y, -1.0)
+	await _wait(1.6)
+	for i: int in 4:
+		await _wait(0.2)
+		await _save("%s_%d" % [id, i], Vector3(0.6, 1.3, 3.4), 0.6)
+	SkiPilot.let_go()
 
 
 ## Another person: the look of the figure is changed before it is built again.

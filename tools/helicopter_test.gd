@@ -1,15 +1,19 @@
 extends Node
+## Three tests in one script, side by side if one likes: helicopter_test.tscn (flying),
+## helicopter_test_rescue.tscn (the rope) and helicopter_test_b.tscn (version B, breaking, jumping out).
 ## Open tools/helicopter_test.tscn and press F6, works headless. Flies the
 ## helicopter in the lab and does the whole rescue; with a window it takes pictures into .godot/lab/.
 
 const FOLDER: String = "res://.godot/lab/"
 const KEYS: Array[StringName] = [&"move_forward", &"move_back", &"move_left", &"move_right", &"run", &"jump", &"roll", &"interact", &"sneak"]
-## Only these parts, by name, such as "_rescue"; empty = all.
-const ONLY: Array[String] = []
 
 const LANE: GDScript = preload("res://scripts/lab/lanes/lane_helicopter.gd")
 
+## Only these parts, by name; empty = all. Each test scene has its own share.
+@export var parts: Array[String] = []
+
 var _failures: int = 0
+var _played: float = 0.0
 var _hall: LabHall
 var _eye := Camera3D.new()
 var _heard: Array[StringName] = []
@@ -30,13 +34,12 @@ func _ready() -> void:
 	add_child(_eye)
 	_eye.fov = 45.0
 	await _wait(1.0)
-	while _hall.lane(&"helicopter") == null or not _hall.lane(&"helicopter").is_inside_tree():
-		await get_tree().process_frame
 	_hall.go_to(&"helicopter")
 	await _wait(1.5)
 	for one: String in ["_stands", "_flies", "_walls", "_rescue", "_feeling", "_breaks", "_jumps"]:
-		if ONLY.is_empty() or one in ONLY:
+		if parts.is_empty() or one in parts:
 			await call(one)
+	print("      %.0f s of play" % _played)
 	print("helicopter test: %d failure(s)" % _failures)
 	get_tree().quit(_failures)
 
@@ -122,6 +125,15 @@ func _rescue() -> void:
 	await _wait(0.9)
 	await _picture("heli_hangs")
 	await _look_from("heli_hangs_near", Vector3(3.2, 0.4, 3.6), person.global_position + Vector3.UP * 0.9)
+	# Fly on with them at the rope: the legs trail behind, and swing on when it stops.
+	_hold([&"move_back"])
+	for i: int in 6:
+		if i == 3:
+			_hold([])
+		await _wait(0.3)
+		if person.state == RescuePerson.State.HANGS:
+			await _look_from("heli_swing_%d" % (i + 1), Vector3(4.2, 0.2, 0.4), person.global_position + Vector3.UP * 0.9)
+	_hold([])
 	await _until(func() -> bool: return person.state == RescuePerson.State.INSIDE, 10.0)
 	_check(person.state == RescuePerson.State.INSIDE and int(lane.get("step")) == LANE.Step.HOME, "and brings them up into the cabin")
 	await _look_from("heli_inside", Vector3(4.6, 0.6, -1.2))
@@ -225,6 +237,10 @@ func _look_from(id: String, from: Vector3, heart := Vector3.INF) -> void:
 	_eye.make_current()
 	await _picture(id)
 	before.make_current()
+
+
+func _physics_process(delta: float) -> void:
+	_played += delta
 
 
 func _hold(keys: Array) -> void:

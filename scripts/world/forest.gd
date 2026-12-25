@@ -9,6 +9,10 @@ extends Node3D
 @export var detail_distance: float = 85.0
 ## Beyond this a tree is only a few spots of leaves.
 @export var tiny_distance: float = 230.0
+## Beyond this `block_cells` x `block_cells` cells are drawn as one, which spares the
+## computer hundreds of orders. A tree felled near by still stands when seen from there.
+@export var block_distance: float = 600.0
+@export var block_cells: int = 4
 ## Beyond this its shadow is thrown by those spots as well; further than
 ## `shadow_reach` there is none, see the sun in sky.tscn.
 @export var simple_shadow_distance: float = 110.0
@@ -21,6 +25,8 @@ extends Node3D
 @export var sapling_share: float = 0.6
 ## How often young trees stand beside those at the edge of the forest.
 @export var edge_growth: float = 0.35
+## Time per frame for making trunks solid after a journey, milliseconds.
+@export var solid_ms: float = 1.0
 @export_group("Outer forest")
 @export var outer_reach: float = 1300.0
 @export var outer_spacing: float = 17.0
@@ -49,21 +55,42 @@ var _stands: ForestStands
 var _rng := RandomNumberGenerator.new()
 var _trunk := CapsuleShape3D.new()
 var _bodies: Array[RID] = []
+## Bodies that are not solid yet, the nearest last, and the middle of each.
+var _waiting: Array[RID] = []
+var _middles: Dictionary[RID, Vector3] = {}
+var _is_sorted: bool = false
 var _detailed: Array[MultiMeshInstance3D] = []
 var _simple: Array[MultiMeshInstance3D] = []
 var _leaf_image: Image = Image.create_empty(LEAF_MAP_SIZE, LEAF_MAP_SIZE, false, Image.FORMAT_L8)
 
 
 func _ready() -> void:
-	Ahead.finish(self)
-	for body: RID in _bodies:
-		PhysicsServer3D.body_set_space(body, get_world_3d().space)
+	var was_ahead: bool = Ahead.finish(self)
+	_waiting = _bodies.duplicate()
+	if not was_ahead:
+		while not _waiting.is_empty():
+			_make_solid()
+	set_process(not _waiting.is_empty())
 	add_to_group(Hit.GROUP)
-	# The first blow must not wait for the graphics card.
-	for kind: String in StandingTrees.all_kinds():
-		TreeKinds.near_arrays(kind)
 	FirstBlow.prepare(self)
 	LandTraces.bring_back.call_deferred(self)
+
+
+## Trunk after trunk becomes solid, those near the player first.
+func _process(_delta: float) -> void:
+	var player := get_tree().get_first_node_in_group(&"player") as Node3D
+	if player != null and not _is_sorted:
+		_is_sorted = true
+		var from: Vector3 = player.global_position
+		_waiting.sort_custom(func(a: RID, b: RID) -> bool: return _middles[a].distance_squared_to(from) > _middles[b].distance_squared_to(from))
+	var began: int = Time.get_ticks_usec()
+	while not _waiting.is_empty() and Time.get_ticks_usec() - began < solid_ms * 1000.0:
+		_make_solid()
+	set_process(not _waiting.is_empty())
+
+
+func _make_solid() -> void:
+	PhysicsServer3D.body_set_space(_waiting.pop_back(), get_world_3d().space)
 
 
 ## Any tree can be hit, see scripts/hits/hit.gd.
@@ -108,6 +135,9 @@ func build_ahead() -> void:
 	add_child(FallingLeaves.new(leaf_map))
 	Ahead.listen(Quality.changed, _apply_quality)
 	_apply_quality()
+	# The first blow must not wait for the graphics card.
+	for kind: String in StandingTrees.all_kinds():
+		TreeKinds.near_arrays(kind)
 
 
 func _apply_quality() -> void:
@@ -127,8 +157,32 @@ func _exit_tree() -> void:
 	DrawnGround.forget()
 
 
-## Decides for every spot what grows there, then builds cell by cell.
+## Which tree stands where is kept on disk like the land; what is drawn from it is made anew.
 func _plant_forest() -> void:
+	var plan: Dictionary = _recall_plan(&"trees", _plan_forest)
+	_build_cells(plan)
+	_build_trunk_collision(plan)
+
+
+## The plan and how the dice lie after it, so that everything that follows falls the same way.
+func _recall_plan(part: StringName, make: Callable) -> Dictionary:
+	# Open squares can lie anywhere in the country: they would fill the disk.
+	var is_kept: bool = not _shape is OpenShape
+	var throw: Callable = func() -> Array: return [make.call(), _rng.state, _stands.dice.state]
+	var found: Array
+	if is_kept:
+		var store: LandStore = LandStore.open(["forest " + part, TerrainShape.place, WorldTime.year, TerrainShape.SIZE])
+		found = store.recall(part, throw)
+		store.close()
+	else:
+		found = throw.call()
+	_rng.state = found[1]
+	_stands.dice.state = found[2]
+	return found[0]
+
+
+## Decides for every spot what grows there.
+func _plan_forest() -> Dictionary:
 	var cells: Dictionary = {}
 	var count: int = int(TerrainShape.SIZE / tree_spacing)
 	var highest: float = (_shape as TrueShape).tree_line + ABOVE_THE_LINE if _shape is TrueShape else TerrainShape.TREE_LINE + 12.0
@@ -179,8 +233,7 @@ func _plant_forest() -> void:
 	for one: Array in _shape.planted_trees():
 		var at: Vector2 = one[1]
 		_add_tree(cells, one[0], Vector3(at.x, _shape.height_at(at.x, at.y), at.y), one[2])
-	_build_cells(cells)
-	_build_trunk_collision(cells)
+	return cells
 
 
 ## Light reaches the edge of the forest: young trees crowd there.
@@ -289,6 +342,8 @@ func _add_tree(cells: Dictionary, kind: String, point: Vector3, size: float) -> 
 
 func _build_cells(cells: Dictionary) -> void:
 	var material: ShaderMaterial = TreeKinds.material()
+	# Per block and kind: the places, the customs and the single pictures they stand for.
+	var blocks: Dictionary[Vector3i, Dictionary] = {}
 	for key: Vector2i in cells:
 		var origin := Vector3((key.x + 0.5) * cell_size, 0.0, (key.y + 0.5) * cell_size)
 		origin.y = _shape.height_at(origin.x, origin.z)
@@ -356,9 +411,35 @@ func _build_cells(cells: Dictionary) -> void:
 			tiny.visibility_range_begin = tiny_distance
 			_show_cell(tiny, bounds)
 			StandingTrees.keep_drawn(key, tiny, tiny_places[group], tiny_customs[group])
+			var block := Vector3i(floori(key.x / float(block_cells)), floori(key.y / float(block_cells)), TreeKinds.FAR.find(group))
+			if not blocks.has(block):
+				blocks[block] = {places = [] as Array[Transform3D], customs = [] as Array[Color], cells = [] as Array[MultiMeshInstance3D], bounds = AABB(origin + bounds.position, bounds.size)}
+			var gathered: Dictionary = blocks[block]
+			(gathered.places as Array[Transform3D]).append_array(tiny_places[group])
+			(gathered.customs as Array[Color]).append_array(tiny_customs[group])
+			(gathered.cells as Array[MultiMeshInstance3D]).append(tiny)
+			gathered.bounds = (gathered.bounds as AABB).merge(AABB(origin + bounds.position, bounds.size))
 		for instance: MultiMeshInstance3D in detailed:
 			_show_cell(instance, bounds)
 			_detailed.append(instance)
+	_show_blocks(blocks, material)
+
+
+## Far away one picture stands for the cells of a block. They name it as the one
+## they belong to, so that never both are drawn and never none.
+func _show_blocks(blocks: Dictionary[Vector3i, Dictionary], material: ShaderMaterial) -> void:
+	for block: Vector3i in blocks:
+		var gathered: Dictionary = blocks[block]
+		if (gathered.cells as Array).size() < 2:
+			continue
+		var bounds: AABB = gathered.bounds
+		var middle: Vector3 = bounds.get_center()
+		var whole: MultiMeshInstance3D = Planting.make(TreeKinds.far(TreeKinds.FAR[block.z]), gathered.places, gathered.customs, middle, material)
+		whole.visibility_range_begin = block_distance
+		_show_cell(whole, AABB(bounds.position - middle, bounds.size))
+		for cell: MultiMeshInstance3D in gathered.cells:
+			# Told to the renderer itself: a path would fail while a journey brings the trees in piece by piece.
+			RenderingServer.instance_set_visibility_parent(cell.get_instance(), whole.get_instance())
 
 
 ## All parts of a cell share one box, so that near and far trees change
@@ -404,11 +485,23 @@ func _build_trunk_collision(cells: Dictionary) -> void:
 				feet.append(tree.origin)
 				PhysicsServer3D.body_add_shape(body, _trunk.get_rid(), Transform3D(Basis.IDENTITY, tree.origin + Vector3.UP * 2.0))
 		_bodies.append(body)
+		_middles[body] = feet[0] if not feet.is_empty() else Vector3.ZERO
 		StandingTrees.keep_body(key, body, feet)
 
 
 ## Simple trees on the slopes outside the playable square, for depth.
 func _plant_outer_forest() -> void:
+	var groups: Dictionary = _recall_plan(&"outer", _plan_outer_forest)
+	var material: ShaderMaterial = TreeKinds.material().duplicate()
+	material.set_shader_parameter(&"dissolve_distance", 0.0)
+	for kind: String in groups:
+		for key: Vector2i in groups[kind]:
+			var origin := Vector3((key.x + 0.5) * 325.0, 100.0, (key.y + 0.5) * 325.0)
+			var places: Array[Transform3D] = groups[kind][key]
+			add_child(Planting.make(TreeKinds.far(TreeKinds.tiny_group(kind)), places, _customs(kind, places), origin, material))
+
+
+func _plan_outer_forest() -> Dictionary:
 	var noise: Image = NoiseTextures.soft_image()
 	var groups: Dictionary = {spruce = {}, fir = {}, larch = {}, beech = {}, ash = {}}
 	var count: int = int(outer_reach * 2.0 / outer_spacing)
@@ -434,13 +527,7 @@ func _plant_outer_forest() -> void:
 				planted[key] = [] as Array[Transform3D]
 			var size: float = _rng.randf_range(1.1, 1.55) * _stands.size(here)
 			(planted[key] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(size * 1.25, size, size * 1.25)), Vector3(x, y - 1.0, z)))
-	var material: ShaderMaterial = TreeKinds.material().duplicate()
-	material.set_shader_parameter(&"dissolve_distance", 0.0)
-	for kind: String in groups:
-		for key: Vector2i in groups[kind]:
-			var origin := Vector3((key.x + 0.5) * 325.0, 100.0, (key.y + 0.5) * 325.0)
-			var places: Array[Transform3D] = groups[kind][key]
-			add_child(Planting.make(TreeKinds.far(TreeKinds.tiny_group(kind)), places, _customs(kind, places), origin, material))
+	return groups
 
 
 ## Four kinds stand for all on the slopes outside, one for each simple shape.

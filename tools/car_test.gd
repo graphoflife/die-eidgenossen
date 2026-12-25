@@ -1,9 +1,13 @@
 extends Node
 ## Open tools/car_test.tscn and press F6, works headless. Drives through the lane
 ## of the car as a player does; with a window it takes pictures into .godot/lab/.
+## Two tests: car_test.tscn (the car of 1970), car_test_new.tscn (the one of 2020 and the change).
 
 const FOLDER: String = "res://.godot/lab/"
 const KEYS: Array[StringName] = [&"move_forward", &"move_back", &"move_left", &"move_right", &"run", &"jump", &"interact"]
+
+## Test the electric car instead of the old one.
+@export var electric: bool = false
 
 var _failures: int = 0
 var _hall: LabHall
@@ -28,6 +32,12 @@ func _ready() -> void:
 	await _wait(1.0)
 	_hall.go_to(&"car")
 	await _wait(0.8)
+	if electric:
+		await _new_one()
+		print("car test: %d failure(s)" % _failures)
+		get_tree().quit(_failures)
+		return
+	_hall.choose(&"car", &"old")
 	await _in()
 	await _straight()
 	await _posts()
@@ -73,6 +83,94 @@ func _straight() -> void:
 	await _wait(1.0)
 	_check(_car().speed < -3.0, "then backwards: %.1f m/s" % _car().speed)
 	_hold([])
+
+
+## Seconds and metres until the car goes that fast.
+func _gathers(until: float) -> Vector2:
+	_start(Vector3(8.0, 0, -10.0), 0.0)
+	await _wait(0.3)
+	_hold([&"move_forward", &"run"])
+	var frames: int = 0
+	var from: Vector3 = _car().global_position
+	while _car().speed < until and frames < 600:
+		await get_tree().physics_frame
+		frames += 1
+	_hold([])
+	return Vector2(frames / 60.0, from.distance_to(_car().global_position))
+
+
+## How far across it goes in a hard bend, without the slide button.
+func _across() -> float:
+	_start(Vector3(8.0, 0, -10.0), 0.0)
+	_car().velocity = Vector3(0, 0, -20.0)
+	_hold([&"move_forward", &"move_left"])
+	var most: float = 0.0
+	for i: int in 50:
+		await get_tree().physics_frame
+		most = maxf(most, absf(_car().drifts))
+	_hold([])
+	return most
+
+
+func _new_one() -> void:
+	_hall.choose(&"car", &"old")
+	_player().put_at(_car().global_transform * Vector3(-1.6, 0.05, 0.3), 0.0)
+	await _wait(0.4)
+	await _press(&"interact")
+	await _wait(0.9)
+	var old: Car = _car()
+	_check(old.driver == _player() and old is not Murmeli, "one sits in the old one")
+	var slow: Vector2 = await _gathers(14.0)
+	var loose: float = await _across()
+	_hall.choose(&"car", &"new")
+	await _wait(0.4)
+	_check(_car() is Murmeli and _car().driver == _player() and old.driver == null, "the sign: one sits in the other car at once")
+	_check(OwnCar.of(_player()).car == _car(), "and that is the one the whistle calls")
+	await _look_from("new_front", Vector3(-3.4, 1.3, -4.6))
+	await _look_from("new_back", Vector3(3.6, 1.7, 4.4))
+	await _look_from("new_side", Vector3(-5.4, 1.0, 0.0))
+	await _look_from("new_near", Vector3(-2.2, 1.6, -1.9))
+	_car().happened.connect(func(what: StringName) -> void: _heard.append(what))
+	var quick: Vector2 = await _gathers(14.0)
+	var tight: float = await _across()
+	_check(quick.x < slow.x * 0.75, "strong from standstill: 50 km/h after %.2f s, the old one %.2f s" % [quick.x, slow.x])
+	_check(tight < loose * 0.7, "holds in the bend: %.1f m/s across, the old one %.1f" % [tight, loose])
+	# A surge straight ahead, once, then it rests.
+	_start(Vector3(8.0, 0, -10.0), 0.0)
+	await _wait(3.0)
+	_hold([&"move_forward"])
+	await _wait(1.6)
+	_heard.clear()
+	var before: float = _car().speed
+	_hold([&"move_forward", &"jump"])
+	await _wait(0.7)
+	_check(_car().speed > before + 5.0 and _heard.count(&"pushed") == 1, "a surge: %.0f to %.0f km/h" % [before * 3.6, _car().speed * 3.6])
+	_hold([&"move_forward"])
+	await _wait(0.1)
+	_hold([&"move_forward", &"jump"])
+	await _wait(0.3)
+	_check(_heard.count(&"pushed") == 1, "not twice at once")
+	_hold([])
+	_start(Vector3(-8.0, 0, -20.0), 0.0)
+	_hold([&"move_forward", &"run"])
+	await _wait(1.2)
+	_hold([&"move_forward", &"run", &"move_right"])
+	await _wait(0.4)
+	await _picture("new_bend")
+	_hold([])
+	await _ramp()
+	await _people()
+	await _wall()
+	await _out()
+	_hall.choose(&"car", &"old")
+	_check(_car() is not Murmeli, "and back to the old one, on foot")
+	# Getting into the other car chooses it, too.
+	var parked: Car = _lane().get("cars")[&"new"]
+	_player().put_at(parked.global_transform * Vector3(1.6, 0.05, -0.1), 0.0)
+	await _wait(0.5)
+	await _press(&"interact")
+	await _wait(0.6)
+	_check(_car() == parked and _hall.chosen(&"car") == &"new" and OwnCar.of(_player()).car == parked, "getting into the other car chooses it")
 
 
 func _posts() -> void:
@@ -132,6 +230,7 @@ func _ramp() -> void:
 	var air: float = 0.0
 	var tilted: float = 0.0
 	var pictured: bool = false
+	var landed: int = 0
 	for i: int in 200:
 		await get_tree().physics_frame
 		highest = maxf(highest, _car().global_position.y)
@@ -141,6 +240,12 @@ func _ramp() -> void:
 			pictured = true
 			await _picture("car_jump")
 			await _look_from("car_jump_side", Vector3(-7.5, 0.6, -1.0))
+		if pictured and _car().air_time == 0.0:
+			landed += 1
+			if landed > 30:
+				break
+	print("      stops at z %.0f, %s at the wheel" % [_car().global_position.z - _lane().global_position.z, _car().driver])
+	_check(_car().driver == _player(), "still at the wheel after the leap")
 	_check(highest > 2.6 and air > 0.6, "leaps: %.1f m high, %.1f s in the air" % [highest, air])
 	_check(tilted < 0.8 and absf(_car().global_position.y) < 0.1 and _car().speed > 15.0, "lands on its wheels and drives on: %.0f km/h" % (_car().speed * 3.6))
 	_hold([])
@@ -190,6 +295,7 @@ func _out() -> void:
 	_start(Vector3(-9.0, 0, -30.0), 0.0)
 	_car().velocity = Vector3(0, 0, -12.0)
 	await _wait(0.2)
+	_check(_player().other_way is Driving, "through the lane beside it and back: still at the wheel")
 	await _press(&"interact")
 	await _wait(0.9)
 	_check(_player().other_way == null and _player().global_position.distance_to(_car().global_position) < 14.0, "E while it moves: one is out")

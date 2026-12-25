@@ -11,6 +11,9 @@ static func begin(place: StringName, year: int) -> void:
 	finish()
 	WorldTime.use(year)
 	TerrainShape.use(place)
+	if not Ahead.side_by_side:
+		Ahead.do_here(TerrainShape.shared)
+		return
 	_thread = Thread.new()
 	_thread.start(func() -> void: TerrainShape.shared())
 
@@ -26,7 +29,6 @@ static func is_done() -> bool:
 static func finish() -> void:
 	if _thread != null:
 		while _thread.is_alive():
-			RenderingServer.force_sync()
-			OS.delay_msec(4)
+			Ahead.serve()
 		_thread.wait_to_finish()
 		_thread = null

@@ -37,8 +37,7 @@ func paint(ways: Array[GradedWay], yard: Callable, yard_area: Rect2) -> Image:
 			for row: int in range(low, high + 1):
 				_pieces[row].append_array([w, i])
 	@warning_ignore("integer_division")
-	var task: int = WorkerThreadPool.add_group_task(_paint_two_rows, PIXELS / 2)
-	WorkerThreadPool.wait_for_group_task_completion(task)
+	Ahead.compute(_paint_two_rows, PIXELS / 2)
 	var bytes := PackedByteArray()
 	for row: PackedByteArray in _rows:
 		bytes.append_array(row)

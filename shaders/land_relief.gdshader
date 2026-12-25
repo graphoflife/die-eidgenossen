@@ -7,6 +7,10 @@ uniform sampler2D heights : repeat_disable, filter_linear;
 uniform vec4 square;           // painted here: x and z of the corner, width, depth
 uniform vec4 frame;            // the same for the picture of the heights
 uniform float spacing;         // metres between two heights
+// Where the first picture ends the second one, every 100 metres, goes on.
+uniform sampler2D wide_heights : repeat_disable, filter_linear;
+uniform vec4 wide_frame;
+uniform bool has_wide = false;
 uniform vec2 pattern_zero;
 uniform float widest = 260.0;  // metres between the largest gullies
 uniform int gully_sizes = 6;
@@ -16,7 +20,13 @@ const float SLOPE_RANGE = 3.0;
 const float METRES = 65535.0 * 0.25;
 
 float height_at(vec2 xz) {
-	return textureLod(heights, (xz - frame.xy) / frame.zw, 0.0).r * METRES;
+	float height = textureLod(heights, (xz - frame.xy) / frame.zw, 0.0).r;
+	if (has_wide) {
+		vec2 inside = min(xz - frame.xy, frame.xy + frame.zw - xz);
+		float fine = smoothstep(100.0, 1500.0, min(inside.x, inside.y));  // as in far_land.gdshader
+		height = mix(textureLod(wide_heights, (xz - wide_frame.xy) / wide_frame.zw, 0.0).r, height, fine);
+	}
+	return height * METRES;
 }
 
 vec2 slope_at(vec2 xz, float wide) {
@@ -51,8 +61,13 @@ vec3 ribs(vec2 p, vec2 across) {
 
 void fragment() {
 	vec2 xz = square.xy + UV * square.zw;
-	vec2 slope = slope_at(xz, spacing);
-	vec2 broad = slope_at(xz, spacing * 4.0);
+	float apart = spacing;
+	if (has_wide) {
+		vec2 inside = min(xz - frame.xy, frame.xy + frame.zw - xz);
+		apart = mix(100.0, spacing, smoothstep(100.0, 1500.0, min(inside.x, inside.y)));
+	}
+	vec2 slope = slope_at(xz, apart);
+	vec2 broad = slope_at(xz, apart * mix(2.0, 4.0, step(apart, 60.0)));
 	// Water carves slopes; sheer walls keep their own shape.
 	float steep = smoothstep(0.12, 0.85, length(slope)) * mix(1.0, 0.75, smoothstep(1.1, 2.4, length(slope)));
 

@@ -38,7 +38,7 @@ extends Vehicle
 ## Speed at which the next gear comes, m/s.
 const GEARS: Array[float] = [0.0, 6.0, 12.0, 19.0, 27.0, 38.0]
 
-var body := CarBody.new()
+var body: CarBody
 
 var _turning: float = 0.0
 var _up := Vector3.UP
@@ -48,7 +48,6 @@ var _found: int = 0
 var _ahead_found: bool = true
 var _drops: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var _deep: float = 0.0
-var _sound: CarSound
 var _marks: TyreMarks
 var _query := PhysicsRayQueryParameters3D.new()
 
@@ -56,6 +55,7 @@ var _query := PhysicsRayQueryParameters3D.new()
 func _init() -> void:
 	super()
 	ways_out = [Vector3(-1.35, 0, 0.2), Vector3(1.35, 0, 0.2), Vector3(-1.35, 0, 1.2), Vector3(1.35, 0, 1.2), Vector3(0, 0, 2.7)]
+	body = _make_body()
 	add_child(body)
 	var form := BoxShape3D.new()
 	form.size = Vector3(1.50, 0.42, 3.75)
@@ -69,11 +69,19 @@ func _ready() -> void:
 	super()
 	add_to_group(&"car")
 	_query.exclude = [get_rid()]
-	_sound = CarSound.new(self)
-	add_child(_sound)
+	add_child(_make_sound())
 	_marks = TyreMarks.new(self)
 	add_child(_marks)
 	add_child(MakeWay.new(self))
+
+
+## What another car has of its own.
+func _make_body() -> CarBody:
+	return CarBody.new()
+
+
+func _make_sound() -> Node3D:
+	return CarSound.new(self)
 
 
 func put_at(at: Vector3, yaw: float) -> void:
@@ -149,7 +157,7 @@ func _probe() -> void:
 	_found = 0
 	var sum: float = 0.0
 	for i: int in 4:
-		var hub: Vector3 = global_transform * (CarBody.WHEELS[i] * Vector3(1, 0, 1))
+		var hub: Vector3 = global_transform * (body.wheels[i] * Vector3(1, 0, 1))
 		_query.from = hub + Vector3.UP * reach_up
 		_query.to = hub + Vector3.DOWN * reach_down
 		var hit: Dictionary = space.intersect_ray(_query)

@@ -8,7 +8,7 @@ extends RefCounted
 ## Off = always calculate.
 static var enabled: bool = true
 ## So many places are kept, the most recently built ones.
-const KEEP: int = 40
+const KEEP: int = 60
 const FOLDER: String = "user://land"
 ## These folders of scripts never change the shape of the land.
 const NOT_THE_LAND: Array[String] = ["audio", "hands", "lab", "landscapes", "life", "listening", "music", "play", "player", "rest", "skills", "title", "travel", "ui", "weather"]

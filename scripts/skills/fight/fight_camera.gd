@@ -6,7 +6,7 @@ extends RefCounted
 @export var aside_deg: float = 38.0
 @export var pitch: float = -0.25
 ## With several around the own back must not hide them.
-@export var pitch_many: float = -0.40
+@export var pitch_many: float = -0.24
 @export var further: float = 0.10
 @export var further_for_two: float = 0.35
 ## How firmly it turns to the opponent, per second.

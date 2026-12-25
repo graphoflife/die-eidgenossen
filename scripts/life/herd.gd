@@ -152,7 +152,11 @@ func _make_solid(animal: Animal) -> void:
 	_move_body(animal)
 
 
+## Whoever runs away stops nobody, and neither does one that has fallen: an aeroplane or a
+## horse would spring off as from a wall.
 func _move_body(animal: Animal) -> void:
+	if _bodies.has(animal):
+		_bodies[animal].process_mode = Node.PROCESS_MODE_DISABLED if animal.state == BOLT or animal.lies else Node.PROCESS_MODE_INHERIT
 	var place := Transform3D(Basis(Vector3.UP, animal.yaw), animal.at - Vector3.UP * animal.sink)
 	if _bodies.has(animal) and not (_bodies[animal].transform.origin.distance_squared_to(place.origin) < 0.0004 and absf(angle_difference(_bodies[animal].rotation.y, animal.yaw)) < 0.02):
 		_bodies[animal].transform = place
@@ -207,6 +211,7 @@ func be_struck(animal: Animal, hit: Hit) -> void:
 	animal.left = randf_range(bolt_seconds.x, bolt_seconds.y)
 	animal.goal = (hit.way * Vector3(1, 0, 1)).normalized()
 	animal.look = 0.0
+	_move_body(animal)
 	say(voice, voices, animal.at + Vector3.UP * 0.6, voice_db + 6.0)
 	for other: Animal in animals:
 		if other != animal and other.at.distance_to(animal.at) < 7.0 and other.state != BOLT:
@@ -223,6 +228,11 @@ func _run_from(animal: Animal, bang: Vector3) -> void:
 	animal.look = 0.0
 	if randf() < 0.3:
 		say(voice, voices, animal.at + Vector3.UP * 0.6, voice_db + 6.0)
+
+
+func _lie(animal: Animal, delta: float) -> void:
+	super(animal, delta)
+	_move_body(animal)
 
 
 ## goal is the direction here, not a place.

@@ -10,6 +10,8 @@ extends RefCounted
 
 const SHADER: Shader = preload("res://shaders/land_relief.gdshader")
 const STRIPS: int = 24
+## It comes back in pieces of so many bytes, one per frame: the main thread copies each.
+const PIECE: int = 6000000
 
 ## true while a journey is under way.
 static var softly: bool = false
@@ -26,8 +28,9 @@ static func kept(land: SwissLand) -> Dictionary[StringName, ImageTexture]:
 	return _kept
 
 
+## wide_frame: where the heights every 100 metres lie; they go on where the first ones end.
 ## host: a node in the scene. done: gets the finished picture. In one frame it also gets the raw one first.
-static func paint(host: Node, land: SwissLand, id: StringName, keep: bool, square: Vector4, pixels: Vector2i, heights: Texture2D, frame: Vector4, spacing: float, pattern_zero: Vector2, done: Callable) -> void:
+static func paint(host: Node, land: SwissLand, id: StringName, keep: bool, square: Vector4, pixels: Vector2i, heights: Texture2D, frame: Vector4, spacing: float, pattern_zero: Vector2, done: Callable, wide_frame := Vector4.ZERO) -> void:
 	if keep and kept(land).has(id):
 		done.call(_kept[id])
 		return
@@ -38,6 +41,10 @@ static func paint(host: Node, land: SwissLand, id: StringName, keep: bool, squar
 	material.set_shader_parameter(&"frame", frame)
 	material.set_shader_parameter(&"spacing", spacing)
 	material.set_shader_parameter(&"pattern_zero", pattern_zero)
+	if wide_frame != Vector4.ZERO:
+		material.set_shader_parameter(&"wide_heights", land.wide_heights)
+		material.set_shader_parameter(&"wide_frame", wide_frame)
+		material.set_shader_parameter(&"has_wide", true)
 	var canvas := ColorRect.new()
 	canvas.size = Vector2(pixels)
 	canvas.material = material
@@ -97,14 +104,30 @@ static func _fetch(view: SubViewport, pixels: Vector2i) -> Image:
 	if device == null:
 		return null
 	var source: RID = RenderingServer.texture_get_rd_texture(view.get_texture().get_rid())
-	var answer: Array = []
-	if device.texture_get_data_async(source, 0, func(bytes: PackedByteArray) -> void: answer.append(bytes)) != OK:
-		return null
-	while answer.is_empty():
-		await RenderingServer.frame_post_draw
+	var rows: int = clampi(floori(PIECE / 4.0 / pixels.x), 1, pixels.y)
+	var answers: Array[PackedByteArray] = []
+	var format: RDTextureFormat = device.texture_get_format(source)
+	format.usage_bits = RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT
+	for from: int in range(0, pixels.y, rows):
+		var high: int = mini(rows, pixels.y - from)
+		format.height = high
+		var piece: RID = device.texture_create(format, RDTextureView.new())
+		device.texture_copy(source, piece, Vector3(0, from, 0), Vector3.ZERO, Vector3(pixels.x, high, 1), 0, 0, 0, 0)
+		var before: int = answers.size()
+		if device.texture_get_data_async(piece, 0, func(bytes: PackedByteArray) -> void: answers.append(bytes)) != OK:
+			device.free_rid(piece)
+			return null
+		while answers.size() == before:
+			await RenderingServer.frame_post_draw
+		device.free_rid(piece)
+		if not is_instance_valid(view):
+			return null
 	var made: Array = []
 	await _on_another_core(func() -> void:
-		var image: Image = Image.create_from_data(pixels.x, pixels.y, false, Image.FORMAT_RGBA8, answer[0])
+		var all := PackedByteArray()
+		for bytes: PackedByteArray in answers:
+			all.append_array(bytes)
+		var image: Image = Image.create_from_data(pixels.x, pixels.y, false, Image.FORMAT_RGBA8, all)
 		image.generate_mipmaps()
 		made.append(image))
 	return made[0]

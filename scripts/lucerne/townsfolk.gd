@@ -95,7 +95,7 @@ func build_ahead() -> void:
 func _draw_people() -> void:
 	FigureParts.shared()
 	var job: Callable = func(i: int) -> void: _walkers[i].figure.draw()
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, _walkers.size(), -1, true))
+	WorkerThreadPool.wait_for_group_task_completion(Ahead.add_group(job, _walkers.size(), true))
 	for walker: Walker in _walkers:
 		Ahead.adopt(self, walker.figure)
 		walker.figure.motion.feet.ground = _height_at

@@ -629,7 +629,10 @@ func _move_things(delta: float) -> void:
 ## Knees and shins push the cloth in front and behind; between steps it swings
 ## back late. The hinges never lag behind a leg, so no leg comes through.
 func _move_skirt(delta: float) -> void:
-	var needs: Array[float] = [0.0, 0.0, 0.0, 0.0]
+	# When the trunk bends forward, the cloth behind may hang further forward than the hips.
+	var hang: float = -pelvis.basis.get_euler().x
+	var rest_behind: float = -clampf(hang, 0.0, 1.2)
+	var needs: Array[float] = [0.0, 0.0, rest_behind, rest_behind]
 	var upright: Basis = pelvis.basis.transposed()
 	var ankles: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 	for i: int in 2:
@@ -649,7 +652,6 @@ func _move_skirt(delta: float) -> void:
 	if long_skirt:  # a raised knee is round and needs more room
 		for i: int in 2:
 			needs[i] += 0.07 * smoothstep(0.6, 1.1, needs[i])
-	var hang: float = -pelvis.basis.get_euler().x
 	var swing: Vector3 = _skirt.follow(Vector3(_weight.value.x * -1.2 + wind.y * 0.02 + feet.speed * 0.02, turning * -0.05 + 0.05 * cos(feet.phase - 0.9) * moving + wind.x * 0.02, 0.0), delta)
 	for k: int in 4:
 		var left: bool = k % 2 == 0

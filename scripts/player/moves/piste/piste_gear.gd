@@ -7,6 +7,8 @@ const TOP: float = 0.052  # sole of the boot over the snow
 const RACE_LONG: float = 2.14
 const FREE_LONG: float = 1.70
 const POLE: float = 1.18
+## Share of the ski behind the foot.
+const BEHIND: float = 0.455
 const STEEL := Color(0.42, 0.44, 0.47, 0.0)
 const DARK := Color(0.030, 0.032, 0.036, 0.0)
 
@@ -61,7 +63,7 @@ static func _half(t: float, race: bool) -> float:
 static func _draw_ski(total: float, main: Color, second: Color, race: bool) -> ArrayMesh:
 	var s := MeshSketch.new()
 	const PIECES: int = 34
-	var tail: float = total * 0.455
+	var tail: float = total * BEHIND
 	var rows: Array = []
 	for i: int in PIECES + 1:
 		var t: float = float(i) / PIECES

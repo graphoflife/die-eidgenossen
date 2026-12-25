@@ -1,8 +1,9 @@
 extends Node
 ## May several cores make things for the graphics card at once? Eight threads and
 ## the main thread make and throw away meshes, materials, pictures, crowds and
-## skinned parts, as the building of a place does. Headless the engine's stand-in
-## for the graphics card fails here, a real window must not: see docs/JOURNEY.md.
+## skinned parts, as the building of a place does. In a real window they do it side
+## by side. Headless the engine's stand-in for the graphics card cannot bear that
+## and crashes, so Ahead has it done by the main thread: see docs/JOURNEY.md.
 
 @export var seconds: float = 12.0
 @export var threads: int = 8
@@ -16,8 +17,10 @@ var _lock := Mutex.new()
 
 func _ready() -> void:
 	OS.add_logger(_errors)
+	if not Ahead.side_by_side:
+		seconds = minf(seconds, 3.0)
 	_until = Time.get_ticks_msec() + int(seconds * 1000.0)
-	var task: int = WorkerThreadPool.add_group_task(_work, threads, threads, true)
+	var task: int = Ahead.add_group(_work, threads, true)
 	while not WorkerThreadPool.is_group_task_completed(task):
 		for i: int in 3:
 			_make(i, self)
@@ -26,6 +29,8 @@ func _ready() -> void:
 	for i: int in 3:
 		await get_tree().process_frame
 	var found: Array[String] = _errors.take()
+	if _errors.of_stand_in() > 0:
+		found.append("%d errors of the stand-in: something was made on two cores at once" % _errors.of_stand_in())
 	print("%s  threads make things for the graphics card: %d rounds on the main thread and %d on others, %d errors, %d of the stand-in" % ["ok  " if found.is_empty() else "FAIL", _made, _elsewhere, found.size(), _errors.of_stand_in()])
 	for i: int in mini(found.size(), 6):
 		print("      " + found[i])

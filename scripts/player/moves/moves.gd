@@ -76,7 +76,7 @@ func _roll(delta: float, wish: Vector3) -> void:
 	# Fast in the middle, then back into the walking speed.
 	var speed: float = _speed * lerpf(1.0, 0.45, smoothstep(0.55, 1.0, time))
 	if wish.length() > 0.1:
-		ahead = ahead.slerp(wish.normalized(), minf(1.5 * delta, 1.0)).normalized()
+		ahead = swung(ahead, wish.normalized(), minf(1.5 * delta, 1.0))
 	_glide(ahead * speed, delta)
 	if time >= 1.0:
 		stop()
@@ -94,7 +94,7 @@ func spin(direction: Vector3, speed: float) -> void:
 func _spin(delta: float, wish: Vector3) -> void:
 	time = minf(time + delta / _seconds, 1.0)
 	if wish.length() > 0.1:
-		ahead = ahead.slerp(wish.normalized(), minf(3.0 * delta, 1.0)).normalized()
+		ahead = swung(ahead, wish.normalized(), minf(3.0 * delta, 1.0))
 	_glide(ahead * _speed * lerpf(1.0, 0.75, sin(PI * time)), delta)
 	if time >= 1.0:
 		stop()
@@ -179,7 +179,7 @@ func _slide(delta: float, wish: Vector3) -> void:
 	v = v.limit_length(_player.slide_speed)
 	var level := Vector3(v.x, 0.0, v.z)
 	if level.length() > 0.4:
-		ahead = ahead.slerp(level.normalized(), minf(6.0 * delta, 1.0)).normalized()
+		ahead = swung(ahead, level.normalized(), minf(6.0 * delta, 1.0))
 	_player.velocity = v
 	_player.move_and_slide()
 	var slope: float = acos(clampf(n.y, -1.0, 1.0))
@@ -216,7 +216,7 @@ func _swim(delta: float, wish: Vector3) -> void:
 	if wish.length() > 0.3 and push > 0.85:
 		WaterRipples.touch(at - ahead * 0.5, 0.30, 0.006)
 	if v.length() > 0.15:
-		ahead = ahead.slerp(v.normalized(), minf(3.0 * delta, 1.0)).normalized()
+		ahead = swung(ahead, v.normalized(), minf(3.0 * delta, 1.0))
 	# Every kick lifts the chest a little; soaked wool lies deeper.
 	var goal: float = surface - _player.swim_low + 0.03 * sin(time * 1.7) + 0.05 * push * wish.length()
 	_player.velocity = Vector3(v.x, clampf((goal - at.y) * 3.0, -2.5, 1.6), v.z)
@@ -244,3 +244,9 @@ func _ground() -> Dictionary:
 	_ray.from = _player.global_position + Vector3.UP * 0.4
 	_ray.to = _player.global_position + Vector3.DOWN * GROUND_REACH
 	return _player.get_world_3d().direct_space_state.intersect_ray(_ray)
+
+
+## From one direction towards another by a share. When almost nothing is left to turn, slerp cannot
+## work out its axis and the engine complains.
+static func swung(from: Vector3, to: Vector3, share: float) -> Vector3:
+	return (from.lerp(to, share) if from.dot(to) > 0.9999 else from.slerp(to, share)).normalized()

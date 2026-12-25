@@ -27,6 +27,10 @@ const CHROME := Color(0.80, 0.81, 0.83)
 ## So far the body sits lower than drawn.
 const LOWER: float = 0.045
 
+## Hubs and size of the wheels, for the car.
+var wheels: Array[Vector3] = WHEELS
+var wheel_radius: float = RADIUS
+
 var _shell := Node3D.new()
 var _wheels: Array[Node3D] = []
 var _spins: Array[Node3D] = []
@@ -38,6 +42,10 @@ var _smoke := GPUParticles3D.new()
 
 func _init() -> void:
 	add_child(_shell)
+	_build()
+
+
+func _build() -> void:
 	_shell.position.y = -LOWER
 	var paint := _stuff(PAINT, 0.28, 0.15)
 	paint.clearcoat_enabled = true
@@ -58,10 +66,10 @@ func _init() -> void:
 func show_state(springs: Vector3, steer: float, speed: float, drops: Array[float], delta: float) -> void:
 	_shell.position.y = springs.y - LOWER
 	_shell.rotation = Vector3(springs.x, 0, springs.z)
-	_spun = wrapf(_spun - speed * delta / RADIUS, -PI, PI)
+	_spun = wrapf(_spun - speed * delta / wheel_radius, -PI, PI)
 	_turned = lerpf(_turned, steer, 1.0 - exp(-16.0 * delta))
 	for i: int in 4:
-		_wheels[i].position.y = lerpf(_wheels[i].position.y, WHEELS[i].y + drops[i], 1.0 - exp(-24.0 * delta))
+		_wheels[i].position.y = lerpf(_wheels[i].position.y, wheels[i].y + drops[i], 1.0 - exp(-24.0 * delta))
 		_wheels[i].rotation.y = -_turned if i < 2 else 0.0
 		_spins[i].rotation.x = _spun
 	_steering.rotation.z = -_turned * 2.4
@@ -313,14 +321,22 @@ func _box(at: Vector3, size: Vector3, stuff: Material, edge: float = 0.0, turn :
 	_add(_shell, mesh, at, stuff).rotation = turn
 
 
-## A ball pulled apart to a box.
-static func _soft_box(size: Vector3, edge: float) -> ArrayMesh:
+## Measured once, not anew on every core that builds a vehicle.
+static var _round: Array = _new_ball()
+
+
+static func _new_ball() -> Array:
 	var ball := SphereMesh.new()
 	ball.radius = 1.0
 	ball.height = 2.0
 	ball.radial_segments = 24
 	ball.rings = 11
-	var parts: Array = ball.get_mesh_arrays()
+	return ball.get_mesh_arrays()
+
+
+## A ball pulled apart to a box.
+static func _soft_box(size: Vector3, edge: float) -> ArrayMesh:
+	var parts: Array = _round.duplicate(true)
 	var points: PackedVector3Array = parts[Mesh.ARRAY_VERTEX]
 	var inner: Vector3 = (size * 0.5 - Vector3.ONE * edge).max(Vector3.ZERO)
 	for i: int in points.size():

@@ -77,7 +77,7 @@ func _start(tree: StandingTrees.One) -> void:
 	var size: float = tree.place.basis.y.length()
 	split = FallingTree.CUT_HEIGHT / size
 	stem_from = split * 2.1
-	_task = WorkerThreadPool.add_task(_make.bind(arrays, size), true, "prepare tree")
+	_task = Ahead.add(_make.bind(arrays, size), true, "prepare tree")
 
 
 func _make(arrays: Array, size: float) -> void:

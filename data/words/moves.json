@@ -1,4 +1,8 @@
 [
+{"id": "ski.finish", "de": "Ziel", "en": "Finish", "reviewed": false},
+{"id": "ski.put_on", "de": "Ski anziehen", "en": "Put on the skis", "reviewed": false},
+{"id": "ski.to_the_start", "de": "Hinauf zum Start", "en": "Up to the start", "reviewed": false},
+{"id": "ski.again", "de": "Noch einmal", "en": "Once more", "reviewed": false},
 {"id": "move.air", "de": "Luft!", "en": "Air!", "reviewed": false},
 {"id": "move.stop_first", "de": "Zuerst anhalten", "en": "Stop first", "reviewed": false},
 {"id": "move.no_room_to_get_off_here", "de": "Hier ist kein Platz zum Absteigen", "en": "No room to get off here", "reviewed": false},

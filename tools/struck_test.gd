@@ -22,6 +22,7 @@ func _ready() -> void:
 	_check("nobody aims at trees and rocks by themselves", HitFinder.spots(_player, _player.global_position, 30.0).all(func(it: HitSpot) -> bool: return it.living), "")
 	await _rocks()
 	await _come_back()
+	_lost_meshes()
 	print("struck test: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -149,6 +150,17 @@ func _come_back() -> void:
 	for spot: Vector3i in LandTraces.here().burst:
 		again += LyingRocks.around(Vector3(spot) * 0.1, 0.0).filter(func(it: LyingRocks.One) -> bool: return LandTraces.spot(it.foot()) == spot).size()
 	_check("burst rocks stay away", burst == 2 and again == 0, "%d burst, %d lie again" % [burst, again])
+
+
+## Without a window the renderer can lose a mesh when two threads make one at once.
+## A tree that is hit does not ask it.
+func _lost_meshes() -> void:
+	var bad: Array[String] = []
+	for kind: String in StandingTrees.all_kinds():
+		TreeKinds.near(kind).clear_surfaces()
+		if CutTrunk.new(TreeKinds.near_arrays(kind)).vertices < 8:
+			bad.append(kind)
+	_check("every tree can be cut without the renderer", bad.is_empty(), "%s" % [bad])
 
 
 func _wait(seconds: float) -> void:

@@ -338,7 +338,8 @@ func _come_down() -> void:
 	if air_time < 0.10:
 		return
 	landed = blow
-	if blow > hard_landing or absf(slip) > 1.0 and velocity.length() > 9.0:
+	# Skis across throw one over only after a real leap, not after every hop.
+	if blow > hard_landing or absf(slip) > 1.0 and velocity.length() > 9.0 and blow > 4.0:
 		fell = true
 		return
 	# Legs that are stretched towards the snow take the blow; hard ones cost speed.
@@ -354,6 +355,8 @@ func _keep_balance(dt: float, fast: float, broken: float) -> void:
 	worse += snow.rough * tuck * smoothstep(24.0, 36.0, fast) * absf(edge) * 0.5
 	if snow.kind == SkiSnow.Kind.BARE:
 		worse += smoothstep(5.0, 10.0, fast) * 1.5
+	# Over a lip the skis carry nothing: they slide, but they do not throw one.
+	worse *= smoothstep(0.35, 0.85, pressure)
 	balance = clampf(balance + (0.62 - worse) * dt if worse < 0.05 else balance - worse * dt, 0.0, 1.0)
 	if balance <= 0.0:
 		fell = true

@@ -63,4 +63,4 @@ func _start() -> void:
 		return
 	_now = _waiting.pop_front()
 	var job: Job = _now
-	_task = WorkerThreadPool.add_task(func() -> void: job.result.append(job.work.call()), true, "draw tree")
+	_task = Ahead.add(func() -> void: job.result.append(job.work.call()), true, "draw tree")

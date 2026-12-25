@@ -65,7 +65,7 @@ The game is made and played on Linux. On Windows and Mac only installing and sta
 | H | whistle, hold it to call your horse |
 | T | list of all lanes, in the lab |
 | F1 | weather, time, season, places |
-| F2 | fly |
+| F2 | fly; hold Shift to cross the whole country without loading |
 | Esc | pause and settings |
 
 A controller works too.
@@ -76,6 +76,8 @@ There is blood in the fights. It can be switched off in the settings.
 - A small valley with a town and a story of its own, "The closed road".
 - A lab where every mechanic can be tried: climbing, fighting, bow, grappling hook, swimming, skis, cars, aeroplane, helicopter and more.
 - The land around Lake Lucerne from real height data, with Lucerne and the Entlebuch in 1478, Goldau before and after the landslide of 1806, the Rütli, Pilatus and Rigi.
+- Flying across all of Switzerland without a loading screen, from the Lake of Constance to Geneva.
+- The Lauberhorn race of today on skis, with gates, times and your own best run as a ghost.
 - Weather, seasons, the true course of the sun, plants and animals.
 
 What is documented, plausible or invented is noted in [HISTORY.md](docs/HISTORY.md).

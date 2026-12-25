@@ -79,8 +79,7 @@ func _run(work_on: Callable, area: Rect2i) -> void:
 	var before: PackedFloat32Array = _shape.heights
 	_rows.clear()
 	_rows.resize(area.size.y)
-	var task: int = WorkerThreadPool.add_group_task(work_on.bind(area, before), area.size.y)
-	WorkerThreadPool.wait_for_group_task_completion(task)
+	Ahead.compute(work_on.bind(area, before), area.size.y)
 	for row: int in _rows.size():
 		var start: int = _index(area.position.x, area.position.y + row)
 		var line: PackedFloat32Array = _rows[row]

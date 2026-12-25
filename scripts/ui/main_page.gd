@@ -13,9 +13,7 @@ func _practise() -> void:
 	while not LandLoader.is_done():
 		await get_tree().process_frame
 	if not Journey.is_busy():
-		WorldTime.use(WorldTime.STORY_YEAR)
-		Season.use(&"summer")
-		Journey.travel(&"lab")
+		Journey.travel(&"lab", WorldTime.STORY_YEAR, &"summer")
 
 
 ## Before the first game one says who one is. Only then.
@@ -45,4 +43,4 @@ func _fill() -> void:
 	space(20.0)
 	choice("menu.person", func() -> void: asked.emit(PersonPage.new()), 24)
 	choice("menu.settings", func() -> void: asked.emit(SettingsPage.new()), 24)
-	choice("menu.quit", func() -> void: get_tree().quit(), 24)
+	choice("menu.quit", Journey.farewell.quit, 24)

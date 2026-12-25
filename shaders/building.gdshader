@@ -224,7 +224,10 @@ void fragment() {
 	vec2 tilt = surface.zw * depth;
 
 	// Rounded, worn edges with dark gaps between the pieces.
-	vec2 to_edge = half_size - abs(UV);
+	// 9 and 10 are marks, not measures: a part of a larger wall has no edges of its own,
+	// however far the wall goes on.
+	bool part = half_size.x > 8.5 && half_size.x == half_size.y;
+	vec2 to_edge = part ? vec2(9.0) : half_size - abs(UV);
 	vec2 bevel = min(vec2(0.055), half_size * 0.45);
 	vec2 rounding = sign(UV) * (1.0 - smoothstep(vec2(0.0), bevel, to_edge));
 	if (wood && !sawn && half_size.x > 0.5 && half_size.y > 0.09 && half_size.y < 0.15) {

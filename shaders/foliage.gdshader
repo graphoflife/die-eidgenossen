@@ -28,6 +28,7 @@ uniform sampler2DArray leaf_tex : repeat_disable, filter_linear_mipmap;
 uniform float tree_height = 14.0;
 // 1 = snow lies only on the upper side of the boughs, see plant_style.gd.
 uniform float painted_look = 0.0;
+#include "include/night_fill.gdshaderinc"
 // Parts closer to the camera than this dissolve, so a tree never blocks the view.
 uniform float dissolve_distance = 1.9;
 // Small plants shrink into the ground at this distance; 0 = never. They also
@@ -375,6 +376,7 @@ void fragment() {
 		white = smoothstep(grain * 0.8, grain * 0.8 + 0.25, lies * 1.05 - white_from);
 	}
 	ALBEDO = mix(ALBEDO, painted_look > 0.5 ? CLEAN_SNOW : SNOW_COLOR, white * 0.92);
+	EMISSION = glow_of_night(ALBEDO, sun_dir);
 	ROUGHNESS = mix(0.95, 0.6, wetness);
 	SPECULAR = 0.25;
 	// Light that comes through leaves turns warm and green.

@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/valley/valley_meadow.gd" id="meadow"]
+[ext_resource type="Script" path="res://scripts/valley/heli_place.gd" id="heli_place"]
 [ext_resource type="PackedScene" path="res://scenes/sky.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2"]
 [ext_resource type="Script" path="res://scripts/world/terrain.gd" id="3"]
@@ -72,6 +73,9 @@ script = ExtResource("rock")
 
 [node name="Meadow" type="Node3D" parent="World"]
 script = ExtResource("meadow")
+
+[node name="HeliPlace" type="Node3D" parent="World"]
+script = ExtResource("heli_place")
 
 [node name="Outlook" type="Node3D" parent="World"]
 script = ExtResource("16")

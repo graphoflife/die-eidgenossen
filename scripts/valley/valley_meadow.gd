@@ -6,8 +6,23 @@ extends Node3D
 const SOCK_ASIDE: float = 9.0
 
 var plane: Aeroplane
+## Drawn while the place loads, for the first time it is put up.
+var _drawn: Aeroplane
 var _sock: WindSock
 var _next: float = 0.0
+
+
+func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
+	_drawn = Aeroplane.new()
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_drawn):
+		_drawn.free()
 
 
 func _process(delta: float) -> void:
@@ -32,7 +47,8 @@ func _process(delta: float) -> void:
 func _put_up() -> void:
 	var from: Vector2 = ValleyPlan.point("meadow_start")
 	var way: Vector2 = from.direction_to(ValleyPlan.point("meadow_end"))
-	plane = Aeroplane.new()
+	plane = _drawn if is_instance_valid(_drawn) else Aeroplane.new()
+	_drawn = null
 	plane.position = TerrainShape.shared().on_ground(from)
 	plane.rotation.y = atan2(-way.x, -way.y)
 	add_child(plane)

@@ -20,6 +20,10 @@ var _sketch := MeshSketch.new()
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_rng.seed = 47
 	_counter(Vector3(room.x * 0.5 - 1.45, 0, 1.3))
 	_barrels(Vector3(room.x * 0.5 - 1.40, 0, 1.3 + COUNTER_LONG * 0.5 + 0.45))

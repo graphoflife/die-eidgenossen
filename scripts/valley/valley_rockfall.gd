@@ -30,6 +30,7 @@ const PER_STONE: int = 16
 const CELL: float = 4.0
 ## The same for the large ones.
 const WIDE_CELL: float = 12.0
+const SOLID_CELL: float = 12.0
 const PASSAGE_TOP: float = 7.0   ## metres above the square
 const TRUNK_LONG: float = 10.0
 const TRUNK_THICK: float = 0.22
@@ -38,7 +39,8 @@ var _shape: ValleyShape
 var _middle: Vector2
 var _face: Vector2
 var _rng := RandomNumberGenerator.new()
-var _body := StaticBody3D.new()
+## One body per square of the ground, so the physics takes them in one after the other.
+var _solids: Dictionary[Vector2i, StaticBody3D] = {}
 var _places: Dictionary[Vector2i, Array] = {}
 ## The largest blocks, for the trunks beneath them.
 var _blocks: Array[Transform3D] = []
@@ -69,7 +71,6 @@ func build_ahead() -> void:
 		_put(int(stones[i + 12]) as RockShapes.Kind, int(stones[i + 13]), int(stones[i + 14]), Transform3D(turn, Vector3(stones[i], stones[i + 1], stones[i + 2])), stones[i + 15])
 	_show()
 	_lay_trunks()
-	add_child(_body)
 
 
 ## Every stone: place, three axes, kind, number, group, half width.
@@ -171,9 +172,16 @@ func _put(kind: RockShapes.Kind, number: int, group: int, place: Transform3D, si
 
 
 func _solid(form: Shape3D, place: Transform3D) -> void:
-	var holder: int = _body.create_shape_owner(_body)
-	_body.shape_owner_set_transform(holder, place)
-	_body.shape_owner_add_shape(holder, form)
+	var key := Vector2i((Vector2(place.origin.x, place.origin.z) / SOLID_CELL).floor())
+	if not _solids.has(key):
+		var made := StaticBody3D.new()
+		made.position = Vector3((key.x + 0.5) * SOLID_CELL, 0.0, (key.y + 0.5) * SOLID_CELL)
+		add_child(made)
+		_solids[key] = made
+	var body: StaticBody3D = _solids[key]
+	var holder: int = body.create_shape_owner(body)
+	body.shape_owner_set_transform(holder, place.translated(-body.position))
+	body.shape_owner_add_shape(holder, form)
 
 
 func _show() -> void:

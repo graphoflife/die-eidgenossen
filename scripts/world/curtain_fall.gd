@@ -12,6 +12,9 @@ const MADE_FOR: float = 7.0
 const MIGHTIEST: float = 1.7
 ## Beyond this distance nobody sees rings, metres.
 const RINGS_SEEN: float = 60.0
+## Nor single puffs of spray beyond this one. Drawn before its first calculation, for example while
+## a place opens far away from the fall, the engine complains in every picture.
+const SPRAY_SEEN: float = 180.0
 
 ## Its voice, 0 = none: where the place already lets the fall be heard, see running_water_near().
 var loud: float = 0.0
@@ -123,6 +126,7 @@ func _add_spray() -> void:
 	fading.gradient = fade
 	way.color_ramp = fading
 	cloud.process_material = way
+	cloud.visibility_range_end = SPRAY_SEEN
 	var puff := QuadMesh.new()
 	puff.size = Vector2(1.1, 1.1)
 	var look := StandardMaterial3D.new()

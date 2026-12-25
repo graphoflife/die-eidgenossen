@@ -479,7 +479,7 @@ func pose(delta: float) -> void:
 	var place: Transform3D = play.place(delta)
 	_jerk = move_toward(_jerk, 0.0, delta / 0.28)
 	motion.twist = play.twist_now() + 0.5 * _jerk * _jerk * _jerk_side
-	place.origin += Vector3(0.0, -0.15, -0.20) * motion.lunge.into * motion.lunge.share
+	place.origin += motion.lunge.carries()
 	motion.crouch = maxf(motion.crouch, 0.2)
 	var both: bool = WieldWeapon.TABLE[_tool].both or _tool == &"sword"
 	# The body may have walked away from the place of its figure; the hands go with it.

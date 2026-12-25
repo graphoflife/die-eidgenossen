@@ -1,6 +1,6 @@
 extends LabLane
-## The car of about 1970: posts to weave through, a ramp, a gap, and a round to
-## slide around.
+## Two cars, one of about 1970 that slides and one of about 2020 that holds: posts
+## to weave through, a ramp, a gap, and a round to slide around.
 
 const LONG: float = 200.0
 const TOP: float = 2.2
@@ -10,24 +10,33 @@ const BROAD: float = 8.0
 const RING: float = 8.5
 const RING_AT: float = -172.0
 
+## Where they stand, side by side.
+const HOMES: Dictionary[StringName, Vector3] = {&"old": Vector3(1.6, 0.02, -8.0), &"new": Vector3(4.9, 0.02, -8.0)}
+
+static var _way: StringName = &"old"
+
+## The chosen one, and both.
 var car: Car
+var cars: Dictionary[StringName, Car] = {}
 
 var _highest: float = 0.0
 var _longest: float = 0.0
 var _cars := Spare.new(func() -> Node: return Car.new())
+var _new_cars := Spare.new(func() -> Node: return Murmeli.new())
 var _people := Spare.new(func() -> Node: return Figure.new())
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		_cars.drop()
+		_new_cars.drop()
 		_people.drop()
 
 
 func _init() -> void:
 	id = &"car"
-	title = "Car of 1970"
-	title_de = "Auto von 1970"
+	title = "Cars of 1970 and 2020"
+	title_de = "Autos von 1970 und 2020"
 	card = &"driving"
 	long = LONG
 	wide = 30.0
@@ -35,6 +44,7 @@ func _init() -> void:
 
 func furnish() -> void:
 	_cars.make()
+	_new_cars.make()
 	_people.make()
 	var angle: float = deg_to_rad(STEEP)
 	var flat: float = TOP / tan(angle)
@@ -70,9 +80,11 @@ func put_up_loose(_to: Node3D) -> void:
 
 
 func _put_up() -> void:
-	car = _cars.take() as Car
-	car.position = Vector3(1.6, 0.02, -8.0)
-	_loose.add_child(car)
+	cars = {&"old": _cars.take() as Car, &"new": _new_cars.take() as Car}
+	for which: StringName in cars:
+		cars[which].position = HOMES[which]
+		_loose.add_child(cars[which])
+	car = cars[_way]
 	for i: int in 6:
 		_post(Vector3(0.0, 0, -26.0 - i * 9.5))
 	for i: int in 6:
@@ -96,6 +108,40 @@ func put_back() -> void:
 	super()
 	if who != null and hall.current == id:
 		OwnCar.of(who).adopt(car)
+
+
+func versions() -> Array[Dictionary]:
+	return [{id = &"old", title = "A: 1970, slides", title_de = "A: 1970, rutscht"},
+			{id = &"new", title = "B: 2020, holds", title_de = "B: 2020, haftet", card = &"driving_new"}]
+
+
+func chosen() -> StringName:
+	return _way
+
+
+## Whoever sits in the other car changes over at once, wherever that is.
+func choose_version(version: StringName) -> void:
+	_way = version
+	if cars.is_empty() or not is_instance_valid(cars[version]) or car == cars[version]:
+		return
+	var before: Car = car
+	car = cars[version]
+	var who: Player = player()
+	if who == null:
+		return
+	if before.driver == who:
+		who.on_foot()
+		car.put_at(before.global_position, before.heading())
+		before.put_at(to_global(HOMES[&"old" if version == &"new" else &"new"]), 0.0)
+		who.go_by(car.taken_by())
+	OwnCar.of(who).adopt(car)
+
+
+## Whichever car one gets into is the chosen one.
+func _physics_process(_delta: float) -> void:
+	for which: StringName in cars:
+		if which != _way and is_instance_valid(cars[which]) and cars[which].driver is Player:
+			hall.choose(id, which)
 
 
 func arrive(who: Player) -> void:

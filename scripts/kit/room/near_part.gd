@@ -27,7 +27,7 @@ func _process(delta: float) -> void:
 	_wait = LOOK_EVERY
 	var away: float = _nearest()
 	if part == null and away < comes_at:
-		_task = WorkerThreadPool.add_task(_build)
+		_task = Ahead.add(_build)
 	elif part != null and away > goes_at:
 		part.queue_free()
 		part = null

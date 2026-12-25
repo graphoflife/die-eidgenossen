@@ -30,7 +30,7 @@ func take() -> Node:
 	make()
 	var given: Node = _ready_one
 	_ready_one = null
-	_task = WorkerThreadPool.add_task(make, false, "spare of the lab")
+	_task = Ahead.add(make, false, "spare of the lab")
 	return given
 
 

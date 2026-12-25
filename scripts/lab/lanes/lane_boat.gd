@@ -150,7 +150,7 @@ func arrive(_who: Player) -> void:
 
 
 func leave(who: Player) -> void:
-	if who.other_way is Driving:
+	if who.other_way is Driving and (who.other_way as Driving).what is MotorBoat:
 		who.on_foot()
 
 

@@ -42,6 +42,8 @@ var sound_start: StringName = &"car_start"
 var sound_bump: StringName = &"car_bump"
 ## For Hit: which kind of blow it is.
 var tool: StringName = &"car"
+## So far before its middle it meets people and animals: before its solid nose does, metres.
+var meets_from: float = 1.2
 ## Camera: metres further away than on foot, and lower.
 var camera_far: float = 0.6
 var camera_low: float = 0.38
@@ -163,7 +165,7 @@ func _meet_people() -> void:
 	var without: Array[RID] = [get_rid()]
 	if driver is CollisionObject3D:
 		without.append((driver as CollisionObject3D).get_rid())
-	var front: Vector3 = global_position + Vector3.UP * 0.7 + way * 1.2
+	var front: Vector3 = global_position + Vector3.UP * 0.7 + way * meets_from
 	for found: Hit in HitFinder.in_front(self, front, way, 1.35 + pace * 0.02, 0.9, without):
 		var thing: Object = HitFinder.thing(found)
 		var who: Variant = found.key if found.key != null else Hit.answers(thing)

@@ -305,7 +305,8 @@ func _feel_ground() -> void:
 	if not hit.is_empty():
 		# The stored land is smoother than its triangles.
 		found = shape.normal_at(at.x, at.z) if absf(hit.position.y - shape.height_at(at.x, at.z)) < 0.12 else hit.normal
-	normal = normal.slerp(found, 0.35).normalized() if normal.dot(found) > 0.3 else found
+	# lerp, not slerp: when almost nothing is left to turn, slerp cannot work out its axis.
+	normal = normal.lerp(found, 0.35).normalized() if normal.dot(found) > 0.3 else found
 	if snow < 0.3 and not _warned:
 		_warned = true
 		Prompt.tell("Not enough snow: the skis stick", 3.5)

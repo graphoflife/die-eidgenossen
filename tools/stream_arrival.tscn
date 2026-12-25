@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/stream_arrival.gd" id="1"]
+
+[node name="L" type="Node"]
+script = ExtResource("1")
+every = 0.15
+prefix = "arrive_"
+year = 1478
+told = 16
+spots = Array[Dictionary]([{"name": "emmental", "at": Vector2(630000, 205000), "over": 60.0, "turn": 200.0, "pitch": -10.0}])

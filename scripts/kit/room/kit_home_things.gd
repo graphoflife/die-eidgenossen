@@ -27,6 +27,10 @@ var _body := StaticBody3D.new()
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_rng.seed = 31
 	cloth.a = 0.35
 	add_child(_body)

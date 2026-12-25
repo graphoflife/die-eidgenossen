@@ -190,7 +190,7 @@ func _process(delta: float) -> void:
 		if _entry.go_on(self):
 			_stands()
 	elif _task < 0:
-		_task = WorkerThreadPool.add_task(Ahead.build.bind(_waiting[0]), false, "lane of the lab")
+		_task = Ahead.add(Ahead.build.bind(_waiting[0]), false, "lane of the lab")
 	elif WorkerThreadPool.is_task_completed(_task):
 		_begin_entry()
 

@@ -98,7 +98,7 @@ func _begin_drawing() -> void:
 		_sites.append(site)
 		_works.append(_cells[key])
 	_cells.clear()
-	_task = WorkerThreadPool.add_group_task(_draw, _groups.size())
+	_task = Ahead.add_group(_draw, _groups.size())
 
 
 func _finish_drawing() -> void:

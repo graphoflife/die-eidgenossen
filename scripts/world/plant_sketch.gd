@@ -17,6 +17,8 @@ const BARE_TWIG: float = 10.0 ## shows only on a bare tree, snow on its upper ed
 const MOST_CLUMP: float = 4.0
 ## Boughs swing at most so many metres (one step of the stored number = 1/255).
 const MOST_SWING: float = 4.0
+## Under this name a mesh keeps its points, see commit().
+const POINTS: StringName = &"points"
 
 ## Rhythm of the bough being built, 0-1.
 var phase: float = 0.0
@@ -187,7 +189,8 @@ func _push(at: Vector3, normal: Vector3, color: Color, uv: Vector2, kind: float,
 	_moves.append(255)
 
 
-func commit() -> ArrayMesh:
+## keeps: the points stay with the mesh as POINTS, for a tree that is cut later.
+func commit(keeps: bool = false) -> ArrayMesh:
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _vertices
@@ -199,4 +202,6 @@ func commit() -> ArrayMesh:
 	arrays[Mesh.ARRAY_INDEX] = _indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	if keeps:
+		mesh.set_meta(POINTS, arrays)
 	return mesh

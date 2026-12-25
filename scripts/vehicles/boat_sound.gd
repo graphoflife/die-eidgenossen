@@ -14,19 +14,8 @@ func _init(boat: MotorBoat) -> void:
 
 
 func _ready() -> void:
-	_engine = _voice(&"car_engine", 9.0)
-	_wash = _voice(&"ship_wash", 7.0)
-
-
-func _voice(id: StringName, size: float) -> AudioStreamPlayer3D:
-	Sounds.make_buses()
-	var voice := AudioStreamPlayer3D.new()
-	voice.stream = Sounds.load_sound(id, true)
-	voice.volume_db = -60.0
-	voice.unit_size = size
-	voice.bus = Sounds.NEAR
-	add_child(voice)
-	return voice
+	_engine = CarSound.voice(self, &"boat_engine", 9.0)
+	_wash = CarSound.voice(self, &"ship_wash", 7.0)
 
 
 func _process(delta: float) -> void:
@@ -36,5 +25,5 @@ func _process(delta: float) -> void:
 	if _boat.flying:
 		goal += 0.35 * _boat.gas
 	_turns = lerpf(_turns, goal, 1.0 - exp(-(9.0 if _boat.flying else 4.5) * delta))
-	CarSound._play(_engine, _on * lerpf(0.5, 1.0, _boat.gas), 2.0, lerpf(0.30, 1.05, _turns))
+	CarSound._play(_engine, _on * lerpf(0.5, 1.0, _boat.gas), 2.0, lerpf(0.42, 1.55, _turns))
 	CarSound._play(_wash, 0.0 if _boat.flying else smoothstep(0.02, 0.8, pace) + 0.4 * smoothstep(2.0, 8.0, absf(_boat.drifts)), 3.0, lerpf(0.9, 1.5, pace))

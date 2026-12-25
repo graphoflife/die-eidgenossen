@@ -62,7 +62,7 @@ static func conifer(id: String) -> ArrayMesh:
 	if plan.has("skirts"):
 		_skirts(sketch, rng, plan)
 		sketch.shade_wood(float(plan.from) - 1.5, float(plan.from) + 1.0, Color(0.34, 0.38, 0.46))
-		return sketch.commit()
+		return sketch.commit(true)
 	var tiers: int = plan.tiers
 	for tier: int in tiers:
 		var t: float = float(tier) / (tiers - 1)
@@ -76,7 +76,7 @@ static func conifer(id: String) -> ArrayMesh:
 	for i: int in plan.dead:
 		_dead_bough(sketch, rng, lerpf(1.3, float(plan.from) + 0.4, (i + rng.randf()) / float(plan.dead)), i * 2.4)
 	if plan.has("nest"):
-		return sketch.commit()
+		return sketch.commit(true)
 	# The leading shoot.
 	for b: int in 3:
 		var side: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, b * PI / 3.0) * 0.20
@@ -84,7 +84,7 @@ static func conifer(id: String) -> ArrayMesh:
 		var colors := PackedColorArray([Color(plan.tip, 0.4), Color((plan.tip as Color) * 1.15, 0.8)])
 		sketch.flap(Vector3(0, HIGH - 1.1, 0), Vector3(0, HIGH + 0.45, 0), side, 1.0, up, colors, 0.1, 0.5)
 		sketch.flap(Vector3(0, HIGH - 1.1, 0), Vector3(0, HIGH + 0.45, 0), -side, -1.0, up, colors, 0.1, 0.5)
-	return sketch.commit()
+	return sketch.commit(true)
 
 
 ## Broad boughs, one skirt above the other like tiles: clear steps from afar, soft

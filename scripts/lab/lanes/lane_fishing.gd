@@ -82,7 +82,7 @@ func to_the_water() -> void:
 func _take_rod(who: Player) -> void:
 	who.take_up(QuickFishing.usual())
 	if who.skill is Fishing:
-		(who.skill as Fishing).landed.connect(func(_name: String, kilos: float) -> void: fish_landed(null, kilos))
+		(who.skill as Fishing).landed.connect(func(_kind: String, kilos: float) -> void: fish_landed(null, kilos))
 
 
 func arrive(who: Player) -> void:

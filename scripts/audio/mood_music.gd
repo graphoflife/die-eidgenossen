@@ -79,6 +79,8 @@ var _fade: Tween
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Here and now: a place is built on another core, and new buses speak to every player.
+	Sounds.make_buses()
 	AudioServer.add_bus()
 	var index: int = AudioServer.bus_count - 1
 	AudioServer.set_bus_name(index, BUS)

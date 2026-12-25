@@ -50,7 +50,7 @@ func paint() -> Image:
 	_prepare()
 	_side = int(TerrainShape.SIZE / STEP)
 	_rows.resize(_side)
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(_paint_row, _side))
+	Ahead.compute(_paint_row, _side)
 	var bytes := PackedByteArray()
 	for row: PackedByteArray in _rows:
 		bytes.append_array(row)

@@ -37,6 +37,14 @@ var _square := PackedVector2Array()
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+	var land: RealLand = _shape.get(&"real_land")
+	if land != null and DisplayServer.get_name() != "headless":
+		_paint_relief(&"near_relief", land, land.near_texture, land.near_reach, land.near_step, near_pixels)
+		_paint_relief(&"wide_relief", land, land.texture, land.reach, land.step, wide_pixels)
+
+
+func build_ahead() -> void:
 	_shape = TerrainShape.shared()
 	_material.shader = SHADER
 	_material.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
@@ -49,9 +57,6 @@ func _ready() -> void:
 	if land != null:
 		_material.set_shader_parameter(&"near_reach", land.near_reach)
 		_material.set_shader_parameter(&"wide_reach", land.reach)
-	if land != null and DisplayServer.get_name() != "headless":
-		_paint_relief(&"near_relief", land, land.near_texture, land.near_reach, land.near_step, near_pixels)
-		_paint_relief(&"wide_relief", land, land.texture, land.reach, land.step, wide_pixels)
 
 
 func _build_rings(has_relief: bool) -> void:
@@ -75,7 +80,7 @@ func _build_rings(has_relief: bool) -> void:
 	store.close()
 	for ring: int in count:
 		_rings[ring] = points.slice(ring * (RING_POINTS + 1), (ring + 1) * (RING_POINTS + 1))
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(_compute_ring_normals, smooth))
+	Ahead.compute(_compute_ring_normals, smooth)
 	var upwards := PackedVector3Array()
 	upwards.resize(RING_POINTS + 1)
 	upwards.fill(Vector3.UP)
@@ -117,7 +122,7 @@ func _grid_indices(columns: int, rows: int) -> PackedInt32Array:
 
 
 func _compute_rings() -> PackedVector3Array:
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(_compute_ring, _halves.size()))
+	Ahead.compute(_compute_ring, _halves.size())
 	var points := PackedVector3Array()
 	for ring: PackedVector3Array in _rings:
 		points.append_array(ring)

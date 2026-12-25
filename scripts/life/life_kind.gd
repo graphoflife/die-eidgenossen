@@ -60,6 +60,8 @@ var sounds: LifeSounds
 var marks: WaterMarks
 var groups: Array[LifeGroup] = []
 var animals: Array[Animal] = []
+## So many groups may still take their places where one has arrived.
+var still_to_come: int = 0
 
 ## Voice -> is there a sound for it?
 static var _voices: Dictionary[StringName, bool] = {}
@@ -188,12 +190,23 @@ func _exit_tree() -> void:
 		group.members.clear()
 
 
+## One arrives: everybody goes, new ones take their places with take_places().
+func comes_anew() -> void:
+	_forget_all()
+	still_to_come = ceili(groups_now())
+
+
+## Group after group until the time is up, microseconds of the clock; at least one.
+func take_places(end: int) -> void:
+	while still_to_come > 0:
+		still_to_come -= 1
+		_try_to_appear(50)
+		if Time.get_ticks_usec() > end:
+			return
+
+
 func live(delta: float) -> void:
 	_frame += 1
-	if sense.arrived:
-		_forget_all()
-		for i: int in ceili(groups_now()):
-			_try_to_appear(50)
 	_next_look -= delta
 	if _next_look <= 0.0:
 		_next_look = randf_range(0.5, 1.0)

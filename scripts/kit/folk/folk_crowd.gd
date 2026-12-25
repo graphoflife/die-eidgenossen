@@ -72,7 +72,7 @@ func build_ahead() -> void:
 	FigureParts.shared()
 	if not people.is_empty():
 		var job: Callable = func(i: int) -> void: people[i].figure.draw()
-		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, people.size(), -1, true))
+		WorkerThreadPool.wait_for_group_task_completion(Ahead.add_group(job, people.size(), true))
 	for person: FolkPerson in people:
 		Ahead.adopt(self, person.figure)
 		person.figure.motion.feet.ground = func(p: Vector3) -> float: return _shape.height_at(p.x, p.z)

@@ -92,7 +92,7 @@ void fragment() {
 	float cloud = soft(UV * 0.11 + 0.2);
 	color = mix(color, LIME * 0.85, clamp(0.10 + cloud * 0.35, 0.0, 0.4));
 	float flaked = soft(UV * 0.29) + 0.55 * soft(UV * 1.3 + 0.7);
-	color = mix(color, LIME, smoothstep(0.27, 0.30, flaked));
+	color = mix(color, LIME, smoothstep(0.36, 0.39, flaked));
 	color *= 0.90 + 0.40 * soft(UV * vec2(0.7, 2.1));
 	ALBEDO = max(color, vec3(0.0));
 	ROUGHNESS = 0.92;

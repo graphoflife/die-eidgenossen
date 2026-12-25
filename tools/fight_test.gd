@@ -1,11 +1,11 @@
 extends Node
 ## Open tools/fight_test.tscn and press F6. The player fights by itself: do
 ## guard, parry, step and roll do what they promise, are all opponents fair,
-## and does nobody get stuck or walk through walls? fight_test_people runs
-## only the fights, fight_test_rules only the rest.
+## and does nobody get stuck or walk through walls? fight_test, _2 and _3 are
+## the parts, to run side by side: every parts-th step, together all of them.
 
-@export var with_rules: bool = true
-@export var with_people: bool = true
+@export var part: int = 0
+@export var parts: int = 3
 
 const TIME_SCALE: float = 2.5
 const LONGEST_FIGHT: float = 110.0
@@ -28,18 +28,19 @@ func _ready() -> void:
 	Engine.physics_ticks_per_second = int(60 * TIME_SCALE)
 	Engine.max_physics_steps_per_frame = 30
 	await _wait(1.0)
-	if with_rules:
-		_test_guards()
-		await _test_step_and_roll()
-		await _test_heavy()
-		await _test_lesson()
-		await _test_wall()
-	if with_people:
-		for one: Opponent in [_yard.master, _yard.youth, _yard.halberdier]:
-			await _test_good_fighter([one])
-		await _test_good_fighter([_yard.youth, _yard.friend])
-		await _test_idle_fighter(_yard.master)
-		await _test_idle_fighter(_yard.halberdier)
+	# Sorted so that all three parts take about equally long, near two minutes.
+	var steps: Array[Callable] = [
+		_test_heavy, _test_lesson, _test_wall.bind(_yard.master),
+		_test_good_fighter.bind([_yard.youth] as Array[Opponent]), _test_good_fighter.bind([_yard.halberdier] as Array[Opponent]), _test_wall.bind(_yard.halberdier),
+		_test_idle_fighter.bind(_yard.master), _test_good_fighter.bind([_yard.youth, _yard.friend] as Array[Opponent]), _test_wall.bind(_yard.youth),
+		_test_idle_fighter.bind(_yard.halberdier), _test_step_and_roll, _test_wall.bind(_yard.master),
+		_test_wall.bind(_yard.friend), _test_guards, _test_good_fighter.bind([_yard.master] as Array[Opponent]),
+	]
+	for i: int in steps.size():
+		if i % parts == part:
+			var began: int = Time.get_ticks_msec()
+			await steps[i].call()
+			print("      step %d took %.0f s" % [i, (Time.get_ticks_msec() - began) * 0.001])
 	print("fight test: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -219,26 +220,25 @@ func _test_lesson() -> void:
 
 
 ## From behind the wall: everybody has to walk around it.
-func _test_wall() -> void:
-	for one: Opponent in [_yard.master, _yard.halberdier, _yard.youth, _yard.master, _yard.friend]:
-		await _place(Vector2(-20.4, 3.6), -60.0)
-		one.global_position = TerrainShape.shared().on_ground(Vector2(-15.2, 7.6), 0.05)
-		_survival.stamina = 1.0
-		var skill: Fencing = _yard.fence([one])
-		skill.bout.leaves_after = 30.0
-		var seconds: float = 0.0
-		var came: float = INF
-		var inside: int = 0
-		while seconds < 9.0 and is_instance_valid(skill) and _player.skill == skill:
-			await get_tree().physics_frame
-			seconds += 1.0 / 60.0
-			skill.me.hits_left = skill.me.hits_most
-			inside += 1 if _in_a_wall(one) else 0
-			if one.global_position.distance_to(_player.global_position) < one.me.weapon().reach + 0.2:
-				came = minf(came, seconds)
-		_check("%s finds the way around the wall" % one.temper.id, came < 9.0 and inside == 0, "%.1f s, %d frames inside something" % [came, inside])
-		_player.put_away()
-		await _peace()
+func _test_wall(one: Opponent) -> void:
+	await _place(Vector2(-20.4, 3.6), -60.0)
+	one.global_position = TerrainShape.shared().on_ground(Vector2(-15.2, 7.6), 0.05)
+	_survival.stamina = 1.0
+	var skill: Fencing = _yard.fence([one])
+	skill.bout.leaves_after = 30.0
+	var seconds: float = 0.0
+	var came: float = INF
+	var inside: int = 0
+	while seconds < 9.0 and is_instance_valid(skill) and _player.skill == skill:
+		await get_tree().physics_frame
+		seconds += 1.0 / 60.0
+		skill.me.hits_left = skill.me.hits_most
+		inside += 1 if _in_a_wall(one) else 0
+		if one.global_position.distance_to(_player.global_position) < one.me.weapon().reach + 0.2:
+			came = minf(came, seconds)
+	_check("%s finds the way around the wall" % one.temper.id, came < 9.0 and inside == 0, "%.1f s, %d frames inside something" % [came, inside])
+	_player.put_away()
+	await _peace()
 
 
 # --- People -----------------------------------------------------------------------

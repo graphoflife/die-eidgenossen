@@ -40,6 +40,9 @@ var wide_heights: ImageTexture
 var middle_lakes: ImageTexture
 var wide_lakes: ImageTexture
 
+## 0 = as if only the heights every 100 metres were known, to compare; see tools/stream_look.gd.
+var middle_counts: float = 1.0
+
 var rivers: Array[Rivers] = []
 ## Has any patch of this year its own ground cover?
 var has_cover: bool = false
@@ -61,7 +64,7 @@ static func forget() -> void:
 ## wants it at once: read on another core while the game goes on.
 static func warm_up() -> void:
 	if _shared == null and _warming < 0:
-		_warming = WorkerThreadPool.add_task(func() -> void: _warm = SwissLand.new())
+		_warming = Ahead.add(func() -> void: _warm = SwissLand.new())
 
 
 static func _take_warm() -> void:
@@ -150,7 +153,8 @@ func _with_cover(marks: PackedByteArray) -> ImageTexture:
 			line[i * 2] = lakes[i]
 			line[i * 2 + 1] = cover[i]
 		rows[row] = line
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(weave, rows.size()))
+	# This often is a task of the pool itself, so not with the pool.
+	Ahead.share_out(weave, rows.size())
 	var bytes := PackedByteArray()
 	for line: PackedByteArray in rows:
 		bytes.append_array(line)
@@ -218,6 +222,30 @@ func smooth_height_at(east: float, north: float) -> float:
 		var i: int = ((int(row) + k - 1) * across + int(column) - 1) * 2
 		lines[k] = cubic_interpolate(_middle.decode_u16(i + 2), _middle.decode_u16(i + 4), _middle.decode_u16(i), _middle.decode_u16(i + 6), right)
 	return cubic_interpolate(lines[1], lines[2], lines[0], lines[3], row - int(row)) * UNIT
+
+
+## Every 100 metres, also where finer heights are known: straight lines or rounded.
+func wide_height_at(east: float, north: float, rounded: bool) -> float:
+	var across: int = WIDE.get_width()
+	var column: float = clampf((east - WIDE_CORNER.x) / WIDE_STEP, 1.0, across - 3.001)
+	var row: float = clampf((WIDE_CORNER.y - north) / WIDE_STEP, 1.0, WIDE.get_height() - 3.001)
+	var right: float = column - int(column)
+	var i: int = (int(row) * across + int(column)) * 2
+	if not rounded:
+		return lerpf(lerpf(_wide.decode_u16(i), _wide.decode_u16(i + 2), right), lerpf(_wide.decode_u16(i + across * 2), _wide.decode_u16(i + across * 2 + 2), right), row - int(row)) * UNIT
+	var lines := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+	for k: int in 4:
+		var j: int = i + (k - 1) * across * 2
+		lines[k] = cubic_interpolate(_wide.decode_u16(j), _wide.decode_u16(j + 2), _wide.decode_u16(j - 2), _wide.decode_u16(j + 4), right)
+	return cubic_interpolate(lines[1], lines[2], lines[0], lines[3], row - int(row)) * UNIT
+
+
+## How much the fine picture counts here, 0-1, as fine_share() in far_land.gdshader.
+func fine_share(east: float, north: float) -> float:
+	var half: float = MIDDLE_STEP * 0.5
+	var inside: float = minf(minf(east - corner.x + half, corner.y + half - north),
+			minf(corner.x - half + middle.get_width() * MIDDLE_STEP - east, north - (corner.y + half - middle.get_height() * MIDDLE_STEP)))
+	return smoothstep(100.0, SEAM, inside) * middle_counts
 
 
 func is_lake(east: float, north: float) -> bool:

@@ -30,6 +30,10 @@ var _done: Array[Array] = []
 var _lock := Mutex.new()
 var _material: ShaderMaterial
 var _flier := Vector2.ZERO
+## Squares that are missing, the most urgent one last, and for which spot that was found out.
+var _wanted: Array[Vector2i] = []
+var _stale: bool = false
+var _wanted_for := Vector2.INF
 
 
 func _init(land: StreamShape) -> void:
@@ -41,21 +45,33 @@ func _ready() -> void:
 	_material.set_shader_parameter(&"dissolve_distance", 0.0)
 
 
+## Light of the night sky on the trees, 0-1.
+func fill_night(share: float) -> void:
+	_material.set_shader_parameter(&"night_fill", share)
+
+
 ## at and velocity in the world, once per frame.
 func follow(at: Vector3, velocity: Vector3) -> void:
 	var here: Vector3 = at - position
 	_flier = Vector2(here.x, here.z)
 	var soon: Vector2 = _flier + Vector2(velocity.x, velocity.z) * look_ahead
 	_hang_up()
-	_drop(soon)
-	_order(soon)
+	if soon.distance_to(_wanted_for) > SIDE * 0.25:
+		_wanted_for = soon
+		# In one frame the old ones go, in the next one new ones are looked for.
+		_drop(soon)
+		_stale = true
+	elif _stale:
+		_stale = false
+		_wanted = _missing(soon)
+	_order()
 
 
 ## Everything near by is there?
 func is_complete() -> bool:
 	if not _tasks.is_empty() or not _done.is_empty():
 		return false
-	return _next(_flier) == Vector2i.MAX
+	return _around(_flier, reach).all(func(square: Vector2i) -> bool: return _squares.has(square))
 
 
 ## Squares within the last reach that are neither there nor known to be empty.
@@ -65,6 +81,15 @@ func holes() -> int:
 		if not _squares.has(square) or _tasks.has(square):
 			missing += 1
 	return missing
+
+
+## How far away the nearest square is that is missing now, metres; INF = none.
+func nearest_hole() -> float:
+	var nearest: float = INF
+	for square: Vector2i in _around(_flier, reach - keeps):
+		if not _squares.has(square) or _tasks.has(square):
+			nearest = minf(nearest, _middle(square).distance_to(_flier))
+	return nearest
 
 
 func count() -> int:
@@ -93,27 +118,29 @@ func is_idle() -> bool:
 	return _tasks.values().all(WorkerThreadPool.is_task_completed)
 
 
-func _order(soon: Vector2) -> void:
-	while _tasks.size() < tasks_at_once:
-		var square: Vector2i = _next(soon)
-		if square == Vector2i.MAX:
-			return
-		_squares[square] = null
-		_tasks[square] = WorkerThreadPool.add_task(_plan.bind(square), true, "square of woods")
-
-
-## The nearest square that is missing around a point.
-func _next(around: Vector2) -> Vector2i:
-	var best := Vector2i.MAX
-	var nearest: float = INF
-	for square: Vector2i in _around(around, reach):
+func _order() -> void:
+	while _tasks.size() < tasks_at_once and Ahead.has_room() and not _wanted.is_empty():
+		var square: Vector2i = _wanted.pop_back()
 		if _squares.has(square):
 			continue
-		var away: float = _middle(square).distance_squared_to(around)
-		if away < nearest:
-			nearest = away
-			best = square
-	return best
+		_squares[square] = null
+		_tasks[square] = Ahead.add(_plan.bind(square), true, "square of woods")
+
+
+## Squares that are missing around a point, the nearest one last.
+func _missing(around: Vector2) -> Array[Vector2i]:
+	var found: Array[Array] = []
+	# Also beside the flier: at full speed these lie at the very end of the reach ahead.
+	var near: Dictionary[Vector2i, bool] = {}
+	for square: Vector2i in _around(around, reach) + _around(_flier, reach):
+		if not _squares.has(square) and not near.has(square):
+			near[square] = true
+			found.append([_middle(square).distance_squared_to(around), square])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var squares: Array[Vector2i] = []
+	for one: Array in found:
+		squares.append(one[1])
+	return squares
 
 
 func _around(point: Vector2, far: float) -> Array[Vector2i]:
@@ -121,11 +148,13 @@ func _around(point: Vector2, far: float) -> Array[Vector2i]:
 	var swiss: Vector2 = shape.to_swiss(point.x, point.y)
 	var most: int = ceili(far / SIDE)
 	var home := Vector2i((swiss / SIDE).floor())
+	# In Swiss coordinates and squares, without asking the shape each time.
+	var here: Vector2 = swiss / SIDE - Vector2(home) - Vector2(0.5, 0.5)
+	var far_squared: float = (far / SIDE) ** 2
 	for y: int in range(-most, most + 1):
 		for x: int in range(-most, most + 1):
-			var square: Vector2i = home + Vector2i(x, y)
-			if _middle(square).distance_to(point) < far:
-				found.append(square)
+			if here.distance_squared_to(Vector2(x, y)) < far_squared:
+				found.append(home + Vector2i(x, y))
 	return found
 
 
@@ -190,7 +219,7 @@ func _plan(square: Vector2i) -> void:
 		if not (places[kind] as Array).is_empty():
 			if made == null:
 				made = Node3D.new()
-			made.add_child(Planting.make(TreeKinds.far("tiny_" + kind), places[kind], customs[kind], origin, _material))
+			made.add_child(Planting.make(TreeKinds.far("flown_beech" if kind == "beech" else "tiny_conifer"), places[kind], customs[kind], origin, _material))
 	_lock.lock()
 	_done.append([square, made])
 	_lock.unlock()

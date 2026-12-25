@@ -368,6 +368,7 @@ func _hoist_tasks() -> void:
 	await _wait(2.6)
 	Input.action_release(&"move_forward")
 	_check("task 2 with the hoist", _at(_player).y > 1.7 and _at(_player).z < -20.8, "%s, beam %s" % [_at(_player), _at(beam)])
+	await _firm(beam)
 	_lane.put_back()
 	await _wait(0.4)
 	var wheel: TurningWheel = _lane.get(&"_wheel")
@@ -382,6 +383,49 @@ func _hoist_tasks() -> void:
 	await _tap(&"use")
 	await _wait(2.0)
 	_check("task 3 with the hoist: it stops", wheel.is_stopped(), "crate %s" % _at(crate))
+
+
+## Whoever walks over a laid beam or log does not kick it away; everything else still moves it.
+func _firm(beam: HeavyThing) -> void:
+	# Farther out than 0.1 m the foot can slide off the corner of its end, see step_up in player.gd.
+	for aside: float in [0.0, 0.1, -0.1]:
+		var lay: Transform3D = beam.global_transform
+		await _put(Vector3(_at(beam).x + aside, 1.95, -14.0))
+		Input.action_press(&"move_forward")
+		await _wait(2.6)
+		Input.action_release(&"move_forward")
+		_check("over the beam %.2f m beside its middle" % aside, _at(_player).y > 1.7 and _at(_player).z < -20.8, str(_at(_player)))
+		_check("and it lies still", beam.global_position.distance_to(lay.origin) < 0.01 and beam.global_basis.y.angle_to(lay.basis.y) < 0.01, "%.3f m" % beam.global_position.distance_to(lay.origin))
+	await _put(Vector3(_at(beam).x, 1.95, -14.2))
+	await _wait(0.5)
+	var before: Vector3 = _at(beam)
+	var firm: bool = beam.freeze
+	Hit.strike(beam, &"cudgel", 3.0, Vector3.RIGHT, beam.global_position, _player)
+	await _wait(0.6)
+	_check("a blow still shoves it", firm and _at(beam).distance_to(before) > 0.02, "firm %s, %.3f m" % [firm, _at(beam).distance_to(before)])
+	await _wait(0.6)
+	before = _at(beam)
+	firm = beam.freeze
+	Blast.at(_lane, beam.global_position + Vector3(0.6, -0.8, 0), null, 5.0, 1.0)
+	await _wait(0.5)
+	_check("powder still throws it", firm and _at(beam).distance_to(before) > 0.2, "firm %s, %.2f m" % [firm, _at(beam).distance_to(before)])
+	# A log over a gap lies firm, on the floor it rolls.
+	_lane.put_back()
+	await _wait(0.4)
+	var log_: HeavyThing = _all(HeavyThing.Kind.LOG)[0]
+	var under: Array[StaticBody3D] = [LabParts.box(_lane, Vector3(-1.2, 0, -19.0), Vector3(0.5, 0.6, 1.0)), LabParts.box(_lane, Vector3(1.2, 0, -19.0), Vector3(0.5, 0.6, 1.0))]
+	log_.global_position = _lane.to_global(Vector3(0, 0.92, -19.0))
+	log_.linear_velocity = Vector3.ZERO
+	log_.sleeping = false
+	await _put(Vector3(0, 0, -18.0))
+	await _wait(1.0)
+	_check("a log over a gap lies firm", log_.freeze, str(_at(log_)))
+	for one: StaticBody3D in under:
+		one.queue_free()
+	await _wait(0.8)
+	_check("what it lay on is gone, it falls", _at(log_).y < 0.5, str(_at(log_)))
+	await _wait(0.6)
+	_check("on the floor it can roll", not log_.freeze, "")
 
 
 ## Swung round and let go, it flies and throws somebody down.

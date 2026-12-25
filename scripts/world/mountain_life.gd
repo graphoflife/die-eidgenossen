@@ -35,6 +35,10 @@ var _customs: Array[Color] = []
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_shape = TerrainShape.shared()
 	_rng.seed = PLACEMENT_SEED
 	_build_houses()
@@ -45,7 +49,7 @@ func _ready() -> void:
 	_material.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
 	_fill(_mist, QuadMesh.new(), _places, _customs, _material)
 	add_child(_mist)
-	Quality.changed.connect(_apply_quality)
+	Ahead.listen(Quality.changed, _apply_quality)
 	_apply_quality()
 
 

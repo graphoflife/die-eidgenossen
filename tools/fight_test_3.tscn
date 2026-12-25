@@ -4,5 +4,4 @@
 
 [node name="FightTest" type="Node"]
 script = ExtResource("1")
-with_rules = false
-with_people = true
+part = 2

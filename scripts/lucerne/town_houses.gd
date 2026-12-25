@@ -54,7 +54,7 @@ func build_ahead() -> void:
 		house.wall_top = 0.0
 		house.foot = _street_level(house).y
 		house.ground = _ground_around(house)
-	var task: int = WorkerThreadPool.add_group_task(_draw_block, _blocks.size(), -1, true)
+	var task: int = Ahead.add_group(_draw_block, _blocks.size(), true)
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	for i: int in _blocks.size():
 		_add_block(i)

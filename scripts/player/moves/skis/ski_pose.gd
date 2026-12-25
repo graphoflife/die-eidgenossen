@@ -80,7 +80,7 @@ func _lay_skis(delta: float) -> void:
 		var n: Vector3 = s.normal
 		if flying > 0.0:
 			_heights[i] = lerpf(_heights[i], s.player.global_position.y, 1.0 - exp(-12.0 * delta))
-			n = n.slerp((Vector3.UP + OtherWay.heading(s.yaw) * clampf(-s.player.velocity.y * 0.10, -0.15, 0.5)).normalized(), 0.8)
+			n = n.lerp((Vector3.UP + OtherWay.heading(s.yaw) * clampf(-s.player.velocity.y * 0.10, -0.15, 0.5)).normalized(), 0.8).normalized()
 		else:
 			var hit: Dictionary = s.ground_under(Vector3(at.x, s.player.global_position.y, at.z), 0.8, 1.2)
 			var high: float = hit.position.y if not hit.is_empty() else s.player.global_position.y

@@ -10,6 +10,10 @@ extends Node3D
 ## flowers reach 70 m, so the finest net must reach a chunk further.
 @export var reaches: Array[float] = [125.0, 300.0]
 @export var skirt_depth: float = 8.0
+## The ground under the feet is one body with squares of this side, metres: the physics can prepare
+## one after the other without stopping the picture, see LateParts. Never a body for each square:
+## loose things hop at the seam between two bodies, or fall through it.
+@export var solid_size: int = 256
 ## A piece of land that rises less than this throws no shadow worth drawing, metres.
 @export var flat_until: float = 6.0
 ## Shadows of the land are drawn up to this distance, a little more than the sun's shadows reach.
@@ -146,15 +150,14 @@ func _make_net(spacing: int, reach: float) -> ArrayMesh:
 
 
 func _build_collision() -> void:
-	# The height map has a fixed spacing of 1, the same as the stored heights.
-	var height_map := HeightMapShape3D.new()
-	height_map.map_width = TerrainShape.RES
-	height_map.map_depth = TerrainShape.RES
-	height_map.map_data = _shape.heights
+	var cells: int = TerrainShape.RES - 1
+	var ground := StaticBody3D.new()
+	ground.name = "Ground"
+	for z: int in range(0, cells, solid_size):
+		for x: int in range(0, cells, solid_size):
+			ground.add_child(_solid_square(Rect2i(x, z, mini(solid_size, cells - x), mini(solid_size, cells - z))))
+	add_child(ground)
 	var body := StaticBody3D.new()
-	var collision := CollisionShape3D.new()
-	collision.shape = height_map
-	body.add_child(collision)
 	for side: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK] if not _shape.stands_alone() else []:
 		var wall := CollisionShape3D.new()
 		var plane := WorldBoundaryShape3D.new()
@@ -164,4 +167,25 @@ func _build_collision() -> void:
 		@warning_ignore("integer_division")
 		wall.position.y = _shape.heights[_shape.heights.size() / 2]
 		body.add_child(wall)
-	add_child(body)
+	if body.get_child_count() > 0:
+		add_child(body)
+	else:
+		body.free()
+
+
+## One square of the ground; neighbours share the points of their border.
+func _solid_square(part: Rect2i) -> CollisionShape3D:
+	# The height map has a fixed spacing of 1, the same as the stored heights.
+	var points := PackedFloat32Array()
+	for z: int in range(part.position.y, part.end.y + 1):
+		var start: int = z * TerrainShape.RES + part.position.x
+		points.append_array(_shape.heights.slice(start, start + part.size.x + 1))
+	var height_map := HeightMapShape3D.new()
+	height_map.map_width = part.size.x + 1
+	height_map.map_depth = part.size.y + 1
+	height_map.map_data = points
+	var collision := CollisionShape3D.new()
+	collision.shape = height_map
+	var middle: Vector2 = Vector2(part.position) + Vector2(part.size) * 0.5
+	collision.position = Vector3(middle.x - TerrainShape.HALF, 0.0, middle.y - TerrainShape.HALF)
+	return collision

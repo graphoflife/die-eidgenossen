@@ -232,7 +232,11 @@ func _test_feel() -> void:
 	# On the flat and uphill.
 	skis = await _ski(462.0, 0.0)
 	Input.action_press(&"move_forward")
-	await _wait(3.5)
+	var closest: float = INF
+	for i: int in 210:
+		await get_tree().process_frame
+		closest = minf(closest, _between_skis(skis))
+	_check("the skis never cross while pushing", closest > 0.02, "%.2f m at the closest" % closest)
 	_check("skates on the flat", _player.velocity.length() > 2.5, "%.1f m/s" % _player.velocity.length())
 	_release()
 	skis = await _ski(405.0, 0.0, 0.0)
@@ -284,6 +288,17 @@ func _all_shown() -> bool:
 		if child is Skeleton3D:
 			skeleton = child
 	return (skeleton.get_child(0) as MeshInstance3D).visible
+
+
+## How far apart the skis lie where they come closest, metres; negative = crossed.
+func _between_skis(skis: AlpineSkiing) -> float:
+	var ways: Array[Transform3D] = skis.pose.skis
+	var right: Vector3 = OtherWay.heading(skis.run.yaw).cross(Vector3.UP)
+	var least: float = INF
+	for along: float in [PisteGear.BEHIND, 0.2, 0.0, -0.3, PisteGear.BEHIND - 1.0]:
+		var off := Vector3(0, 0, along * skis.gear.long)
+		least = minf(least, (ways[1] * off - ways[0] * off).dot(right))
+	return least
 
 
 func _test_course() -> void:

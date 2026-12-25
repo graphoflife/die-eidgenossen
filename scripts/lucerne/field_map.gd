@@ -137,8 +137,7 @@ func lay_out() -> void:
 			strips.append(strip)
 			from += strip.half * 2.0 + (BALK if rng.randf() < 0.45 else 0.12) + (0.8 if plots else 0.0)
 	pixels.resize(pixels_wide * pixels_wide * 2)
-	var task: int = WorkerThreadPool.add_group_task(_fit_and_paint, strips.size())
-	WorkerThreadPool.wait_for_group_task_completion(task)
+	Ahead.compute(_fit_and_paint, strips.size())
 	for strip: Strip in strips:
 		_note(strip)
 	strips = strips.filter(func(strip: Strip) -> bool: return not strip.line.is_empty())

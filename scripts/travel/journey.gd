@@ -29,6 +29,9 @@ const WORDS: Dictionary = {
 	&"lab_collection": "To the collection",
 	&"valley": "To the valley\nwith the closed road",
 }
+## Where one probably goes next from a place: its file is read while one is still there.
+const LIKELY_NEXT: Dictionary[StringName, StringName] = {&"title": &"lab", &"lab": &"valley"}
+const READS_AHEAD_AFTER: float = 3.0
 const TITLE_SCENE: String = "res://scenes/title.tscn"
 const OPEN_SCENE: String = "res://scenes/open.tscn"
 ## Whoever walks on this deep inside a region gets the region, else open land.
@@ -61,6 +64,8 @@ var flight: Flight
 var last_way: StringName = &""
 ## Flying on without a stop.
 var stream := WorldStream.new()
+## Ends the game.
+var farewell := Farewell.new()
 
 var _dark := ColorRect.new()
 var _label := Label.new()
@@ -78,6 +83,7 @@ func _ready() -> void:
 	layer = 50
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(stream)
+	add_child(farewell)
 	_dark.color = Ink.DARK
 	_dark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -90,6 +96,24 @@ func _ready() -> void:
 	_dark.modulate.a = 0.0
 	_dark.visible = false
 	add_child(_dark)
+	var timer := Timer.new()
+	timer.wait_time = READS_AHEAD_AFTER
+	timer.autostart = true
+	timer.timeout.connect(_read_ahead)
+	add_child(timer)
+
+
+func _read_ahead() -> void:
+	var here: Node = get_tree().current_scene
+	if _busy or here == null:
+		return
+	var is_title: bool = here.scene_file_path == TITLE_SCENE
+	# The title still builds its own picture.
+	if is_title and not (here.get(&"stage") as TitleStage).is_ready_now():
+		return
+	var id: StringName = &"title" if is_title else TerrainShape.place
+	if LIKELY_NEXT.has(id):
+		PlaceLoader.fetch_early(scene_of(LIKELY_NEXT[id]))
 
 
 func is_busy() -> bool:
@@ -100,15 +124,20 @@ func scene_of(id: StringName) -> String:
 	return OPEN_SCENE if id == &"open" else SCENES.get(id, Regions.find(id).get("scene", ""))
 
 
-## To a place with a name: one of SCENES or a region of the big map.
-func travel(to: StringName) -> void:
+## To a place with a name: one of SCENES or a region of the big map. year 0 and no season = as now.
+## Never change the year yourself before: the old place would build its land once more, on
+## several cores at once, and the game could stand still for ever.
+func travel(to: StringName, year: int = 0, season: StringName = &"") -> void:
 	var trip := Trip.new()
 	trip.to = to
+	trip.season = season
+	if year != 0:
+		trip.year = year
 	var region: Dictionary = Regions.find(to)
 	trip.words = Words.of(region, "words" if region.has("words") else "name") if not region.is_empty() else WORDS.get(to, "")
 	# A place of another time takes one there.
 	if not region.is_empty():
-		trip.year = clampi(WorldTime.year, int(region.get("from", WorldTime.year)), int(region.get("to", WorldTime.year)))
+		trip.year = clampi(trip.year, int(region.get("from", trip.year)), int(region.get("to", trip.year)))
 	await _go(trip)
 
 

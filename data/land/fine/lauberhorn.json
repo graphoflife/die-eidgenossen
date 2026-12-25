@@ -1,4 +1,4 @@
-{"name": "Lauberhorn", "picture": "lauberhorn.png", "corner": [636905.0, 160599.0], "step": 2, "base": 1224, "unit": 0.025, "source": "swissALTI3D 2 m, 2025, ©swisstopo", "published": {"start": 2315, "finish": 1287, "length": 4480},
+{"name": "Lauberhorn", "picture": "lauberhorn.png", "corner": [636905.0, 160599.0], "step": 2, "base": 1224, "unit": 0.025, "soft": true, "source": "swissALTI3D 2 m, 2025, ©swisstopo", "published": {"start": 2315, "finish": 1287, "length": 4480},
  "line": [
   {"at": [639000, 159605], "height": 2318.6, "passage": "Start", "place_from": "height", "along": 0},
   {"at": [639035, 159490], "height": 2292.0, "along": 123},

@@ -1,15 +1,19 @@
 extends Node
+## Four tests in one script, side by side if one likes: aeroplane_test.tscn (rises, the round),
+## aeroplane_test_land.tscn, aeroplane_test_b.tscn (version B) and aeroplane_test_out.tscn (breaking, jumping out).
 ## Open tools/aeroplane_test.tscn and press F6, works headless. Flies the small
 ## aeroplane in the lab as a player does; with a window it takes pictures into .godot/lab/.
 
 const FOLDER: String = "res://.godot/lab/"
 const KEYS: Array[StringName] = [&"move_forward", &"move_back", &"move_left", &"move_right", &"run", &"jump", &"roll", &"interact", &"sneak"]
-## Only these parts, by name, such as "_crash"; empty = all.
-const ONLY: Array[String] = []
 
 const LANE: GDScript = preload("res://scripts/lab/lanes/lane_aeroplane.gd")
 
+## Only these parts, by name; empty = all. Each test scene has its own share.
+@export var parts: Array[String] = []
+
 var _failures: int = 0
+var _played: float = 0.0
 var _hall: LabHall
 var _eye := Camera3D.new()
 var _heard: Array[StringName] = []
@@ -30,13 +34,12 @@ func _ready() -> void:
 	add_child(_eye)
 	_eye.fov = 45.0
 	await _wait(1.0)
-	while _hall.lane(&"aeroplane") == null or not _hall.lane(&"aeroplane").is_inside_tree():
-		await get_tree().process_frame
 	_hall.go_to(&"aeroplane")
 	await _wait(1.5)
 	for one: String in ["_stands", "_rises", "_round", "_lands", "_edge", "_feeling", "_loop", "_breaks", "_jumps"]:
-		if ONLY.is_empty() or one in ONLY:
+		if parts.is_empty() or one in parts:
 			await call(one)
+	print("      %.0f s of play" % _played)
 	print("aeroplane test: %d failure(s)" % _failures)
 	get_tree().quit(_failures)
 
@@ -283,6 +286,10 @@ func _look_from(id: String, from: Vector3) -> void:
 	_eye.make_current()
 	await _picture(id)
 	before.make_current()
+
+
+func _physics_process(delta: float) -> void:
+	_played += delta
 
 
 func _hold(keys: Array) -> void:

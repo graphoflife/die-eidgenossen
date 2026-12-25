@@ -76,7 +76,7 @@ func build_ahead() -> void:
 func _add_lakes(size: float, reach: float, hole: float) -> void:
 	var count: int = roundi(reach / size) * 2
 	_rows.resize(count)
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(_find_strips.bind(size, reach, hole), count))
+	Ahead.compute(_find_strips.bind(size, reach, hole), count)
 	for row: int in count:
 		var z: float = row * size - reach
 		for strip: Vector3 in _rows[row]:

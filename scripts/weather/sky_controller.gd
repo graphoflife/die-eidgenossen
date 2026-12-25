@@ -102,6 +102,9 @@ var aloft: bool = false:
 		_fog.set_shader_parameter(&"sky_distance", 260000.0 if now else _air.get(&"sky_distance", 6000.0))
 ## How much wider the eyes are open than in full light.
 var _eye: float = 1.0
+## Kilometres that the zero point has moved while somebody flew on, see WorldStream.
+static var clouds_moved_by := Vector2.ZERO
+
 var _sun_skyline := Skyline.new()
 var _moon_skyline := Skyline.new()
 
@@ -208,7 +211,7 @@ func _update() -> void:
 
 	var main_dir: Vector3 = sun_dir if sun_height > -5.0 else moon_dir
 	main_light_moved.emit(main_dir)
-	var cloud_travel: Vector2 = Weather.wind_travel * cloud_speed * 0.001
+	var cloud_travel: Vector2 = _cloud_travel()
 	# Broken layers and high fog hide the heaps above them.
 	var heap_cover: float = weather.cloud_cover * (1.0 - smoothstep(0.0, 0.6, weather.layered))
 	clouds_moved.emit(heap_cover, cloud_travel, main_dir)
@@ -288,7 +291,7 @@ func _update_fog(weather: WeatherParams, glow: Color, sun_dir: Vector3, ambient:
 	_fog.set_shader_parameter(&"near_share", lerpf(near_fog_share, 1.0, closed) if Quality.values.shafts else 1.0)
 	_fog.set_shader_parameter(&"layered", weather.layered)
 	_fog.set_shader_parameter(&"gap_beam", _to_vector((sunlight * 0.5 + glow) * gap_beam_strength * weather.layered))
-	_fog.set_shader_parameter(&"cloud_travel", Weather.wind_travel * cloud_speed * 0.001)
+	_fog.set_shader_parameter(&"cloud_travel", _cloud_travel())
 	_fog.set_shader_parameter(&"deck", Vector4(Weather.deck_base, Weather.deck_top, weather.low_deck, 0.0) / Vector4(Weather.climate_share, Weather.climate_share, 1.0, 1.0))
 	var camera_height: float = Weather.viewer_height()
 	_fog.set_shader_parameter(&"below_deck", smoothstep(0.0, 1.0, Weather.below_deck(camera_height) / maxf(weather.low_deck, 0.001)))
@@ -320,6 +323,24 @@ func _update_fog(weather: WeatherParams, glow: Color, sun_dir: Vector3, ambient:
 
 
 ## 0 = hidden behind a mountain, 1 = in full view.
+## Kilometres.
+func _cloud_travel() -> Vector2:
+	return Weather.wind_travel * cloud_speed * 0.001 + clouds_moved_by
+
+
+## x = 0, z = 0 has become another point of the country, everything lies `by` further:
+## the clouds stay over their land. shape: the land from now on.
+func move_zero(shape: TrueShape, by: Vector3, shadows_reach: float) -> void:
+	clouds_moved_by += Vector2(by.x, by.z) * 0.001
+	_shape = shape
+	# The one summit with a cloud on it stays behind.
+	$MountainHat.set_process(false)
+	$MountainHat.visible = false
+	_sun_skyline.move(shape, by)
+	_moon_skyline.move(shape, by)
+	(get_node(^"MountainShadow") as Node).call(&"move_zero", shape.zero, shadows_reach)
+
+
 func _reaches(skyline: Skyline, point: Vector3, towards: Vector3) -> float:
 	if aloft:
 		return smoothstep(-0.02, 0.02, towards.y)

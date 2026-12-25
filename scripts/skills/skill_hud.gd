@@ -99,11 +99,15 @@ func _draw() -> void:
 		_draw_side(around, threat, Color(0.98, 0.40, 0.18, lerpf(0.45, 1.0, threat_near)), lerpf(74.0, 54.0, threat_near))
 	if hearts.x >= 0:
 		var line: Vector2 = _measure()
-		_sheet.draw_style_box(Ink.breath_box(0.45), Rect2(line - Vector2(110, 8), Vector2(220, 16)).grow(56.0))
+		# The own ones alone stand in the middle; with an opponent's there is a gap between both.
+		var gap: float = 100.0 if hearts_most.y > 0 else 0.0
+		var wide: float = (hearts_most.x + hearts_most.y - (1 if gap == 0.0 else 2)) * 22.0 + gap
+		var left: float = -wide * 0.5
+		_sheet.draw_style_box(Ink.breath_box(0.45), Rect2(line + Vector2(left, -4), Vector2(wide, 8)).grow(34.0))
 		for i: int in hearts_most.x:
-			_sheet.draw_circle(line - Vector2(50.0 + i * 22.0, 0), 7.5, INK if i < hearts.x else SHADOW)
+			_sheet.draw_circle(line + Vector2(left + (hearts_most.x - 1 - i) * 22.0, 0), 7.5, INK if i < hearts.x else SHADOW)
 		for i: int in hearts_most.y:
-			_sheet.draw_circle(line + Vector2(50.0 + i * 22.0, 0), 7.5, Color(0.95, 0.45, 0.28, 0.95) if i < hearts.y else SHADOW)
+			_sheet.draw_circle(line + Vector2(left + (hearts_most.x - 1 + i) * 22.0 + gap, 0), 7.5, Color(0.95, 0.45, 0.28, 0.95) if i < hearts.y else SHADOW)
 		_sheet.draw_set_transform(Vector2.ZERO)
 
 

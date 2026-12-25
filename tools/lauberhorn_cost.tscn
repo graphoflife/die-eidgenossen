@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/platform_look.gd" id="1"]
+
+[node name="LauberhornCost" type="Node"]
+script = ExtResource("1")
+scene = "res://scenes/lauberhorn_2026.tscn"
+tag = "lauberhorn"
+looks = Array[Array]([["hanegg", Vector3(-620, 3, 102), Vector3(-640, 2, -58), &"winter", 12.2, &"clear", 68.0], ["minsch", Vector3(117, 3, 902), Vector3(25, 3, 939), &"winter", 12.2, &"clear", 68.0]])
+cost_at = Array[String](["minsch"])
+only = Array[String](["minsch"])
+level = &"high"
+parts = Array[String](["Forest", "Grass", "Flowers", "Terrain", "Run"])
+only_switches = Array[String](["Forest", "Grass", "Flowers", "Terrain", "Run", "far land", "2 instead of 4 steps of shadow", "smooth edges", "shadows", "trees near", "trees far", "shadows of trees", "undergrowth"])
+rounds = 3
+settle_seconds = 2.0

@@ -24,6 +24,7 @@ func _begin() -> void:
 	motion.act = &""
 	motion.airborne = true
 	rig.set("extra_distance", 1.5)
+	Journey.stream.prepare()
 
 
 func _advance(delta: float) -> void:
@@ -53,6 +54,7 @@ func _advance(delta: float) -> void:
 			player.on_foot()
 			return
 	_flight = _flight.lerp(wish * pace, 1.0 - exp(-response * delta))
+	_flight = Journey.stream.hold_back(player.global_position, _flight)
 	player.velocity = _flight
 	shape = TerrainShape.shared()
 	var to: Vector3 = player.global_position + _flight * delta

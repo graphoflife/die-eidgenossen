@@ -119,6 +119,15 @@ func _costs(tree: SceneTree, screen: RID, id: String) -> void:
 			["mist", sky.get_node("Mist"), "visible", false], ["smooth edges", tree.root, "screen_space_aa", Viewport.SCREEN_SPACE_AA_DISABLED],
 			["simple instead of fine smoothing", tree.root, "screen_space_aa", Viewport.SCREEN_SPACE_AA_FXAA], ["1536 instead of 1920 pixels", tree.root, "scaling_3d_scale", 0.8],
 			["1536 pixels, sharpened", self, "sharpened", true], ["High instead of very high", self, "level", &"high"]])
+	var fittings: Array[Node] = world.find_children("*", "Node3D", true, false).filter(func(node: Node) -> bool: return node is PisteNet or node is PisteGate)
+	if not fittings.is_empty():
+		switches.append(["gates and nets", fittings, "visible", false])
+	var people: Array[Node] = world.find_children("*", "Node3D", true, false).filter(func(node: Node) -> bool: return node.get_parent() is Spectators)
+	if not people.is_empty():
+		switches.append(["spectators", people, "visible", false])
+	for far: Node in world.find_children("*", "Node3D", true, false):
+		if far is FarLand:
+			switches.append(["far land", far, "visible", false])
 	if world.has_node("Forest"):
 		var groups: Dictionary[String, Array] = {"trees near": [], "trees far": [], "shadows of trees": [], "undergrowth": []}
 		for node: Node in world.get_node("Forest").find_children("*", "MultiMeshInstance3D", true, false):

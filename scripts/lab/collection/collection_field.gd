@@ -110,7 +110,7 @@ func _process(_delta: float) -> void:
 		Ahead.wait_for(_task)
 		_task = -1
 	if _task < 0 and _next < _things.size() and _waiting() < AHEAD:
-		_task = WorkerThreadPool.add_task(_make, false, "collection")
+		_task = Ahead.add(_make, false, "collection")
 	var began: int = Time.get_ticks_usec()
 	while _waiting() > 0 and Time.get_ticks_usec() - began < BUDGET * 1000.0:
 		_lock.lock()

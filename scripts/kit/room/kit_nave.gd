@@ -46,6 +46,8 @@ func _ready() -> void:
 
 func build_ahead() -> void:
 	_rng.seed = luck
+	# Whole plaster: no rain and no street splashes it in here.
+	_sketch.begin_house(-5.0, 1.0)
 	_brush.base = _sketch
 	_brush.near = _sketch
 	_brush.fine = _sketch

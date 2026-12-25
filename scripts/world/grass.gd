@@ -12,6 +12,10 @@ extends Node3D
 @export var tile_size: float = 10.0
 ## How far grass is drawn, metres.
 @export var reach: float = 70.0
+## In deep snow only the tips look out. Where one races past, they need not be seen from afar
+## nor stand close: 0 = as many as ever, 11 = the fewest.
+@export var reach_in_snow: float = 70.0
+@export_range(0, 11) var fewer_in_snow: int = 0
 @export var blade_height: float = 0.42
 @export var blade_width: float = 0.018
 @export var blades_per_tuft: int = 6
@@ -29,6 +33,8 @@ const DENSE_REACH: float = 10.0
 ## From near to far: blades that are drawn, pieces per blade, flowering stalk.
 const TUFTS: Array[Vector3i] = [Vector3i(5, 3, 1), Vector3i(5, 2, 1), Vector3i(4, 2, 1), Vector3i(4, 1, 1), Vector3i(3, 1, 0), Vector3i(3, 1, 0)]
 const PLACEMENT_SEED: int = 31
+## Snow counts as deep from this cover on, 0-1.
+const DEEP: float = 0.97
 ## Share of tufts with a flowering stalk where most of them grow, by season.
 ## grass.gdshader gets them as stalk_share.
 const STALKS := Vector4(0.16, 0.80, 0.42, 0.40)
@@ -61,6 +67,8 @@ var _unknown: Array[Vector2i] = []
 var _asked: Array[Vector2i] = []
 var _dry := PackedByteArray()
 var _task: int = -1
+## How far the shader draws just now.
+var _drawn_reach: float = -1.0
 var _in_room: bool = false
 ## Which squares have any grass at all: none on paving, in yards and inside houses.
 var _green: Dictionary[Vector2i, bool] = {}
@@ -92,6 +100,7 @@ func build_ahead() -> void:
 	material.set_shader_parameter(&"tended", 0.0 if _shape.tended_texture == null else 1.0)
 	material.set_shader_parameter(&"reed_line", _reed_line() if _shape.has_reeds() else 0.001)
 	material.set_shader_parameter(&"grazed", _shape.grazed)
+	material.set_shader_parameter(&"grazed_too", _shape.grazed_too)
 	material.set_shader_parameter(&"turf_holds", _shape.turf_holds)
 	material.set_shader_parameter(&"land_pixels", float(TerrainShape.RES))
 	_make_levels()
@@ -184,10 +193,18 @@ func _process(_delta: float) -> void:
 ## No more tufts than the shader keeps at the near edge of each tile.
 func _choose_detail(at: Vector2) -> void:
 	var furthest: float = minf(reach, Quality.values.grass_reach)
+	var deep: bool = Weather.snow_cover_at(_shape.height_at(at.x, at.y)) > DEEP
+	if deep:
+		furthest = minf(furthest, reach_in_snow)
+	if furthest != _drawn_reach:
+		_drawn_reach = furthest
+		_material.set_shader_parameter(&"reach", furthest)
 	for i: int in _tiles.size():
 		var corner: Vector2 = Vector2(_center + _offsets[i]) * tile_size
 		var nearest: float = maxf(at.distance_to(at.clamp(corner, corner + Vector2.ONE * tile_size)) - LOOK_AGAIN, 0.0)
 		var level: int = DETAIL_LEVELS if nearest < DENSE_REACH else _level_for(nearest)
+		if deep and level < fewer_in_snow or deep and level == DETAIL_LEVELS and fewer_in_snow > 0:
+			level = fewer_in_snow
 		var wanted: MultiMesh = _dense if level == DETAIL_LEVELS else _levels[level]
 		if _tiles[i].multimesh != wanted:
 			_tiles[i].multimesh = wanted
@@ -208,7 +225,6 @@ func _reed_line() -> float:
 
 ## Fewer tufts and a shorter reach on lower quality levels.
 func _apply_quality() -> void:
-	_material.set_shader_parameter(&"reach", minf(reach, Quality.values.grass_reach))
 	var share: float = float(Quality.values.grass_share) * (share_in_room if _in_room else 1.0)
 	for level: MultiMesh in _levels:
 		level.visible_instance_count = mini(level.instance_count, int(tufts_per_tile * share))

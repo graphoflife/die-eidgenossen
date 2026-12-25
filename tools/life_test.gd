@@ -198,6 +198,9 @@ func _test_quiet_watching(place: StringName) -> void:
 			_watching = false
 			_rig.set("yaw", TAU * i / 4.0)
 			await _wait(0.5)
+			# After an arrival the kinds take their places one after the other.
+			while not _life.has_come():
+				await get_tree().process_frame
 			_remember()
 			_watching = true
 			await _wait(3.5)

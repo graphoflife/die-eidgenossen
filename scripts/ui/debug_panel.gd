@@ -94,7 +94,7 @@ func _build_panel() -> void:
 
 	_add_heading("Go to")
 	_add_places()
-	_add_check("Fly (F2) without a stop, trial", Journey.stream.is_on, func(on: bool) -> void: Journey.stream.is_on = on)
+	_add_check("Fly (F2) across the country without loading", Journey.stream.is_on, func(on: bool) -> void: Journey.stream.is_on = on)
 	_add_heading("Year (the map shows what exists then)")
 	_add_choice(YEARS, func() -> StringName: return StringName(str(WorldTime.year)), _choose_year)
 	_add_times()

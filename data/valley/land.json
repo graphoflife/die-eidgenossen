@@ -6,7 +6,7 @@
 "lake": [62, 134], "outlet": [172, 166], "jetty": [34, 86],
 "cliff_foot": [-124, 184], "cliff_top": [-136, 212],
 "bridge": [215, -20], "spruce": [207, -60], "far_side": [226, -60], "powder_store": [286, -36], "gorge_end": [186, 42], "gorge_fall": [218, -168],
-"meadow_start": [-40, 47], "meadow_end": [44, 47], "horse_meadow": [92, -132], "saddle": [60, -280], "abyss": [-276, -436], "ledge_back": [-10, -340],
+"meadow_start": [-40, 47], "meadow_end": [44, 47], "heli_place": [162, 108], "horse_meadow": [92, -132], "saddle": [60, -280], "abyss": [-276, -436], "ledge_back": [-10, -340],
 "lookout": [150, -78], "island": [30, 146], "old_hollow": [-206, 74], "hump": [-128, -48], "grating": [223.5, 195.7], "hall": [208.4, 187], "far_town": [-1290, -860]
 },
 "lines": {

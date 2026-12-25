@@ -15,6 +15,7 @@ uniform sampler2D cell_tex : repeat_enable, filter_linear_mipmap;
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
 uniform float layered = 0.0;
 uniform float fleece = 0.0;
+uniform bool nothing_yet = false; // the mountains are not drawn yet: light everywhere
 uniform float reach;         // half the side of the mapped square, metres
 const float SKY_WIDER = 4.0; // also in cloud_mirror.gdshaderinc
 
@@ -36,5 +37,5 @@ void fragment() {
 	// number fails both comparisons. One such spot would make all land behind it black.
 	light = light >= 0.0 && light <= 1.0 ? light : 1.0;
 	above = above >= 0.0 && above <= 1.0 ? above : 0.0;
-	COLOR = vec4(textureLod(mountains, UV, 0.0).r, light, above, 1.0);
+	COLOR = nothing_yet ? vec4(-0.7, 1.0, 0.0, 1.0) : vec4(textureLod(mountains, UV, 0.0).r, light, above, 1.0);
 }

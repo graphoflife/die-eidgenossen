@@ -117,7 +117,9 @@ func _mark(hill: LabHill) -> void:
 
 
 func leave(who: Player) -> void:
-	who.on_foot()
+	# Whoever only drives, rides or flies through stays where they sit.
+	if not (who.other_way is Driving or who.other_way is Riding):
+		who.on_foot()
 	_clear()
 
 

@@ -26,6 +26,10 @@ var _drawn: MeshInstance3D
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	add_child(_body)
 	for end: float in [-1.0, 1.0]:
 		BuildingParts.add_box(_body, Vector3(0, 0.23, end * 0.74), Vector3(LONG, 0.46, 0.28))

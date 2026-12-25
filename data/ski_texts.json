@@ -13,5 +13,8 @@
 	"missed": {"de": "Tor verpasst", "en": "Gate missed"},
 	"done": {"de": "Im Ziel: %s", "en": "Finished: %s"},
 	"done_best": {"de": "Im Ziel: %s – deine beste Fahrt", "en": "Finished: %s – your best run"},
+	"done_best_missed": {"de": "Im Ziel: %s – deine beste Fahrt bisher, mit %d verpassten Tor(en)", "en": "Finished: %s – your best run so far, with %d gate(s) missed"},
+	"best_run": {"de": "Deine beste Fahrt: %s", "en": "Your best run: %s"},
+	"best_run_missed": {"de": "Deine beste Fahrt bisher: %s, mit %d verpassten Tor(en)", "en": "Your best run so far: %s, with %d gate(s) missed"},
 	"done_missed": {"de": "Im Ziel: %s, aber %d Tor(e) verpasst", "en": "Finished: %s, but missed %d gate(s)"}
 }

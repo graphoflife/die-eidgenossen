@@ -13,19 +13,8 @@ func _init(of: Helicopter) -> void:
 
 func _ready() -> void:
 	SkillSounds.prepare([&"car_bump", &"car_pop", &"car_door", &"piste_click"] as Array[StringName])
-	_blades = _voice(&"rotor_blades", 14.0)
-	_turbine = _voice(&"rotor_turbine", 8.0)
-
-
-func _voice(id: StringName, size: float) -> AudioStreamPlayer3D:
-	Sounds.make_buses()
-	var voice := AudioStreamPlayer3D.new()
-	voice.stream = Sounds.load_sound(id, true)
-	voice.volume_db = -60.0
-	voice.unit_size = size
-	voice.bus = Sounds.NEAR
-	add_child(voice)
-	return voice
+	_blades = CarSound.voice(self, &"rotor_blades", 14.0)
+	_turbine = CarSound.voice(self, &"rotor_turbine", 8.0)
 
 
 func _process(_delta: float) -> void:

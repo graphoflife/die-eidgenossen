@@ -21,6 +21,7 @@ uniform vec4 stalk_share = vec4(0.16, 0.80, 0.42, 0.40);  // tufts with a flower
 uniform float land_pixels = 1025.0;
 uniform float turf_holds = 0.0;  // see terrain_shape.gd
 uniform vec4 grazed = vec4(0.0);  // place x, z, radius in metres, share that is eaten: short grass
+uniform vec4 grazed_too = vec4(0.0);  // a second such place
 uniform float reed_line = 24.0;  // no reeds on higher ground
 global uniform vec3 player_position;
 global uniform float wetness;
@@ -80,6 +81,7 @@ void vertex() {
 		height *= dot(season, vec4(0.90, 1.22, 0.74, 0.55));
 		height *= (1.0 - 0.45 * smoothstep(200.0, 340.0, ground * climate_share)) * (1.0 - 0.50 * smoothstep(380.0, 450.0, ground * climate_share));
 		float eaten = grazed.w * (1.0 - smoothstep(grazed.z * 0.45, max(grazed.z, 0.01), distance(root.xz, grazed.xy)));
+		eaten = max(eaten, grazed_too.w * (1.0 - smoothstep(grazed_too.z * 0.7, max(grazed_too.z, 0.01), distance(root.xz, grazed_too.xy))));
 		height *= 1.0 - eaten;
 		vec4 farmed = tended_at(root.xz);
 		height *= tended_height(root.xz, farmed);

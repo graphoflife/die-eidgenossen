@@ -100,6 +100,8 @@ func _prepare() -> void:
 	# Short grass where the small aeroplane rolls.
 	var meadow: Vector2 = (_at[&"meadow_start"] + _at[&"meadow_end"]) * 0.5
 	grazed = Vector4(meadow.x, meadow.y, 62.0, 0.8)
+	# And where the helicopter stands.
+	grazed_too = Vector4(_at[&"heli_place"].x, _at[&"heli_place"].y, 14.0, 0.92)
 	_round_off(&"road", [])
 	_round_off(&"brook", BROOK_LEVELS, true)
 	_round_off(&"ski", SKI_LEVELS)
@@ -117,12 +119,16 @@ func _prepare() -> void:
 	_keep_free()
 	_floor = ValleyPlan.floor_ring()
 	_columns = int(SHELF.size.x / CELL) + 1
-	_to_floor = _run_rows(_measure_row, int(SHELF.size.y / CELL) + 1)
-	_to_river = _run_rows(_measure_river_row, _river_columns)
+	# Every point against every line: a second on all cores, so it is kept like the land.
+	var store: LandStore = LandStore.open(["valley distances", TerrainShape.place])
+	_to_floor = store.recall(&"floor", func() -> PackedFloat32Array: return _run_rows(_measure_row, int(SHELF.size.y / CELL) + 1))
+	_to_river = store.recall(&"river", func() -> PackedFloat32Array: return _run_rows(_measure_river_row, _river_columns))
+	store.close()
 
 
 func _keep_free() -> void:
 	_keep(BOUGH, 4.5)
+	_keep(ValleyPlan.point("heli_place"), 13.0)
 	for group: String in ValleyPlan.boulders():
 		for stone: Array in ValleyPlan.boulders()[group]:
 			_keep(Vector2(stone[0], stone[1]), float(stone[2]) + 1.2)

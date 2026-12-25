@@ -6,10 +6,13 @@ uniform float lit = 0.0;              // 0-1, from town_lights.gd
 uniform float size_metres = 7.0;
 uniform float least_pixels = 3.2;     // never smaller, or the points would flicker
 uniform float strength = 1.5;
+uniform float round_earth = 0.0;      // 1 = the points sink with distance from the eye
 varying float faint;
+const float DROP = 0.87 / (2.0 * 6371000.0);  // as in far_land.gdshader
 
 void vertex() {
 	vec3 middle = MODEL_MATRIX[3].xyz;
+	middle.y -= dot(middle.xz - CAMERA_POSITION_WORLD.xz, middle.xz - CAMERA_POSITION_WORLD.xz) * DROP * round_earth;
 	float away = distance(middle, CAMERA_POSITION_WORLD);
 	float pixel = 2.0 * away / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float wide = max(size_metres, pixel * least_pixels);

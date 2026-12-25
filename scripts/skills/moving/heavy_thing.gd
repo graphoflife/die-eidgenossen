@@ -41,6 +41,13 @@ const WHEEL: float = 0.28
 const AXLES: Array[float] = [0.58, -0.58]
 const ROLLS_OUT: float = 0.55
 const LOST_BELOW: float = -60.0
+## A laid beam lies firm as soon as somebody on foot is so near, metres; it has
+## to lie still for so many seconds first, slower than this.
+const FIRM_NEAR: float = 1.2
+const FIRM_AFTER: float = 0.2
+const STILL: float = 0.12
+## A log rolls, unless it lies over a gap at least so deep.
+const GAP: float = 0.25
 
 var kind: Kind
 var size: Vector3
@@ -58,6 +65,11 @@ var _clock: float = 0.0
 var _by: Node3D
 var _offered: bool = false
 var _axles: Array[MeshInstance3D] = []
+var _still: float = 0.0
+var _lay_at := Vector3.INF
+var _firm: bool = false
+## What it lies on while it is firm.
+var _lies_on: Array[Node3D] = []
 
 
 func _init(what: Kind = Kind.CRATE) -> void:
@@ -289,6 +301,7 @@ func _process(_delta: float) -> void:
 
 
 func be_held(by: Node, who: Node3D) -> void:
+	loosen()
 	holder = by
 	_by = who
 	sleeping = false
@@ -304,7 +317,66 @@ func be_let_go() -> void:
 
 # --- What happens to it ----------------------------------------------------------------
 
+## A walker pushes with endless strength: stepping on, they would kick a laid beam
+## away from under their own feet. So it lies firm as long as somebody walks there.
+func _lie_firm(delta: float) -> void:
+	if _firm:
+		if not _is_walked_on() or _lies_on.any(func(it: Variant) -> bool: return not is_instance_valid(it) or not (it as Node).is_inside_tree()):
+			loosen()
+		return
+	if holder != null or freeze or not kind in [Kind.BEAM, Kind.LOG]:
+		return
+	# Put somewhere else, it still knows the old floor: it has to come to rest anew.
+	var moved: bool = _lay_at.distance_squared_to(global_position) > 0.0001
+	_lay_at = global_position
+	var calm: bool = not moved and (sleeping or linear_velocity.length() < STILL and angular_velocity.length() < STILL)
+	_still = _still + delta if calm and not _wet and not stands() else 0.0
+	if _still < FIRM_AFTER or not _is_walked_on():
+		return
+	_lies_on.clear()
+	for body: Node3D in get_colliding_bodies():
+		if body is RigidBody3D:
+			return
+		if not body is CharacterBody3D:
+			_lies_on.append(body)
+	if _lies_on.is_empty():
+		# Put there asleep, it does not know yet what it lies on.
+		sleeping = false
+		return
+	if kind == Kind.LOG and not _bridges():
+		return
+	_firm = true
+	freeze_mode = FREEZE_MODE_STATIC
+	freeze = true
+
+
+## Somebody on foot with no heavy thing in the hands is near.
+func _is_walked_on() -> bool:
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	if player == null or not player.is_physics_processing() or player.skill is HandMoving:
+		return false
+	return far_from(player.global_position + Vector3.UP * 0.3) < FIRM_NEAR
+
+
+func _bridges() -> bool:
+	var from: Vector3 = global_position + Vector3.DOWN * half_along(Vector3.UP)
+	var ray := PhysicsRayQueryParameters3D.create(global_position, from + Vector3.DOWN * GAP, collision_mask, [get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+## Free to move again, for whoever wants to push, throw or blast it.
+func loosen() -> void:
+	_still = 0.0
+	if not _firm:
+		return
+	_firm = false
+	_lies_on.clear()
+	freeze = false
+	sleeping = false
+
+
 func _physics_process(delta: float) -> void:
+	_lie_firm(delta)
 	if sleeping or freeze:
 		return
 	_clock += delta
@@ -409,6 +481,9 @@ func _touches(other: Node) -> void:
 	var pace: float = _before.length()
 	if pace < 1.2:
 		return
+	if other is HeavyThing and (other as HeavyThing)._firm:
+		(other as HeavyThing).loosen()
+		(other as HeavyThing).apply_impulse(_before * minf(mass, (other as HeavyThing).mass) * 0.5)
 	SkillSounds.play(self, &"land_stone" if kind == Kind.STONE else &"land_wood", global_position, linear_to_db(clampf(pace / 5.0, 0.2, 1.6)), 0.62 if mass > 200.0 else 0.8)
 	var breaks: bool = pace * mass > BREAKS
 	if pace < KNOCKS and not breaks or other is HeavyThing or other is Player:
@@ -429,6 +504,7 @@ func _touches(other: Node) -> void:
 
 ## Blows only shove it.
 func take_hit(hit: Hit) -> StringName:
+	loosen()
 	sleeping = false
 	if hit.tool != Blast.TOOL:
 		apply_impulse(hit.way * minf(60.0 * hit.strength, 200.0), (hit.at - global_position).limit_length(0.4))

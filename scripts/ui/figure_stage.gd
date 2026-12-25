@@ -116,7 +116,7 @@ func _draw_next() -> void:
 	_drawing.look = _next
 	_drawing.exposed = 0.0
 	_next = null
-	_task = WorkerThreadPool.add_task(_drawing.draw)
+	_task = Ahead.add(_drawing.draw)
 
 
 func _take_over() -> void:

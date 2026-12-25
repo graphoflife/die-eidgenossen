@@ -67,7 +67,7 @@ func _process(_delta: float) -> void:
 
 func _build_mountain() -> void:
 	mountain = WingMountain.new()
-	_task = WorkerThreadPool.add_task(mountain.build, true, "mountain of the lab")
+	_task = Ahead.add(mountain.build, true, "mountain of the lab")
 
 
 func _put_up_mountain() -> void:
@@ -154,7 +154,8 @@ func _count() -> void:
 
 ## Flying out over the neighbours is fine: the parachute brings one down there.
 func leave(who: Player) -> void:
-	if not who.other_way is WingSuit:
+	# Whoever only drives, rides or flies through stays where they sit.
+	if not (who.other_way is Driving or who.other_way is Riding or who.other_way is WingSuit):
 		who.on_foot()
 
 

@@ -1,0 +1,5 @@
+{"id": "lauberhorn", "name": "Lauberhorn downhill", "name_de": "Lauberhornabfahrt",
+ "text": "The whole downhill course of 2026, from 2315 metres to the finish above Wengen: Hundschopf, Minschkante, Kernen-S, under the railway and down the Haneggschuss.",
+ "text_de": "Die ganze Abfahrt von 2026, von 2315 Metern bis ins Ziel ob Wengen: Hundschopf, Minschkante, Kernen-S, unter der Bahn durch und den Haneggschuss hinab.",
+ "middle": [639000, 159605], "region": "lauberhorn_2026", "year": 2026, "season": "winter", "hour": 12.2, "weather": "clear",
+ "scene": "", "minutes": 3, "status": 1, "skills": ["ski"]}

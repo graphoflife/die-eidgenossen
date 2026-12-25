@@ -2,6 +2,8 @@ class_name WindowGlow
 extends Node3D
 ## Warm evening light behind a closed window. Local +z looks out of the house.
 
+## All that carry real lights.
+const GROUP: StringName = &"window_glow"
 const LIGHT := Color(1.0, 0.56, 0.22)
 
 var size := Vector2(0.7, 0.55)
@@ -32,6 +34,7 @@ func _ready() -> void:
 	add_child(pane)
 	if not casts_light:
 		return
+	add_to_group(GROUP)
 	_lamp = OmniLight3D.new()
 	_lamp.omni_range = 6.0
 	_lamp.position = Vector3(0, 0.1, 0.8)

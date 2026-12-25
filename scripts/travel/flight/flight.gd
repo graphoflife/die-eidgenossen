@@ -181,7 +181,7 @@ func fly(trip: Trip, scene: String) -> bool:
 	_towns.set(&"larger", 1.7)
 	_towns.set(&"farthest", 90000.0)
 	var from: Vector2 = shape.to_swiss(_start.x, _start.z)
-	var task: int = WorkerThreadPool.add_task(func() -> void:
+	var task: int = Ahead.add(func() -> void:
 		if not _land.is_big_map():
 			_land = SwissLand.new()
 		_route = WayFinder.between(_land, from, goal) if from.distance_to(goal) > NO_LINE else PackedVector2Array([from, goal + Vector2(1.0, 0.0)])

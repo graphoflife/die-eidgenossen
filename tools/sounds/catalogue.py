@@ -107,6 +107,10 @@ some("car_pop", cars.car_pop, 3, True)
 one("car_horn", cars.car_horn, False, False)
 one("car_door", cars.car_door, False, True)
 one("car_start", cars.car_start, False, True)
+one("murmeli_hum", cars.murmeli_hum, True, True)
+one("murmeli_start", cars.murmeli_start, False, True)
+one("murmeli_surge", cars.murmeli_surge, False, True)
+one("boat_engine", cars.boat_engine, True, True)
 
 # A pot of powder.
 some("bomb_burst", powder.burst, 3, True)

@@ -104,8 +104,8 @@ func _lay_out(shape: TerrainShape) -> void:
 		part._shape = shape
 		part._rng.seed = FIRST_SEED + i
 		parts.append(part)
-	var task: int = WorkerThreadPool.add_group_task(func(i: int) -> void: parts[i]._lay_out_part(), PARTS, -1, true)
-	WorkerThreadPool.wait_for_group_task_completion(task)
+	# Under a lock, so not with the pool.
+	Ahead.share_out(func(i: int) -> void: parts[i]._lay_out_part(), PARTS)
 	for part: RockField in parts:
 		rocks.append_array(part.rocks)
 		large.append_array(part.large)

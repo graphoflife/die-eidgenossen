@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/walk_while_opening.gd" id="1"]
+
+[node name="WalkWhileOpening" type="Node"]
+script = ExtResource("1")

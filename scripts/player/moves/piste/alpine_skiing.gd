@@ -252,6 +252,18 @@ func fall() -> void:
 	did.emit(&"fell")
 
 
+## Stands on the skis again at another spot, already gliding.
+func put_back(at: Vector3, fast: Vector3) -> void:
+	run.recover()
+	run.place(at, atan2(-fast.x, -fast.z), fast)
+	skis_off = 0.0
+	_enter(State.RIDE)
+	_steer = 0.0
+	pose.jump()
+	effects.jump()
+	_show(0.001)
+
+
 ## Caught by a safety net: soft, but the run is over for a moment.
 func catch_in_net(n: Vector3) -> void:
 	run.velocity = run.velocity.slide(n) * 0.25 + n * 0.8

@@ -26,6 +26,10 @@ var _bar := CollisionShape3D.new()
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	var brush := HouseBrush.new()
 	brush.base = MeshSketch.new()
 	brush.near = brush.base

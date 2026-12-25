@@ -4,3 +4,4 @@
 
 [node name="AeroplaneTest" type="Node"]
 script = ExtResource("1")
+parts = Array[String](["_stands", "_rises", "_round"])

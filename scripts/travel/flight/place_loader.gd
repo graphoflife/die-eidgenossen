@@ -25,6 +25,8 @@ const STEPS: Dictionary[StringName, float] = {&"fetch": 0.12, &"take_down": 0.08
 
 ## Scene files stay in memory: small, and the next visit need not read them again.
 static var _files: Dictionary[String, PackedScene] = {}
+## Files that are being read.
+static var _asked: Dictionary[String, bool] = {}
 
 var place: Node3D
 var share: float = 0.0
@@ -35,8 +37,20 @@ var took: Dictionary[StringName, float] = {}
 ## The slowest single parts while coming in: [name, milliseconds, of them own work].
 var slow_parts: Array[Array] = []
 
+## From here "near" is counted, in the numbers of the new place. INF = from the player.
+var around := Vector3.INF
+## Solid things nearer than this stand before anybody walks; the others come right after.
+@export var near_enough: float = 120.0
+
+## All loaders there are, for Farewell.
+const GROUP: StringName = &"place_loaders"
+
 ## So many parts of the place are calculated at the same time.
-@export var hands: int = 3
+@export var hands: int = Ahead.hands()
+## Somebody flies about meanwhile: few cores, it may take longer, but no picture has to wait.
+@export var gently: bool = false
+const HANDS_GENTLY: int = 2
+
 ## These look at their neighbours and come when all others are done.
 const LAST: Array[StringName] = [&"SmallLife"]
 
@@ -54,6 +68,7 @@ var keeps_land: bool = false
 var _stopped: bool = false
 var _path: String = ""
 var _thread: Thread
+var _late: LateParts
 ## In the order in which they enter: [parent, part].
 var _plan: Array[Array] = []
 ## The sky comes last: from then on light and clouds belong to the new place.
@@ -62,10 +77,42 @@ var _built: int = 0
 var _parts: int = 1
 
 
+func _enter_tree() -> void:
+	add_to_group(GROUP)
+
+
+## The game ends: no further parts.
+func stop() -> void:
+	_stopped = true
+
+
+func is_working() -> bool:
+	return _thread != null and _thread.is_alive()
+
+
+## Is any scene file still being read?
+static func is_reading() -> bool:
+	return _asked.keys().any(func(path: String) -> bool:
+		return ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS)
+
+
 func fetch(path: String) -> void:
 	_path = path
-	if not _files.has(path):
+	if _files.has(path) or _asked.has(path):
+		return
+	if Ahead.side_by_side:
+		_asked[path] = true
 		ResourceLoader.load_threaded_request(path, "", true)
+	else:
+		_files[path] = load(path)
+
+
+## Reads the scene file of a place where one will probably go next, on one core, while nobody
+## waits for it. The first time in a game its many scripts take a second or more.
+static func fetch_early(path: String) -> void:
+	if Ahead.side_by_side and path != "" and not _files.has(path) and not _asked.has(path):
+		_asked[path] = true
+		ResourceLoader.load_threaded_request(path)
 
 
 func is_fetched() -> bool:
@@ -75,6 +122,7 @@ func is_fetched() -> bool:
 func _keep() -> void:
 	if not _files.has(_path):
 		_files[_path] = ResourceLoader.load_threaded_get(_path)
+		_asked.erase(_path)
 
 
 ## A value set at the root of the scene file, once it is there. null = not set.
@@ -127,27 +175,42 @@ func _collect(from: Node, into: Array[Node]) -> void:
 
 ## The land and all parts, on another core. The year must be right already.
 func build(id: StringName) -> void:
+	var asked: int = Time.get_ticks_msec()
 	while not is_fetched():
 		await get_tree().process_frame
 	_keep()
+	took[&"waited_for_file"] = Time.get_ticks_msec() - asked
 	_tell(&"fetch", 1.0)
 	var began: int = Time.get_ticks_msec()
 	doing = "build"
+	# The mixer belongs to this core.
+	Sounds.make_buses()
 	Ahead.times.clear()
 	if not keeps_land:
 		TerrainShape.forget()
 	TerrainShape.use(id)
 	TerrainShape.is_loading = not keeps_land
-	_thread = Thread.new()
-	_thread.start(_work)
+	Ahead.gently = gently
+	if gently:
+		hands = mini(hands, HANDS_GENTLY)
+	if Ahead.side_by_side:
+		_thread = Thread.new()
+		_thread.start(_work)
+	else:
+		Ahead.do_here(_work)
 	while _thread != null and _thread.is_alive():
 		if _built > 0:
 			_tell(&"parts", float(_built) / _parts)
 		await get_tree().process_frame
+	# The game ends: whoever waits for this place waits until then.
+	while _stopped and is_inside_tree():
+		await get_tree().process_frame
 	if _stopped:
 		return
-	_thread.wait_to_finish()
-	_thread = null
+	if _thread != null:
+		_thread.wait_to_finish()
+		_thread = null
+	Ahead.gently = false
 	TerrainShape.is_loading = false
 	took[&"parts"] = Time.get_ticks_msec() - began - took.get(&"land", 0.0)
 	_tell(&"parts", 1.0)
@@ -184,7 +247,7 @@ func _work() -> void:
 				return
 			Ahead.build(first[mine])
 	var helpers: Array[Thread] = []
-	for i: int in hands - 1:
+	for i: int in (hands - 1 if Ahead.side_by_side else 0):
 		helpers.append(Thread.new())
 		helpers[i].start(take)
 	take.call()
@@ -198,6 +261,9 @@ func _work() -> void:
 		return
 	_plan.clear()
 	for child: Node in made.get_children():
+		if child.is_queued_for_deletion():
+			# It found that it is not needed here.
+			continue
 		child.owner = null
 		made.remove_child(child)
 		if child.name == &"Sky":
@@ -211,6 +277,8 @@ func _work() -> void:
 
 func _take_apart(from: Node) -> void:
 	for child: Node in from.get_children():
+		if child.is_queued_for_deletion():
+			continue
 		child.owner = null
 		from.remove_child(child)
 		_plan.append([from, child])
@@ -285,6 +353,12 @@ func wake(first: StringName = &"") -> void:
 			break
 	for part: Node in sleepers:
 		part.process_mode = Node.PROCESS_MODE_DISABLED
+	var player := place.get_node_or_null(^"Player") as Node3D
+	_late = LateParts.new(around if around != Vector3.INF or player == null else player.position, budget_ms)
+	place.add_child(_late)
+	for part: Node in sleepers:
+		if part != player:
+			_late.hold_back(part)
 	place.process_mode = Node.PROCESS_MODE_INHERIT
 	for part: Node in sleepers:
 		var start: int = Time.get_ticks_usec()
@@ -295,6 +369,10 @@ func wake(first: StringName = &"") -> void:
 		if spent > budget_ms:
 			slow_parts.append(["wake " + String(part.name), spent, Ahead.own_ms() - worked])
 		await get_tree().process_frame
+		if _late != null:
+			await _late.take_in(part, near_enough)
+	if _late != null:
+		_late.go_on()
 	is_awake = true
 	SwissLand.warm_up()
 	took[&"wake"] = Time.get_ticks_msec() - began
@@ -317,8 +395,7 @@ func _exit_tree() -> void:
 	_stopped = true
 	if _thread != null:
 		while _thread.is_alive():
-			RenderingServer.force_sync()
-			OS.delay_msec(2)
+			Ahead.serve()
 		_thread.wait_to_finish()
 		_thread = null
 		TerrainShape.is_loading = false

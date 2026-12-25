@@ -12,6 +12,8 @@ const DEEP: float = 0.15
 const LETS: float = 0.20
 const WIDE: float = 0.115
 const HEEL_UP: float = 0.62
+## A usual blow is so much of all this; the last of a row, a strong and a heavy one all.
+const LIGHT: float = 0.55
 
 ## 0-1: weight back, ready; and how far the body has gone into the blow.
 var coil: float = 0.0
@@ -22,11 +24,15 @@ var side: float = 0.0
 var lead: float = 1.0
 ## How much of all this is seen.
 var share: float = 0.0
+## How deep this blow goes, LIGHT to 1, and how much the back is rounded for it.
+var depth: float = 1.0
+var rounds_back: float = 1.0
 ## 0-1 while a blow carries the body once round, and to which side: 1 = to the left.
 var round_share: float = 0.0
 var round_side: float = 1.0
 
 var _step: float = 0.0
+var _depth_goal: float = 1.0
 var _from: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _spots: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _shown: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
@@ -45,6 +51,9 @@ func follow_blow(play: SwordPlay) -> void:
 		_step = 0.0
 		_from = _shown.duplicate()
 		_spots = _shown.duplicate()
+	if strikes:
+		_depth_goal = 1.0 if play.is_heavy or play.force > 1.0 or play.goes_round else LIGHT
+		rounds_back = 0.4 if play.weapon.bashes else 1.0
 	round_share = play.gone_round() if strikes else 0.0
 	round_side = 1.0 if side >= 0.0 else -1.0
 	_last = play.time if strikes else -1.0
@@ -56,13 +65,14 @@ func advance(delta: float) -> void:
 	else:
 		share = move_toward(share, 0.0, delta * 3.6)
 	_step = maxf(_step, into)
+	depth = lerpf(depth, _depth_goal, 1.0 - exp(-14.0 * delta))
 	if round_share <= 0.0:
 		_turn_before = 0.0
 
 
 ## Radians for the trunk: forward (negative) and over to the left.
 func bend() -> float:
-	return (0.13 * coil - 0.32 * into) * share
+	return (0.13 * coil - 0.32 * into) * depth * share
 
 
 func bank() -> float:
@@ -71,16 +81,21 @@ func bank() -> float:
 
 ## Further for the back alone.
 func curl() -> float:
-	return 0.34 * into * share
+	return 0.34 * into * depth * rounds_back * share
 
 
 func sink() -> float:
-	return (DEEP * into + 0.05 * coil) * share
+	return (DEEP * into + 0.05 * coil) * depth * share
 
 
 ## Metres ahead of the feet.
 func shift() -> float:
-	return (0.10 * into - 0.05 * coil) * share
+	return (0.10 * into - 0.05 * coil) * depth * share
+
+
+## The hands go along with the trunk: down and ahead.
+func carries() -> Vector3:
+	return Vector3(0.0, -0.15, -0.20) * into * lerpf(0.5, 1.0, inverse_lerp(LIGHT, 1.0, depth)) * share
 
 
 ## Lays the step over a foot: ankle, tilt and toes change.
@@ -93,7 +108,7 @@ func leg(i: int, foot: FigureFeet.Foot, feet: FigureFeet) -> void:
 		_leg_in_turn(i, own, foot, feet)
 		return
 	var front: bool = own == lead
-	var goal := Vector3(own * WIDE, 0.0, -AHEAD if front else BEHIND)
+	var goal := Vector3(own * WIDE, 0.0, (-AHEAD if front else BEHIND) * lerpf(0.72, 1.0, inverse_lerp(LIGHT, 1.0, depth)))
 	var at: Vector3
 	var up: float = 0.0
 	if front and _step < 0.98:

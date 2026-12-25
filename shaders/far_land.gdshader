@@ -20,6 +20,16 @@ uniform sampler2D wide_relief : repeat_disable, filter_linear_mipmap_anisotropic
 uniform vec4 middle_frame;     // x and z of its corner, width, depth
 uniform vec4 wide_frame;
 uniform float near_side;
+uniform vec2 near_middle = vec2(0.0);
+// The next fine picture ahead of a flier, and how far it has faded in, see StreamRelief.
+uniform sampler2D next_relief : repeat_disable, filter_linear_mipmap_anisotropic;
+uniform vec2 next_middle = vec2(0.0);
+uniform float next_share = 0.0;
+// The middle picture fades out before another one takes its place.
+uniform float middle_share = 1.0;
+// 1 = also the heights every 100 metres are rounded, as StreamShape does it.
+uniform float smooth_wide = 0.0;
+#include "include/night_fill.gdshaderinc"
 uniform vec2 pattern_zero;     // keeps patterns on their spot when the zero point moves
 // Height in the climate of the game where old snow lies closed: spring, summer, autumn, winter.
 uniform vec4 snow_lines = vec4(395.0, 690.0, 600.0, 330.0);
@@ -60,24 +70,30 @@ varying vec3 lit_pos;
 // 1 = the fine picture, 0 = the wide one.
 float fine_share(vec2 xz) {
 	vec2 inside = min(xz - middle_frame.xy, middle_frame.xy + middle_frame.zw - xz);
-	return smoothstep(100.0, SEAM, min(inside.x, inside.y));
+	return smoothstep(100.0, SEAM, min(inside.x, inside.y)) * middle_share;
 }
 
 float curve(float before, float from, float to, float after, float t) {
 	return 0.5 * (from * 2.0 + (to - before) * t + (2.0 * before - 5.0 * from + 4.0 * to - after) * t * t + (3.0 * from - before - 3.0 * to + after) * t * t * t);
 }
 
-// As SwissLand.smooth_height_at().
-float smooth_height(vec2 xz) {
-	vec2 at = (xz - middle_frame.xy) / middle_frame.zw * vec2(textureSize(middle_heights, 0)) - 0.5;
+// As SwissLand.smooth_height_at() and StreamShape.
+float smooth_height(sampler2D heights, vec4 frame, vec2 xz) {
+	vec2 at = (xz - frame.xy) / frame.zw * vec2(textureSize(heights, 0)) - 0.5;
 	ivec2 first = ivec2(floor(at)) - 1;
 	vec2 t = fract(at);
 	float lines[4];
 	for (int j = 0; j < 4; j++) {
-		lines[j] = curve(texelFetch(middle_heights, first + ivec2(0, j), 0).r, texelFetch(middle_heights, first + ivec2(1, j), 0).r,
-				texelFetch(middle_heights, first + ivec2(2, j), 0).r, texelFetch(middle_heights, first + ivec2(3, j), 0).r, t.x);
+		lines[j] = curve(texelFetch(heights, first + ivec2(0, j), 0).r, texelFetch(heights, first + ivec2(1, j), 0).r,
+				texelFetch(heights, first + ivec2(2, j), 0).r, texelFetch(heights, first + ivec2(3, j), 0).r, t.x);
 	}
 	return curve(lines[0], lines[1], lines[2], lines[3], t.y) * METRES;
+}
+
+// How far beyond the end of all heights, 0-1: there lie soft hills, see make_land.py.
+float beyond(vec2 xz) {
+	vec2 over = max(wide_frame.xy - xz, xz - wide_frame.xy - wide_frame.zw);
+	return smoothstep(-2500.0, -200.0, max(over.x, over.y));
 }
 
 float sea_height(vec2 xz, float cell) {
@@ -85,7 +101,17 @@ float sea_height(vec2 xz, float cell) {
 	// Rounded only in the finest net, and straight again where the next one begins.
 	float rounded = cell < 10.0 && fine >= 1.0 ? (net.y > EVERYWHERE ? 1.0 : smoothstep(1500.0, 1250.0, max(abs(xz.x - net_middle.x), abs(xz.y - net_middle.y)))) : 0.0;
 	if (rounded >= 1.0) {
-		return smooth_height(xz);
+		return smooth_height(middle_heights, middle_frame, xz);
+	}
+	if (smooth_wide > 0.0 && fine <= 0.0 && cell < 70.0) {
+		// Four nets, or the straight pieces between two heights show as facets.
+		float out_there = beyond(xz);
+		float bent = smoothstep(12000.0, 10000.0, max(abs(xz.x - net_middle.x), abs(xz.y - net_middle.y)));
+		if (out_there < 1.0 && bent > 0.0) {
+			float straight = textureLod(wide_heights, (xz - wide_frame.xy) / wide_frame.zw, 0.0).r * METRES;
+			float soft = mix(straight, smooth_height(wide_heights, wide_frame, xz), bent);
+			return mix(soft, 420.0 + 160.0 * textureLod(noise_tex, (xz + pattern_zero) * 0.00006, 0.0).r, out_there);
+		}
 	}
 	float height = 0.0;
 	if (fine > 0.0) {
@@ -95,7 +121,10 @@ float sea_height(vec2 xz, float cell) {
 		height += textureLod(wide_heights, (xz - wide_frame.xy) / wide_frame.zw, 0.0).r * (1.0 - fine);
 	}
 	height *= METRES;
-	return rounded > 0.0 ? mix(height, smooth_height(xz), rounded) : height;
+	if (fine <= 0.0) {
+		height = mix(height, 420.0 + 160.0 * textureLod(noise_tex, (xz + pattern_zero) * 0.00006, 0.0).r, beyond(xz));
+	}
+	return rounded > 0.0 ? mix(height, smooth_height(middle_heights, middle_frame, xz), rounded) : height;
 }
 
 void vertex() {
@@ -124,7 +153,8 @@ void vertex() {
 
 // xy = slope east and south, z = gully (0) to rib (1), w = hollow (0) to ridge (1).
 vec4 relief_at(vec2 xz, vec2 dx, vec2 dy) {
-	float close = smoothstep(0.5, 0.42, max(abs(xz.x), abs(xz.y)) / near_side);
+	vec2 near = (xz - near_middle) / near_side;
+	float close = smoothstep(0.5, 0.42, max(abs(near.x), abs(near.y)));
 	float fine = fine_share(xz);
 	vec4 found = vec4(0.0);
 	if (close < 1.0 && fine > 0.0) {
@@ -134,7 +164,11 @@ vec4 relief_at(vec2 xz, vec2 dx, vec2 dy) {
 		found += textureGrad(wide_relief, (xz - wide_frame.xy) / wide_frame.zw, dx / wide_frame.zw, dy / wide_frame.zw) * (1.0 - fine);
 	}
 	if (close > 0.0) {
-		found = mix(found, textureGrad(near_relief, xz / near_side + 0.5, dx / near_side, dy / near_side), close);
+		found = mix(found, textureGrad(near_relief, near + 0.5, dx / near_side, dy / near_side), close);
+	}
+	if (next_share > 0.0) {
+		near = (xz - next_middle) / near_side;
+		found = mix(found, textureGrad(next_relief, near + 0.5, dx / near_side, dy / near_side), smoothstep(0.5, 0.42, max(abs(near.x), abs(near.y))) * next_share);
 	}
 	found.xy = (found.xy * 2.0 - 1.0) * SLOPE_RANGE;
 	return found;
@@ -144,7 +178,7 @@ vec4 relief_at(vec2 xz, vec2 dx, vec2 dy) {
 // y: ground cover, -1 = bare, -0.5 = cleared, 0 = by rule, 1 = wood.
 vec2 surface_at(vec2 xz) {
 	if (fine_share(xz) <= 0.5) {
-		return vec2(textureLod(wide_lakes, (xz - wide_frame.xy) / wide_frame.zw, 0.6).r, 0.0);
+		return vec2(textureLod(wide_lakes, (xz - wide_frame.xy) / wide_frame.zw, 0.6).r * (1.0 - beyond(xz)), 0.0);
 	}
 	vec2 found = textureLod(middle_lakes, (xz - middle_frame.xy) / middle_frame.zw, 1.0).rg;
 	return vec2(found.r, has_cover ? found.g * 1.992 - 1.0 : 0.0);
@@ -386,6 +420,15 @@ void fragment() {
 			vec3 young = mix(vec3(0.205, 0.196, 0.180), vec3(0.400, 0.385, 0.355), clamp(0.5 + (fine - 0.5) * 1.2 + (medium - 0.5) * 0.9 - (gully - 0.5) * 0.7, 0.0, 1.0));
 			color = mix(color, young, glacier.bare * 0.9);
 		}
+		if (smooth_wide > 0.0 && away < 1100.0) {
+			// Right below a flier: tufts, stones and hollows, which no place shows here.
+			float tufts = textureLod(noise_tex, land * 0.0173 + 0.7, log2(max(seen * 0.0173 * 256.0, 1.0))).r;
+			float grains = textureLod(noise_tex, (mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80)) * land) * 0.0471, log2(max(seen * 0.0471 * 256.0, 1.0))).r;
+			float dots = (tufts - 0.5) * 0.7 + (grains - 0.5) * 0.7;
+			color *= 1.0 + dots * smoothstep(1100.0, 350.0, away) * (1.0 - forest * 0.6);
+			color = mix(color, color * vec3(0.72, 0.95, 0.62), smoothstep(0.06, 0.20, tufts - 0.5) * smoothstep(1100.0, 350.0, away) * (1.0 - rocky) * 0.6);
+		}
+
 		// Old snow: closed above, tongues in shaded gullies, bands on the ledges.
 		float snow_line = dot(snow_lines, season);
 		float reach_down = cold + (gully - 0.5) * 120.0 + (0.5 - ridge) * 60.0 - n.z * 60.0 + (broad - 0.5) * 70.0 + (medium - 0.5) * 50.0 + (fine - 0.5) * 24.0;
@@ -458,4 +501,5 @@ void fragment() {
 	float glows = sky_pastel * smoothstep(0.10, -0.02, sun_dir.y) * smoothstep(-0.12, -0.05, sun_dir.y);
 	glows *= 1.0 + 0.9 * sky_fire.x;  // stronger on a burning evening
 	EMISSION = ALBEDO * alpenglow * faces_sun * glows * smoothstep(300.0, 560.0, cold) * light_reaches(world_pos) * 0.6;
+	EMISSION += glow_of_night(ALBEDO, sun_dir) * (1.0 - water);
 }

@@ -22,7 +22,8 @@ const CLOUD_SHADER: Shader = preload("res://shaders/cloud_shadow.gdshader")
 
 var _material := ShaderMaterial.new()
 var _drawn_for := Vector3.ZERO
-var _cloud_map := SubViewport.new()
+## The same canvas for all places, see LastingPicture.
+var _cloud_map: SubViewport
 var _cloud_material := ShaderMaterial.new()
 var _rows: Array[PackedFloat32Array] = []
 ## On the big map a second, coarser one of these covers the whole view.
@@ -36,6 +37,7 @@ var _blank: ImageTexture
 var _draws: int = 0
 var _asked: bool = false
 var _heights: ImageTexture
+var _heights_image: Image
 
 
 func _ready() -> void:
@@ -43,12 +45,18 @@ func _ready() -> void:
 	var light := Image.create_empty(2, 2, false, Image.FORMAT_RGBAF)
 	light.fill(Color(-0.7, 1.0, 0.0))
 	_blank = ImageTexture.create_from_image(light)
-	RenderingServer.global_shader_parameter_set(_id(), _blank)
+	_cloud_material.set_shader_parameter(&"nothing_yet", true)
+	var is_first: bool = not LastingPicture.is_given(_id())
+	_cloud_map = LastingPicture.canvas(_id(), get_tree(), Vector2i(map_pixels, map_pixels), _cloud_material)
+	_cloud_map.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if is_first:
+		LastingPicture.give(_id(), _blank)
 	RenderingServer.global_shader_parameter_set(_id() + "_reach", reach)
 	RenderingServer.frame_post_draw.connect(_count_draws)
 	if _is_wide:
 		return
-	RenderingServer.global_shader_parameter_set(&"mountain_heights", _heights)
+	LastingPicture.give_image(&"mountain_heights", _heights_image)
+	_heights_image = null
 	if _wide == null:
 		RenderingServer.global_shader_parameter_set(&"mountain_shadow_wide_reach", 0.0)
 
@@ -64,7 +72,9 @@ func _count_draws() -> void:
 	_draws += 1
 	if _draws >= 2:
 		RenderingServer.frame_post_draw.disconnect(_count_draws)
-		RenderingServer.global_shader_parameter_set(_id(), _cloud_map.get_texture())
+		_cloud_material.set_shader_parameter(&"nothing_yet", false)
+		_cloud_map.render_target_update_mode = SubViewport.UPDATE_ONCE
+		LastingPicture.give(_id(), _cloud_map.get_texture())
 
 
 func build_ahead() -> void:
@@ -83,7 +93,7 @@ func build_ahead() -> void:
 	canvas.size = Vector2(size)
 	canvas.material = _material
 	add_child(canvas)
-	_add_cloud_map()
+	_mix_clouds()
 	if not _is_wide and TerrainShape.shared().is_true_size():
 		_add_wide_map()
 
@@ -134,21 +144,13 @@ func follow_clouds(cover: float, travel: Vector2, towards: Vector3) -> void:
 	_asked = true
 
 
-func _add_cloud_map() -> void:
-	_cloud_map.size = Vector2i(map_pixels, map_pixels)
-	_cloud_map.disable_3d = true
-	_cloud_map.use_hdr_2d = true
+func _mix_clouds() -> void:
 	_cloud_material.shader = CLOUD_SHADER
 	_cloud_material.set_shader_parameter(&"mountains", get_texture())
 	_cloud_material.set_shader_parameter(&"cloud_map", CloudMap.shared())
 	_cloud_material.set_shader_parameter(&"cell_tex", CloudCells.shared())
 	_cloud_material.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
 	_cloud_material.set_shader_parameter(&"reach", reach)
-	var canvas := ColorRect.new()
-	canvas.size = Vector2(_cloud_map.size)
-	canvas.material = _cloud_material
-	_cloud_map.add_child(canvas)
-	add_child(_cloud_map)
 
 
 ## For a journey high above: x = 0, z = 0 becomes another point of the country, and the
@@ -182,14 +184,14 @@ func _make_height_texture() -> ImageTexture:
 		var store: LandStore = LandStore.open(["mountain shadow", TerrainShape.place, WorldTime.year, reach, height_pixels])
 		heights = store.recall(&"heights", _compute_heights)
 		store.close()
-	return ImageTexture.create_from_image(Image.create_from_data(
-			height_pixels, height_pixels, false, Image.FORMAT_RF, heights.to_byte_array()))
+	_heights_image = Image.create_from_data(height_pixels, height_pixels, false, Image.FORMAT_RF, heights.to_byte_array())
+	return ImageTexture.create_from_image(_heights_image)
 
 
 func _compute_heights() -> PackedFloat32Array:
 	_rows.resize(height_pixels)
-	var task: int = WorkerThreadPool.add_group_task(_compute_row, height_pixels)
-	WorkerThreadPool.wait_for_group_task_completion(task)
+	# The sky of the lab is a task of the pool itself, so not with the pool.
+	Ahead.share_out(_compute_row, height_pixels)
 	var heights := PackedFloat32Array()
 	for row: PackedFloat32Array in _rows:
 		heights.append_array(row)

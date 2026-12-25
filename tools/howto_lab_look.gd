@@ -37,7 +37,7 @@ func _ready() -> void:
 		if node is CanvasLayer:
 			(node as CanvasLayer).hide.call_deferred())
 	await _wait(1.0)
-	for card: String in ["sliding", "driving", "boating", "dolphin", "acrobat", "wingsuit", "wingsuit_dive", "aeroplane", "aeroplane_b", "helicopter", "helicopter_b"]:
+	for card: String in ["sliding", "driving", "driving_new", "boating", "dolphin", "acrobat", "wingsuit", "wingsuit_dive", "aeroplane", "aeroplane_b", "helicopter", "helicopter_b"]:
 		if only.is_empty() or card in only:
 			await call("_" + card)
 	get_tree().quit()
@@ -72,8 +72,18 @@ func _sliding() -> void:
 
 ## A slide through a bend.
 func _driving() -> void:
+	await _drives(&"old", "driving", &"jump")
+
+
+## The electric one: round the bend without sliding.
+func _driving_new() -> void:
+	await _drives(&"new", "driving_new", &"run")
+
+
+func _drives(version: StringName, card: String, with: StringName) -> void:
 	_hall.go_to(&"car")
 	await _wait(0.6)
+	_hall.lane(&"car").choose_version(version)
 	var car: Car = _hall.lane(&"car").get("car")
 	_player.go_by(Driving.new(car))
 	_look(Vector3(-5.6, 2.6, -5.6), 0.5)
@@ -82,9 +92,9 @@ func _driving() -> void:
 	Input.action_press(&"run")
 	await _until(func() -> bool: return car.velocity.length() > 17.0, 8.0)
 	Input.action_press(&"move_left")
-	Input.action_press(&"jump")
+	Input.action_press(with)
 	await _wait(0.25)
-	await _series("driving", 7.0)
+	await _series(card, 7.0)
 	_release()
 	_player.on_foot()
 

@@ -28,6 +28,8 @@ var _own: float = 0.0
 var _seconds: float = 0.0
 var _holes: int = 0
 var _under: int = 0
+## Frames in which one looked through other eyes, or not as far as the place wants.
+var _wrong_eye: int = 0
 var _way: float = 0.0
 var _before := Vector2.INF
 var _next_picture: float = 0.0
@@ -134,6 +136,8 @@ func _look(steers: bool) -> void:
 		(_player.other_way as Flying).top_speed = top_speed
 	var at: Vector3 = _player.global_position
 	var here: Vector2 = shape.to_swiss(at.x, at.z)
+	var eye: Camera3D = get_viewport().get_camera_3d()
+	_wrong_eye += int(eye == null or not _player.is_ancestor_of(eye) and not Journey.stream._player.is_ancestor_of(eye) or eye.far < shape.view_distance())
 	if _before != Vector2.INF:
 		_way += here.distance_to(_before)
 		if here.distance_to(_before) > 60.0:
@@ -183,12 +187,14 @@ func _tell(what: String) -> void:
 	for line: String in _long.slice(0, 14):
 		print("      " + line)
 	_check(_under == 0, "%s: never under the ground" % what)
+	_check(_wrong_eye == 0, "%s: always the right camera, and it sees far (%d frames not)" % [what, _wrong_eye])
 	_check(not _long.any(func(line: String) -> bool: return line.begins_with("JUMP")), "%s: no jump" % what)
 	_long.clear()
 	_frames = 0
 	_longest = 0.0
 	_holes = 0
 	_under = 0
+	_wrong_eye = 0
 	_way = 0.0
 	_seconds = 0.0
 	_next_picture = 0.0

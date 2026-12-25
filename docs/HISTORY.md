@@ -101,6 +101,8 @@ Goldau and the rockslide of 1806: see GOLDAU.md. The Ruetli, and why nobody swea
 - The secret page in the cup and every name on it; the eight remarks that give the plot away.
 - The compressed 1 x 1 km geography, including the small lake in the valley, the brook and the exact course of the path.
 - The sledge way with its jumps, and the farmer who counts bundles at the shed.
+- **Guessed, not looked up:** the numbers of houses, in every year, of the 157 towns that were added on 25 December 2026 so that the country is not empty seen from
+  the air (`data/settlements.json`, every line without `source`). Their places are from general knowledge, not checked either.
 
 ## Not yet verified
 - Two-man saws: one general text says they were fairly common in Europe from the middle of the 15th century, against the Swiss article above. The game uses only the axe.

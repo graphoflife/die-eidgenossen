@@ -72,7 +72,7 @@ float mean_density(float a, float b) {
 }
 
 // Fair-weather clouds. rgb is already multiplied by a.
-vec4 heaped_clouds(vec3 dir, vec2 here, float sun_amount, float jitter, vec3 lit_color, vec3 belly) {
+vec4 heaped_clouds(vec3 dir, vec2 here, float sun_amount, vec3 lit_color, vec3 belly) {
 	// A slightly bent layer, so that clouds sink to the horizon without smearing.
 	vec2 per_height = dir.xz / (dir.y + 0.055);
 	float fine = smoothstep(0.02, 0.18, dir.y);
@@ -84,8 +84,9 @@ vec4 heaped_clouds(vec3 dir, vec2 here, float sun_amount, float jitter, vec3 lit
 	// Long strides through open air, short ones inside the clouds.
 	float stride = 1.0 / float(cloud_steps);
 	float stride_near = stride / 3.5;
-	float h = stride_near * jitter;
+	float h = stride_near * 0.5;
 	bool inside = before > -0.20;
+	float came = h;  // length of the last step
 	for (int i = 0; i < cloud_steps * 4 && h < 1.0; i++) {
 		vec2 km = here + per_height * (CLOUD_BASE + h * CLOUD_THICK);
 		float shape = cloud_shape(km, h, fine);
@@ -93,14 +94,21 @@ vec4 heaped_clouds(vec3 dir, vec2 here, float sun_amount, float jitter, vec3 lit
 			// Step back and look closer.
 			inside = true;
 			h -= stride - stride_near;
+			came -= stride - stride_near;
 			continue;
 		}
 		float density = mean_density(before, shape) * smoothstep(0.0, 0.05, h);
+		// Light where the ray is inside the cloud, not at the end of the step: else every step shows as a ring.
+		float entry = before < 0.0 && shape > 0.0 ? -before / (shape - before) : (before > 0.0 && shape < 0.0 ? before / (before - shape) - 1.0 : 0.0);
+		float back = came * 0.5 * (1.0 - entry);
 		before = shape;
-		inside = shape > -0.20;
+		// Billows take away up to 0.46: a gap between two of them is not the end of the cloud yet.
+		inside = shape > -0.45;
 		float moved = inside ? stride_near : stride;
-		float at = h;
+		float at = h - back;
+		km -= per_height * back * CLOUD_THICK;
 		h += moved;
+		came = moved;
 		if (density <= 0.001) {
 			continue;
 		}
@@ -177,7 +185,7 @@ vec3 burning(vec3 lit_color, float height, vec3 dir) {
 	return lit_color;
 }
 
-vec4 clouds(vec3 dir, vec3 eye, float jitter) {
+vec4 clouds(vec3 dir, vec3 eye) {
 	vec2 here = eye.xz - cloud_travel;
 	if (dir.y < 0.002) {
 		return vec4(0.0);
@@ -198,7 +206,7 @@ vec4 clouds(vec3 dir, vec3 eye, float jitter) {
 			vec3 heap_lit = lit_color;
 			vec3 heap_belly = belly;
 			set_on_fire(heap_lit, heap_belly, CLOUD_BASE, dir, sun_dir);
-			put_behind(result, heaped_clouds(dir, here, sun_amount, jitter, heap_lit, heap_belly));
+			put_behind(result, heaped_clouds(dir, here, sun_amount, heap_lit, heap_belly));
 		}
 		// The middle and high clouds burn longest.
 		set_on_fire(lit_color, belly, FLEECE_BASE, dir, sun_dir);
@@ -213,7 +221,7 @@ vec4 clouds(vec3 dir, vec3 eye, float jitter) {
 			put_behind(result, hanging_pouches(dir, here, eye, sun_amount, lit_color));
 		}
 		if (towers > 0.01 && result.a < 0.97) {
-			put_behind(result, storm_towers(dir, eye, jitter, plain_lit, plain_belly));
+			put_behind(result, storm_towers(dir, eye, 0.5, plain_lit, plain_belly));
 		}
 		if (veil > 0.01 && result.a < 0.97) {
 			put_behind(result, ice_veil(dir, here, sun_amount));
@@ -262,8 +270,7 @@ vec3 ice_sheet(vec3 color, vec3 dir) {
 void sky() {
 	vec3 dir = EYEDIR;
 	if (AT_HALF_RES_PASS) {
-		float jitter = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
-		vec4 found = clouds(dir, POSITION * 0.001, 0.35 + 0.3 * jitter);
+		vec4 found = clouds(dir, POSITION * 0.001);
 		COLOR = found.rgb;
 		ALPHA = found.a;
 	} else {

@@ -50,9 +50,9 @@ func _ready() -> void:
 	_rope = CarBody._add(self, mesh, Vector3.ZERO, steel)
 	add_child(_hook)
 	var ball := SphereMesh.new()
-	ball.radius = 0.13
-	ball.height = 0.26
-	CarBody._add(_hook, ball, Vector3(0, 0.22, 0), CarBody._stuff(Color(0.95, 0.70, 0.05), 0.5, 0.0))
+	ball.radius = 0.08
+	ball.height = 0.16
+	CarBody._add(_hook, ball, Vector3(0, 0.17, 0), CarBody._stuff(Color(0.95, 0.70, 0.05), 0.5, 0.0))
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.055
 	ring.outer_radius = 0.085

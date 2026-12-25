@@ -64,6 +64,9 @@ const SHAPES: Dictionary = {
 		Vector4(0.34, 0.66, -0.46, 0.28), Vector4(-0.40, 0.74, 0.30, 0.26)],
 }
 ## Height of a cloud against its width, and of its lower half against the upper one.
+## The crown of flown() begins so low, metres, and is so bright against the painted trees.
+const FLOWN_FROM: float = 1.6
+const FLOWN_TINT: float = 0.62
 const CLOUD_HIGH: float = 0.76
 const CLOUD_BELOW: float = 0.58
 ## Closed core of a crown hundreds of metres away: share of its half width and height.
@@ -108,19 +111,32 @@ static func tiny(sprays: int = 13, size: float = 3.6, id: String = "beech") -> A
 	return sketch.commit()
 
 
+## A full round crown for whoever flies over the woods of the country, near by and far
+## away alike: the spots of tiny() are loose scraps from close by. Dark thin trunk.
+static func flown() -> ArrayMesh:
+	var plan: Dictionary = KINDS["beech"].merged({from = FLOWN_FROM}, true)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = plan.seed
+	var sketch := PlantSketch.new()
+	var crown := Crown.new(plan)
+	sketch.strip(Vector3(0, -0.8, 0), crown.middle, 0.30, 0.15, Color(plan.bark) * 0.45, 0.3, 0.0, 0.0)
+	_spots(sketch, plan, crown, rng, false, FLOWN_TINT, CORE * 0.88)
+	return sketch.commit()
+
+
 ## Every cloud as a single bunch of leaves; for the shadow as a closed ball, with
 ## a few bunches around it that let sun spots through.
-static func _spots(sketch: PlantSketch, plan: Dictionary, crown: Crown, rng: RandomNumberGenerator, for_shadow: bool) -> void:
+static func _spots(sketch: PlantSketch, plan: Dictionary, crown: Crown, rng: RandomNumberGenerator, for_shadow: bool, tint: float = 1.0, core: Vector3 = CORE) -> void:
 	if not for_shadow:
 		# Without it a tree in the meadow, seen from the pass, is a few loose leaves.
-		sketch.heart(crown.middle, crown.half * CORE, 0.85, func(out: Vector3) -> Color: return Color(clampf(0.60 + 0.45 * out.y, 0.15, 1.0), 1.6, 0.5, 0.3), 0.0, 0.5, 4, 7)
+		sketch.heart(crown.middle, crown.half * core, 0.85, func(out: Vector3) -> Color: return Color(clampf(0.60 + 0.45 * out.y, 0.15, 1.0), 1.6 * tint, 0.5, 0.3), 0.0, 0.5, 4, 7)
 	for one: Vector4 in SHAPES[plan.shape]:
 		var radius: float = one.w * float(plan.wide)
 		var half := Vector3(radius, radius * CLOUD_HIGH * float(plan.flat), radius)
 		var middle := Vector3(one.x * float(plan.wide), lerpf(float(plan.from) + half.y * CLOUD_BELOW, float(plan.high) - half.y, one.y), one.z * float(plan.wide))
 		if not for_shadow:
 			_winter_boughs(sketch, plan, middle, half, crown.middle.lerp(middle, 0.2) - Vector3.UP * half.y * 0.6, rng, 2, 0.0)
-			sketch.clump(middle, crown.out(middle), Color(lerpf(0.45, 1.0, crown.light(middle + Vector3.UP * half.y * 0.6)), rng.randf_range(0.95, 1.15), rng.randf(), 0.5), radius * 1.10, plan.cell, 0.0, rng.randf())
+			sketch.clump(middle, crown.out(middle), Color(lerpf(0.45, 1.0, crown.light(middle + Vector3.UP * half.y * 0.6)), rng.randf_range(0.95, 1.15) * tint, rng.randf(), 0.5), radius * 1.10, plan.cell, 0.0, rng.randf())
 			continue
 		sketch.heart(middle, half * 0.40, CLOUD_BELOW, func(_out: Vector3) -> Color: return Color.BLACK, 0.0, 0.5, 3, 6)
 		for k: int in 6:
@@ -153,7 +169,7 @@ static func _build(plan: Dictionary, detailed: bool) -> ArrayMesh:
 	if PlantStyle.painted() and plan.has("shape"):
 		_clouds(sketch, plan, crown, trunk, rng, detailed)
 		sketch.shade_wood(float(plan.from) - 2.2, float(plan.from) + 0.6, Color(0.20, 0.24, 0.31))
-		return sketch.commit()
+		return sketch.commit(detailed)
 	var boughs: int = plan.boughs if detailed else 17
 	for i: int in boughs:
 		var up: float = (i + 0.6) / boughs
@@ -161,7 +177,7 @@ static func _build(plan: Dictionary, detailed: bool) -> ArrayMesh:
 		var target: Vector3 = crown.surface(up, angle) * Vector3(1, 1, 1)
 		target = crown.middle.lerp(target, rng.randf_range(0.76, 0.98))
 		_bough(sketch, plan, crown, trunk, target, rng, detailed)
-	return sketch.commit()
+	return sketch.commit(detailed)
 
 
 ## The crown as a few clouds of leaves, each at the end of a bough. Every leaf is

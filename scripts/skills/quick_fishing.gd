@@ -70,7 +70,9 @@ var _lift := Follower.new(3.4, 0.6)
 
 ## The way of fishing that is chosen, for every place where one can take a rod.
 static func usual() -> Skill:
-	return QuickFishing.new() if PlayWays.of(FISHING, WAY) == WAY else Fishing.new()
+	if PlayWays.of(FISHING, WAY) == WAY:
+		return QuickFishing.new()
+	return Fishing.new()
 
 
 func _begin() -> void:
@@ -469,7 +471,7 @@ func _rod_place(delta: float) -> Transform3D:
 func _draw(delta: float) -> void:
 	var rod: Transform3D = _rod_place(delta)
 	var world: Transform3D = out(rod)
-	var end: Vector3 = _tackle.tip() + Vector3.DOWN * 0.9
+	var line_end: Vector3 = _tackle.tip() + Vector3.DOWN * 0.9
 	var shown: bool = true
 	var lies: float = 0.0
 	_tackle.sag = 0.0
@@ -477,31 +479,31 @@ func _draw(delta: float) -> void:
 	match state:
 		State.AIM:
 			# Short, or it would swing before the eye.
-			end = _tackle.tip() + Vector3.DOWN * 0.35
+			line_end = _tackle.tip() + Vector3.DOWN * 0.35
 			_tackle.bend = -0.3
 		State.FLY:
-			end = _tackle.float_at()
+			line_end = _tackle.float_at()
 			_tackle.sag = -0.3
 		State.WAIT:
-			end = _spot + Vector3.UP * (0.012 * sin(_all * 2.6) - 0.05 * _nod * absf(sin(_nod * 9.0)))
+			line_end = _spot + Vector3.UP * (0.012 * sin(_all * 2.6) - 0.05 * _nod * absf(sin(_nod * 9.0)))
 			_tackle.sag = 0.18
 			lies = 0.06 * sin(_all * 1.7)
 		State.BITE:
-			end = _spot + Vector3.DOWN * (0.22 + 0.12 * absf(sin(_time * 11.0)))
+			line_end = _spot + Vector3.DOWN * (0.22 + 0.12 * absf(sin(_time * 11.0)))
 			_tackle.bend = 0.35 + 0.25 * sin(_time * 22.0)
 		State.REEL:
-			end = fish.mouth()
+			line_end = fish.mouth()
 			shown = false
 			_tackle.bend = 0.35 + 0.9 * strain
 		State.LEAP_OUT:
-			end = _out.global_position
+			line_end = _out.global_position
 			shown = false
 			_tackle.bend = 0.4
 	if state != State.FLY:
-		_tackle.put_float(end, lies, shown)
-	_tackle.pull = (end - world * Vector3(0, _tackle.rod_length, 0)).normalized() if state >= State.WAIT else Vector3.DOWN
+		_tackle.put_float(line_end, lies, shown)
+	_tackle.pull = (line_end - world * Vector3(0, _tackle.rod_length, 0)).normalized() if state >= State.WAIT else Vector3.DOWN
 	hold(rod, 0.30, 0.0)
-	_tackle.draw(world, end, delta)
+	_tackle.draw(world, line_end, delta)
 
 
 func _make_ring() -> void:

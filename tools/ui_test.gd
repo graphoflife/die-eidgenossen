@@ -8,7 +8,7 @@ const OWN_FILE: String = "user://ui_test.cfg"
 ## Files whose texts nobody sees while playing, or that only hold ids.
 const NOT_READ: Array[String] = ["res://scripts/weather/sky_controller.gd", "res://scripts/ui/debug_panel.gd", "res://scripts/ui/button_sign.gd", "res://scripts/ui/button_icon.gd"]
 ## Names and signs that are the same in every language.
-const SAME_WORDS: Array[String] = ["Die", "Eidgenossen", "©swisstopo", "V-Sync", "%d km/h", "English", "Schwiizerdütsch", "Normal", "Controller", "Vibration", "Heugümper", "Bergdohle", "H"]
+const SAME_WORDS: Array[String] = ["Die", "Eidgenossen", "©swisstopo", "V-Sync", "%d km/h", "English", "Schwiizerdütsch", "Normal", "Controller", "Vibration", "Heugümper", "Bergdohle", "Murmeli", "H"]
 const SEEN: float = 0.35
 
 var _failures: int = 0

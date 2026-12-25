@@ -12,7 +12,7 @@ const KINDS: Dictionary = {
 	oak = ["oak", 16, 1.0, 1.0], ash = ["ash", 17, 1.0, 1.0], lime_tree = ["lime_tree", 18, 1.0, 1.0], chestnut = ["beech", 18, 0.90, 1.0], grey_alder = ["alder", 3, 1.12, 0.94], larch = ["larch", 19, 1.0, 1.0], hazel = ["maple", 9, 1.0, 1.0],
 }
 const FAR: Array[String] = ["conifer", "tall_conifer", "beech", "maple", "alder", "willow", "fir", "birch", "ash", "larch", "oak", "lime_tree", "cherry", "apple", "pear",
-	"tiny_conifer", "tiny_fir", "tiny_larch", "tiny_beech", "tiny_ash", "shade_conifer", "shade_beech"]
+	"tiny_conifer", "tiny_fir", "tiny_larch", "tiny_beech", "tiny_ash", "shade_conifer", "shade_beech", "flown_beech"]
 const TRUNK_RADIUS: float = 0.32
 ## Leafy trees that are loose and airy on a slope far away; the others are round.
 const AIRY: Array[String] = ["birch", "ash", "alder", "grey_alder", "willow"]
@@ -20,8 +20,6 @@ const AIRY: Array[String] = ["birch", "ash", "alder", "grey_alder", "willow"]
 ## By kind; painted ones have a star behind the name, see _called().
 static var _near: Dictionary = {}
 static var _far: Dictionary = {}
-## Points of the near meshes, for trees that are cut. Asking the graphics card is slow.
-static var _near_arrays: Dictionary[String, Array] = {}
 ## One for each look, see PlantStyle.
 static var _materials: Dictionary[bool, ShaderMaterial] = {}
 static var _shadow_material: ShaderMaterial
@@ -40,19 +38,10 @@ static func _called(id: String) -> String:
 	return id + "*" if PlantStyle.painted() else id
 
 
+## The points of a near mesh, for trees that are cut. They come from the drawing, not
+## back from the renderer: that is slow, and without a window it can lose a mesh.
 static func near_arrays(kind: String) -> Array:
-	_lock.lock()
-	var known: Array = _near_arrays.get(_called(kind), [])
-	_lock.unlock()
-	if not known.is_empty():
-		return known
-	# Read back from the renderer, so not under the lock. Twice does no harm.
-	var fresh: Array = near(kind).surface_get_arrays(0)
-	if not fresh.is_empty():
-		_lock.lock()
-		_near_arrays[_called(kind)] = fresh
-		_lock.unlock()
-	return fresh
+	return near(kind).get_meta(PlantSketch.POINTS)
 
 
 static func far(group: String) -> ArrayMesh:
@@ -185,7 +174,6 @@ static func instances(kind: String, places: Array[Transform3D], customs: Array[C
 static func forget() -> void:
 	_near.clear()
 	_far.clear()
-	_near_arrays.clear()
 	_materials.clear()
 	_shadow_material = null
 
@@ -202,9 +190,8 @@ static func _draw_all() -> void:
 	var kinds: Array = KINDS.keys()
 	var meshes: Array[ArrayMesh] = []
 	meshes.resize(kinds.size() + FAR.size())
-	var task: int = WorkerThreadPool.add_group_task(func(i: int) -> void:
+	Ahead.share_out(func(i: int) -> void:
 		meshes[i] = _make(kinds[i] if i < kinds.size() else FAR[i - kinds.size()], i >= kinds.size()), meshes.size())
-	WorkerThreadPool.wait_for_group_task_completion(task)
 	for i: int in FAR.size():
 		_far[_called(FAR[i])] = meshes[kinds.size() + i]
 	for i: int in kinds.size():
@@ -222,6 +209,7 @@ static func _make(id: String, simple: bool) -> ArrayMesh:
 		"tiny_fir": return TreeMeshes.plates_far("fir", 5, 5)
 		"tiny_larch": return TreeMeshes.plates_far("larch", 5, 5)
 		"tiny_beech": return LeafTrees.tiny()
+		"flown_beech": return LeafTrees.flown()
 		"tiny_ash": return LeafTrees.tiny(10, 3.1, "ash")
 		"shade_conifer": return TreeMeshes.spruce_far(0.7, 6, 0.32 if PlantStyle.painted() else 0.0)
 		"shade_beech": return LeafTrees.tiny(28, 2.5)

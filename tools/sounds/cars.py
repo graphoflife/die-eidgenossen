@@ -78,3 +78,47 @@ def car_horn(rng):
                     beep[i] += g * math.sin(w * i)
         add(x, int(at * RATE), fade_ends(beep, 0.006, 0.02), 1.0)
     return fade_ends(peak(band(x, 900, 0.5), 0.55))
+
+
+def murmeli_hum(rng):
+    """An electric motor at a middle speed: two soft notes a little apart and thin air above; no beat, no growl."""
+    s = 2.0
+    n = int(s * RATE)
+    notes = ((220.0, 1.0), (440.0, 0.35), (661.0, 0.42), (1323.0, 0.10), (1984.5, 0.05))
+    x = [sum(g * math.sin(2 * math.pi * hz * i / RATE) for hz, g in notes) for i in range(n)]
+    breath = [0.85 + 0.15 * math.sin(2 * math.pi * 3 * i / n) for i in range(n)]
+    return level(mix(level(times(x, breath), -22), level(band(noise(s, rng), 1300, 0.7, True), -36)), -24)
+
+
+def murmeli_start(rng):
+    """No engine starts: two friendly notes, going up."""
+    x = silence(0.7)
+    for at, hz in ((0.0, 523.25), (0.13, 783.99)):
+        add(x, int(at * RATE), ring_down([(hz, 1.0, 0.11), (hz * 2, 0.35, 0.06), (hz * 3.01, 0.10, 0.03)], 0.5, rng, 0.004), 0.8)
+    return fade_ends(peak(x, 0.4), 0.003, 0.1)
+
+
+def murmeli_surge(rng):
+    """The leap ahead: the hum shoots up, with a rush of air."""
+    n = int(0.75 * RATE)
+    shape = envelope(n, [(0, 0), (0.12, 1), (0.5, 0.6), (1, 0)])
+    turn = 0.0
+    x = [0.0] * n
+    for i in range(n):
+        turn += 2 * math.pi * (260 + 620 * min(1.0, i / (0.45 * n))) / RATE
+        x[i] = (math.sin(turn) + 0.4 * math.sin(3 * turn)) * shape[i]
+    air = times(band(noise(0.75, rng), 900, 0.6), shape)
+    return fade_ends(peak(mix(level(x, -22), level(air[:n], -20)), 0.6), 0.004, 0.08)
+
+
+def boat_engine(rng):
+    """A big slow six-cylinder under a wooden lid: deep, burbling through the water at the stern, 54 strokes a second."""
+    s = 2.0
+    beats = 108
+    x = silence(s)
+    six = [ring_down([(54, 1.0, 0.020), (108 + 4 * k, 0.8, 0.013), (187 - 7 * k, 0.4, 0.009), (380 + 21 * k, 0.12, 0.004)], 0.09, rng, 0.0016) for k in range(6)]
+    for i in range(beats):
+        add(x, int(i * len(x) / beats), six[(0, 4, 2, 5, 1, 3)[i % 6]], rng.uniform(0.75, 1.0), True)
+    # The pipe ends under water now and then: gurgling.
+    gurgle = times(band(noise(s, rng), 330, 1.6, True), wander(len(x), 90, rng, 0.0, 1.0))
+    return level(mix(level(x, -17), level(gurgle, -25), level(low(noise(s, rng), 140), -31)), -20)

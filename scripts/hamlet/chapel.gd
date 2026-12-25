@@ -20,6 +20,8 @@ const VAULT: float = 1.5              ## the vault rises so far above the walls
 var size := Vector2(5.4, 8.0)
 var can_enter: bool = false
 var luck: int = 5
+## 1 = the coat of plaster is whole; a little less = some of it has fallen.
+var kept: float = 0.98
 
 var _rng := RandomNumberGenerator.new()
 var _sketch := MeshSketch.new()
@@ -37,7 +39,7 @@ func _ready() -> void:
 func build_ahead() -> void:
 	_rng.seed = 5
 	for sketch: MeshSketch in [_sketch, _near, _fine]:
-		sketch.begin_house(0.0, 0.98, true)
+		sketch.begin_house(0.0, kept, true)
 	_brush.base = _sketch
 	_brush.near = _near
 	_brush.fine = _near

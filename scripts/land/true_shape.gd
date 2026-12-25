@@ -79,7 +79,8 @@ func from_swiss(at: Vector2) -> Vector2:
 ## Height of the ground as measured, over y = 0.
 func measured_at(x: float, z: float) -> float:
 	var at := to_swiss(x, z)
-	return (fine.height_at(at.x, at.y) if fine != null and fine.covers(at.x, at.y) else land.smooth_height_at(at.x, at.y)) - SEA_LEVEL_OF_ZERO
+	var height: float = land.smooth_height_at(at.x, at.y)
+	return (height if fine == null else fine.laid_over(height, at.x, at.y)) - SEA_LEVEL_OF_ZERO
 
 
 func compute_height(x: float, z: float) -> float:
@@ -89,7 +90,7 @@ func compute_height(x: float, z: float) -> float:
 	var height: float = land.smooth_height_at(zero.x + x, zero.y - z) - SEA_LEVEL_OF_ZERO
 	if edge > HALF:
 		return height
-	var near: float = height if fine == null else measured_at(x, z)
+	var near: float = height if fine == null else fine.laid_over(height + SEA_LEVEL_OF_ZERO, zero.x + x, zero.y - z) - SEA_LEVEL_OF_ZERO
 	var far: float = height - FAR_BED * smoothstep(0.0, -30.0, shores.lake_distance(x, z)) if shores.has_lake else height
 	return lerpf(far, _with_water(x, z, near + detail_at(x, z, near)), smoothstep(HALF, HALF - RIM, edge))
 

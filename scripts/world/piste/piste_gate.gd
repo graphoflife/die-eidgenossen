@@ -17,6 +17,8 @@ const MISSED := Color(0.05, 0.05, 0.07, 0.85)
 const SHINES: float = 0.7
 ## A body this near touches the pole, metres.
 const TOUCH: float = 0.48
+## Further away than this nobody is watched, metres.
+const NEAR: float = 45.0
 
 var half: float = 4.0
 var blue: bool = false
@@ -24,6 +26,7 @@ var blue: bool = false
 ## Pole tops: [node, foot in own space, tilt, speed].
 var _poles: Array[Array] = []
 var _before: float = INF
+var _at := Vector3.ZERO
 var _light := StandardMaterial3D.new()
 var _parts: Array[MeshInstance3D] = []
 static var _paint: StandardMaterial3D
@@ -33,6 +36,10 @@ static var _paint: StandardMaterial3D
 func _init(p_half: float, p_blue: bool) -> void:
 	half = p_half
 	blue = p_blue
+
+
+func _enter_tree() -> void:
+	_at = global_position
 
 
 func _ready() -> void:
@@ -89,6 +96,9 @@ func _process(delta: float) -> void:
 
 ## Every frame with the skier's place and speed; true once, when they cross its line.
 func watch(at: Vector3, v: Vector3) -> bool:
+	if _at.distance_squared_to(at) > NEAR * NEAR:
+		_before = INF
+		return false
 	var here: Vector3 = global_transform.affine_inverse() * at
 	if absf(here.z) > 12.0 or absf(here.y) > 8.0:
 		_before = INF

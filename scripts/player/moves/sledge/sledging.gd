@@ -247,7 +247,7 @@ func _feel_ground() -> void:
 	var found := Vector3.UP
 	if not hit.is_empty():
 		found = shape.normal_at(at.x, at.z) if absf(hit.position.y - shape.height_at(at.x, at.z)) < 0.12 else hit.normal
-	normal = normal.slerp(found, 0.30).normalized() if normal.dot(found) > 0.3 else found
+	normal = normal.lerp(found, 0.30).normalized() if normal.dot(found) > 0.3 else found
 	if snow < 0.3 and not _warned:
 		_warned = true
 		Prompt.tell("Not enough snow: the runners stick", 3.5)

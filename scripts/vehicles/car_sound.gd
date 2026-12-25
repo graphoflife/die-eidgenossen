@@ -16,20 +16,21 @@ func _init(car: Car) -> void:
 
 func _ready() -> void:
 	SkillSounds.prepare([&"car_bump", &"car_pop", &"car_door", &"car_start"] as Array[StringName])
-	_engine = _voice(&"car_engine")
-	_skid = _voice(&"car_skid")
-	_roll = _voice(&"car_roll")
+	_engine = voice(self, &"car_engine")
+	_skid = voice(self, &"car_skid")
+	_roll = voice(self, &"car_roll")
 
 
-func _voice(id: StringName) -> AudioStreamPlayer3D:
+## A lasting sound in the space of its vehicle, silent until _play() gives it a share.
+static func voice(to: Node3D, id: StringName, size: float = 7.0) -> AudioStreamPlayer3D:
 	Sounds.make_buses()
-	var voice := AudioStreamPlayer3D.new()
-	voice.stream = Sounds.load_sound(id, true)
-	voice.volume_db = -60.0
-	voice.unit_size = 7.0
-	voice.bus = Sounds.NEAR
-	add_child(voice)
-	return voice
+	var made := AudioStreamPlayer3D.new()
+	made.stream = Sounds.load_sound(id, true)
+	made.volume_db = -60.0
+	made.unit_size = size
+	made.bus = Sounds.NEAR
+	to.add_child(made)
+	return made
 
 
 ## Share of the turns an engine can do, by speed: rises in each gear, falls at the change.
@@ -56,12 +57,12 @@ func _process(delta: float) -> void:
 	_play(_roll, 0.0 if _car.flying else smoothstep(1.0, 30.0, pace), 2.0, lerpf(0.8, 1.4, clampf(pace / 36.0, 0.0, 1.0)))
 
 
-static func _play(voice: AudioStreamPlayer3D, share: float, loudest: float, pitch: float) -> void:
-	voice.pitch_scale = pitch
+static func _play(player: AudioStreamPlayer3D, share: float, loudest: float, pitch: float) -> void:
+	player.pitch_scale = pitch
 	if share < 0.01:
-		if voice.playing:
-			voice.stop()
+		if player.playing:
+			player.stop()
 		return
-	voice.volume_db = loudest + linear_to_db(share)
-	if not voice.playing:
-		voice.play(randf())
+	player.volume_db = loudest + linear_to_db(share)
+	if not player.playing:
+		player.play(randf())

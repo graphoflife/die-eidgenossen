@@ -27,6 +27,7 @@ func _ready() -> void:
 	await _points()
 	await _touches()
 	await _round()
+	await _round_ends()
 	print("weapons test: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -195,6 +196,52 @@ func _round() -> void:
 	for man: StrawMan in men:
 		man.queue_free()
 	await _wait(0.2)
+
+
+class Post extends StaticBody3D:
+	var hits: int = 0
+
+	func take_hit(_hit: Hit) -> StringName:
+		hits += 1
+		return &"wood"
+
+
+## Something hard ends the round: a tree or a wall, ahead or on the left.
+func _round_ends() -> void:
+	for row: Array in [["a tree ahead", true, 0.0], ["a tree on the left", true, PI * 0.5], ["a wall ahead", false, 0.0], ["a wall on the left", false, PI * 0.5]]:
+		_put(Vector3(0, 0, -19.0), 0.0)
+		_player.gear.choose(&"two_hander")
+		_player.gear.draw()
+		await _wait(0.4)
+		var thing: StaticBody3D
+		var at: Vector3 = Vector3(0, 0, -19.0) + Vector3(0, 0, -1.7).rotated(Vector3.UP, row[2])
+		if row[1]:
+			thing = Post.new()
+			var shape := CollisionShape3D.new()
+			shape.shape = CylinderShape3D.new()
+			(shape.shape as CylinderShape3D).radius = 0.25
+			(shape.shape as CylinderShape3D).height = 4.0
+			thing.add_child(shape)
+			thing.position = at
+			_lane.add_child(thing)
+		else:
+			thing = LabParts.box(_lane, at, Vector3(1.6, 2.4, 0.3), LabParts.WHITE, Vector3(0, row[2], 0))
+		await _wait(0.2)
+		var body: Node3D = _player.get_node("Body")
+		var ahead: float = body.global_rotation.y
+		var play: SwordPlay = (_player.skill as Wielding).play
+		Input.action_press(&"use")
+		await _wait(0.7)
+		Input.action_release(&"use")
+		var most: float = 0.0
+		var fell: bool = false
+		for k: int in 80:
+			await get_tree().process_frame
+			most = maxf(most, play.gone_round())
+			fell = fell or play.met
+		_check("%s ends the round" % row[0], fell and most < 0.5, "at %.2f of it, turned %.2f" % [most, angle_difference(ahead, body.global_rotation.y)])
+		thing.queue_free()
+		await _wait(0.3)
 
 
 func _tap() -> void:

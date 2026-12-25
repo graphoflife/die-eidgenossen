@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/stream_film.gd" id="1"]
+
+[node name="L" type="Node"]
+script = ExtResource("1")
+speed = 100.0
+seconds = 6.0
+prefix = "film100_"
+year = 2025
+spots = Array[Dictionary]([{"name": "luzern", "at": Vector2(655000, 212000), "over": 150.0, "turn": 60.0, "pitch": -8.0}, {"name": "alps", "at": Vector2(676500, 196000), "over": 200.0, "turn": 170.0, "pitch": -8.0}])

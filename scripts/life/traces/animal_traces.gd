@@ -13,6 +13,8 @@ const ANTS: Shader = preload("res://shaders/ants.gdshader")
 
 ## A frame spends no more than this on looking for new traces, milliseconds.
 @export var time_per_frame: float = 0.8
+## The same until the ground around the traveller has its traces, where one arrives.
+@export var time_on_arrival: float = 2.0
 @export var ants: int = 110
 ## Ants come out above this, °C.
 @export var ants_from: float = 8.0
@@ -136,9 +138,8 @@ func live(_delta: float) -> void:
 	if here != _middle:
 		_middle = here
 		_choose_cells()
-	# On arrival or after a jump all at once, later a little in every frame.
-	var at_once: bool = sense.arrived or not _cells.has(_middle)
-	var end: int = Time.get_ticks_usec() + int(time_per_frame * 1000.0)
+	# On arrival or after a jump in a few pictures, later a little in every one.
+	var end: int = Time.get_ticks_usec() + int((time_per_frame if _cells.has(_middle) else time_on_arrival) * 1000.0)
 	while not _missing.is_empty():
 		places.fill_part(_missing[-1], _part, _filling)
 		_part += 1
@@ -147,7 +148,7 @@ func live(_delta: float) -> void:
 			_filling = {}
 			_part = 0
 			_changed = true
-		if not at_once and Time.get_ticks_usec() > end:
+		if Time.get_ticks_usec() > end:
 			break
 	if not is_equal_approx(_share, SmallLife.share()):
 		_share = SmallLife.share()

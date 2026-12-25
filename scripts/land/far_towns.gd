@@ -26,6 +26,14 @@ var leaves_place_out: bool = true
 ## Metres lower with distance, as the round earth.
 var bends: bool = true
 
+## Only these, see Settlements; empty = all of the current year.
+var only: Array[Dictionary] = []
+## So many of the houses of our time stand there, 0-1; 0 = fewer with distance.
+var share: float = 0.0
+## The houses sink behind the round earth as seen from the eye, for a flier who
+## crosses the country. Then `bends` is false.
+var sinks: bool = false
+
 ## The land to build on; null = the one of the place.
 var shape: TrueShape
 var _shape: TrueShape
@@ -42,17 +50,17 @@ func _ready() -> void:
 
 func build_ahead() -> void:
 	_shape = shape if shape != null else TerrainShape.shared()
-	for place: Dictionary in Settlements.valid():
+	for place: Dictionary in (only if not only.is_empty() else Settlements.valid()):
 		var middle: Vector2 = _shape.from_swiss(Settlements.middle_of(place))
 		# In the square itself stand real houses.
-		if leaves_place_out and maxf(absf(middle.x), absf(middle.y)) < TerrainShape.HALF or middle.length() > farthest:
+		if leaves_place_out and maxf(absf(middle.x), absf(middle.y)) < TerrainShape.HALF or only.is_empty() and middle.length() > farthest:
 			continue
 		_add_town(place, middle)
 	for is_town: bool in _places:
 		_show(is_town)
 	if not today.is_empty():
 		_show_many(today, _today_tints, _house(TODAY_WALL, TODAY_ROOF))
-		add_child(TownLights.new(today))
+		add_child(TownLights.new(today, sinks))
 
 
 ## Lucerne as it is when one arrives: every house, the walls and the long bridges.
@@ -111,6 +119,8 @@ func _add_town(place: Dictionary, middle: Vector2) -> void:
 		houses -= 1
 		var size := Vector3(rng.randf_range(8, 13), rng.randf_range(11, 16), rng.randf_range(10, 20)) if is_town else Vector3(rng.randf_range(8, 11), rng.randf_range(7, 10), rng.randf_range(9, 14))
 		_put(is_town, spot, size, main_way + (PI * 0.5 if rng.randf() < 0.4 else 0.0) + rng.randfn(0.0, 0.12), Color.WHITE * rng.randf_range(0.7, 1.25))
+	if _is_water(middle):
+		return
 	# The church stands out everywhere.
 	_put(is_town, middle, Vector3(11, 16, 26), PI * 0.5, Color(1.3, 1.25, 1.2))
 	_put(is_town, middle + Vector2(-16, 0), Vector3(7, 34, 7), 0.0, Color(1.3, 1.25, 1.2))
@@ -126,8 +136,8 @@ func _add_town(place: Dictionary, middle: Vector2) -> void:
 ## Far away fewer and larger houses stand for all of them.
 func _add_today(place: Dictionary, middle: Vector2, rng: RandomNumberGenerator) -> void:
 	var all: int = Settlements.houses_now(place)
-	var share: float = lerpf(1.0, 0.12, smoothstep(7000.0, 18000.0, middle.length()))
-	var left: int = int(all * share)
+	var part: float = share if share > 0.0 else lerpf(1.0, 0.12, smoothstep(7000.0, 18000.0, middle.length()))
+	var left: int = int(all * part)
 	var radius: float = sqrt(all * TODAY_SPACE / PI)
 	var level: float = _shape.compute_height(middle.x, middle.y)
 	for i: int in left * 5:
@@ -143,8 +153,10 @@ func _add_today(place: Dictionary, middle: Vector2, rng: RandomNumberGenerator) 
 		left -= 1
 		var block: bool = rng.randf() < 0.12
 		var size := Vector3(rng.randf_range(14, 20), rng.randf_range(11, 16), rng.randf_range(20, 34)) if block else Vector3(rng.randf_range(9, 13), rng.randf_range(7.5, 10.5), rng.randf_range(10, 15))
-		size *= Vector3(1, 0.7, 1) * (1.0 / share - 1.0) * 0.22 + Vector3.ONE
+		size *= Vector3(1, 0.7, 1) * (1.0 / part - 1.0) * 0.22 + Vector3.ONE
 		_put_today(spot, size, rng.randf() * PI, Color.WHITE * rng.randf_range(0.75, 1.3))
+	if _is_water(middle):
+		return
 	_put_today(middle, Vector3(12, 17, 28), PI * 0.5, Color.WHITE * 1.2)
 	_put_today(middle + Vector2(-17, 0), Vector3(7, 38, 7), 0.0, Color.WHITE * 1.2)
 
@@ -154,14 +166,14 @@ func _is_steep(spot: Vector2, high: float) -> bool:
 
 
 func _put_today(at: Vector2, size: Vector3, turn: float, tint: Color) -> void:
-	var y: float = _shape.compute_height(at.x, at.y) - at.length_squared() * TrueShape.DROP - 0.8
+	var y: float = _shape.compute_height(at.x, at.y) - (at.length_squared() * TrueShape.DROP if bends else 0.0) - 0.8
 	today.append(Transform3D(Basis(Vector3.UP, turn) * Basis.from_scale(size), Vector3(at.x, y, at.y)))
 	_today_tints.append(tint)
 
 
 func _is_water(spot: Vector2) -> bool:
 	var at: Vector2 = _shape.to_swiss(spot.x, spot.y)
-	if _shape.land.is_lake(at.x, at.y):
+	if _shape.land.is_lake(at.x, at.y) if _shape.land.has_fine(at.x, at.y) else _shape.land.is_lake_roughly(at.x, at.y):
 		return true
 	for river: Rivers in _shape.land.rivers:
 		if not river.box.grow(40.0).has_point(at):
@@ -191,13 +203,26 @@ func _show_many(places: Array, tints: PackedColorArray, house: ArrayMesh) -> voi
 	many.use_colors = true
 	many.mesh = house
 	many.instance_count = places.size()
-	for i: int in places.size():
-		many.set_instance_transform(i, places[i])
-		many.set_instance_color(i, tints[i])
+	many.buffer = as_buffer(places, tints)
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = many
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
+
+
+## All at once: one call to the renderer instead of several for each house.
+static func as_buffer(places: Array, tints: PackedColorArray, extra := PackedColorArray()) -> PackedFloat32Array:
+	var buffer := PackedFloat32Array()
+	for i: int in places.size():
+		var at: Transform3D = places[i]
+		var x: Vector3 = at.basis.x
+		var y: Vector3 = at.basis.y
+		var z: Vector3 = at.basis.z
+		var tint: Color = tints[i]
+		buffer.append_array([x.x, y.x, z.x, at.origin.x, x.y, y.y, z.y, at.origin.y, x.z, y.z, z.z, at.origin.z, tint.r, tint.g, tint.b, tint.a])
+		if not extra.is_empty():
+			buffer.append_array([extra[i].r, extra[i].g, extra[i].b, extra[i].a])
+	return buffer
 
 
 ## One metre in every direction, with a gable roof over the upper part.
@@ -216,6 +241,11 @@ func _house(wall: Color, roof: Color) -> ArrayMesh:
 		var low: float = EAVES - (OUT - 0.5) * (1.0 - EAVES) * 2.0
 		_quad(tool, roof, Vector3(OUT * side, low, -OUT * side), Vector3(OUT * side, low, OUT * side), Vector3(0, 1.02, OUT * side), Vector3(0, 1.02, -OUT * side))
 	tool.generate_normals()
+	if sinks:
+		var sinking := ShaderMaterial.new()
+		sinking.shader = preload("res://shaders/far_house.gdshader")
+		tool.set_material(sinking)
+		return tool.commit()
 	var paint := StandardMaterial3D.new()
 	paint.vertex_color_use_as_albedo = true
 	paint.roughness = 0.95

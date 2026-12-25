@@ -22,6 +22,8 @@ var gates: Array[PisteGate] = []
 ## What the gates look like: PisteGate, BuoyGate, RingGate; on the water they float.
 var kind: GDScript = PisteGate
 var on_water: bool = false
+## False: whoever holds the race tells the time at the finish.
+var tells: bool = true
 
 var running: bool = false
 var seconds: float = 0.0
@@ -113,10 +115,16 @@ func _process(delta: float) -> void:
 			if is_best:
 				best = seconds
 			finished.emit(seconds, missed, is_best)
-			_tell(is_best)
+			if tells:
+				_tell(is_best)
 	elif running and _before != INF:
 		_stop()  # carried elsewhere
 	_before = down
+
+
+## Metres of the way that the runner has come to.
+func reached() -> float:
+	return _before if _before != INF else from
 
 
 func _tell(is_best: bool) -> void:

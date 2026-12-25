@@ -49,7 +49,7 @@ func _build_strips() -> void:
 		_cells.append(cells[key])
 		_origins.append(_shape.on_ground((Vector2(key) + Vector2.ONE * 0.5) * cell_size))
 	_meshes.resize(_cells.size())
-	_task = WorkerThreadPool.add_group_task(_draw_cell, _cells.size())
+	_task = Ahead.add_group(_draw_cell, _cells.size())
 
 
 ## The workers draw while the rest of the scene is built.
