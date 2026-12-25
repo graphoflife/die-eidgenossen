@@ -6,10 +6,10 @@ Adventures through old Switzerland, in true size: a beautiful land, and not alwa
 
 | Your computer | Download | Size |
 |---|---|---|
-| **Windows** 10 or 11 | [**Die-Eidgenossen-Windows-Setup.exe**](https://github.com/graphoflife/die-eidgenossen/releases/latest/download/Die-Eidgenossen-Windows-Setup.exe) | SIZE_WINDOWS |
-| **Mac** with macOS 11 or newer | [**Die-Eidgenossen-Mac.dmg**](https://github.com/graphoflife/die-eidgenossen/releases/latest/download/Die-Eidgenossen-Mac.dmg) | SIZE_MAC |
-| **Linux:** Ubuntu, Debian, Mint | [**Die-Eidgenossen-Linux.deb**](https://github.com/graphoflife/die-eidgenossen/releases/latest/download/Die-Eidgenossen-Linux.deb) | SIZE_DEB |
-| **Linux:** all others | [**Die-Eidgenossen-Linux.tar.gz**](https://github.com/graphoflife/die-eidgenossen/releases/latest/download/Die-Eidgenossen-Linux.tar.gz) | SIZE_TAR |
+| **Windows** 10 or 11 | [**Die-Eidgenossen-Windows-Setup.exe**](https://github.com/graphoflife/die-eidgenossen/releases/latest/download/Die-Eidgenossen-Windows-Setup.exe) | 310 MB |
+| **Mac** with macOS 11 or newer | [**Die-Eidgenossen-Mac.dmg**](https://github.com/graphoflife/die-eidgenossen/releases/latest/download/Die-Eidgenossen-Mac.dmg) | 330 MB |
+| **Linux:** Ubuntu, Debian, Mint | [**Die-Eidgenossen-Linux.deb**](https://github.com/graphoflife/die-eidgenossen/releases/latest/download/Die-Eidgenossen-Linux.deb) | 300 MB |
+| **Linux:** all others | [**Die-Eidgenossen-Linux.tar.gz**](https://github.com/graphoflife/die-eidgenossen/releases/latest/download/Die-Eidgenossen-Linux.tar.gz) | 300 MB |
 
 The game is free and needs nothing else. It is not signed with a paid certificate, so Windows and Mac warn you the first time. This is how you get past it:
 

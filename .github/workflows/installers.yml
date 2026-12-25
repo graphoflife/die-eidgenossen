@@ -121,7 +121,7 @@ jobs:
           mkdir at && hdiutil attach Die-Eidgenossen-Mac.dmg -nobrowse -mountpoint at
           BIN="$(ls -d at/*.app)/Contents/MacOS"
           "$BIN/$(ls "$BIN" | head -1)" --headless --quit-after 600
-          hdiutil detach at
+          hdiutil detach at || (sleep 10 && hdiutil detach at -force)
       - uses: actions/upload-artifact@v4
         with: {name: mac, path: Die-Eidgenossen-Mac.dmg, compression-level: 0}
 
