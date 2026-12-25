@@ -21,6 +21,8 @@ enum Phase {GO, DOWN, SIT, UP}
 ## Nobody walks longer than this to a seat, seconds.
 @export var longest_way: float = 4.0
 
+const SITTING: Array = [[&"use", "sit differently"], [&"aim", "hold: let time pass"], [&"rest", "get up"]]
+
 var place: SeatFinder.Place
 var phase: Phase = Phase.GO
 var pose := RestPose.new()
@@ -128,7 +130,7 @@ func _go_down(delta: float) -> void:
 		if _asked_up:
 			get_up()
 		else:
-			Prompt.tell("Left: something else   ·   hold right: let time pass   ·   X: get up", 4.5)
+			Prompt.hints(SITTING, 4.5)
 
 
 ## The last hand's breadth to the right spot; the ground carries.

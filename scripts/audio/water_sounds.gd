@@ -1,6 +1,6 @@
 class_name WaterSounds
 extends Node3D
-## River, brook, lake shore, the trough in the hamlet and the mills of Lucerne,
+## River or brook, lake shore, the trough in the hamlet and the mills of Lucerne,
 ## each from the place nearest to the listener.
 
 const PAUSE: float = 0.35
@@ -15,7 +15,6 @@ var volume: float = 1.0
 ## Also read by tools/walk_test.gd.
 var river: AudioStreamPlayer3D
 
-var _brook: AudioStreamPlayer3D
 var _lake: AudioStreamPlayer3D
 var _wait: float = 0.0
 var _river_share: float = 0.0
@@ -26,8 +25,6 @@ func _ready() -> void:
 	river = _start(&"river", 9.0)
 	_lake = _start(&"lake", 8.0)
 	var shape: TerrainShape = TerrainShape.shared()
-	if not Ways.shared().brook_levels.is_empty():
-		_brook = _start(&"brook", 4.0)
 	if shape.hamlet != null and shape.hamlet.trough != Vector2.INF:
 		var trough: AudioStreamPlayer3D = _start(&"brook", 1.2)
 		trough.pitch_scale = 1.35
@@ -50,8 +47,6 @@ func live(delta: float, ear: Ear) -> void:
 	river.volume_linear = lerpf(river.volume_linear, _river_share * volume, blend)
 	var waves: float = 0.28 + 0.06 * Weather.wind.length()
 	_lake.volume_linear = lerpf(_lake.volume_linear, _lake_share * waves * volume, blend)
-	if _brook != null:
-		_brook.volume_linear = 0.9 * volume
 
 
 func _start(id: StringName, unit_size: float) -> AudioStreamPlayer3D:
@@ -67,10 +62,6 @@ func _find(ear: Ear) -> void:
 	var water: Vector4 = ear.shape.running_water_near(ear.at)
 	river.position = Vector3(water.x, water.y, water.z)
 	_river_share = water.w
-	if _brook != null:
-		var ways: Ways = Ways.shared()
-		var nearest: int = ways.nearest_index(ways.brook, Vector2(ear.at.x, ear.at.z))
-		_brook.position = Vector3(ways.brook[nearest].x, ways.brook_levels[nearest], ways.brook[nearest].y)
 	var shore: Vector3 = _shore(ear)
 	_lake_share = 0.0 if shore == Vector3.INF else 1.0
 	if shore != Vector3.INF:

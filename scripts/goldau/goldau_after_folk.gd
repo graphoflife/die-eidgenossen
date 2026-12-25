@@ -33,6 +33,7 @@ func _ready() -> void:
 	woman.look.carries = FigureLook.Carries.NOTHING
 	woman.look.apron = false
 	woman.pose = QuietPerson.Pose.FOLDED_HANDS
+	woman.trade = &"mourner"
 	woman.from_hour = 6.5
 	_set_down(woman, cross + MOURNER, cross)
 
@@ -41,6 +42,7 @@ func _ready() -> void:
 	old.look.age = 0.9
 	old.look.hair = Color(0.300, 0.280, 0.255)
 	old.look.headwear = FigureLook.Headwear.NONE
+	old.trade = &"survivor"
 	var bench: Vector2 = cross + GoldauAfterThings.BENCH
 	var to_cross: Vector2 = (cross - bench).normalized()
 	var feet: Vector2 = bench + to_cross * 0.42 + to_cross.orthogonal() * 0.35

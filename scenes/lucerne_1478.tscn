@@ -26,12 +26,12 @@
 [ext_resource type="Script" path="res://scripts/lucerne/rowing_boat.gd" id="25"]
 [ext_resource type="Script" path="res://scripts/lucerne1478/lake_boats.gd" id="26"]
 [ext_resource type="Script" path="res://scripts/travel/signpost.gd" id="27"]
+[ext_resource type="Script" path="res://scripts/travel/signs.gd" id="28"]
 
 [node name="Lucerne1478" type="Node3D"]
 script = ExtResource("17")
 arrival = Vector3(-377, 506, 10)
 arrivals = Dictionary[StringName, Vector3]({
-&"entlebuch": Vector3(-522, 69.5, -104),
 &"entlebuch_1478": Vector3(-522, 69.5, -104),
 &"entlebuch_pass_1478": Vector3(-522, 69.5, -104),
 &"goldau_1478": Vector3(-88, 193, 30),
@@ -93,7 +93,7 @@ script = ExtResource("24")
 script = ExtResource("22")
 
 [node name="RowingBoat" type="CharacterBody3D" parent="World"]
-transform = Transform3D(0.545, 0, -0.838, 0, 1, 0, 0.838, 0, 0.545, -61, 1, 48.5)
+transform = Transform3D(0.545, 0, -0.838, 0, 1, 0, 0.838, 0, 0.545, -61.7, 1, 48.5)
 script = ExtResource("25")
 
 [node name="LakeBoats" type="Node3D" parent="World"]
@@ -122,6 +122,9 @@ leads_to = &"rigi"
 text = "Take the boat to the Rigi"
 points_to = -80.0
 beside_road = 0.9
+
+[node name="Signs" type="Node3D" parent="World"]
+script = ExtResource("28")
 
 [node name="Rain" type="Node3D" parent="."]
 script = ExtResource("8")

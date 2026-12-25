@@ -1,4 +1,5 @@
-{"id": "entlebuch_pass_1478", "name": "The Sattel, pass to Obwalden", "middle": [648000, 190850], "from": 1450, "to": 1499, "status": 2,
+{"id": "entlebuch_pass_1478", "name": "The Sattel, pass to Obwalden", "name_de": "Der Sattel, Pass nach Obwalden", "middle": [648000, 190850], "from": 1450, "to": 1499, "status": 2,
  "shape": "res://scripts/entlebuch/pass_1478_shape.gd", "scene": "res://scenes/entlebuch_pass_1478.tscn",
  "words": "Up through the forest,\nto the alp below the Sattel",
+ "words_de": "Durch den Wald hinauf,\nauf die Alp unter dem Sattel",
  "notes": "Real heights. Alp, hut and shelter are invented; that people used the pass in 1478 is plausible, no source is known. See docs/ENTLEBUCH_1478.md."}

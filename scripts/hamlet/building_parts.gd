@@ -14,36 +14,59 @@ const CUT_WOOD := Color(0.430, 0.285, 0.140, 0.0)
 
 static var _material: ShaderMaterial
 static var _leaf_material: ShaderMaterial
+static var _listens: bool = false
+## Parts of a place may be built on several cores at once.
+static var _lock := Mutex.new()
 
 
 static func material() -> ShaderMaterial:
+	Ahead.take(_lock)
 	if _material == null:
-		_material = ShaderMaterial.new()
-		_material.shader = preload("res://shaders/building.gdshader")
-		_material.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
-		_material.set_shader_parameter(&"pattern_tex", Patterns.stack())
-		_apply_quality()
-		if not Quality.changed.is_connected(_apply_quality):  # the material is made anew in every place
-			Quality.changed.connect(_apply_quality)
-	return _material
+		_material = _make_material()
+	var found: ShaderMaterial = _material
+	_lock.unlock()
+	return found
+
+
+## Apart from the lock: an error in here must not leave it taken for ever.
+static func _make_material() -> ShaderMaterial:
+	var made: ShaderMaterial = ShaderMaterial.new()
+	made.shader = preload("res://shaders/building.gdshader")
+	made.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
+	made.set_shader_parameter(&"pattern_tex", Patterns.stack())
+	made.set_shader_parameter(&"closeup", 0.0 if Quality.level == &"low" else 1.0)
+	if not _listens:  # the material is made anew in every place
+		_listens = true
+		Ahead.listen(Quality.changed, _apply_quality)
+	return made
 
 
 ## What only shows from very close by is left out on low quality.
 static func _apply_quality() -> void:
+	if _material == null:
+		return
 	_material.set_shader_parameter(&"closeup", 0.0 if Quality.level == &"low" else 1.0)
 
 
 ## Leaves on houses: vines, herbs, flowers. They move with the wind.
 static func leaf_material() -> ShaderMaterial:
+	Ahead.take(_lock)
 	if _leaf_material == null:
-		_leaf_material = ShaderMaterial.new()
-		_leaf_material.shader = preload("res://shaders/foliage.gdshader")
-		_leaf_material.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
-		_leaf_material.set_shader_parameter(&"grain_tex", NoiseTextures.grain())
-		_leaf_material.set_shader_parameter(&"pattern_tex", Patterns.stack())
-		# Held by a wall, so the whole does not bend like a tree.
-		_leaf_material.set_shader_parameter(&"tree_height", 400.0)
-	return _leaf_material
+		_leaf_material = _make_leaf_material()
+	var found: ShaderMaterial = _leaf_material
+	_lock.unlock()
+	return found
+
+
+static func _make_leaf_material() -> ShaderMaterial:
+	var made: ShaderMaterial = ShaderMaterial.new()
+	made.shader = preload("res://shaders/foliage.gdshader")
+	made.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
+	made.set_shader_parameter(&"grain_tex", NoiseTextures.grain())
+	made.set_shader_parameter(&"pattern_tex", Patterns.stack())
+	# Held by a wall, so the whole does not bend like a tree.
+	made.set_shader_parameter(&"tree_height", 400.0)
+	return made
 
 
 ## The leaf shader needs instance data, which only a MultiMesh carries.
@@ -109,6 +132,7 @@ static func build_foundation(building: Node3D, sketch: MeshSketch, size: Vector2
 	const DEEPER: float = 0.35
 	var shape: TerrainShape = TerrainShape.shared()
 	var lime := Color(0.250, 0.225, 0.180, 1.0)
+	var stands: Transform3D = Ahead.placed(building)
 	for side: int in 4:
 		var turn := Basis(Vector3.UP, [0.0, PI, -PI * 0.5, PI * 0.5][side])
 		var wide: float = size.x if side < 2 else size.y
@@ -117,8 +141,8 @@ static func build_foundation(building: Node3D, sketch: MeshSketch, size: Vector2
 		var lows := PackedFloat32Array()
 		for i: int in parts + 1:
 			var at: Vector3 = turn * Vector3((float(i) / parts - 0.5) * wide, 0, out + 0.1)
-			var world: Vector3 = building.to_global(at)
-			lows.append(minf(shape.height_at(world.x, world.z) - building.global_position.y - DEEPER, top - 0.3))
+			var world: Vector3 = stands * at
+			lows.append(minf(shape.height_at(world.x, world.z) - stands.origin.y - DEEPER, top - 0.3))
 		for i: int in parts:
 			var part := Transform3D(turn, turn * Vector3((float(i) / parts - 0.5) * wide, 0, out))
 			sketch.quad(part * Vector3(0, lows[i] - 0.5, 0), part * Vector3(0, top, 0), part * Vector3(wide / parts, top, 0), part * Vector3(wide / parts, lows[i + 1] - 0.5, 0), lime)

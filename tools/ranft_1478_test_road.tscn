@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/ranft_1478_test.gd" id="1"]
+
+[node name="Ranft1478Test" type="Node"]
+script = ExtResource("1")
+walk = 2
+scene = "res://scenes/ranft_1478.tscn"
+low_down = 206.0
+high_up = 380.0

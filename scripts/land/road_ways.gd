@@ -16,6 +16,7 @@ const CLEAR: float = 1.05
 const REST_BORDER: float = 70.0
 
 static var _roads: Array = []
+static var _lock := Mutex.new()
 
 var _shape: TrueShape
 var _trail_way: GradedWay
@@ -25,8 +26,10 @@ var _pieces: Array[Array] = []
 
 func _init(shape: TrueShape) -> void:
 	_shape = shape
+	_lock.lock()
 	if _roads.is_empty():
 		_roads = (load(ROADS) as JSON).data
+	_lock.unlock()
 	for road: Dictionary in _roads:
 		if WorldTime.holds(road):
 			_cut_out(road)
@@ -36,6 +39,10 @@ func _init(shape: TrueShape) -> void:
 		for i: int in range(0, line.size(), 2):
 			if shape.shores.river_at(line[i].x, line[i].y).x < 0.0:
 				shape.shores.narrows.append(line[i])
+
+
+func let_go() -> void:
+	_shape = null
 
 
 ## Call from _shape_land(), before lanes that join these roads.
@@ -55,6 +62,16 @@ func lay(grader: WayGrader) -> void:
 		var count: int = floori(length / REST_GAP)
 		for i: int in count:
 			_add_rest(_shape, grader, _trail_way, (i + 0.5) / count)
+
+
+## The point of all roads that lies nearest, also before they are laid.
+func nearest_point(at: Vector2) -> Vector2:
+	var best := Vector2.INF
+	for piece: Array in _pieces:
+		for point: Vector2 in piece[0]:
+			if at.distance_squared_to(point) < at.distance_squared_to(best):
+				best = point
+	return best
 
 
 func _cut_out(road: Dictionary) -> void:

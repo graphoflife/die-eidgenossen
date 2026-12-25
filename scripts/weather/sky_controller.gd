@@ -95,8 +95,15 @@ var _sky: ShaderMaterial
 var _air: Dictionary = {}
 var _fog: ShaderMaterial
 var _mist_material: ShaderMaterial
+## High above the land on a journey: no place around the camera, no shade of a mountain.
+var aloft: bool = false:
+	set(now):
+		aloft = now
+		_fog.set_shader_parameter(&"sky_distance", 260000.0 if now else _air.get(&"sky_distance", 6000.0))
 ## How much wider the eyes are open than in full light.
 var _eye: float = 1.0
+var _sun_skyline := Skyline.new()
+var _moon_skyline := Skyline.new()
 
 
 func _ready() -> void:
@@ -111,7 +118,7 @@ func _ready() -> void:
 		material.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
 	_environment.volumetric_fog_length = shaft_range
 	_air = _shape.air()
-	for values: Array in [[&"haze_scale", "thins_over"], [&"sky_distance", "sky_distance"], [&"blue_from", "blue_from"], [&"blue_to", "blue_to"], [&"fog_waves", "fog_waves"]]:
+	for values: Array in [[&"haze_scale", "thins_over"], [&"sky_distance", "sky_distance"], [&"blue_from", "blue_from"], [&"blue_to", "blue_to"], [&"fog_waves", "fog_waves"], [&"deep_shade", "deep_shade"]]:
 		if _air.has(values[1]):
 			_fog.set_shader_parameter(values[0], _air[values[1]])
 	Quality.changed.connect(_apply_quality)
@@ -131,7 +138,7 @@ func _process(delta: float) -> void:
 ## How far the eyes would open at the camera's place.
 func _wanted_eye() -> float:
 	var camera: Camera3D = get_viewport().get_camera_3d()
-	if camera == null:
+	if camera == null or aloft:
 		return 1.0
 	var at: Vector3 = camera.global_position
 	var day: float = smoothstep(2.0, 9.0, DayClock.sun_height())
@@ -139,7 +146,7 @@ func _wanted_eye() -> float:
 	var forest: float = 0.0
 	if maxf(absf(at.x), absf(at.z)) < TerrainShape.HALF:
 		forest = _shape.forest_at(at.x, at.z, at.y) * smoothstep(30.0, 14.0, at.y - _shape.height_at(at.x, at.z))
-	return 1.0 + day * (shade_exposure * (1.0 - closed) * (1.0 - _reaches(at, SunPath.sun(DayClock.hours)))
+	return 1.0 + day * (shade_exposure * (1.0 - closed) * (1.0 - _reaches(_sun_skyline, at, SunPath.sun(DayClock.hours)))
 			+ forest * lerpf(forest_exposure, dark_forest_exposure, closed))
 
 
@@ -269,6 +276,8 @@ func _update_fog(weather: WeatherParams, glow: Color, sun_dir: Vector3, ambient:
 	_fog.set_shader_parameter(&"sun_part", sunlight * 0.24 + moonlight * 0.12)
 	_fog.set_shader_parameter(&"shade_color", ambient * 0.8)
 	_fog.set_shader_parameter(&"fog_color", fog_color)
+	# In clean air less of a low sun hangs between the eye and the mountains.
+	glow *= _air.get(&"dazzle", 1.0)
 	_fog.set_shader_parameter(&"glow_color", glow)
 	_fog.set_shader_parameter(&"haze_density", haze * _air.get(&"share", 1.0))
 	_fog.set_shader_parameter(&"fog_density", weather.fog_density)
@@ -299,19 +308,22 @@ func _update_fog(weather: WeatherParams, glow: Color, sun_dir: Vector3, ambient:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera != null:
 		if Quality.values.beams:
-			beam *= _reaches(camera.global_position, sun_dir)
+			beam *= _reaches(_sun_skyline, camera.global_position, sun_dir)
 		else:
 			beam = 0.0
 		_fog.set_shader_parameter(&"beam_color", glow * beam)
 		_mist.global_position = camera.global_position
 		# Shafts near the camera only while the light clears the mountains.
-		_sun.light_volumetric_fog_energy = shaft_light * lerpf(1.0, 0.5, smoothstep(18.0, 42.0, sun_up)) * _reaches(camera.global_position, sun_dir)
-		_moon.light_volumetric_fog_energy = shaft_light * _reaches(camera.global_position, _moon.global_basis.z)
+		_sun.light_volumetric_fog_energy = shaft_light * lerpf(1.0, 0.5, smoothstep(18.0, 42.0, sun_up)) * _reaches(_sun_skyline, camera.global_position, sun_dir)
+		if _moon.visible:
+			_moon.light_volumetric_fog_energy = shaft_light * _reaches(_moon_skyline, camera.global_position, _moon.global_basis.z)
 
 
 ## 0 = hidden behind a mountain, 1 = in full view.
-func _reaches(point: Vector3, towards: Vector3) -> float:
-	return smoothstep(-0.7, 0.9, _shape.degrees_above_skyline(point, towards))
+func _reaches(skyline: Skyline, point: Vector3, towards: Vector3) -> float:
+	if aloft:
+		return smoothstep(-0.02, 0.02, towards.y)
+	return smoothstep(-0.7, 0.9, skyline.degrees(point, towards))
 
 
 ## Clouds are drawn with more contrast by day than at night.

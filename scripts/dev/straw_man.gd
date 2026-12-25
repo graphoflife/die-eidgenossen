@@ -8,6 +8,10 @@ var hits: int = 0
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	var sketch := MeshSketch.new()
 	var straw := Color(0.52, 0.40, 0.17, 0.1)
 	sketch.stick(Vector3(0, -0.4, 0), Vector3(0, 1.1, 0), 0.06, 0.05, 7, BuildingParts.OLD_LOG)
@@ -21,6 +25,13 @@ func _ready() -> void:
 	var body := StaticBody3D.new()
 	add_child(body)
 	BuildingParts.add_box(body, Vector3(0, 0.9, 0), Vector3(0.36, 1.8, 0.36))
+
+
+func take_hit(hit_by: Hit) -> StringName:
+	hits += 1
+	var way: Vector3 = global_basis.inverse() * hit_by.way
+	_speed += Vector2(way.z, -way.x) * 3.2 * hit_by.strength
+	return &"straw"
 
 
 func hit(side: SwordPlay.Cut) -> void:

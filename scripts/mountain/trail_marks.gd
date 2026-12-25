@@ -11,8 +11,6 @@ extends Node3D
 @export var summit_cross := Vector2.INF
 @export var has_summit: bool = true
 @export var bridge_length: float = 8.0
-@export var bridge_width: float = 1.7
-@export var cart_bridge_width: float = 2.9
 @export var ramp_length: float = 2.2
 
 var _ways: Ways = Ways.shared()
@@ -23,6 +21,10 @@ var _body := StaticBody3D.new()
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_rng.seed = 12
 	add_child(_body)
 	var count: int = _ways.trail.size()
@@ -38,11 +40,6 @@ func _ready() -> void:
 		if bridge[3] > 2.0:
 			rails.append(-1.0)
 		_build_bridge(bridge[0], bridge[1], bridge[2], bridge[3], rails)
-	# On the big map the bridges are known already, with their lengths.
-	for crossing: Vector2 in _ways.crossings if _shape is not TrueShape else PackedVector2Array():
-		_build_bridge(crossing, _direction(_ways.nearest_index(_ways.trail, crossing)), _ways.trail_height_near(crossing), bridge_width, [1.0])
-	for crossing: Array in _ways.lane_crossings:
-		_build_bridge(crossing[0], crossing[1], crossing[2], cart_bridge_width, [-1.0, 1.0])
 	if not _sketch.is_empty():
 		BuildingParts.add_mesh(self, _sketch)
 	_place_shelter()

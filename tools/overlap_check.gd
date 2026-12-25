@@ -1,11 +1,11 @@
 extends Node
-## Open tools/overlap_check.tscn (or overlap_check_lucerne.tscn) and press F6.
+## Open tools/overlap_check.tscn (or overlap_check_pilatus.tscn) and press F6.
 ## Finds things that stand inside each other: a tree in a house, a rock on the
 ## path, a fence through a wall, a stone in the air. Prints how many of each
 ## pair there are and where. Needs a window: without one Godot forgets where
 ## the many copies stand.
 
-@export var scene: String = "res://scenes/main.tscn"
+@export var scene: String = "res://scenes/entlebuch_1478.tscn"
 ## Things smaller than this may touch anything, metres.
 @export var smallest: float = 0.45
 ## Solid things may reach into each other this far, metres.
@@ -120,6 +120,9 @@ func _test_solid(own: CollisionShape3D) -> void:
 	var maker: String = _maker(own)
 	var is_large: bool = minf(room.size.x, minf(room.size.y, room.size.z)) > 2.5
 	for hit: Dictionary in _space.intersect_shape(question, 24):
+		# Tree trunks are bodies without a node; trees are compared as pictures, not here.
+		if hit.collider == null:
+			continue
 		var body: CollisionObject3D = hit.collider
 		var other := body.shape_owner_get_owner(body.shape_find_owner(hit.shape)) as CollisionShape3D
 		if other == null or other == own or other.get_instance_id() < own.get_instance_id():

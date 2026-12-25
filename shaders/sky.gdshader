@@ -134,6 +134,15 @@ vec4 ice_veil(vec3 dir, vec2 here, float sun_amount) {
 	vec2 combed = mat2(vec2(0.82, 0.57), vec2(-0.57, 0.82)) * km + bend * 9.0;
 	float threads = textureLod(noise_tex, combed * vec2(0.0065, 0.046), 0.0).r * 0.6 + textureLod(noise_tex, combed * vec2(0.019, 0.15) + 0.3, 0.0).r * 0.4;
 	float field = textureLod(noise_tex, km * 0.0105 + bend * 0.2 + 0.63, 0.0).r;
+	// Overhead one looks at them from below and close: there the threads are finer
+	// and shorter and lie in small fields, or they would hang down like ribbons.
+	float overhead = smoothstep(0.20, 0.62, dir.y);
+	if (overhead > 0.0) {
+		float fine = textureLod(noise_tex, combed * vec2(0.034, 0.128) + bend * 0.5 + 0.17, 0.0).r * 0.55 + textureLod(noise_tex, combed * vec2(0.11, 0.40) + 0.7, 0.0).r * 0.45;
+		float patches = textureLod(noise_tex, km * 0.036 + bend * 0.6 + 0.21, 0.0).r;
+		threads = mix(threads, fine + 0.04, overhead);
+		field = mix(field, field * 0.45 + patches * 0.55, overhead);
+	}
 	float a = smoothstep(0.36, 0.80, threads) * smoothstep(0.44, 0.74, field + (veil - 0.5) * 0.5) * veil;
 	a *= smoothstep(0.03, 0.22, dir.y) * 0.75;
 	vec3 color = mix(cloud_light * 0.92, vec3(1.30, 0.66, 0.68) * sky_pastel_light, sky_pastel * 0.9) + glow_color * pow(sun_amount, 12.0);

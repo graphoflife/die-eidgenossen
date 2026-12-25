@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/valley_test.gd" id="1"]
+
+[node name="ValleyTest4" type="Node"]
+script = ExtResource("1")
+walks = Array[String](["gorge_way", "cliff_way"])
+snow_and_water = false

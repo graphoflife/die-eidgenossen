@@ -4,8 +4,8 @@ extends RefCounted
 
 const SECONDS: float = 0.72
 ## How high the hips fly, and how far away the body lands.
-const HIGH: float = 0.42
-const FAR: float = 0.75
+const HIGH: float = 0.75
+const FAR: float = 1.25
 const BACK: float = 0.11
 
 var start: Transform3D

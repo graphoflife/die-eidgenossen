@@ -28,7 +28,8 @@ func draw(house: LogHouse, base: MeshSketch, near: MeshSketch, green: MeshSketch
 		_draw_gable(gable, end > 0.0)
 	if house.dressed:
 		_draw_windows()
-	_put_things()
+	if _house.has_things:
+		_put_things()
 
 
 ## Height of the roof's underside over a point of the gable.
@@ -40,18 +41,19 @@ func _draw_gable(wall: HouseBrush, front: bool) -> void:
 	var top: float = _house.base_height + _house.wall_height
 	var half: float = _house.size.x * 0.5
 	var out: float = _house.gable_overhang
-	# Purlins stand out and carry the roof; carved arms help them.
+	# Purlins stand out and carry the roof; carved arms help them. Wider than the logs
+	# they lie on, or both faces flicker.
 	for x: float in [-half, -half * 0.5, 0.0, half * 0.5, half]:
 		var y: float = _roof_at(x) - 0.17
-		wall.block(Vector3(x, y, out * 0.5 - 0.1), Vector3(0.23, 0.23, out + 0.1), wall.shade(BuildingParts.LOG))
+		wall.block(Vector3(x, y, out * 0.5 - 0.1), Vector3(0.30, 0.23, out + 0.1), wall.shade(BuildingParts.LOG))
 		if front or absf(x) > half * 0.9:
 			wall.bracket(Vector3(x, y - 0.1, 0.12), out * 0.72, 0.62, 0.15, BuildingParts.LOG)
-	# Boards along the slanting edges.
+	# Boards along the slanting edges; where they cross at the top, one lies before the other.
 	for side: float in [-1.0, 1.0]:
 		var outer: float = half + _house.eaves * 0.96
 		var a := Vector2(side * outer, _roof_at(outer) + 0.02)
 		var b := Vector2(0, _roof_at(0.0) + 0.04)
-		wall.block(Vector3((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, out + 0.03), Vector3(a.distance_to(b), 0.24, 0.05), wall.shade(BuildingParts.PLANK), Basis(Vector3.BACK, (b - a).angle()))
+		wall.block(Vector3((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, out + 0.03 + side * 0.01), Vector3(a.distance_to(b), 0.24, 0.05), wall.shade(BuildingParts.PLANK), Basis(Vector3.BACK, (b - a).angle()))
 	if not _house.dressed:
 		return
 	# Upright boards close the gable, with a hatch.
@@ -61,14 +63,14 @@ func _draw_gable(wall: HouseBrush, front: bool) -> void:
 		var x: float = ((i + 0.5) / boards - 0.5) * half * 2.0
 		var high: float = _roof_at(absf(x) + 0.13) - top - 0.02
 		if high > 0.12:
-			wall.slab(Vector3(x, top + high * 0.5, 0.14), Vector3(0.245, high, 0.05), wall.shade(BuildingParts.PLANK * 0.9, 0.2))
-	wall.slab(Vector3(0, top + 0.10, 0.17), Vector3(half * 2.0 + 0.3, 0.13, 0.08), HEWN)
+			wall.slab(Vector3(x, top + high * 0.5, 0.16), Vector3(0.245, high, 0.05), wall.shade(BuildingParts.PLANK * 0.9, 0.2))
+	wall.slab(Vector3(0, top + 0.10, 0.19), Vector3(half * 2.0 + 0.3, 0.13, 0.08), HEWN)
 	if _house.roof_rise > 1.3:
-		var middle := Vector3(0, top + _house.roof_rise * 0.42, 0.16)
+		var middle := Vector3(0, top + _house.roof_rise * 0.42, 0.19)
 		wall.slab(middle, Vector3(0.46, 0.46, 0.06), BuildingParts.DARK)
 		for side: float in [-1.0, 1.0]:
 			wall.slab(middle + Vector3(side * 0.27, 0, 0.03), Vector3(0.09, 0.62, 0.08), HEWN)
-			wall.slab(middle + Vector3(0, side * 0.27, 0.03), Vector3(0.62, 0.09, 0.08), HEWN)
+			wall.slab(middle + Vector3(0, side * 0.27, 0.05), Vector3(0.62, 0.09, 0.08), HEWN)
 
 
 ## Heavy lintels and sills; between them things hang on wooden pegs.
@@ -139,8 +141,9 @@ func _hang(wall: HouseBrush, peg: Vector3) -> void:
 
 ## Ground height at a spot beside the house, in the house's own coordinates.
 func _spot(x: float, z: float, turn: float = 0.0) -> Transform3D:
-	var world: Vector3 = _house.to_global(Vector3(x, 0, z))
-	return Transform3D(Basis(Vector3.UP, turn), Vector3(x, TerrainShape.shared().height_at(world.x, world.z) - _house.global_position.y, z))
+	var stands: Transform3D = Ahead.placed(_house)
+	var world: Vector3 = stands * Vector3(x, 0, z)
+	return Transform3D(Basis(Vector3.UP, turn), Vector3(x, TerrainShape.shared().height_at(world.x, world.z) - stands.origin.y, z))
 
 
 ## Along the front, but never where a door opens.

@@ -1,0 +1,17 @@
+{
+	"too_fast": {"de": "Zu schnell, um die Ski abzuschnallen", "en": "Too fast to take the skis off"},
+	"bare": {"de": "Zu wenig Schnee", "en": "Not enough snow"},
+	"race_title": {"de": "Rennpiste", "en": "Race piste"},
+	"race_offer": {"de": "Rennski und Rennanzug anziehen", "en": "Put on race skis and suit"},
+	"free_title": {"de": "Freie Fahrt", "en": "Free skiing"},
+	"free_offer": {"de": "Ski und Skijacke anziehen", "en": "Put on skis and a warm jacket"},
+	"lift_title": {"de": "Zum Start", "en": "To the start"},
+	"lift_offer": {"de": "Hinauf zum Start (nur hier)", "en": "Up to the start (only here)"},
+	"finish": {"de": "Ziel", "en": "Finish"},
+	"start": {"de": "Start", "en": "Start"},
+	"best": {"de": "Bestzeit", "en": "Best"},
+	"missed": {"de": "Tor verpasst", "en": "Gate missed"},
+	"done": {"de": "Im Ziel: %s", "en": "Finished: %s"},
+	"done_best": {"de": "Im Ziel: %s – deine beste Fahrt", "en": "Finished: %s – your best run"},
+	"done_missed": {"de": "Im Ziel: %s, aber %d Tor(e) verpasst", "en": "Finished: %s, but missed %d gate(s)"}
+}

@@ -1,5 +1,5 @@
 extends Node
-## Open tools/hunt_test.tscn and press F6. Hunts by itself: does a careful
+## Open one of the hunt_test_ scenes and press F6. Hunts by itself: does a careful
 ## hunter come within range and a careless one not, does the wind betray, can
 ## a wounded animal be found by its trail? hunt_test_near_chamois, _near_hare
 ## _shots and _trails run one part each, at the same time if you like.
@@ -140,7 +140,7 @@ func _test_bad_shot() -> void:
 	for kind: StringName in HuntField.KINDS:
 		var skill: Hunting = await _in_range(kind)
 		var quarry: Quarry = _yard.field.quarry
-		quarry.take_hit(false)
+		quarry.take_shot(false)
 		var start: Vector3 = quarry.struck.at
 		await _wait(6.0)
 		# From sign to sign, never looking at the animal itself.

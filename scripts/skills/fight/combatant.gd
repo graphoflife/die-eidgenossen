@@ -13,6 +13,7 @@ const OPENED := Vector2(1.0, 0.78)
 const HURT := Vector2(0.85, 2.3)
 const BROKEN_GUARD := Vector2(1.0, 1.0)
 const STOPPED := Vector2(0.55, 2.4)
+const DODGED_BY := Vector2(0.85, 1.05)
 ## Blows meet only what stands in front: cosine of the angle.
 const IN_FRONT: float = 0.55
 const GUARD_WIDTH: float = 0.30
@@ -54,12 +55,19 @@ func pace() -> float:
 
 ## The own blade has reached its goal: does it meet this one? front: where the
 ## own body looks; their_front: where the other one looks.
+## Metres more for a cut that a step carries on.
+var stretches: float = 0.0
+
+
 func blow_against(other: Combatant, front: Vector3, their_front: Vector3) -> Outcome:
 	var to: Vector3 = (other.at() - at()) * Vector3(1, 0, 1)
 	var far: float = to.length()
-	if far > weapon().reach or far < 0.01 or front.dot(to / far) < IN_FRONT or other.out_of_fight:
+	if far > weapon().reach + stretches or far < 0.01 or front.dot(to / far) < IN_FRONT or other.out_of_fight:
 		return Outcome.SHORT
 	if other.safe:
+		if other.play.style != null and other.play.style.rows:
+			# Struck into the air with full weight: open for a moment.
+			play.break_off(DODGED_BY.x, DODGED_BY.y)
 		return Outcome.DODGED
 	var outcome: Outcome = other._take(play, far < weapon().nearest, their_front.dot(-to / far) > GUARD_WIDTH)
 	match outcome:
@@ -86,6 +94,6 @@ func _take(blow: SwordPlay, only_shaft: bool, faces: bool) -> Outcome:
 				return Outcome.GUARDED
 			play.break_off(BROKEN_GUARD.x, BROKEN_GUARD.y)
 			return Outcome.BROKEN
-	hits_left = maxi(hits_left - (2 if blow.is_heavy and not only_shaft else 1), 0)
+	hits_left = maxi(hits_left - (1 if only_shaft else blow.damage), 0)
 	play.break_off(HURT.x, HURT.y)
 	return Outcome.HIT

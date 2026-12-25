@@ -4,20 +4,21 @@ extends Node
 ## Also works with --headless.
 
 ## habitat_test_lucerne and habitat_test_high do the other places; all can run at once.
-@export var places: Array[StringName] = [&"entlebuch"]
+@export var places: Array[StringName] = [&"entlebuch_1478", &"entlebuch_pass_1478"]
 ## So many spots per place, from the lowest to the highest.
 @export var spots: int = 4
 @export var hours: PackedFloat32Array = [10.0, 21.5]
 @export var seconds_per_spot: float = 0.8
 ## Animals that must be met somewhere in a place, in some season.
 const MUST_MEET: Dictionary = {
-	&"entlebuch": [&"cows", &"goats", &"marmots", &"choughs", &"dipper", &"grey_wagtail", &"buzzard", &"eagle", &"kestrel"],
-	&"lucerne": [&"gulls", &"grebes", &"ducks", &"stork"],
+	&"entlebuch_1478": [&"cows", &"goats", &"dipper", &"grey_wagtail", &"buzzard", &"kestrel"],
+	&"entlebuch_pass_1478": [&"marmots", &"choughs", &"eagle", &"chamois"],
+	&"lucerne_1478": [&"gulls", &"grebes", &"ducks", &"stork"],
 	&"pilatus": [&"choughs", &"eagle", &"ibex", &"pipits"],
 	&"rigi": [&"eagle", &"kestrel"],
 }
 ## Spots at the river and at the lake.
-const WATERS: Dictionary = {&"entlebuch": [Vector2(-262, 24)], &"lucerne": [Vector2(62, -72)]}
+const WATERS: Dictionary = {&"entlebuch_1478": [Vector2(-312, 88)], &"lucerne_1478": [Vector2(120, 40)]}
 const NEVER_IN_1478: Array[StringName] = [&"mute_swan", &"yellow_legged_gull", &"alpine_swift"]
 
 var _failures: int = 0
@@ -86,7 +87,7 @@ func _test_place(place: StringName) -> void:
 	for id: StringName in met:
 		list.append("%s %d-%d" % [id, (met[id] as Vector2).x, (met[id] as Vector2).y])
 	_check("%s: its own animals are there" % place, missing.is_empty(), "missing %s; met %s" % [missing, ", ".join(list)])
-	if place == &"lucerne":
+	if place == &"lucerne_1478":
 		await _test_gulls(life, player)
 	main.free()
 
@@ -101,7 +102,7 @@ func _test_gulls(life: SmallLife, player: CharacterBody3D) -> void:
 	var boat := Node3D.new()
 	boat.add_to_group(Gulls.BOATS)
 	add_child(boat)
-	boat.global_position = Vector3(110, LucerneShape.LEVEL, -60)
+	boat.global_position = Vector3(120, _lake(), 40)
 	player.global_position = boat.global_position + Vector3.UP * 0.4
 	life.sense.arrive_again()
 	var gulls: Gulls = life.kinds[&"gulls"]
@@ -154,3 +155,7 @@ func _check(what: String, passed: bool, detail: String) -> void:
 	print("%s  %s  (%s)" % ["ok  " if passed else "FAIL", what, detail])
 	if not passed:
 		_failures += 1
+
+
+func _lake() -> float:
+	return TerrainShape.shared().water_level_at(120.0, 40.0)

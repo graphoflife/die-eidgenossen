@@ -11,25 +11,31 @@ static var enabled: bool = true
 const KEEP: int = 40
 const FOLDER: String = "user://land"
 ## These folders of scripts never change the shape of the land.
-const NOT_THE_LAND: Array[String] = ["audio", "life", "music", "player", "skills", "ui", "weather"]
+const NOT_THE_LAND: Array[String] = ["audio", "hands", "lab", "landscapes", "life", "listening", "music", "play", "player", "rest", "skills", "title", "travel", "ui", "weather"]
 ## Nor do these data files, nor anything with "_lines" in its name.
 const NOT_LAND_DATA: Array[String] = ["animals.json", "instruments.json", "tunes.json"]
 
+## What had to be calculated because it was not kept, for tools: [name, milliseconds].
+static var times: Array[Array] = []
 static var _sources: String = ""
+static var _lock := Mutex.new()
 
 ## True when everything asked for so far came from the disk.
 var was_kept: bool = false
 var _path: String = ""
+var _about: String = ""
 var _parts: Dictionary = {}
 
 
 static func open(about: Array) -> LandStore:
 	var store := LandStore.new()
-	# In an exported game the scripts cannot be read, so nothing tells old land from new.
-	if not enabled or not OS.has_feature("editor"):
+	store._about = str(about[0])
+	if not enabled:
 		return store
+	_lock.lock()
 	if _sources == "":
 		_sources = _read_sources()
+	_lock.unlock()
 	store._path = "%s/%s.land" % [FOLDER, (str(about) + _sources).md5_text()]
 	var file := FileAccess.open_compressed(store._path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD) if FileAccess.file_exists(store._path) else null
 	if file != null:
@@ -43,7 +49,9 @@ static func open(about: Array) -> LandStore:
 ## The stored value of this name, or the calculated one.
 func recall(part: StringName, calculate: Callable) -> Variant:
 	if not _parts.has(part):
+		var began: int = Time.get_ticks_msec()
 		_parts[part] = calculate.call()
+		times.append(["%s: %s" % [_about, part], Time.get_ticks_msec() - began])
 		was_kept = false
 	var value: Variant = _parts[part]
 	# The land goes on working on it, the stored one stays as it was.
@@ -83,11 +91,19 @@ static func _throw_old_away() -> void:
 		DirAccess.remove_absolute(file)
 
 
+## In an exported game the scripts cannot be read, but they only change together
+## with the game itself.
 static func _read_sources() -> String:
+	if not OS.has_feature("editor"):
+		var game: String = OS.get_executable_path()
+		var pack: String = game.get_basename() + ".pck"
+		return "%s %d %d" % [Engine.get_version_info().string, FileAccess.get_modified_time(game), FileAccess.get_modified_time(pack) if FileAccess.file_exists(pack) else 0]
 	var lines := PackedStringArray([Engine.get_version_info().string])
 	for folder: String in DirAccess.get_directories_at("res://scripts"):
 		if not folder in NOT_THE_LAND:
 			_read_folder("res://scripts/" + folder, lines)
+	# The lab itself is no land, but its platforms are.
+	_read_folder("res://scripts/lab/platforms", lines)
 	_read_folder("res://data", lines)
 	return "\n".join(lines).md5_text()
 
@@ -97,7 +113,7 @@ static func _read_folder(folder: String, lines: PackedStringArray) -> void:
 		var path: String = "%s/%s" % [folder, file]
 		if file.ends_with(".gd") or (file.ends_with(".json") and not file.contains("_lines") and not file in NOT_LAND_DATA):
 			lines.append(path + FileAccess.get_md5(path))
-		elif file.ends_with(".png") or file.ends_with(".res"):
+		elif file.ends_with(".png") or file.ends_with(".webp") or file.ends_with(".res"):
 			lines.append("%s %d %d" % [path, FileAccess.get_modified_time(path), FileAccess.get_size(path)])
 	for inner: String in DirAccess.get_directories_at(folder):
 		if inner != "dialogue":

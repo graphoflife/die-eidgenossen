@@ -1,0 +1,20 @@
+{"name": "Corviglia", "picture": "corviglia.png", "corner": [780633.0, 153663.0], "step": 2, "base": 2005, "unit": 0.025, "around": {"picture": "corviglia_around.png", "corner": [779013.0, 154987.0], "step": 26, "base": 1769, "unit": 0.05}, "source": "swissALTI3D 2 m, 2023, ©swisstopo", "published": {"start": 2840, "finish": 2040, "length": 2774},
+ "line": [
+  {"at": [781112, 153400], "height": 2849.9, "passage": "Free Fall", "place_from": "shape", "along": 0},
+  {"at": [781112, 153300], "height": 2752.5, "along": 140},
+  {"at": [781130, 153210], "height": 2724.8, "along": 235},
+  {"at": [781200, 153120], "height": 2703.0, "along": 352},
+  {"at": [781330, 153030], "height": 2670.9, "along": 513},
+  {"at": [781500, 152950], "height": 2637.7, "along": 704},
+  {"at": [781700, 152900], "height": 2594.3, "along": 914},
+  {"at": [781900, 152820], "height": 2542.5, "along": 1136},
+  {"at": [782050, 152740], "height": 2510.4, "along": 1309},
+  {"at": [782200, 152680], "height": 2456.8, "along": 1479},
+  {"at": [782400, 152600], "height": 2372.5, "along": 1710},
+  {"at": [782600, 152530], "height": 2303.5, "along": 1933},
+  {"at": [782800, 152450], "height": 2215.0, "along": 2166},
+  {"at": [783000, 152400], "height": 2146.3, "along": 2383},
+  {"at": [783150, 152350], "height": 2104.2, "along": 2547},
+  {"at": [783260, 152350], "height": 2069.9, "along": 2662},
+  {"at": [783370, 152370], "height": 2042.1, "passage": "Finish", "place_from": "height", "along": 2778}
+ ]}

@@ -72,8 +72,11 @@ func _draw_slope(ridge: Vector3, lie: Basis, side: float, slant: float, long: fl
 			var tall: float = minf(step * overlap, lower) + 0.02
 			var end: float = lower + _rng.randf_range(-0.03, 0.035) + (0.05 if _rng.randf() < 0.05 else 0.0)
 			var lift: float = thick * 1.9 + _rng.randf_range(0.0, 0.008)
-			var turn: Basis = lie * Basis.from_euler(Vector3(_rng.randf_range(-0.02, 0.02), _rng.randf_range(-0.025, 0.025), tilt))
-			_fine.box(_at(ridge, lie, side, end - tall * 0.5, z + wide * 0.5, long, slant, lift), Vector3(tall, thick, wide - _rng.randf_range(0.004, 0.014)),
+			# The short boards at the ridge turn around another middle; without this they sink into the row below.
+			lift += absf(tilt) * (step * overlap + 0.02 - tall) * 0.5
+			# Hardly turned: a board that reached over its neighbour would lie in one plane with it and flicker.
+			var turn: Basis = lie * Basis.from_euler(Vector3(_rng.randf_range(-0.02, 0.02), _rng.randf_range(-0.011, 0.011), tilt))
+			_fine.box(_at(ridge, lie, side, end - tall * 0.5, z + wide * 0.5, long, slant, lift), Vector3(tall, thick, wide - _rng.randf_range(0.012, 0.022)),
 					BuildingParts.shade(color, _rng, 0.30), turn, faces + (4 if row == rows - 1 else 0))
 			z += wide
 	# Closed boarding below, and its edges.

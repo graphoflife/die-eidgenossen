@@ -57,6 +57,8 @@ func _lay_skis(delta: float) -> void:
 	ahead = lerpf(ahead, 0.26 * stride, walks)
 	ahead = _scissor.follow(Vector3(ahead, 0, 0), delta).x
 	var flying: float = 1.0 if s.state == Skiing.State.AIR else 0.0
+	# Groomed snow is drawn a little above the land.
+	var bed: float = PisteRibbon.RAISED if SkiSnow.is_laid(s.player.global_position) else 0.0
 	for i: int in 2:
 		var side: float = -1.0 if i == 0 else 1.0
 		var step: float = maxf(sin(s.beat * 2.0 + (PI if i == 0 else 0.0)), 0.0)
@@ -83,7 +85,7 @@ func _lay_skis(delta: float) -> void:
 			var hit: Dictionary = s.ground_under(Vector3(at.x, s.player.global_position.y, at.z), 0.8, 1.2)
 			var high: float = hit.position.y if not hit.is_empty() else s.player.global_position.y
 			_heights[i] = lerpf(high, _heights[i], exp(-30.0 * delta)) if absf(high - _heights[i]) < 0.8 else high
-		at.y = _heights[i] + lift + 0.006
+		at.y = _heights[i] + lift + 0.006 + bed
 		var z: Vector3 = -OtherWay.heading(own_yaw)
 		z = (z - n * z.dot(n)).normalized()
 		var lying := Basis(n.cross(z).normalized(), n, z)

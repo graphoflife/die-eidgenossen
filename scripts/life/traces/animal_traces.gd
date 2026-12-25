@@ -11,6 +11,8 @@ const PRINTS: Shader = preload("res://shaders/trace_print.gdshader")
 const WEBS: Shader = preload("res://shaders/spider_web.gdshader")
 const ANTS: Shader = preload("res://shaders/ants.gdshader")
 
+## A frame spends no more than this on looking for new traces, milliseconds.
+@export var time_per_frame: float = 0.8
 @export var ants: int = 110
 ## Ants come out above this, °C.
 @export var ants_from: float = 8.0
@@ -24,6 +26,9 @@ var places := TracePlaces.new()
 var _cells: Dictionary[Vector2i, Dictionary] = {}
 var _missing: Array[Vector2i] = []
 var _middle := Vector2i.MAX
+## The cell being filled now, and which kind of trace comes next in it.
+var _filling: Dictionary = {}
+var _part: int = 0
 var _drawn: Dictionary[StringName, MultiMeshInstance3D] = {}
 var _web_material := ShaderMaterial.new()
 var _ant_material := ShaderMaterial.new()
@@ -33,9 +38,9 @@ var _changed: bool = false
 var _share: float = 1.0
 
 
-func prepare(forest: Node) -> void:
+func prepare() -> void:
 	places.sense = sense
-	places.forest = forest
+	TreeWood.prepare()
 	# Name: mesh, values of the shader, casts a shadow.
 	var kinds: Dictionary = {
 		&"molehill": [TraceMeshes.molehill(), {grain = 9.0, relief = 0.010, buried = 2.0}, true],
@@ -131,14 +136,18 @@ func live(_delta: float) -> void:
 	if here != _middle:
 		_middle = here
 		_choose_cells()
-	# On arrival all at once, later one cell per frame.
+	# On arrival or after a jump all at once, later a little in every frame.
+	var at_once: bool = sense.arrived or not _cells.has(_middle)
+	var end: int = Time.get_ticks_usec() + int(time_per_frame * 1000.0)
 	while not _missing.is_empty():
-		var cell: Vector2i = _missing.pop_back()
-		var into: Dictionary = {}
-		places.fill(cell, into)
-		_cells[cell] = into
-		_changed = true
-		if not sense.arrived:
+		places.fill_part(_missing[-1], _part, _filling)
+		_part += 1
+		if _part >= places.parts():
+			_cells[_missing.pop_back()] = _filling
+			_filling = {}
+			_part = 0
+			_changed = true
+		if not at_once and Time.get_ticks_usec() > end:
 			break
 	if not is_equal_approx(_share, SmallLife.share()):
 		_share = SmallLife.share()
@@ -155,6 +164,8 @@ func _choose_cells() -> void:
 		if maxi(absi(cell.x - _middle.x), absi(cell.y - _middle.y)) > AROUND + 1:
 			_cells.erase(cell)
 	_missing.clear()
+	_filling = {}
+	_part = 0
 	for dz: int in range(-AROUND, AROUND + 1):
 		for dx: int in range(-AROUND, AROUND + 1):
 			var cell: Vector2i = _middle + Vector2i(dx, dz)

@@ -142,7 +142,7 @@ static func pot(sketch: MeshSketch, foot: Vector3, rng: RandomNumberGenerator, s
 
 
 ## Line with washing. The cloth sways, see building.gdshader.
-static func washing(sketch: MeshSketch, from: Vector3, to: Vector3, rng: RandomNumberGenerator) -> void:
+static func washing(sketch: MeshSketch, from: Vector3, to: Vector3, rng: RandomNumberGenerator, tones: Array = WASHED) -> void:
 	var long: float = from.distance_to(to)
 	var sag: float = long * 0.045
 	var rope := func(share: float) -> Vector3: return from.lerp(to, share) - Vector3.UP * sag * 4.0 * share * (1.0 - share)
@@ -154,7 +154,7 @@ static func washing(sketch: MeshSketch, from: Vector3, to: Vector3, rng: RandomN
 		var wide: float = rng.randf_range(0.45, 0.95) / long
 		if t + wide > 0.95:
 			break
-		_cloth(sketch, rope.call(t), rope.call(t + wide), rng.randf_range(0.6, 1.15), BuildingParts.shade(WASHED[rng.randi() % WASHED.size()], rng, 0.1))
+		_cloth(sketch, rope.call(t), rope.call(t + wide), rng.randf_range(0.6, 1.15), BuildingParts.shade(tones[rng.randi() % tones.size()], rng, 0.1))
 		t += wide + rng.randf_range(0.10, 0.5) / long
 
 
@@ -174,7 +174,7 @@ static func _cloth(sketch: MeshSketch, a: Vector3, b: Vector3, drop: float, colo
 
 
 ## Draw well with a roof on two posts.
-static func well(sketch: MeshSketch, place: Transform3D, rng: RandomNumberGenerator, stone: Color) -> void:
+static func well(sketch: MeshSketch, place: Transform3D, rng: RandomNumberGenerator, stone: Color, of_field_stones: bool = false) -> void:
 	const SIDES: int = 10
 	var foot: Vector3 = place.origin
 	for ring: int in 3:
@@ -184,12 +184,18 @@ static func well(sketch: MeshSketch, place: Transform3D, rng: RandomNumberGenera
 	for i: int in SIDES:
 		# Fitted stones around, worn slabs on top.
 		var turn := Basis(Vector3.UP, TAU * i / SIDES)
-		StoneWork.courses(sketch, Transform3D(turn, foot + turn * Vector3(-0.325, -0.2, 0.98)), 0.65, Vector2.ZERO, Vector2(0.98, 0.98), rng, stone, 0.24, 0.045)
+		if of_field_stones:
+			for row: int in 4:
+				var wide: float = rng.randf_range(0.42, 0.72)
+				var side: float = (0.16 if row % 2 == 0 else -0.16) + rng.randf_range(-0.05, 0.05)
+				StoneWork.boulder(sketch, Transform3D(turn * Basis(Vector3.BACK, rng.randf_range(-0.08, 0.08)), foot + turn * Vector3(side, 0.05 + row * 0.215, 0.92)), Vector3(wide, rng.randf_range(0.23, 0.31), 0.40), rng, StoneWork.tone(stone, rng, 0.22))
+		else:
+			StoneWork.courses(sketch, Transform3D(turn, foot + turn * Vector3(-0.325, -0.2, 0.98)), 0.65, Vector2.ZERO, Vector2(0.98, 0.98), rng, stone, 0.24, 0.045)
 		StoneWork.boulder(sketch, Transform3D(turn, foot + turn * Vector3(0, 0.84, 0.86)), Vector3(0.66, 0.15, 0.42), rng, StoneWork.tone(stone, rng, 0.15))
 	for i: int in SIDES:
 		var a: Vector3 = Vector3(0, 0.45, 0.75).rotated(Vector3.UP, TAU * i / SIDES)
 		var b: Vector3 = Vector3(0, 0.45, 0.75).rotated(Vector3.UP, TAU * (i + 1) / SIDES)
-		sketch.triangle(foot + Vector3.UP * 0.45, foot + b, foot + a, [Vector3.UP, Vector3.UP, Vector3.UP], [Color(0.05, 0.05, 0.02, 0.7), Color(0.05, 0.05, 0.02, 0.7), Color(0.05, 0.05, 0.02, 0.7)])
+		sketch.triangle(foot + Vector3.UP * 0.45, foot + b, foot + a, [Vector3.UP, Vector3.UP, Vector3.UP], [Color(0.018, 0.034, 0.036, 0.0), Color(0.018, 0.034, 0.036, 0.0), Color(0.018, 0.034, 0.036, 0.0)])
 	for x: float in [-0.95, 0.95]:
 		sketch.box(place * Vector3(x, 1.15, 0), Vector3(0.15, 2.5, 0.15), BuildingParts.shade(BuildingParts.LOG, rng), place.basis)
 	sketch.stick(place * Vector3(-1.15, 1.85, 0), place * Vector3(1.1, 1.85, 0), 0.09, 0.09, 7, BuildingParts.OLD_LOG)

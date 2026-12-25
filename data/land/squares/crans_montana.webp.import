@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://oclb5f2e4vrg"
+path="res://.godot/imported/crans_montana.webp-a64cf87a62cab61b2f0363be834bb1cb.image"
+
+[deps]
+
+source_file="res://data/land/squares/crans_montana.webp"
+dest_files=["res://.godot/imported/crans_montana.webp-a64cf87a62cab61b2f0363be834bb1cb.image"]
+
+[params]
+

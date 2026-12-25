@@ -58,7 +58,7 @@ func _advance(delta: float) -> void:
 	rig.set("lower", lerpf(float(rig.get("lower")), -camera_high, 1.0 - exp(-1.6 * delta)))
 	lead_camera(delta, boat.global_rotation.y, -0.20, 0.35)
 	survival.effort = 0.15
-	if _seconds > 0.6 and Input.is_action_just_pressed(&"interact"):
+	if _seconds > 0.6 and (Input.is_action_just_pressed(&"interact") or Input.is_action_just_pressed(&"put_away")):
 		_go_ashore()
 
 

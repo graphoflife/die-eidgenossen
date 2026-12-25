@@ -26,7 +26,6 @@ static func makers() -> Dictionary:
 	var beasts: Dictionary = {
 		&"cat_tabby": Beasts.cat.bind(0), &"cat_red": Beasts.cat.bind(1), &"cat_black": Beasts.cat.bind(2), &"dog": Beasts.dog, &"fox": Beasts.fox,
 		&"hare": Beasts.hare, &"marmot": Beasts.marmot, &"squirrel": Beasts.squirrel, &"hedgehog": Beasts.hedgehog,
-		&"horse": HorsePlan.plan,
 	}
 	beasts.merge({&"frog": SmallBeasts.frog, &"lizard": SmallBeasts.lizard})
 	for id: StringName in beasts:
@@ -43,6 +42,7 @@ static func makers() -> Dictionary:
 	}
 	for id: StringName in hoofed:
 		result[id] = func() -> AnimalModel: return HoofModel.make_from(hoofed[id].call())
+	result[&"horse"] = func() -> AnimalModel: return HorseModel.make_horse(HorsePlan.plan())
 	result.merge({
 		&"trout": SmallBeasts.fish.bind(0.34, true), &"minnow": SmallBeasts.fish.bind(0.09, false), &"snail": SmallBeasts.snail, &"bat": SmallBeasts.bat, &"burrow": SmallBeasts.burrow,
 		&"brimstone": Insects.brimstone, &"orange_tip": Insects.orange_tip, &"tortoiseshell": Insects.tortoiseshell, &"peacock": Insects.peacock, &"red_admiral": Insects.red_admiral, &"blue": Insects.blue,

@@ -4,6 +4,7 @@ extends Skill
 ##   Keys 1-9: nine notes, low to high. Shift strong, Ctrl soft.
 ##   Left mouse button held: sideways the note, up and down the loudness.
 ##   Right mouse button: the left hand holds a deep chord, where there is one.
+##   Whoever walks off puts the instrument away.
 ##   Gamepad: left stick chooses the note, right trigger is the breath, left trigger the deep chord.
 ## All notes suit each other, so nobody can play wrong. A note ends when the key
 ## is let go, when the window loses the keyboard, and at last when the breath does.
@@ -59,7 +60,13 @@ func _begin() -> void:
 	_hold.skill_figure = figure
 	add_child(_hold)
 	voice.began.connect(_hold.on_note)
-	Prompt.tell("1 to 9  play   ·   Shift strong, Ctrl soft   ·   or hold the left mouse button and move\n%sSpace  sit, if there is a seat   ·   F  put it away" % ("right mouse  deep chord   ·   " if companion != null else ""), 6.0)
+
+
+func hints() -> Array:
+	var all: Array = [[&"numbers", "play"], [&"use", "hold and move to play"], [&"run", "strong"], [&"sneak", "soft"], [&"jump", "sit down"], [&"put_away", "put away"]]
+	if companion != null:
+		all.insert(4, [&"aim", "deep chord"])
+	return all
 
 
 func holds_body() -> bool:
@@ -97,6 +104,9 @@ func _input(event: InputEvent) -> void:
 	if player == null or not visible:
 		return
 	if event is InputEventKey:
+		if _walks_off(event):
+			player.put_away()
+			return
 		_on_key(event)
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		_by_mouse = event.is_pressed()
@@ -110,6 +120,11 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event is InputEventJoypadMotion:
 		_on_pad(event)
+
+
+## With the keyboard only: the stick chooses notes.
+func _walks_off(event: InputEventKey) -> bool:
+	return _seat == null and [&"move_forward", &"move_back", &"move_left", &"move_right"].any(func(way: StringName) -> bool: return event.is_action_pressed(way))
 
 
 func _on_key(event: InputEventKey) -> void:

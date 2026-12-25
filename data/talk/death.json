@@ -1,0 +1,13 @@
+{"when": {},
+ "lines": [
+  {"id": "death_cry_1", "speaker": "anyone", "when": {"deed": "death_now"}, "gsw": "Hilf! Chömed! Hilf!", "de": "Hilfe! Kommt! Hilfe!", "en": "Help! Somebody! Help!", "feeling": "afraid", "audio": null, "reviewed": false, "kind": "cry"},
+  {"id": "death_cry_2", "speaker": "anyone", "when": {"deed": "death_now", "age": ["grown", "old"]}, "gsw": "Do lit öpper! Lüt, chömed!", "de": "Da liegt jemand! Leute, kommt!", "en": "Somebody's down! People, come!", "feeling": "afraid", "audio": null, "reviewed": false, "kind": "cry"},
+  {"id": "death_now_1", "speaker": "anyone", "when": {"deed": "death_now"}, "gsw": "Bitte ned. Bitte.", "de": "Bitte nicht. Bitte.", "en": "Please don't. Please.", "feeling": "afraid", "audio": null, "reviewed": false},
+  {"id": "death_now_2", "speaker": "anyone", "when": {"deed": "death_now"}, "gsw": "Bliib vo mer ewägg.", "de": "Bleib von mir weg.", "en": "Stay away from me.", "feeling": "afraid", "audio": null, "reviewed": false},
+  {"id": "death_now_3", "speaker": "anyone", "when": {"deed": "death_now", "age": ["grown", "old"]}, "gsw": "I ha nüt gseh. Lo mi go.", "de": "Ich habe nichts gesehen. Lass mich gehen.", "en": "I saw nothing. Let me go.", "feeling": "afraid", "audio": null, "reviewed": false},
+  {"id": "death_later_1", "speaker": "anyone", "when": {"deed": "death_later", "age": ["grown", "old"]}, "gsw": "I ha gseh, was d gmacht hesch.", "de": "Ich habe gesehen, was du getan hast.", "en": "I saw what you did.", "feeling": "sad", "audio": null, "reviewed": false},
+  {"id": "death_later_2", "speaker": "anyone", "when": {"deed": "death_later"}, "gsw": "Met der red i ned.", "de": "Mit dir rede ich nicht.", "en": "I don't speak to you.", "feeling": "angry", "audio": null, "reviewed": false},
+  {"id": "death_later_3", "speaker": "anyone", "when": {"deed": "death_later", "age": ["grown", "old"]}, "gsw": "Gang. Do wott di niemer.", "de": "Geh. Hier will dich niemand.", "en": "Go. Nobody wants you here.", "feeling": "angry", "audio": null, "reviewed": false},
+  {"id": "death_later_4", "speaker": "anyone", "when": {"deed": "death_later", "age": ["grown", "old"]}, "gsw": "Deheime wartet öpper. Hesch a das dänkt?", "de": "Zu Hause wartet jemand. Hast du daran gedacht?", "en": "Someone is waiting at home. Did you think of that?", "feeling": "sad", "audio": null, "reviewed": false},
+  {"id": "death_later_5", "speaker": "child", "when": {"deed": "death_later", "age": "child"}, "gsw": "D Mueter seit, i söll ine cho.", "de": "Die Mutter sagt, ich soll hereinkommen.", "en": "Mother says I have to come inside.", "feeling": "afraid", "audio": null, "reviewed": false}
+]}

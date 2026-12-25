@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/platform_look.gd" id="1"]
+
+[node name="WoodCost" type="Node"]
+script = ExtResource("1")
+scene = "res://scenes/entlebuch_1478.tscn"
+tag = "wood"
+trail_share = 0.66
+looks = Array[Array]([["path", Vector3(0.6, 2.3, -4), Vector3(0, 1.6, 12), &"summer", 11.0, &"clear", 62.0]])
+settle_seconds = 8.0
+cost_at = Array[String](["path"])
+rounds = 5
+parts = Array[String](["Forest", "Grass", "Flowers", "Terrain"])
+only_switches = Array[String](["Forest", "Grass", "Flowers", "shadows", "trees near", "trees far", "shadows of trees", "undergrowth"])

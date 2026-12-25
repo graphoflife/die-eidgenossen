@@ -10,6 +10,8 @@ const ICICLE_GAP: float = 0.42
 const EDGE: float = 0.30
 
 static var _material: ShaderMaterial
+## Parts of a place may be built on several cores at once.
+static var _lock := Mutex.new()
 
 var _wait: float = 0.0
 
@@ -30,11 +32,14 @@ static func add_to(parent: Node3D, sketch: MeshSketch, at: Vector3, reach: float
 
 
 static func _shared_material() -> ShaderMaterial:
+	_lock.lock()
 	if _material == null:
 		_material = ShaderMaterial.new()
 		_material.shader = preload("res://shaders/roof_snow.gdshader")
 		_material.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
-	return _material
+	var found: ShaderMaterial = _material
+	_lock.unlock()
+	return found
 
 
 func _process(delta: float) -> void:

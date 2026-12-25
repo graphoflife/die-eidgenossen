@@ -99,8 +99,14 @@ func _window(group: WallHole, z: float) -> void:
 		return
 	if style.build != HouseStyle.Build.STONE or lights == 1:
 		_shutters(group, z)
+	else:
+		_without_shutters(group, z)
 	if brush.chance(0.24):
 		_herb_box(group, z)
+
+
+func _without_shutters(_group: WallHole, _z: float) -> void:
+	pass
 
 
 ## Mostly folded back, some half closed.
@@ -272,6 +278,8 @@ func draw_gallery(y: float, z: float, up_to: float) -> void:
 	const DEEP: float = 0.85
 	var half: float = width * 0.5 - 0.05
 	var outer: float = z + DEEP
+	brush.solid(Vector3(0, y + 0.02, z + DEEP * 0.5), Vector3(half * 2.0, 0.12, DEEP))
+	brush.solid(Vector3(0, y + 0.54, outer), Vector3(half * 2.0, 1.06, 0.14))
 	brush.gloom(0.25, 0.75, y + 0.8, up_to)
 	brush.block(Vector3(0, y + 0.02, z + DEEP * 0.5), Vector3(half * 2.0, 0.12, DEEP), brush.shade(style.boards * 0.8))
 	brush.slab(Vector3(0, y + 1.02, outer), Vector3(half * 2.0 + 0.1, 0.10, 0.16), brush.shade(style.beam))

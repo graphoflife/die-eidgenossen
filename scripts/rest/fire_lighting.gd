@@ -63,7 +63,10 @@ func _begin() -> void:
 	_ember_paint.emission = Color(1.0, 0.30, 0.06)
 	_ember.material_override = _ember_paint
 	add_child(_ember)
-	Prompt.tell("Left: strike the steel   ·   F: leave it", 3.0)
+
+
+func hints() -> Array:
+	return [[&"use", "strike the steel"], [&"put_away", "leave it"]]
 
 
 func holds_body() -> bool:
@@ -113,7 +116,8 @@ func _sparks_fly() -> void:
 		step = Step.BLOW
 		glow = 0.40
 		caught = 0.0
-		Prompt.tell("It glows. Hold left: blow gently", 3.0)
+		Prompt.tell("It glows", 3.0)
+		Prompt.hints([[&"use", "hold to blow, gently"]], 4.0)
 	elif strokes == 3 and dampness() > 0.4:
 		Lines.say("fire_wet")
 
@@ -135,7 +139,8 @@ func _blow(delta: float) -> void:
 	elif glow <= 0.0:
 		step = Step.STRIKE
 		strokes = 1
-		Prompt.tell("Gone out. Strike again", 1.6)
+		Prompt.tell("Gone out", 1.6)
+		Prompt.hints([[&"use", "strike again"]], 3.0)
 	elif caught >= 1.0:
 		step = Step.DONE
 		fire.catch_fire()

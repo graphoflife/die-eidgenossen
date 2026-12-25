@@ -54,3 +54,17 @@ float drawn_height(vec2 xz, vec3 viewer) {
 	float far_corner = net_point(p + ivec2(gap), gap, slide);
 	return far_corner + (below - far_corner) * (1.0 - f.x) + (right - far_corner) * (1.0 - f.y);
 }
+
+// The same close to the viewer, where the points always lie 1 m apart and rest:
+// all four heights around the spot in one read.
+float drawn_height_near(vec2 xz) {
+	vec2 at = clamp(xz + LAND_SIZE * 0.5, vec2(0.0), vec2(LAND_SIZE - 0.01));
+	vec2 p = floor(at);
+	vec2 f = at - p;
+	// x = below left, y = below right, z = upper right, w = upper left
+	vec4 four = textureGather(height_tex, (p + 1.0) / (LAND_SIZE + 1.0));
+	if (f.x + f.y < 1.0) {
+		return four.w + (four.z - four.w) * f.x + (four.x - four.w) * f.y;
+	}
+	return four.y + (four.x - four.y) * (1.0 - f.x) + (four.z - four.y) * (1.0 - f.y);
+}

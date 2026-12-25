@@ -13,14 +13,22 @@ extends Node3D
 @export var motion_seed: int = 1
 
 ## A woman's head sits lower over her narrower neck, metres.
-const NECK_DROP_WOMAN: float = 0.034
+const NECK_DROP_WOMAN: float = 0.044
 const NECK_DROP_MAN: float = 0.014
 ## Children have short necks.
 const NECK_DROP_CHILD: float = 0.036
+## How much a skirt follows the legs under a doublet, as in FigureMotion.
+const USUAL_SKIRT := Vector2(0.35, 0.35)
+
+## Struck by somebody. The body answers by itself, see FigureBlow.
+signal struck(hit: Hit)
 
 var motion: FigureMotion
+## Stagger, fall, anger: null until the first blow.
+var blow: FigureBlow
 
 var _bones: Skeleton3D
+var _chest: BoneAttachment3D
 var _body: MeshInstance3D
 var _head: MeshInstance3D
 var _hair: MeshInstance3D
@@ -42,28 +50,117 @@ static var _material: ShaderMaterial
 static var _skin: ShaderMaterial
 static var _hairs: ShaderMaterial
 static var _trims: ShaderMaterial
+## Figures may be built on several cores at once.
+static var _lock := Mutex.new()
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+	_facing = global_rotation.y
+	set_process(animate_itself)
+	add_to_group(Hit.GROUP)
+
+
+## People can be hit without a body of their own, see Hit.
+func hit_spots(at: Vector3, reach: float) -> Array[HitSpot]:
+	# The body itself: whoever walks or flees leaves the place of the figure behind.
+	if _bones.global_position.distance_squared_to(at) > (reach + 2.5) * (reach + 2.5) or not is_visible_in_tree() or get_parent() is Player:
+		return []
+	return [HitSpot.make(self, _bones.global_position, 0.27, 1.72 * look.height)]
+
+
+## An owner with a method figure_hit(hit) decides instead.
+func take_hit(hit: Hit) -> StringName:
+	var made_of: StringName = &""
+	if get_parent().has_method(&"figure_hit"):
+		made_of = get_parent().call(&"figure_hit", hit)
+	else:
+		made_of = be_struck(hit)
+	struck.emit(hit)
+	return made_of
+
+
+func be_struck(hit: Hit) -> StringName:
+	wake()
+	return blow.take(hit)
+
+
+## Whoever has a will of his own can run away or fight.
+func wake() -> FigureWill:
+	if blow == null:
+		blow = FigureBlow.new(self, _bones)
+	return blow.will
+
+
+## Something can hang here that moves with the body: an arrow, a stain.
+func chest() -> Node3D:
+	if _chest == null:
+		_chest = BoneAttachment3D.new()
+		_bones.add_child(_chest)
+		_chest.bone_idx = FigureRig.CHEST
+	return _chest
+
+
+## At once, not as slowly as snow melts.
+func brush_off_snow() -> void:
+	_snowed = 0.0
+
+
+## Falls and lies there until blow.get_well().
+func knock_down(way: Vector3) -> void:
+	wake()
+	blow.fall(way)
+
+
+func build_ahead() -> void:
 	if look == null:
-		look = FigureLook.new()
+		look = OwnPerson.look() if get_parent() is Player else FigureLook.new()
 	_build()
 	motion = FigureMotion.new(_bones, motion_seed)
+	_tell_motion()
+	motion.settle()
+	motion.advance(0.0)
+	Ahead.listen(Season.changed, _dress_for)
+	_dress_for(Season.current)
+
+
+## Another look for a living figure: the bones, the movement and whatever hangs on them
+## stay. like: a figure that already shows this look lends its meshes.
+func wear(new_look: FigureLook, like: Figure = null) -> void:
+	for part: Node in [_body, _head, _hair, _beard, _far_head, _cloak, _cloak_top, _winter]:
+		if part != null:
+			part.free()
+	_hair = null
+	_beard = null
+	_far_head = null
+	_cloak = null
+	_cloak_top = null
+	_winter = null
+	look = new_look
+	_drawn = like._drawn if like != null else null
+	_hair_drawn = like._hair_drawn if like != null else null
+	_put_on()
+	# The first child is the body for whoever dresses over it, see SkiOutfit.
+	_bones.move_child(_body, 0)
+	_tell_motion()
+	_dress_for(Season.current)
+	motion.advance(0.0)
+
+
+func _tell_motion() -> void:
 	motion.stoop = look.stoop
 	motion.neck_drop = (NECK_DROP_WOMAN if look.woman else NECK_DROP_MAN) + NECK_DROP_CHILD * look.childlike
-	motion.long_skirt = look.garment in [FigureLook.Garment.KIRTLE, FigureLook.Garment.GOWN, FigureLook.Garment.HABIT]
+	motion.long_skirt = look.has_long_skirt()
 	if look.garment != FigureLook.Garment.DOUBLET:
 		motion.skirt_share = Vector2(0.5, 0.75)
+	else:
+		motion.skirt_share = USUAL_SKIRT
 	motion.carries = look.carries
 	motion.has_sword = look.armed
 	motion.has_cape = look.cape
 	motion.has_hat = look.headwear == FigureLook.Headwear.FELT_HAT or look.headwear == FigureLook.Headwear.STRAW_HAT
-	motion.settle()
-	motion.advance(0.0)
-	_facing = global_rotation.y
-	set_process(animate_itself)
-	Season.changed.connect(_dress_for)
-	_dress_for(Season.current)
+	if _cloak == null:
+		motion.has_cloak = false
 
 
 func _notification(what: int) -> void:
@@ -82,7 +179,11 @@ func animate(delta: float) -> void:
 	var wind := Vector3(Weather.wind.x, 0, Weather.wind.y) * exposed
 	var local: Vector3 = wind.rotated(Vector3.UP, -facing)
 	motion.wind = Vector2(local.x, local.z)
+	if blow != null:
+		blow.before(delta)
 	motion.advance(delta)
+	if blow != null:
+		blow.after()
 	_snowed = lerpf(_snowed, smoothstep(0.1, 0.6, Weather.snowfall_at(global_position.y) * exposed) * 0.85, 1.0 - exp(-0.25 * delta))
 	_body.set_instance_shader_parameter(&"snowed", _snowed)
 	if _head.visible and not motion.simple:
@@ -103,6 +204,11 @@ func _show_face() -> void:
 			part.set(&"blend_shapes/smile", motion.smile)
 			part.set(&"blend_shapes/frown", motion.frown)
 			part.set(&"blend_shapes/raise", motion.raised)
+			part.set(&"blend_shapes/sad", motion.sad)
+			part.set(&"blend_shapes/joy", motion.joy)
+			part.set(&"blend_shapes/doubt", motion.doubt)
+	var eyes: Vector2 = motion.eye_turn()
+	_head.set_instance_shader_parameter(&"gaze", Vector4(eyes.x, eyes.y, maxf(motion.blink, motion.joy * 0.45), smoothstep(6.0, -6.0, DayClock.sun_height())))
 
 
 ## Tells the skin where the brim of the hat is.
@@ -128,6 +234,21 @@ func set_near(near: bool, head_shadow: bool = true) -> void:
 	_far_head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if near else (GeometryInstance3D.SHADOW_CASTING_SETTING_ON if head_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 
 
+## Dirt on skin and clothes, 0-1. Blood: see Blood.
+func soil(much: float) -> void:
+	for part: MeshInstance3D in [_body, _head, _far_head]:
+		if part != null:
+			part.set_instance_shader_parameter(&"dirt", clampf(much, 0.0, 1.0))
+
+
+## Shows a feeling, see FigureFeeling.LOOKS: &"calm", &"listening", &"glad",
+## &"laughing", &"angry", &"sad", &"surprised", &"afraid", &"worried", &"doubtful",
+## &"pain", &"tired", &"exhausted", &"dead" (eyes shut, face stands still). strength: 0-1, annoyed and furious are the same face.
+## seconds: then the face goes back to what it showed before; 0 = until the next call.
+func feel(what: StringName, strength: float = 1.0, seconds: float = 0.0) -> void:
+	motion.feeling.show(what, strength, seconds)
+
+
 ## On a bench or in a boat. Heights are metres over the figure's own origin.
 func sit(seat_height: float = 0.50, floor_height: float = 0.0) -> void:
 	motion.sitting = true
@@ -147,7 +268,7 @@ func stand() -> void:
 
 ## After a jump to another place.
 func settle() -> void:
-	_facing = global_rotation.y
+	_facing = Ahead.placed(self).basis.get_euler().y
 	motion.turning = 0.0
 	motion.settle()
 	motion.advance(0.0)
@@ -159,7 +280,7 @@ func settle() -> void:
 func draw() -> void:
 	var sketch := BodySketch.new()
 	sketch.detail = 0.64 if look.fine else 0.46
-	FigureClothes.new(look, sketch).build()
+	(FigureClothes1890.new(look, sketch) if look.is_late() else FigureClothes.new(look, sketch)).build()
 	FigureHats.new(look, sketch).build()
 	FigureGear.new(look, sketch).build()
 	_drawn = sketch.commit(not look.fine)
@@ -169,9 +290,13 @@ func draw() -> void:
 func _build() -> void:
 	_make_materials()
 	_bones = FigureRig.make_skeleton()
+	add_child(_bones)
+	_put_on()
+
+
+func _put_on() -> void:
 	_bones.scale = Vector3(lerpf(1.0, look.height, 0.75), look.height, lerpf(1.0, look.height, 0.75))
 	_bones.set_bone_pose_scale(FigureRig.HEAD, Vector3.ONE * look.head_size)
-	add_child(_bones)
 	if _drawn == null:
 		draw()
 	_body = _hang_up(_drawn, _material)
@@ -180,6 +305,7 @@ func _build() -> void:
 	_head.set_surface_override_material(0, _skin)
 	_head.set_surface_override_material(1, _trims)
 	_color_head(_head)
+	_make_own(_head)
 	if _hair_drawn != null:
 		_hair = _hang_up(_hair_drawn, _hairs)
 		# Its shadow on the face would be a grid of dots.
@@ -189,35 +315,39 @@ func _build() -> void:
 		_beard = _hang_up(face.long_beard if look.beard > FigureHead.FULL_BEARD else face.beard, _hairs)
 		_beard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_color_head(_beard)
+		_make_own(_beard)
+	elif look.moustache and face.moustache != null:
+		_beard = _hang_up(face.moustache, _hairs)
+		_beard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_color_head(_beard)
+		_make_own(_beard)
 	if not look.fine:
 		_far_head = _hang_up(face.far, _skin)
 		_color_head(_far_head)
 		_head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_far_head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	if look.fine and not look.cape and look.has_cloak:
+	if look.fine and not look.cape and look.has_cloak and not look.is_late():
 		_cloak = Cloak.new(_bones, look)
 		add_child(_cloak)
 		_cloak_top = _hang_up(Cloak.draw_top(look).commit(false), _material)
 
 
 static func _make_materials() -> void:
-	if _material != null:
-		return
-	_material = ShaderMaterial.new()
-	_material.shader = preload("res://shaders/figure.gdshader")
-	_material.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
-	_material.set_shader_parameter(&"hand_paint", preload("res://assets/people/hands.webp"))
-	_skin = ShaderMaterial.new()
-	_skin.shader = preload("res://shaders/head.gdshader")
-	_skin.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
-	_skin.set_shader_parameter(&"skins", preload("res://assets/people/skins.webp"))
-	_hairs = ShaderMaterial.new()
-	_hairs.shader = preload("res://shaders/hair.gdshader")
-	_hairs.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
-	_hairs.set_shader_parameter(&"strands", preload("res://assets/people/hair.webp"))
-	_trims = ShaderMaterial.new()
-	_trims.shader = preload("res://shaders/trim.gdshader")
-	_trims.set_shader_parameter(&"strands", preload("res://assets/people/hair.webp"))
+	_lock.lock()
+	if _material == null:
+		_skin = _paint(preload("res://shaders/head.gdshader"), {&"noise_tex": NoiseTextures.soft(), &"skins": preload("res://assets/people/skins.webp")})
+		_hairs = _paint(preload("res://shaders/hair_soft.gdshader"), {&"noise_tex": NoiseTextures.soft(), &"strands": preload("res://assets/people/hair.webp")})
+		_trims = _paint(preload("res://shaders/trim.gdshader"), {&"strands": preload("res://assets/people/hair.webp")})
+		_material = _paint(preload("res://shaders/figure.gdshader"), {&"noise_tex": NoiseTextures.soft(), &"hand_paint": preload("res://assets/people/hands.webp")})
+	_lock.unlock()
+
+
+static func _paint(shader: Shader, values: Dictionary) -> ShaderMaterial:
+	var made := ShaderMaterial.new()
+	made.shader = shader
+	for id: StringName in values:
+		made.set_shader_parameter(id, values[id])
+	return made
 
 
 func _hang_up(mesh: ArrayMesh, material: ShaderMaterial) -> MeshInstance3D:
@@ -233,10 +363,18 @@ func _hang_up(mesh: ArrayMesh, material: ShaderMaterial) -> MeshInstance3D:
 	return part
 
 
+## Nose, jaw, mouth and brows of this very person.
+func _make_own(part: MeshInstance3D) -> void:
+	var own: Dictionary = FigureHead.own(look)
+	for what: StringName in own:
+		part.set("blend_shapes/" + what, own[what])
+
+
 func _color_head(head: MeshInstance3D) -> void:
 	head.set_instance_shader_parameter(&"skin_color", Vector3(look.skin.r, look.skin.g, look.skin.b))
 	head.set_instance_shader_parameter(&"hair_color", Vector3(look.hair.r, look.hair.g, look.hair.b))
-	head.set_instance_shader_parameter(&"eye_color", Vector3(look.eyes.r, look.eyes.g, look.eyes.b))
+	var eyes: Color = FigureHead.eyes(look)
+	head.set_instance_shader_parameter(&"eye_color", Vector3(eyes.r, eyes.g, eyes.b))
 	var shaved: float = look.stubble if look.beard <= FigureHead.GROWN and not look.woman and look.childlike < 0.3 else (1.1 if look.beard > FigureHead.GROWN else 0.0)
 	head.set_instance_shader_parameter(&"traits", Vector4(look.age, shaved, -1.0 if look.garment == FigureLook.Garment.HABIT else look.freckles, look.ruddy * (-1.0 if FigureHead.hides_ears(look) else 1.0)))
 
@@ -247,9 +385,9 @@ func _dress_for(season: StringName) -> void:
 		_cloak.visible = season != &"summer"
 		_cloak_top.visible = _cloak.visible
 		motion.has_cloak = _cloak.visible
-		if _cloak.visible:
+		if _cloak.visible and is_inside_tree():
 			_cloak.reset()
-	if season == &"winter" and _winter == null and look.headwear != FigureLook.Headwear.HOOD and look.headwear != FigureLook.Headwear.VEIL:
+	if season == &"winter" and _winter == null and not look.is_late() and look.headwear != FigureLook.Headwear.HOOD and look.headwear != FigureLook.Headwear.VEIL:
 		var sketch := BodySketch.new()
 		sketch.detail = 1.0 if look.fine else 0.5
 		FigureClothes.new(look, sketch).build_winter_collar()

@@ -68,7 +68,10 @@ func _begin() -> void:
 	add_child(reading)
 	_make_target()
 	_tackle.put_float(player.global_position)
-	Prompt.tell("Look at the water, then hold left to swing, let go to cast\nRight: other bait   ·   F: put the rod away", 6.0)
+
+
+func hints() -> Array:
+	return [[&"use", "hold to swing, let go to cast"], [&"aim", "other bait"], [&"put_away", "put the rod away"]]
 
 
 func holds_body() -> bool:
@@ -145,7 +148,7 @@ func _ahead() -> Vector3:
 func _change_bait() -> void:
 	bait = ((bait + 1) % 4) as FishKind.Bait
 	sound(&"gear", player.global_position + Vector3.UP, -12.0, 1.3)
-	Prompt.tell("On the hook: " + FishKind.BAIT_NAMES[bait], 1.8)
+	Prompt.tell(tr("On the hook: %s") % tr(FishKind.BAIT_NAMES[bait]), 1.8)
 
 
 # --- Cast -----------------------------------------------------------------------
@@ -226,6 +229,7 @@ func _wait_for_fish(_delta: float) -> void:
 			_go(State.NIBBLE)
 		return
 	if bite.plucks(_time - get_process_delta_time(), _time):
+		Rumble.bite()
 		reading.ring(_spot, 0.32, 1.0)
 		WaterRipples.touch(_spot, 0.10, -0.012)
 		sound(&"life_plop", _spot, -4.0 if bite.sits(_time) else -10.0, 0.8 if bite.sits(_time) else 1.6)
@@ -368,10 +372,11 @@ func _land() -> void:
 func _name_catch() -> void:
 	if state != State.SHOW or not is_inside_tree():
 		return
-	var words: String = "%s (%s), %.1f kg, %d cm" % [fish_kind.gsw, fish_kind.english, kilos, roundi(_catch.long * 100.0)]
+	var words: String = "%s, %.1f kg, %d cm" % [tr(fish_kind.english) if Words.is_swiss() else "%s (%s)" % [fish_kind.gsw, fish_kind.english], kilos, roundi(_catch.long * 100.0)]
 	if _record and records.size() > 1 or kilos > fish_kind.legend * 0.8:
-		words += "   ·   your best so far"
-	Prompt.tell(words + "\nLeft: let it swim   ·   E: keep it", show_seconds)
+		words = tr("%s   ·   your best so far") % words
+	Prompt.tell(words, show_seconds)
+	Prompt.hints([[&"use", "let it swim"], [&"interact", "keep it"]], show_seconds)
 
 
 func _admire() -> void:

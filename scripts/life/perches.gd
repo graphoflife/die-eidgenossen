@@ -26,8 +26,8 @@ func _init(world: Node) -> void:
 		for child: Node in hamlet.get_children():
 			if child is LogHouse and not child is RoomHouse:
 				var house: LogHouse = child
-				_spots.append(house.to_global(Vector3(0, house.base_height + house.wall_height + house.roof_rise - house.sag * 0.9 + LOG_ROOF_TOP, house.size.y * 0.15)))
-				_along.append(house.global_basis.z)
+				_spots.append(Ahead.placed(house) * Vector3(0, house.base_height + house.wall_height + house.roof_rise - house.sag * 0.9 + LOG_ROOF_TOP, house.size.y * 0.15))
+				_along.append(Ahead.placed(house).basis.z)
 				if not house.dressed:
 					_note_eaves(house)
 
@@ -37,7 +37,7 @@ func _note_eaves(house: LogHouse) -> void:
 	for side: float in [-1.0, 1.0]:
 		for i: int in 2:
 			var seat := Vector3(side * (house.size.x * 0.5 + LOG_OUT), house.base_height + house.wall_height - 0.10, house.size.y * (0.36 - i * 0.055) * side)
-			_eaves.append(house.global_transform * Transform3D(Basis(Vector3.UP, side * PI * 0.5), seat))
+			_eaves.append(Ahead.placed(house) * Transform3D(Basis(Vector3.UP, side * PI * 0.5), seat))
 
 
 func eaves() -> Array[Transform3D]:

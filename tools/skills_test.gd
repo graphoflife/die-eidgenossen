@@ -2,7 +2,7 @@ extends Node
 ## Open one of the skills_test scenes and press F6. The player tries every
 ## movement and every skill in the test world by itself.
 ## skills_test_moves, _crafts, _long and _fishing run one part each, at the same time if
-## you like. Fights and the hunt have their own: fight_test, hunt_test.
+## you like. Fights and the hunt have their own: fight_test, hunt_test_shots and so on.
 
 @export var with_moves: bool = true
 @export var with_crafts: bool = true
@@ -18,6 +18,8 @@ var _failures: int = 0
 
 
 func _ready() -> void:
+	# Measured against the realistic body; the playful one: foot_test.
+	Levels.choose(Player.LEVEL, Levels.Kind.REAL)
 	var world: Node = (load("res://scenes/dev_world.tscn") as PackedScene).instantiate()
 	add_child(world)
 	_player = world.get_node("Player")
@@ -179,6 +181,7 @@ func _test_slide() -> void:
 
 
 func _test_swim() -> void:
+	Levels.choose(Swimmer.LEVEL, Levels.Kind.REAL)
 	await _place(Vector2(38.5, 0.0), -90.0)
 	Input.action_press(&"move_forward")
 	await _until(func() -> bool: return _player.moves.kind == Moves.Kind.SWIM, 12.0)
@@ -271,6 +274,8 @@ func _test_shooting(crossbow: bool) -> void:
 	_ground.call("_shoot", crossbow)
 	var hits: Array[int] = [0, 0]
 	for disc: Node in _ground.find_children("*", "AnimatableBody3D", true, false):
+		if not disc is TargetDisc:
+			continue
 		(disc as TargetDisc).hit_ring.connect(func(points: int) -> void:
 			hits[0] += 1
 			hits[1] += points)
@@ -308,9 +313,14 @@ func _test_straw_men() -> void:
 	await _place(Vector2(man.global_position.x + 1.5, man.global_position.z), 90.0)
 	yard.fence([])
 	await _wait(0.3)
+	var errors := ErrorCount.new()
+	OS.add_logger(errors)
 	await _tap(&"use")
 	await _wait(1.2)
+	OS.remove_logger(errors)
 	_check("the sword hits the straw man", man.hits == 1, "%d hits" % man.hits)
+	var found: Array[String] = errors.take()
+	_check("and the blow is felt to its end, without errors", found.is_empty(), str(found))
 	_player.put_away()
 
 

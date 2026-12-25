@@ -1,0 +1,5 @@
+{"id": "lucerne_1950", "name": "Lucerne, the promenade about 1950", "name_de": "Luzern, die Promenade um 1950", "middle": [666480, 211700], "size": 1280, "from": 1947, "to": 1961, "status": 1,
+ "shape": "res://scripts/quay/quay_shape.gd", "scene": "res://scenes/lucerne_1950.tscn",
+ "words": "About 1950\nA summer afternoon on the quay",
+ "words_de": "Um 1950\nEin Sommernachmittag am Quai",
+ "notes": "Only the promenade, not the city. From 1947: the newest tram cars run and the war is over. To 1961: on 11 November the last tram ran. Sources and guesses: docs/LUCERNE_1950.md."}

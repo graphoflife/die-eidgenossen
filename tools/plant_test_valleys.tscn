@@ -4,4 +4,4 @@
 
 [node name="PlantTest" type="Node"]
 script = ExtResource("1")
-places = Array[String](["valley", "shore", "lucerne"])
+places = Array[String](["valley", "shore"])

@@ -54,7 +54,10 @@ func _draw() -> void:
 			_tower(Vector3(side * (_half + 1.3), 0, front - 3.0), 6.6)
 	else:
 		_ridge_turret(front * 0.3)
-	_site.solid(_place * Vector3(0, nave.y * 0.5 - 1.5, 0), Vector3(nave.x + AISLE * 2.0 + 0.3, nave.y + 3.0, nave.z), _place.basis)
+	# The aisles begin a metre behind the nave, and end before the towers.
+	_site.solid(_place * Vector3(0, nave.y * 0.5 - 1.5, 0), Vector3(nave.x, nave.y + 3.0, nave.z), _place.basis)
+	var aisles: float = AISLE_WALL + 1.2 + FOOT
+	_site.solid(_place * Vector3(0, aisles * 0.5 - FOOT, (back + 1.0 + aisle_front) * 0.5), Vector3(nave.x + AISLE * 2.0, aisles, aisle_front - back - 1.0), _place.basis)
 
 
 func _face(side: float) -> Basis:
@@ -152,13 +155,13 @@ func _choir(back: float) -> void:
 		var holes: Array[WallHole] = [WallHole.make(0.0, 2.3, 1.15, high - 4.2, 1.0)]
 		wall.wall(-width * 0.5, width * 0.5, -FOOT, high, 0.0, holes, DEEP, WALL, STONE)
 		_window(wall, holes[0])
+		_site.solid(_place * (center + turn.z * radius * 0.5 + Vector3.UP * (high * 0.5 - 1.0)), Vector3(width, high + 2.0, radius), _place.basis * turn)
 		wall.slab(Vector3(0, -0.75, 0.06), Vector3(width + 0.12, 2.9, 0.26), STONE)
 		wall.slab(Vector3(0, high - 0.16, 0.10), Vector3(width + 0.15, 0.24, 0.34), STONE * 1.1)
 		if i < 4:
 			var corner := Basis(Vector3.UP, PI + (i - 1.5) * PI / 4.0)
 			_buttress(Transform3D(corner, center + corner.z * radius / cos(PI / 8.0) * 0.97), high - 1.2)
 	TownParts.spire(_site.base, _place * (center + Vector3(0, high - 0.1, 0)) - _site.origin, radius / cos(PI / 8.0) + 0.6, _half * 1.45 + 0.4, 8, TownParts.TILE, _place.basis.get_euler().y + PI / 8.0)
-	_site.solid(_place * (center + Vector3(0, high * 0.5 - 1.0, -radius * 0.35)), Vector3(radius * 1.5, high + 2.0, radius * 1.25), _place.basis)
 
 
 func _west_front(front: float) -> void:

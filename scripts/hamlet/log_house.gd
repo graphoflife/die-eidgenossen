@@ -30,6 +30,8 @@ var gable_overhang: float = 0.95
 var sag: float = 0.16
 ## Lived in: tools on the walls, bundles of herbs, a boarded gable. Not for barns.
 var dressed: bool = true
+## Benches, barrels, tools and a ladder around the house.
+var has_things: bool = true
 var shutter := BuildingParts.PLANK
 ## Smoke seeps through the roof. These houses have no chimney.
 var smoke: bool = false
@@ -47,6 +49,10 @@ var _body := StaticBody3D.new()
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_rng.seed = build_seed
 	add_child(_body)
 	for sketch: MeshSketch in [_sketch, _near, _fine]:
@@ -224,10 +230,10 @@ func _build_opening(opening: Dictionary) -> void:
 			if hollow:
 				# Two bars and an open shutter instead of glass.
 				_wall_box(side, center, 0.05, h, 0.05, BuildingParts.DARK)
-				_wall_box(side, center, w, 0.05, 0.05, BuildingParts.DARK)
+				_wall_box(side, center, w, 0.05, 0.02, BuildingParts.DARK)
 			else:
 				_wall_box(side, face, 0.05, h, 0.06, BuildingParts.DARK)
-				_wall_box(side, face, w, 0.05, 0.06, BuildingParts.DARK)
+				_wall_box(side, face, w, 0.05, 0.03, BuildingParts.DARK)
 				_add_glow(side, face + out * 0.01, opening)
 			for end: float in [-1.0, 1.0]:
 				# No room for a shutter between two windows that stand close.

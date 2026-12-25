@@ -1,0 +1,5 @@
+{"id": "stoos_ridge_2025", "name": "Ridge above Stoos", "name_de": "Grat ob Stoos", "middle": [692650, 201950], "size": 3072, "from": 1950, "status": 2,
+ "shape": "res://scripts/ridge/ridge_shape.gd", "scene": "res://scenes/stoos_ridge_2025.tscn",
+ "words": "Up on the ridge above Stoos,\ntwo lakes below",
+ "words_de": "Hinauf auf den Grat ob Stoos,\nunten zwei Seen",
+ "notes": "Heights are measured, and the path follows the real ridge from the Klingenstock over Huser Stock and Furggeli to the Fronalpstock. Chains, steps, railings, hut and summit buildings: that they exist is documented, how they look and where exactly they stand is guessed. See docs/LANDSCAPES.md."}

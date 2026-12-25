@@ -14,12 +14,22 @@ var _plan: HamletPlan = HamletPlan.current()
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_rng.seed = 9
 	add_child(_body)
 	for fence: PackedVector2Array in _plan.fences:
 		for i: int in fence.size() - 1:
 			_build_fence(fence[i], fence[i + 1])
-	_build_trough(_plan.trough)
+	for gate: Vector4 in _plan.gates:
+		_build_gate(Vector2(gate.x, gate.y), Vector2(gate.z, gate.w))
+	for rail: Vector4 in _plan.tying_rails:
+		_build_tying_rail(Vector2(rail.x, rail.y), Vector2(rail.z, rail.w))
+	for at: Vector2 in [_plan.trough] + _plan.more_troughs:
+		if at != Vector2.INF:
+			_build_trough(at)
 	for cart: Vector3 in _plan.carts:
 		var place := Transform3D(Basis(Vector3.UP, deg_to_rad(cart.z)), _on_ground(Vector2(cart.x, cart.y)))
 		StreetProps.handcart(_sketch, place, _rng)
@@ -63,6 +73,40 @@ func _build_fence(from: Vector2, to: Vector2) -> void:
 			_sketch.stick(at - along + Vector3.UP * (high + _rng.randf_range(-0.07, 0.07)), next + along + Vector3.UP * (high + _rng.randf_range(-0.07, 0.07)),
 					0.055, 0.04, 5, BuildingParts.shade(BuildingParts.OLD_LOG, _rng))
 		BuildingParts.add_box(_body, (at + next) * 0.5 + Vector3.UP * 0.5, Vector3(0.14, 1.1, at.distance_to(next)), Basis.looking_at(next - at))
+
+
+## A gate of poles that stands open beside the road.
+func _build_gate(hinge: Vector2, other: Vector2) -> void:
+	for at: Vector2 in [hinge, other]:
+		var foot: Vector3 = _on_ground(at)
+		_sketch.stick(foot + Vector3.DOWN * 0.5, foot + Vector3(0.03, 1.55, 0.02), 0.12, 0.10, 7, BuildingParts.shade(BuildingParts.OLD_LOG, _rng))
+		BuildingParts.add_box(_body, foot + Vector3.UP * 0.7, Vector3(0.24, 1.6, 0.24))
+	var wide: Vector2 = (other - hinge) * 0.94
+	var end: Vector2 = hinge + wide.rotated(deg_to_rad(104.0))
+	var a: Vector3 = _on_ground(hinge, 0.08)
+	var b: Vector3 = _on_ground(end, 0.08)
+	b.y = maxf(b.y, a.y)
+	for high: float in [0.25, 0.55, 0.85, 1.12]:
+		_sketch.stick(a + Vector3.UP * high, b + Vector3.UP * (high - 0.03), 0.045, 0.04, 6, BuildingParts.shade(BuildingParts.PLANK, _rng))
+	for part: float in [0.04, 0.97]:
+		var foot: Vector3 = a.lerp(b, part)
+		_sketch.stick(foot + Vector3.UP * 0.15, foot + Vector3.UP * 1.25, 0.05, 0.05, 6, BuildingParts.OLD_LOG)
+	_sketch.stick(a + Vector3.UP * 0.25, b + Vector3.UP * 1.08, 0.035, 0.035, 5, BuildingParts.OLD_LOG)
+	BuildingParts.add_box(_body, (a + b) * 0.5 + Vector3.UP * 0.65, Vector3(0.14, 1.2, a.distance_to(b)), Basis.looking_at(b - a))
+
+
+## Two posts and a bar worn smooth, with ends of rope.
+func _build_tying_rail(from: Vector2, to: Vector2) -> void:
+	var a: Vector3 = _on_ground(from)
+	var b: Vector3 = _on_ground(to)
+	for part: float in [0.0, 0.5, 1.0]:
+		var foot: Vector3 = a.lerp(b, part)
+		_sketch.stick(foot + Vector3.DOWN * 0.5, foot + Vector3.UP * 1.12, 0.085, 0.075, 7, BuildingParts.shade(BuildingParts.OLD_LOG, _rng))
+	_sketch.stick(a + (a - b).normalized() * 0.3 + Vector3.UP * 1.08, b + (b - a).normalized() * 0.3 + Vector3.UP * 1.10, 0.06, 0.055, 8, BuildingParts.shade(BuildingParts.LOG, _rng))
+	for part: float in [0.22, 0.71]:
+		var knot: Vector3 = a.lerp(b, part) + Vector3.UP * 1.08
+		_sketch.stick(knot + Vector3.UP * 0.075, knot + Vector3(0.07, -0.52, 0.03), 0.014, 0.012, 5, Color(0.30, 0.23, 0.13, 0.0))
+	BuildingParts.add_box(_body, (a + b) * 0.5 + Vector3.UP * 0.6, Vector3(0.2, 1.2, a.distance_to(b)), Basis.looking_at(b - a))
 
 
 ## Hollowed trunk, fed by a wooden pipe.

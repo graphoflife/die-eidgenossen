@@ -10,14 +10,18 @@ const SKIRT: float = 8.0
 
 static var _table: ImageTexture
 static var _table_of: TerrainShape
+static var _lock := Mutex.new()
 
 
 static func use(material: ShaderMaterial, shape: TerrainShape) -> void:
+	_lock.lock()
 	if _table_of != shape:
-		_table_of = shape
 		_table = _make_table(shape)
+		_table_of = shape
+	var table: ImageTexture = _table
+	_lock.unlock()
 	material.set_shader_parameter(&"height_tex", shape.height_texture)
-	material.set_shader_parameter(&"pieces_tex", _table)
+	material.set_shader_parameter(&"pieces_tex", table)
 	material.set_shader_parameter(&"reaches", REACHES)
 
 

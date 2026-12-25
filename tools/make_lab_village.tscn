@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/make_town.gd" id="1"]
+
+[node name="MakeLabVillage" type="Node"]
+script = ExtResource("1")
+place = &"lab_village"
+recipe_file = "res://data/lab/village.json"
+places_file = "res://data/lab/village_places.json"

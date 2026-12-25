@@ -120,7 +120,7 @@ func _late_hunts(yard: HuntYard) -> void:
 	await _picture("h_aim")
 	Input.action_release(&"aim")
 	_player.sneaking = false
-	field.quarry.take_hit(false)
+	field.quarry.take_shot(false)
 	await _wait(24.0)
 	if field.flight.signs.size() > 3:
 		var at: Vector3 = field.flight.signs[2]

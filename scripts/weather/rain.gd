@@ -1,20 +1,27 @@
 extends Node3D
-## Falling rain and splashes around the camera, read from the weather system.
+## Falling rain around the camera, the drops where it hits bare ground and water,
+## and fine spray over the ground when it pours. Read from the weather system.
 
 @export var streak_count: int = 5200
-@export var splash_count: int = 700
+@export var splash_count: int = 900
+@export var veil_count: int = 34
 @export var fall_speed: float = 11.0
 ## How much of the wind the drops pick up.
 @export var wind_share: float = 0.65
 
 ## It rains on no more than so many pieces of roof at once, the nearest.
 const ROOFS: int = 8
+## Lighter rain throws up no spray; as HEAVY in rain_mist.gdshader.
+const MIST_FROM: float = 0.45
 
 const STREAK_SHADER: Shader = preload("res://shaders/rain.gdshader")
 const SPLASH_SHADER: Shader = preload("res://shaders/rain_splash.gdshader")
+const MIST_SHADER: Shader = preload("res://shaders/rain_mist.gdshader")
 
 var _streaks := ShaderMaterial.new()
 var _splashes := ShaderMaterial.new()
+var _mist := ShaderMaterial.new()
+var _veils: MultiMeshInstance3D
 var _fallen := Vector3.ZERO
 
 
@@ -23,11 +30,19 @@ func _ready() -> void:
 	_streaks.render_priority = 20
 	_splashes.shader = SPLASH_SHADER
 	_splashes.render_priority = 19
-	_splashes.set_shader_parameter(&"height_tex", TerrainShape.shared().height_texture)
-	_splashes.set_shader_parameter(&"land_pixels", float(TerrainShape.RES))
-	_splashes.set_shader_parameter(&"land_size", TerrainShape.SIZE)
+	_mist.shader = MIST_SHADER
+	_mist.render_priority = 18
+	_mist.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
+	var shape: TerrainShape = TerrainShape.shared()
+	_splashes.set_shader_parameter(&"trodden_tex", shape.trodden_texture)
+	for material: ShaderMaterial in [_splashes, _mist]:
+		material.set_shader_parameter(&"height_tex", shape.height_texture)
+		material.set_shader_parameter(&"water_tex", shape.water_texture)
+		material.set_shader_parameter(&"land_pixels", float(TerrainShape.RES))
+		material.set_shader_parameter(&"land_size", TerrainShape.SIZE)
 	_add_quads(streak_count, _streaks)
 	_add_quads(splash_count, _splashes)
+	_veils = _add_quads(veil_count, _mist)
 
 
 func _process(delta: float) -> void:
@@ -40,6 +55,9 @@ func _process(delta: float) -> void:
 	_fallen += velocity * delta
 	_streaks.set_shader_parameter(&"amount", amount)
 	_splashes.set_shader_parameter(&"amount", amount)
+	_veils.visible = amount > MIST_FROM
+	_mist.set_shader_parameter(&"amount", amount)
+	_mist.set_shader_parameter(&"fallen", _fallen)
 	_streaks.set_shader_parameter(&"fallen", _fallen)
 	_streaks.set_shader_parameter(&"velocity", velocity)
 	_show_roofs(camera.global_position)
@@ -48,6 +66,7 @@ func _process(delta: float) -> void:
 		var light: Color = environment.ambient_light_color.srgb_to_linear() * 1.7
 		_streaks.set_shader_parameter(&"rain_color", light)
 		_splashes.set_shader_parameter(&"rain_color", light)
+		_mist.set_shader_parameter(&"rain_color", light.lerp(Color.WHITE * light.get_luminance(), 0.6) * 0.8)
 
 
 ## Dry below roofs: whoever is in the group "roofs" says with roof_lines() where
@@ -66,12 +85,12 @@ func _show_roofs(eye: Vector3) -> void:
 		var roof: Array = near[i][1] if i < near.size() else [Vector3.ZERO, Vector3.ONE, 0.0]
 		from.append(Vector4(roof[0].x, roof[0].y, roof[0].z, roof[2]))
 		to.append(Vector4(roof[1].x, roof[1].y, roof[1].z, 0.0))
-	for material: ShaderMaterial in [_streaks, _splashes]:
+	for material: ShaderMaterial in [_streaks, _splashes, _mist]:
 		material.set_shader_parameter(&"roof_from", from)
 		material.set_shader_parameter(&"roof_to", to)
 
 
-func _add_quads(count: int, material: ShaderMaterial) -> void:
+func _add_quads(count: int, material: ShaderMaterial) -> MultiMeshInstance3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = count
 	var multimesh := MultiMesh.new()
@@ -88,3 +107,4 @@ func _add_quads(count: int, material: ShaderMaterial) -> void:
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	instance.custom_aabb = AABB(Vector3.ONE * -2000.0, Vector3.ONE * 4000.0)
 	add_child(instance)
+	return instance

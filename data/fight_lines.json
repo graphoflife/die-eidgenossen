@@ -349,5 +349,50 @@
   "en": "Running away is an art, too. The best one, even.",
   "audio": null,
   "reviewed": false
+ },
+ {
+  "id": "fright_1",
+  "speaker": "passer-by",
+  "gsw": "Hör uf! Bisch vom Tüüfel?",
+  "de": "Hör auf! Bist du vom Teufel?",
+  "en": "Stop! Has the devil got into you?",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fright_2",
+  "speaker": "passer-by",
+  "gsw": "Hälfid! Do schloht eine drii!",
+  "de": "Helft! Da schlägt einer drein!",
+  "en": "Help! Somebody is laying about!",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "fright_3",
+  "speaker": "passer-by",
+  "gsw": "Wäg do! Dä brengt üs om!",
+  "de": "Weg hier! Der bringt uns um!",
+  "en": "Away! That one will kill us!",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "help_1",
+  "speaker": "passer-by",
+  "gsw": "Loss en, oder du hesch's met mer z tue!",
+  "de": "Lass ihn, oder du hast es mit mir zu tun!",
+  "en": "Leave him, or you deal with me!",
+  "audio": null,
+  "reviewed": false
+ },
+ {
+  "id": "help_2",
+  "speaker": "passer-by",
+  "gsw": "He! Chomm, wenn di trousch!",
+  "de": "He! Komm, wenn du dich traust!",
+  "en": "Hey! Come on, if you dare!",
+  "audio": null,
+  "reviewed": false
  }
 ]

@@ -1,26 +1,26 @@
 extends "res://tools/walk_test.gd"
-## Open tools/mountain_test.tscn and press F6. Checks path, bridge, shelter,
-## snow by height, cold, fire and stamina.
+## Open tools/mountain_test.tscn and press F6. On the pass of 1478: the path, snow by
+## height, cold, the fire in the shelter, stamina, thunder and footprints. The whole path
+## is walked in entlebuch_1478_test_pass_up and _pass_top.
 
-## Heights in the valley and at the pass, metres of the place.
-@export var low_down: float = 10.0
-@export var high_up: float = 340.0
 ## Footprints are checked so many points before the end of the path.
-@export var prints_from_end: int = 14
+@export var prints_from_end: int = 40
 
-var _ways: Ways = Ways.shared()
+## Fairly level ground for a run to the north.
+const LEVEL_ALP := Vector2(-250.0, 20.0)
+
+## Asked for only when the pass is loaded: before that it would be the way of another place.
+var _ways: Ways
 var _body: Survival
 
 
 func _run() -> void:
+	_ways = Ways.shared()
 	_body = _player.get_node("Survival")
 	await _wait(1.0)
 	_test_path_grade()
-	_test_brook()
 	_test_nothing_in_the_way()
-	await _test_path_section("the footbridge can be crossed", _ways.nearest_index(_ways.trail, _ways.crossings[0]) - 5, 10)
 	await _test_path_section("the steepest bit can be climbed", _steepest_index() - 4, 9)
-	await _test_path_section("the last bends lead to the top", _ways.trail.size() - 14, 12)
 	await _test_snow_by_height()
 	await _test_cold_and_fire()
 	await _test_exhaustion()
@@ -46,6 +46,9 @@ func _steepest_index() -> int:
 func _test_path_grade() -> void:
 	var sum: float = 0.0
 	var count: int = _ways.trail.size()
+	if count < 50:
+		_check("there is a path", false, "%d points" % count)
+		return
 	for i: int in range(2, count - 2):
 		sum += _grade(i)
 	var steepest: float = _grade(_steepest_index())
@@ -60,7 +63,7 @@ func _test_nothing_in_the_way() -> void:
 	body.height = 1.4
 	query.shape = body
 	query.exclude = [_player.get_rid()]
-	var blocked: Array[int] = []
+	var blocked: Array[String] = []
 	for i: int in _ways.trail.size() - 1:
 		var at: Vector2 = _ways.trail[i]
 		if maxf(absf(at.x), absf(at.y)) > TerrainShape.HALF - 14.0:
@@ -68,21 +71,9 @@ func _test_nothing_in_the_way() -> void:
 		# On the bridge the path is higher than the ground.
 		var foot: float = maxf(TerrainShape.shared().height_at(at.x, at.y), _ways.trail_heights[i])
 		query.transform = Transform3D(Basis.IDENTITY, Vector3(at.x, foot + 1.25, at.y))
-		if not _player.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
-			blocked.append(i)
+		for hit: Dictionary in _player.get_world_3d().direct_space_state.intersect_shape(query, 1):
+			blocked.append("%d by %s" % [i, (hit.collider as Node).get_path() if hit.collider is Node else "a trunk"])
 	_check("nothing blocks the path", blocked.is_empty(), "blocked points %s" % [blocked])
-
-
-func _test_brook() -> void:
-	var uphill: int = 0
-	var floating: int = 0
-	var shape: TerrainShape = TerrainShape.shared()
-	for i: int in range(1, _ways.brook.size()):
-		if _ways.brook_levels[i] > _ways.brook_levels[i - 1]:
-			uphill += 1
-		if shape.height_at(_ways.brook[i].x, _ways.brook[i].y) > _ways.brook_levels[i]:
-			floating += 1
-	_check("the brook runs downhill in its bed", uphill == 0 and floating < 6, "%d uphill, %d of %d points dry" % [uphill, floating, _ways.brook.size()])
 
 
 ## Steers from point to point like a player would.
@@ -159,17 +150,24 @@ func _test_cold_and_fire() -> void:
 func _test_exhaustion() -> void:
 	Weather.jump_to(&"clear")
 	Weather.set("_snow", _bare())
-	await _place(Vector2(-240, 90), 0.0)
+	# Level ground on the alp.
+	await _place(LEVEL_ALP, 0.0)
 	_body.endless_stamina = false
 	_body.stamina = 0.04
 	_body.exhausted = false
 	Input.action_press(&"move_forward")
 	Input.action_press(&"run")
-	await _wait(4.0)
+	# Whoever is held up (a goat in the way) gets breath back faster than running takes it,
+	# so wait for the moment itself and not for a fixed time.
+	var ran: float = 0.0
+	while not _body.exhausted and ran < 15.0:
+		await _wait(0.25)
+		ran += 0.25
+	await _wait(1.0)
 	var speed: float = Vector2(_player.velocity.x, _player.velocity.z).length()
 	Input.action_release(&"move_forward")
 	Input.action_release(&"run")
-	_check("without stamina nobody runs", _body.exhausted and speed < 2.8, "%.1f m/s" % speed)
+	_check("without stamina nobody runs", _body.exhausted and speed < 2.8, "%.1f m/s, out of breath after %.1f s, stamina %.2f" % [speed, ran, _body.stamina])
 	await _wait(8.0)
 	_check("rest brings it back", not _body.exhausted and _body.stamina > 0.4, "stamina %.2f" % _body.stamina)
 

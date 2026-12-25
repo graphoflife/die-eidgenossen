@@ -5,7 +5,7 @@ extends "res://tools/capture.gd"
 
 ## Groups to test: file names of the scripts that make the things; with
 ## "shadow:" before the name only the shadows they throw.
-@export var suspects: Array[String] = ["terrain.gd", "grass.gd", "forest.gd", "flowers.gd", "undergrowth.gd", "dead_wood.gd", "rocks.gd", "inn.gd", "trail_marks.gd", "animal_traces.gd", "water.gd", "figure.gd"]
+@export var suspects: Array[String] = ["terrain.gd", "grass.gd", "forest.gd", "flowers.gd", "undergrowth.gd", "dead_wood.gd", "rocks.gd", "inn.gd", "trail_marks.gd", "animal_traces.gd", "figure.gd"]
 ## Each group is switched off and on so often; the middle value counts. The
 ## speed of a laptop changes all the time, one long look is not enough.
 @export var rounds: int = 9
@@ -109,7 +109,7 @@ func _print_biggest(groups: Dictionary) -> void:
 			var away: float = maxf(get_viewport().get_camera_3d().global_position.distance_to(drawn.global_transform * drawn.get_aabb().get_center()) - drawn.get_aabb().size.length() * 0.5, 0.0)
 			if drawn.visibility_range_end > 0.0 and away > drawn.visibility_range_end:
 				continue
-			var count: int = many.multimesh.instance_count if many != null else 1
+			var count: int = (many.multimesh.instance_count if many.multimesh.visible_instance_count < 0 else many.multimesh.visible_instance_count) if many != null else 1
 			var shadow: bool = drawn.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and away < 190.0
 			for i: int in mesh.get_surface_count():
 				@warning_ignore("integer_division")
@@ -127,6 +127,8 @@ func _collect(node: Node, maker: String, into: Dictionary) -> void:
 	var script := node.get_script() as Script
 	if script != null:
 		maker = script.resource_path.get_file()
+	# Parts without a script of their own may carry a name.
+	maker = node.get_meta(&"maker", maker)
 	var thing := node as VisualInstance3D
 	if thing != null and thing.is_visible_in_tree():
 		if not into.has(maker):

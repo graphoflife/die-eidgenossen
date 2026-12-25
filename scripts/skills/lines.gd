@@ -4,7 +4,7 @@ extends RefCounted
 ## shown first; all lines are drafts until the user has reviewed them.
 
 const FILES: Array[String] = ["res://data/skill_lines.json", "res://data/rest_lines.json",
-		"res://data/fight_lines.json", "res://data/hunt_lines.json", "res://data/music_lines.json", "res://data/craft_lines.json"]
+		"res://data/fight_lines.json", "res://data/hunt_lines.json", "res://data/music_lines.json", "res://data/craft_lines.json", "res://data/hands_lines.json", "res://data/vehicle_lines.json"]
 
 static var _lines: Dictionary = {}
 
@@ -60,4 +60,4 @@ static func _read() -> void:
 
 
 static func _show(line: Dictionary, seconds: float, drunk: float) -> void:
-	Prompt.tell("«%s»\n%s" % [Influence.slur(line.gsw, drunk), line.en], seconds)
+	Prompt.say(line, seconds, Influence.slur(line.gsw, drunk))

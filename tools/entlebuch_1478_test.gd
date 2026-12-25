@@ -1,14 +1,16 @@
 extends "res://tools/mountain_test.gd"
-## Open tools/entlebuch_1478_test_valley.tscn, _pass_up, _pass_top, _pass_snow or _life and
+## Open tools/entlebuch_1478_test_valley.tscn, _pass_up, _pass_top or _life and
 ## press F6. Walks the whole path through both regions of 1478, checks rivers,
-## bridges, benches, hamlet, shelter, snow and cold at true heights, and that
-## the path goes on exactly where the next square begins.
+## bridges, benches and hamlet, and that
+## the path goes on exactly where the next square begins. Snow and cold: mountain_test.
 
-enum Part { VALLEY, PASS_UP, PASS_SNOW, LIFE, PASS_TOP }
+enum Part { VALLEY, PASS_UP, LIFE, PASS_TOP }
 
 @export var part: Part = Part.VALLEY
 ## A runner needs at most so many seconds for each metre.
 @export var seconds_per_metre: float = 0.75
+## Buildings whose foundation follows the slope; all others need level ground.
+@export var on_a_slope: Array[StringName] = []
 
 
 func _run() -> void:
@@ -28,25 +30,19 @@ func _run() -> void:
 			await _test_bridge()
 			await _run_path("the path leads from the hamlet out of the valley", _ways.trail, 0, last - 18)
 		Part.PASS_UP:
-			_test_path_grade()
-			_test_nothing_in_the_way()
 			_test_rivers()
 			_test_houses()
 			await _run_path("the path leads up to the shelter", _ways.trail, 18, _ways.nearest_index(_ways.trail, _ways.shelter))
 		Part.PASS_TOP:
 			var top: int = _ways.nearest_index(_ways.trail, Pass1478Shape.TOP)
 			await _run_path("the path leads from the shelter to the pass", _ways.trail, _ways.nearest_index(_ways.trail, _ways.shelter), top)
-			await _test_footprints()
 			Weather.jump_to(&"clear")
 			await _run_path("and down on the other side", _ways.trail, top, last - 18)
-		Part.PASS_SNOW:
-			await _test_cold_and_fire()
 		Part.LIFE:
 			await _test_lives_here("hamlet", Vector2(-203, 70), 9.0, [&"sparrows", &"hens"])
 			await _test_lives_here("yards", Vector2(-196, 100), 10.0, [&"cows"])
 			await _test_lives_here("river", Vector2(-312, 88), 10.0, [&"trout", &"wagtail"])
 			await _test_bell()
-			await _test_snow_by_height()
 
 
 func _test_lives_here(where: String, at: Vector2, hour: float, wanted: Array[StringName]) -> void:
@@ -124,10 +120,14 @@ func _test_houses() -> void:
 	for id: StringName in shape.hamlet.sites:
 		var at: Vector2 = shape.hamlet.sites[id].at
 		var on_a_way: bool = shape.ways.any(func(way: GradedWay) -> bool: return way.half > 1.0 and Array(way.line).any(func(p: Vector2) -> bool: return shape.hamlet.building_distance(p.x, p.y) <= 0.0 and p.distance_to(at) < 3.0))
-		if shape.is_wet(at.x, at.y, 1.0) or shape.normal_at(at.x, at.y).y < 0.99 or on_a_way:
+		if shape.is_wet(at.x, at.y, 1.0) or (shape.normal_at(at.x, at.y).y < 0.99 and id not in on_a_slope) or on_a_way:
 			bad.append(id)
 	_check("houses stand dry, level and beside the ways", bad.is_empty(), ", ".join(bad))
-	_check("there are benches", shape.rests.size() >= 2, "%d" % shape.rests.size())
+	_test_seats()
+
+
+func _test_seats() -> void:
+	_check("there are benches", TerrainShape.shared().rests.size() >= 2, "%d" % TerrainShape.shared().rests.size())
 
 
 ## Open land next to the valley must carry the path on at the same place and height.

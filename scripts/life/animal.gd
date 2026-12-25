@@ -47,6 +47,9 @@ var look: float = 0.0
 var shown: float = 1.0
 ## Seconds until it takes fright, negative = calm.
 var fright: float = -1.0
+## 0-1: what it has borne of blows; and it lies still on its side.
+var hurt: float = 0.0
+var lies: bool = false
 ## Wants to leave: weather or time of day no longer suit it.
 var leaving: bool = false
 var gone: bool = false

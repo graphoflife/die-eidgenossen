@@ -21,12 +21,12 @@ const vec3 AUTUMN_FIRST[KIND_COUNT] = {
 	vec3(0.340, 0.200, 0.018), vec3(0.370, 0.250, 0.024), vec3(0.500, 0.370, 0.020), vec3(0.095, 0.120, 0.024), vec3(0.330, 0.300, 0.050),
 	vec3(0.480, 0.190, 0.016), vec3(0.330, 0.200, 0.022), vec3(0.260, 0.235, 0.034), vec3(0.520, 0.390, 0.026), vec3(0.440, 0.330, 0.026),
 	vec3(0.130, 0.100, 0.022), vec3(0.260, 0.060, 0.018), vec3(0.0), vec3(0.0), vec3(0.0), vec3(0.0),
-	vec3(0.290, 0.170, 0.030), vec3(0.230, 0.220, 0.036), vec3(0.460, 0.350, 0.026), vec3(0.450, 0.290, 0.030) };
+	vec3(0.290, 0.170, 0.030), vec3(0.230, 0.220, 0.036), vec3(0.460, 0.350, 0.026), vec3(0.470, 0.340, 0.032) };
 const vec3 AUTUMN_LAST[KIND_COUNT] = {
 	vec3(0.350, 0.045, 0.018), vec3(0.255, 0.084, 0.020), vec3(0.430, 0.072, 0.016), vec3(0.120, 0.085, 0.024), vec3(0.420, 0.330, 0.040),
 	vec3(0.430, 0.045, 0.014), vec3(0.340, 0.070, 0.016), vec3(0.360, 0.220, 0.022), vec3(0.480, 0.300, 0.018), vec3(0.380, 0.190, 0.018),
 	vec3(0.260, 0.048, 0.022), vec3(0.330, 0.036, 0.016), vec3(0.0), vec3(0.0), vec3(0.0), vec3(0.0),
-	vec3(0.215, 0.092, 0.026), vec3(0.330, 0.270, 0.034), vec3(0.390, 0.230, 0.020), vec3(0.420, 0.220, 0.022) };
+	vec3(0.215, 0.092, 0.026), vec3(0.330, 0.270, 0.034), vec3(0.390, 0.230, 0.020), vec3(0.440, 0.275, 0.024) };
 // Beeches and hazels keep some dry leaves, brambles stay half green.
 const vec3 OLD_LEAF = vec3(0.260, 0.125, 0.050);
 const float WINTER_SHARE[KIND_COUNT] = { 0.10, 0.10, 0.0, 0.0, 0.0, 0.0, 0.0, 0.02, 0.0, 0.03, 0.45, 0.15, 0.0, 0.0, 0.0, 0.0, 0.22, 0.0, 0.0, 0.0 };
@@ -37,6 +37,31 @@ float leaf_share(int kind, float luck) {
 	float autumn = clamp(AUTUMN_SHARE[kind] + (luck - 0.5) * 0.30, 0.0, 1.0);
 	float full = kind == 12 ? 0.0 : 1.0;
 	return full * (season.x + season.y) + autumn * season.z + WINTER_SHARE[kind] * step(0.45, luck) * season.w;
+}
+
+// The same for painted crowns, whose sunny side is painted lighter than this:
+// beech golden orange to copper, birch lemon, maple red, oak russet.
+const vec3 PAINTED_FIRST[KIND_COUNT] = {
+	vec3(0.340, 0.200, 0.018), vec3(0.480, 0.215, 0.014), vec3(0.500, 0.155, 0.014), vec3(0.170, 0.200, 0.030), vec3(0.370, 0.330, 0.045),
+	vec3(0.500, 0.150, 0.016), vec3(0.420, 0.245, 0.020), vec3(0.330, 0.290, 0.034), vec3(0.560, 0.440, 0.020), vec3(0.440, 0.350, 0.026),
+	vec3(0.180, 0.110, 0.022), vec3(0.300, 0.060, 0.018), vec3(0.0), vec3(0.0), vec3(0.0), vec3(0.0),
+	vec3(0.370, 0.180, 0.026), vec3(0.340, 0.320, 0.040), vec3(0.500, 0.380, 0.022), vec3(0.500, 0.340, 0.028) };
+const vec3 PAINTED_LAST[KIND_COUNT] = {
+	vec3(0.350, 0.045, 0.018), vec3(0.370, 0.100, 0.016), vec3(0.460, 0.040, 0.014), vec3(0.210, 0.160, 0.028), vec3(0.430, 0.330, 0.036),
+	vec3(0.420, 0.038, 0.014), vec3(0.400, 0.085, 0.016), vec3(0.420, 0.240, 0.022), vec3(0.540, 0.350, 0.016), vec3(0.420, 0.210, 0.018),
+	vec3(0.260, 0.048, 0.022), vec3(0.330, 0.036, 0.016), vec3(0.0), vec3(0.0), vec3(0.0), vec3(0.0),
+	vec3(0.270, 0.095, 0.024), vec3(0.420, 0.300, 0.030), vec3(0.460, 0.260, 0.018), vec3(0.470, 0.260, 0.020) };
+// Only a few oaks and beeches keep dry leaves, all others are quite bare.
+const float PAINTED_WINTER_OAK = 0.14;
+const float PAINTED_WINTER_BEECH = 0.08;
+
+float painted_leaf_share(int kind, float luck) {
+	float winter = kind == 16 ? PAINTED_WINTER_OAK : (kind == 1 ? PAINTED_WINTER_BEECH * step(0.6, luck) : 0.0);
+	return (kind == 12 ? 0.0 : 1.0) * (season.x + season.y + season.z) + winter * season.w;
+}
+
+vec3 painted_autumn(int kind, float turned) {
+	return mix(SUMMER_LEAF[kind] * vec3(2.3, 1.9, 1.2), mix(PAINTED_FIRST[kind], PAINTED_LAST[kind], turned), smoothstep(0.04, 0.24, turned));
 }
 
 // turned: 0 = just beginning to change colour, 1 = far on.

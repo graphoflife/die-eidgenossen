@@ -107,7 +107,7 @@ func _scatter(animal: Animal) -> void:
 	var group: LifeGroup = animal.group
 	group.calm = 0.0
 	group.left = 5.0
-	var away: Vector3 = animal.at - sense.person
+	var away: Vector3 = animal.at - sense.threat(animal.at)
 	away.y = 0.0
 	for i: int in 10:
 		var next: Vector3 = animal.at + away.normalized().rotated(Vector3.UP, randf_range(-1.4, 1.4)) * randf_range(2.5, 5.5)

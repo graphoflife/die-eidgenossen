@@ -37,6 +37,21 @@ static func take(tree: StandingTrees.One) -> PreparedTree:
 	return it
 
 
+## One for a tree that keeps it for itself.
+static func make(tree: StandingTrees.One) -> PreparedTree:
+	var fresh := PreparedTree.new()
+	fresh._start(tree)
+	return fresh
+
+
+func is_done() -> bool:
+	return _task < 0 or WorkerThreadPool.is_task_completed(_task)
+
+
+func finish() -> void:
+	_wait()
+
+
 static func forget() -> void:
 	for it: PreparedTree in _kept:
 		it._wait()

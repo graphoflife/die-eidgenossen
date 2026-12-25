@@ -5,6 +5,9 @@ extends RefCounted
 ## with look(). The kinds of places are those of data/plants.json.
 
 ## Steepness is 1 - normal.y, as in terrain.gdshader.
+## Ground this much higher than the mean so many metres around it stays dry.
+const HILLTOP_REACH: float = 16.0
+const HILLTOP_DROP: float = 0.5
 const GENTLE: float = 0.09
 const MEADOW_STEEP: float = 0.17
 const STONY_FROM: float = 0.10
@@ -76,7 +79,7 @@ func _places(soft: float) -> int:
 		found |= PlantBook.SHORE
 	if forest > 0.35:
 		return found
-	if steep < 0.035 and noise(at * 0.0055 + Vector2(0.08, 0.92)) > 0.57 or found & PlantBook.SHORE:
+	if steep < 0.035 and noise(at * 0.0055 + Vector2(0.08, 0.92)) > 0.57 and not _drains() or found & PlantBook.SHORE:
 		found |= PlantBook.DAMP
 	elif steep < MEADOW_STEEP:
 		found |= (PlantBook.MEADOW if sea < HAY_UP_TO else 0) | (PlantBook.PASTURE if sea > ALPS_FROM else 0)
@@ -92,6 +95,14 @@ func _places(soft: float) -> int:
 	if snow < 0.0 and snow > -SNOW_EDGE and steep < 0.25:
 		found |= PlantBook.SNOW_BED
 	return found
+
+
+## Water runs off a hilltop: the ground around lies lower.
+func _drains() -> bool:
+	var around: float = 0.0
+	for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		around += _shape.height_at(at.x + side.x * HILLTOP_REACH, at.y + side.y * HILLTOP_REACH) * 0.25
+	return height - around > HILLTOP_DROP
 
 
 ## As old_snow() in shaders/include/ground_color.gdshaderinc: above 0 it lies here in spring.

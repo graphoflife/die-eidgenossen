@@ -32,12 +32,5 @@ static func show(text: String) -> void:
 	var visit: Array = VISITS[text]
 	var spot: Vector2 = SPOT_1993 if visit[0] == ChapelBridge.FIRE_YEAR else SPOT
 	ChapelBridge.in_flames = visit[4]
-	Journey.visit(Plan1478.ZERO + Vector2(spot.x, -spot.y), visit[5], visit[0])
-	Journey.arrive_turn = deg_to_rad(LOOK)
-	# Behind the dark picture.
-	await Journey.get_tree().create_timer(Journey.fade_seconds + 0.05).timeout
-	Season.use(visit[1])
-	if visit[0] == ChapelBridge.FIRE_YEAR:
-		Season.day = FIRE_DAY
-	DayClock.set_hours(visit[2])
-	Weather.jump_to(visit[3])
+	Journey.walk({name = visit[5], middle = Plan1478.ZERO + Vector2(spot.x, -spot.y), year = visit[0], season = visit[1], hour = visit[2], weather = visit[3],
+			turn = deg_to_rad(LOOK), day = FIRE_DAY if visit[0] == ChapelBridge.FIRE_YEAR else 0})

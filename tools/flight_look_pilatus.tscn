@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/flight_look.gd" id="1"]
+
+[node name="FlightLook" type="Node"]
+script = ExtResource("1")
+from = &"pilatus"
+hour = 13.0

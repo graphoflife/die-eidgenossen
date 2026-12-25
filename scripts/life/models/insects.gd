@@ -100,16 +100,19 @@ static func _dot(place: Vector2, middle: Vector2, radius: float, soft: float = 0
 	return smoothstep(radius * (1.0 + soft), radius * (1.0 - soft), place.distance_to(middle))
 
 
-static var _noise: FastNoiseLite
+static var _noise: FastNoiseLite = _make_noise()
+
+
+static func _make_noise() -> FastNoiseLite:
+	var made := FastNoiseLite.new()
+	made.seed = 1478
+	made.frequency = 0.2
+	made.fractal_octaves = 3
+	return made
 
 
 ## Speckled, for undersides: 0-1.
 static func _speck(place: Vector2, fine: float) -> float:
-	if _noise == null:
-		_noise = FastNoiseLite.new()
-		_noise.seed = 1478
-		_noise.frequency = 0.2
-		_noise.fractal_octaves = 3
 	return clampf(0.5 + 0.9 * _noise.get_noise_2dv(place * fine), 0.0, 1.0)
 
 

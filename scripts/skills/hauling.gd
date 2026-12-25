@@ -41,6 +41,10 @@ static func log_near(tree: SceneTree, at: Vector3) -> LogPiece:
 	return null
 
 
+func hints() -> Array:
+	return [[&"move_forward", "pull"], [&"use", "jerk it loose"], [&"put_away", "let go"]]
+
+
 func _begin() -> void:
 	_hook = CraftTools.hook()
 	_hook.top_level = true

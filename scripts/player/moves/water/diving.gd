@@ -57,6 +57,10 @@ var _last_air := Vector3.ZERO
 var _roll: float = 0.0
 
 
+func in_water() -> bool:
+	return true
+
+
 func _begin() -> void:
 	yaw = figure.global_rotation.y
 	_last_air = player.global_position

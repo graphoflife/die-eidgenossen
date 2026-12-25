@@ -1,7 +1,7 @@
 class_name RoomZone
 extends Node3D
 ## A roofed room. The one nearest to the camera tells the shaders where no rain or fog may be, and everyone
-## else how far the camera is inside. Must be turned in steps of 90 degrees.
+## else how far the camera is inside. It may be turned around the upright axis.
 
 ## 0 = outside, 1 = well inside.
 signal inside_changed(amount: float)
@@ -21,7 +21,9 @@ func _process(_delta: float) -> void:
 	if camera == null:
 		return
 	if _is_nearest(camera.global_position):
-		var half: Vector3 = (global_basis * size).abs() * 0.5
+		var half: Vector3 = size * 0.5
+		var turn: float = global_rotation.y
+		RenderingServer.global_shader_parameter_set(&"room_turn", Vector2(cos(turn), sin(turn)))
 		RenderingServer.global_shader_parameter_set(&"room_min", global_position - half)
 		RenderingServer.global_shader_parameter_set(&"room_max", global_position + half)
 	var p: Vector3 = to_local(camera.global_position).abs() - size * 0.5

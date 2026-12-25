@@ -4,7 +4,11 @@ extends LifeKind
 ## cud, lick their flanks and get up hind legs first; the dog that sits in the
 ## yard. They know people and only step aside.
 
-enum {GRAZE, LOOK, STEP, LIE, SIT, LICK}
+enum {GRAZE, LOOK, STEP, LIE, SIT, LICK, BOLT}
+
+## Running away after a blow: metres per second, seconds.
+@export var bolt_pace: float = 5.2
+@export var bolt_seconds := Vector2(2.2, 3.6)
 
 @export var walk_pace: float = 0.55
 @export var spread: float = 7.0
@@ -197,7 +201,64 @@ func _hold(animal: Animal, share: float) -> void:
 	stand_on_ground(animal, minf(share * 2.0, 1.0))
 
 
+## It jumps up and runs, and the others look round.
+func be_struck(animal: Animal, hit: Hit) -> void:
+	animal.state = BOLT
+	animal.left = randf_range(bolt_seconds.x, bolt_seconds.y)
+	animal.goal = (hit.way * Vector3(1, 0, 1)).normalized()
+	animal.look = 0.0
+	say(voice, voices, animal.at + Vector3.UP * 0.6, voice_db + 6.0)
+	for other: Animal in animals:
+		if other != animal and other.at.distance_to(animal.at) < 7.0 and other.state != BOLT:
+			other.state = LOOK
+			other.left = randf_range(3.0, 6.0)
+
+
+## A bang: the whole herd runs, each a little differently.
+func _run_from(animal: Animal, bang: Vector3) -> void:
+	animal.state = BOLT
+	animal.left = randf_range(bolt_seconds.x, bolt_seconds.y) + 0.8
+	var away: Vector3 = (animal.at - bang) * Vector3(1, 0, 1)
+	animal.goal = (away.normalized() if away.length() > 0.1 else Vector3.RIGHT).rotated(Vector3.UP, randf_range(-0.5, 0.5))
+	animal.look = 0.0
+	if randf() < 0.3:
+		say(voice, voices, animal.at + Vector3.UP * 0.6, voice_db + 6.0)
+
+
+## goal is the direction here, not a place.
+func _bolt(animal: Animal, delta: float) -> void:
+	animal.lean = animal.ease_to(animal.lean, 0.0, 8.0, delta)
+	animal.sink = animal.ease_to(animal.sink, 0.0, 8.0, delta)
+	animal.nod = animal.ease_to(animal.nod, 0.0, 6.0, delta)
+	animal.going = move_toward(animal.going, 2.0, delta * 5.0)
+	var pace: float = bolt_pace * smoothstep(0.0, 1.6, animal.going) * smoothstep(0.0, 0.6, animal.left)
+	var there: Vector3 = animal.at + animal.goal * maxf(length_of(animal), 0.8)
+	there = sense.on_ground(there.x, there.z)
+	if not sense.is_inside_land(there.x, there.z) or sense.water_depth(there.x, there.z) > 0.3 \
+			or not sense.is_way_open(animal.at + animal.goal * (solid.x + solid.y), there + animal.goal * solid.x, maxf(solid.y, 0.08), 0.3 + solid.y, 0.3 + solid.y * 2.0):
+		# Something in the way: along it.
+		animal.goal = animal.goal.rotated(Vector3.UP, (1.0 if animal.luck > 0.5 else -1.0) * 6.0 * delta)
+		pace *= 0.35
+	animal.face(animal.goal, 7.0, delta)
+	animal.at += animal.goal * pace * delta
+	animal.stride(pace * delta, measure(animal, &"stride_run", 1.4))
+	stand_on_ground(animal, 1.0 - exp(-10.0 * delta))
+	if animal.left <= 0.0:
+		animal.state = LOOK
+		animal.left = randf_range(4.0, 8.0)
+		animal.home = animal.at
+	_move_body(animal)
+
+
 func act(animal: Animal, delta: float) -> void:
+	if animal.state == BOLT:
+		animal.left -= delta
+		_bolt(animal, delta)
+		return
+	var bang: Vector3 = Surroundings.bang_near(animal.at)
+	if bang != Vector3.INF:
+		_run_from(animal, bang)
+		return
 	animal.left -= delta
 	var near: bool = animal.at.distance_to(sense.person) < notices
 	# In the evening they are led into the stable, when nobody looks.

@@ -14,6 +14,8 @@ var yaw: float = 0.0
 var pitch: float = -0.1
 var distance: float = 3.6
 var aside: float = 0.8
+## Degrees taken from the field of view, to come nearer to a face.
+var narrow: float = 0.0
 var worth: float = -INF
 
 

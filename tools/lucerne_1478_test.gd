@@ -3,7 +3,7 @@ extends Node
 ## lucerne_1478_bridges.tscn or lucerne_1478_gates.tscn and press F6. They can run at the
 ## same time.
 
-@export_enum("plan", "bridges", "hof", "gates", "streets", "small_town", "journey", "years") var part: String = "plan"
+@export_enum("plan", "bridges", "hof", "gates", "streets", "small_town", "journey", "journey_pilatus", "years", "fire", "boat") var part: String = "plan"
 
 const TIME_SCALE: float = 3.0
 ## So far below the street nobody may ever come on a bridge or a quay.
@@ -42,8 +42,11 @@ func _ready() -> void:
 			"hof": await _follow("crosses the hofbruecke", Array(Plan1478.bridge("hofbruecke")))
 			"gates": await _test_gates()
 			"streets": await _test_streets(["Kapellgasse", "Weggisgasse"])
-			"journey": await _test_journey()
-			"years": await _test_years()
+			"journey": await _test_journey(&"entlebuch_1478", "World/Signpost")
+			"journey_pilatus": await _test_journey(&"pilatus", "World/SignpostPilatus")
+			"years": await _test_years(false)
+			"fire": await _test_years(true)
+			"boat": await _test_boat()
 			"small_town": await _walk_all(["Krongasse", "Burgergasse", "Over the brook", "Lower brook bridge", "To the Kriens gate"])
 	print("lucerne 1478 test: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
@@ -116,20 +119,23 @@ func _test_gates() -> void:
 		await _follow("passes the %s" % gate[0], [way[0], Vector2(gate[1], gate[2]), way[1]])
 
 
-## In from the start valley, from Entlebuch and back.
-func _test_journey() -> void:
-	for step: Array in [[&"entlebuch", "World/Signpost"], [&"lucerne_1478", "World/Signpost"], [&"entlebuch_1478", "World/Signpost"], [&"lucerne_1478", "World/Signpost"], [&"pilatus", "World/Signpost"], [&"lucerne_1478", "World/SignpostPilatus"]]:
+## To Entlebuch or the Pilatus and back.
+func _test_journey(there: StringName, back_at: String) -> void:
+	for step: Array in [[there, "World/Signpost"], [&"lucerne_1478", back_at]]:
 		Journey.travel(step[0])
 		await _arrived()
 		var post: Node3D = get_tree().current_scene.get_node(step[1])
 		var away: float = _player.global_position.distance_to(post.global_position)
 		_check("arrives in %s beside its signpost" % step[0], TerrainShape.place == step[0] and _player.is_on_floor() and away < 30.0, "%.0f m" % away)
-	_check("no road leads to a retired place", _retired_signs().is_empty(), str(_retired_signs()))
+	_check("every signpost leads to a place that exists", _lost_signs().is_empty(), str(_lost_signs()))
 
 
 ## The years of the chapel bridge.
-func _test_years() -> void:
+## Up to our story, or the fire of 1993 and after.
+func _test_years(late: bool) -> void:
 	for text: String in BridgeTimes.VISITS:
+		if (int(BridgeTimes.VISITS[text][0]) > 1478) != late:
+			continue
 		BridgeTimes.show(text)
 		await _arrived()
 		_check("bridge: %s" % text, WorldTime.year == int(BridgeTimes.VISITS[text][0]) and get_tree().current_scene.scene_file_path.contains("lucerne") and _player.is_on_floor() and _player.global_position.y > 0.2,
@@ -197,8 +203,8 @@ func _check(what: String, good: bool, detail: String) -> void:
 		_failures += 1
 
 
-## Signposts of all places that still lead to a town nobody should reach.
-func _retired_signs() -> PackedStringArray:
+## Signposts of all places that lead nowhere.
+func _lost_signs() -> PackedStringArray:
 	var found: PackedStringArray = []
 	for file: String in ResourceLoader.list_directory("res://scenes"):
 		if not file.ends_with(".tscn"):
@@ -206,8 +212,41 @@ func _retired_signs() -> PackedStringArray:
 		var state: SceneState = (load("res://scenes/" + file) as PackedScene).get_state()
 		for node: int in state.get_node_count():
 			for i: int in state.get_node_property_count(node):
-				if state.get_node_property_name(node, i) == &"leads_to" and state.get_node_property_value(node, i) in Journey.RETIRED:
+				if state.get_node_property_name(node, i) == &"leads_to" and not ResourceLoader.exists(Journey.scene_of(state.get_node_property_value(node, i))):
 					found.append(file)
-	if (load("res://scripts/travel/signpost.gd") as GDScript).get_property_default_value(&"leads_to") in Journey.RETIRED:
+	if not ResourceLoader.exists(Journey.scene_of((load("res://scripts/travel/signpost.gd") as GDScript).get_property_default_value(&"leads_to"))):
 		found.append("signpost.gd")
 	return found
+
+
+## Gets in from the landing stage, rows out, comes back and steps ashore.
+func _test_boat() -> void:
+	var boat: RowingBoat = get_tree().current_scene.get_node("World/RowingBoat")
+	var home: Transform3D = boat.global_transform
+	# The landing stage lies west of the boat.
+	_player.global_position = home.origin + Vector3(-3.2, 2.0, 0.0)
+	_player.velocity = Vector3.ZERO
+	await _wait(0.8)
+	_check("stands beside the boat", _player.is_on_floor(), "%.1f m from it" % _player.global_position.distance_to(home.origin))
+	await _press(&"interact")
+	Input.action_press(&"move_forward")
+	await _wait(6.0)
+	Input.action_release(&"move_forward")
+	_check("rows out", boat.global_position.distance_to(home.origin) > 8.0 and _player.global_position.distance_to(boat.global_position) < 1.0, "%.1f m" % boat.global_position.distance_to(home.origin))
+	boat.global_transform = home
+	boat.set("_speed", 0.0)
+	await _wait(0.5)
+	await _press(&"interact")
+	await _wait(0.8)
+	var above: float = _player.global_position.y - _shape.water_level_at(home.origin.x, home.origin.z)
+	_check("steps ashore", _player.is_on_floor() and above > 0.2 and _player.is_physics_processing(), "%.1f m above the water" % above)
+
+
+## Like a real key press, which arrives at the start of a frame.
+func _press(action: StringName) -> void:
+	for pressed: bool in [true, false]:
+		var key := InputEventAction.new()
+		key.action = action
+		key.pressed = pressed
+		Input.parse_input_event(key)
+		await _wait(0.2)

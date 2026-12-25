@@ -18,6 +18,10 @@ var _wheel := Node3D.new()
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	var shape: TerrainShape = TerrainShape.shared()
 	position = Vector3(plan.x, shape.water_line() + FLOOR, plan.y)
 	var site := SiteSketch.new(position, shape)

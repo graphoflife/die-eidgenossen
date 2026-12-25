@@ -22,8 +22,18 @@ var rng: RandomNumberGenerator
 var at := Transform3D.IDENTITY
 ## Which sides of a slab are drawn; walls nobody passes save the edges.
 var slab_faces: int = MeshSketch.NO_BACK
+## Longest side of the pieces large faces are cut into, metres; 0 = not cut.
+var face_piece: float = 0.0
 ## While a wall with holes is cut: `far` has it already as one piece.
 var _in_wall: bool = false
+## Nobody at home: no pane glows in the evening.
+var unlit: bool = false
+## Panes the sun shines through; null = they belong to `base`.
+var glass_of_rooms: MeshSketch
+## Volumes of what stands out of the wall: middle, size, turn. And seats: place, length.
+## Only houses of the kit make bodies of them; all walls of a house share the lists.
+var solids: Array[Array] = []
+var seats: Array[Array] = []
 var _wall_z: float = -INF
 
 
@@ -36,8 +46,38 @@ func seen_from(place: Transform3D) -> HouseBrush:
 	other.green = green
 	other.far = far
 	other.rng = rng
+	other.face_piece = face_piece
+	other.unlit = unlit
+	other.glass_of_rooms = glass_of_rooms
+	other.solids = solids
+	other.seats = seats
 	other.at = at * place
 	return other
+
+
+## Draws into nothing, but takes as many random numbers as ever.
+func unseen() -> HouseBrush:
+	var other: HouseBrush = seen_from(Transform3D.IDENTITY)
+	other.base = MeshSketch.new()
+	other.near = MeshSketch.new()
+	other.fine = MeshSketch.new()
+	other.green = MeshSketch.new()
+	other.far = null
+	other.solids = []
+	other.seats = []
+	return other
+
+
+## A volume nobody walks through.
+func solid(middle: Vector3, size: Vector3, place := Transform3D.IDENTITY) -> void:
+	var there: Transform3D = at * place
+	solids.append([there * middle, size, there.basis.orthonormalized()])
+
+
+## A bench: solid, and one may sit down on it.
+func seat(place: Transform3D, wide: float) -> void:
+	solid(Vector3(0, 0.24, 0), Vector3(wide, 0.49, 0.36), place)
+	seats.append([at * place, wide])
 
 
 func chance(share: float) -> bool:
@@ -170,16 +210,36 @@ func face(sketch: MeshSketch, a: Vector3, b: Vector3, c: Vector3, d: Vector3, ou
 		else:
 			far.quad(at * b, at * a, at * d, at * c, color)
 		far.grain = Vector3.ZERO
-	if turned.dot(out) > 0.0:
+	if face_piece > 0.0 and sketch == base:
+		_face_in_pieces(a, b, c, d, turned.dot(out) > 0.0, color)
+	elif turned.dot(out) > 0.0:
 		sketch.quad(at * a, at * b, at * c, at * d, color)
 	else:
 		sketch.quad(at * b, at * a, at * d, at * c, color)
 
 
+## A large wall of a bent house needs points between its corners, or the timbers
+## in front of it, which bend, sink into it.
+func _face_in_pieces(a: Vector3, b: Vector3, c: Vector3, d: Vector3, outside: bool, color: Color) -> void:
+	var columns: int = maxi(ceili(maxf(a.distance_to(b), d.distance_to(c)) / face_piece), 1)
+	var rows: int = maxi(ceili(maxf(a.distance_to(d), b.distance_to(c)) / face_piece), 1)
+	var point := func(i: int, k: int) -> Vector3:
+		var t: float = float(i) / columns
+		return at * a.lerp(b, t).lerp(d.lerp(c, t), float(k) / rows)
+	for k: int in rows:
+		for i: int in columns:
+			if outside:
+				base.quad(point.call(i, k), point.call(i + 1, k), point.call(i + 1, k + 1), point.call(i, k + 1), color)
+			else:
+				base.quad(point.call(i + 1, k), point.call(i, k), point.call(i, k + 1), point.call(i + 1, k + 1), color)
+
+
 ## Glass that may glow in the evening.
 func pane(p: Vector3, size: Vector2) -> void:
-	var glass := Color(0.05, 0.05, rng.randf(), PANE_ALPHA)
-	base.box(at * (p - Vector3(0, 0, 0.01)), Vector3(size.x, size.y, 0.02), glass, at.basis, MeshSketch.FRONT_ONLY)
+	# Drawn in any case: a dark house is the same house.
+	var evening: float = rng.randf()
+	var glass := Color(0.05, 0.05, 0.0 if unlit else evening, PANE_ALPHA)
+	(base if glass_of_rooms == null else glass_of_rooms).box(at * (p - Vector3(0, 0, 0.01)), Vector3(size.x, size.y, 0.02), glass, at.basis, MeshSketch.FRONT_ONLY)
 	if far != null:
 		far.box(at * Vector3(p.x, p.y, maxf(p.z, _wall_z + 0.03 if p.z > _wall_z - DEEP else p.z)), Vector3(size.x, size.y, 0.02), glass, at.basis, MeshSketch.FRONT_ONLY)
 

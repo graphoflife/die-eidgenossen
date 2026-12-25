@@ -1,0 +1,52 @@
+{
+ "about": "Everything the building kit knows about how houses look. Colours: red, green, blue as the game counts them (linear). Shares between 0 and 1. docs/BUILDING_KIT.md explains the parameters.",
+ "regions": {
+  "alps": {
+   "build": {"logs": 0.80, "boards": 0.08, "timber": 0.0, "stone": 0.12},
+   "stone_ground": 0.75, "steepness": [0.23, 0.29], "eaves": [1.25, 1.7], "gable_out": [1.3, 1.9], "gable_front": 0.9, "hipped": 0.05,
+   "cover": {"weighted": 0.7, "shingles": 0.3, "tiles": 0.0}, "pent_roofs": 0.15, "gallery": 0.35, "side_gallery": 0.45, "jetty": 0.0, "stepped": 0.0, "oriel": 0.0, "spread": 1.08
+  },
+  "hills": {
+   "build": {"logs": 0.62, "boards": 0.14, "timber": 0.18, "stone": 0.06},
+   "stone_ground": 0.7, "steepness": [0.36, 0.64], "eaves": [1.15, 1.6], "gable_out": [1.0, 1.5], "gable_front": 0.6, "hipped": 0.25,
+   "cover": {"weighted": 0.0, "shingles": 0.45, "tiles": 0.55}, "pent_roofs": 0.9, "gallery": 0.15, "side_gallery": 0.55, "jetty": 0.0, "stepped": 0.0, "oriel": 0.0, "spread": 1.0
+  },
+  "lowland": {
+   "build": {"logs": 0.0, "boards": 0.12, "timber": 0.68, "stone": 0.20},
+   "stone_ground": 0.55, "steepness": [0.56, 0.86], "eaves": [0.85, 1.2], "gable_out": [0.55, 0.9], "gable_front": 0.55, "hipped": 0.5,
+   "cover": {"weighted": 0.0, "shingles": 0.12, "tiles": 0.88}, "pent_roofs": 0.1, "gallery": 0.08, "side_gallery": 0.2, "jetty": 0.6, "stepped": 0.0, "oriel": 0.05, "spread": 1.0
+  },
+  "town": {
+   "build": {"logs": 0.0, "boards": 0.30, "timber": 0.35, "stone": 0.35},
+   "stone_ground": 0.7, "steepness": [0.48, 0.84], "eaves": [0.85, 1.15], "gable_out": [0.5, 0.8], "gable_front": 0.45, "hipped": 0.3,
+   "cover": {"weighted": 0.0, "shingles": 0.3, "tiles": 0.7}, "pent_roofs": 0.0, "gallery": 0.2, "side_gallery": 0.0, "jetty": 0.9, "stepped": 0.4, "oriel": 0.3, "spread": 0.8
+  }
+ },
+ "centuries": {
+  "13": {"light": [0.40, 0.55], "sill": 1.10, "shingles": 0.9, "stone": 0.6, "groups": 0.0, "shutters": 0.05, "colour": 0.15, "trim": 0.0, "higher": -0.15, "chimneys": 0.0},
+  "15": {"light": [0.48, 0.72], "sill": 1.02, "shingles": 0.4, "stone": 0.9, "groups": 0.45, "shutters": 0.8, "colour": 0.8, "trim": 0.9, "higher": 0.0, "chimneys": 1.0},
+  "17": {"light": [0.54, 0.92], "sill": 0.95, "shingles": 0.1, "stone": 1.1, "groups": 0.75, "shutters": 1.0, "colour": 1.0, "trim": 1.25, "higher": 0.10, "chimneys": 1.0},
+  "19": {"light": [0.72, 1.22], "sill": 0.78, "shingles": 0.0, "stone": 3.2, "groups": 0.10, "shutters": 1.3, "colour": 1.25, "trim": 0.6, "higher": 0.40, "chimneys": 1.0}
+ },
+ "kinds": {
+  "house":  {"width": [6.8, 11.0], "depth": [7.6, 11.4], "floors": [2, 3], "front": ["window", "door", "window", "window"], "things": 1.0, "chimneys": 1},
+  "inn":    {"width": [9.0, 13.0], "depth": [9.5, 12.5], "floors": [3, 4], "front": ["window", "window", "door", "window", "window"], "things": 1.2, "chimneys": 2, "gallery": 1.0, "sign": "inn", "grand": 0.25},
+  "farm":   {"width": [8.6, 12.0], "depth": [11.0, 16.0], "floors": [2, 3], "front": ["window", "window", "door", "window"], "things": 1.4, "chimneys": 1, "barn": 0.42},
+  "shop":   {"width": [6.2, 8.8], "depth": [8.0, 11.0], "floors": [2, 3], "front": ["shop", "door", "window"], "things": 1.2, "chimneys": 1},
+  "smithy": {"width": [7.4, 9.6], "depth": [8.0, 10.5], "floors": [2, 2], "front": ["gate", "window", "door"], "things": 1.0, "chimneys": 2, "stone_ground": 1.0, "sign": "smithy"},
+  "mill":   {"width": [7.6, 10.0], "depth": [9.0, 12.0], "floors": [3, 3], "front": ["window", "door", "window"], "things": 1.2, "chimneys": 1, "stone_ground": 1.0, "wheel": 1.0},
+  "barn":   {"width": [7.0, 10.5], "depth": [8.0, 13.0], "floors": [2, 2], "front": ["gate"], "things": 0.5, "chimneys": 0, "blind": 1.0},
+  "hut":    {"width": [4.6, 6.4], "depth": [5.2, 7.6], "floors": [1, 1], "front": ["door", "window"], "things": 0.7, "chimneys": 0, "stone_ground": 0.3}
+ },
+ "moods": {
+  "warm": {"plaster": [[0.92, 0.74, 0.44], [0.90, 0.62, 0.30], [0.93, 0.80, 0.56], [0.86, 0.52, 0.28]], "shutters": [[0.36, 0.045, 0.020], [0.060, 0.170, 0.050], [0.42, 0.20, 0.040]], "wood": [1.05, 1.0, 0.93], "tiles": [[0.390, 0.115, 0.052], [0.350, 0.135, 0.068], [0.290, 0.085, 0.050], [0.215, 0.092, 0.058]]},
+  "cool": {"plaster": [[0.78, 0.76, 0.68], [0.72, 0.75, 0.70], [0.84, 0.80, 0.68], [0.64, 0.68, 0.62]], "shutters": [[0.035, 0.135, 0.150], [0.045, 0.110, 0.190], [0.070, 0.150, 0.085]], "wood": [0.90, 0.98, 1.08], "tiles": [[0.330, 0.150, 0.085], [0.280, 0.150, 0.095], [0.370, 0.140, 0.070]]},
+  "pale": {"plaster": [[0.94, 0.88, 0.74], [0.90, 0.84, 0.72], [0.95, 0.86, 0.68]], "shutters": [[0.200, 0.250, 0.180], [0.330, 0.210, 0.110], [0.260, 0.110, 0.080]], "wood": [1.35, 1.36, 1.36], "tiles": [[0.420, 0.190, 0.100], [0.460, 0.230, 0.120], [0.370, 0.170, 0.095]]},
+  "bold": {"plaster": [[0.80, 0.270, 0.100], [0.93, 0.62, 0.16], [0.56, 0.60, 0.260], [0.90, 0.46, 0.22]], "shutters": [[0.030, 0.170, 0.170], [0.460, 0.050, 0.025], [0.040, 0.190, 0.060], [0.520, 0.300, 0.030]], "wood": [0.85, 0.66, 0.55], "tiles": [[0.460, 0.095, 0.040], [0.380, 0.075, 0.040]]}
+ },
+ "paints": {"ochre": [0.86, 0.50, 0.13], "red": [0.62, 0.185, 0.095], "blue": [0.245, 0.470, 0.500], "white": [0.92, 0.88, 0.78]},
+ "woods": {"new": [0.400, 0.250, 0.125], "used": [0.225, 0.130, 0.068], "old": [0.105, 0.066, 0.043], "silver": [0.275, 0.245, 0.200]},
+ "shingles": {"new": [0.340, 0.255, 0.160], "old": [0.250, 0.235, 0.205]},
+ "moss": [0.105, 0.135, 0.050],
+ "stones": [[0.345, 0.300, 0.220], [0.310, 0.290, 0.240], [0.375, 0.315, 0.215], [0.290, 0.290, 0.250]]
+}

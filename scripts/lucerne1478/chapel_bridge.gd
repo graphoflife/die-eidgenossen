@@ -49,6 +49,10 @@ static func stage_of(year: int) -> Stage:
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	var now: Stage = stage_of(WorldTime.year) if stage == Stage.AUTO else stage
 	match now:
 		Stage.WHOLE:

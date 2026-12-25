@@ -21,7 +21,7 @@ func build() -> void:
 		_build_sword()
 		_build_dagger()
 		_build_bag()
-	elif look.garment != FigureLook.Garment.HABIT:
+	elif look.garment != FigureLook.Garment.HABIT and not look.is_late():
 		_build_purse()
 	match look.carries:
 		FigureLook.Carries.STICK:

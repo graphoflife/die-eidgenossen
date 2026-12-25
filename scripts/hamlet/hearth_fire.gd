@@ -7,6 +7,12 @@ const GROUP: StringName = &"fires"
 @export var light_energy: float = 2.5
 @export var light_range: float = 7.0
 @export var flame_size := Vector2(0.75, 0.85)
+## A forge burns coal: no logs, and no plate of embers below them.
+@export var on_logs: bool = true
+@export var light_color := Color(1.0, 0.80, 0.58)
+
+## How far the light moves, so that shadows dance on the walls.
+var sway: float = 1.0
 
 var _light := OmniLight3D.new()
 var _next_move: float = 0.0
@@ -28,8 +34,9 @@ func _ready() -> void:
 		flame.rotation.y = PI * i / 3.0
 		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(flame)
-	_build_logs()
-	_light.light_color = Color(1.0, 0.80, 0.58)
+	if on_logs:
+		_build_logs()
+	_light.light_color = light_color
 	_light.omni_range = light_range
 	_light.omni_attenuation = 1.35
 	_light.shadow_enabled = true
@@ -56,7 +63,7 @@ func _process(delta: float) -> void:
 	if _seconds < _next_move:
 		return
 	_next_move = _seconds + 0.1
-	_light.position = Vector3(0.05 * sin(_seconds * 5.1), 0.62 + 0.05 * sin(_seconds * 7.7), 0.05 * cos(_seconds * 4.3))
+	_light.position = Vector3(0.05 * sway * sin(_seconds * 5.1), 0.62 + 0.05 * sway * sin(_seconds * 7.7), 0.05 * sway * cos(_seconds * 4.3))
 
 
 func _build_logs() -> void:

@@ -37,6 +37,8 @@ var climate_share: float = 1.0:
 	set(value):
 		climate_share = value
 		RenderingServer.global_shader_parameter_set(&"climate_share", value)
+## Above this height snow lies all year, metres. Set by the place, INF = nowhere.
+var snow_line: float = INF
 ## Above this height the weather prefers to turn to snow and storm.
 @export var mountain_weather_from: float = 160.0
 ## No new valley fog while the sun stands higher than this, degrees.
@@ -62,6 +64,10 @@ var weights: Dictionary = {}
 var wetness: float = 0.0
 ## Brightness of the current lightning flash, 0-1.
 var flash: float = 0.0
+## Share of the usual brightness of all flashes, see Options.soft_flashes.
+var flash_share: float = 1.0
+## Flashes last this much longer than usual; the title wants to be seen.
+var flash_lasts: float = 1.0
 ## All snow fallen so far, in full covers. Footprints use it to fill up.
 var fallen_snow: float = 0.0
 ## Horizontal wind in m/s, x = east, y = south (world x and z).
@@ -148,7 +154,13 @@ func jump_to(id: StringName) -> void:
 func _lay_snow() -> void:
 	for i: int in SNOW_BANDS:
 		var height: float = _band_height(i)
-		_snow[i] = 1.0 if snowfall_at(height) > 0.3 else SeasonWeather.lying_snow(Season.current, height * climate_share)
+		_snow[i] = 1.0 if snowfall_at(height) > 0.3 else _lasting_snow(height)
+
+
+## Snow that does not melt in this season.
+func _lasting_snow(height: float) -> float:
+	var kept: float = SeasonWeather.lying_snow(Season.current, height * climate_share)
+	return kept if is_inf(snow_line) else maxf(kept, smoothstep(snow_line - 4.0, snow_line + 4.0, height))
 
 
 ## Same, but the snow on the ground stays.
@@ -201,9 +213,13 @@ func _band_height(band: int) -> float:
 	return band * SNOW_TOP / (SNOW_BANDS - 1) / climate_share
 
 
+## On a journey the camera is far above all weather; it then counts as this high.
+var highest_eye: float = INF
+
+
 func viewer_height() -> float:
 	var camera: Camera3D = get_viewport().get_camera_3d()
-	return camera.global_position.y if camera != null else 0.0
+	return minf(camera.global_position.y, highest_eye) if camera != null else 0.0
 
 
 func _update_snow(delta: float) -> void:
@@ -212,14 +228,14 @@ func _update_snow(delta: float) -> void:
 		var height: float = _band_height(i)
 		var warm: float = clampf((temperature_at(height) - 0.8) / 6.0, 0.0, 1.0) + rainfall_at(height) * 0.8
 		# What the season keeps does not melt.
-		var least: float = minf(SeasonWeather.lying_snow(Season.current, height * climate_share), _snow[i])
+		var least: float = minf(_lasting_snow(height), _snow[i])
 		_snow[i] = clampf(_snow[i] + delta * (snowfall_at(height) / snow_seconds - warm / melt_seconds), least, 1.0)
 
 
 ## A flash is one bright and one weaker pulse, never a flicker.
 func _update_lightning(delta: float) -> void:
 	_flash_age += delta
-	flash = _flash_strength * (exp(-_flash_age * 9.0) + 0.45 * exp(-absf(_flash_age - 0.42) * 11.0))
+	flash = flash_share * _flash_strength * (exp(-_flash_age * 9.0 / flash_lasts) + 0.45 * exp(-absf(_flash_age / flash_lasts - 0.42) * 11.0))
 	if current.lightning < 0.05:
 		return
 	_next_flash -= delta * current.lightning
@@ -237,6 +253,9 @@ func strike(metres: float) -> void:
 
 func _update_auto(delta: float) -> void:
 	if not auto_change or target_state == &"":
+		return
+	# While the clock stands (on a journey) the weather waits too.
+	if not DayClock.running:
 		return
 	_hold_left -= delta
 	if _hold_left <= 0.0:

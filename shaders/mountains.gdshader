@@ -97,13 +97,18 @@ void fragment() {
 	// Gentle ground is mown or grazed, steep ground is left to the trees.
 	float wooded = patches + ragged + mix(0.03, smoothstep(0.02, 0.16, steep + (ridge - 0.5) * 0.05) * 0.16, beyond);
 	wooded -= farmed * 0.075;
+	// An invented valley: woods stand in clumps between large meadows on gentle ground.
+	float clearing = smoothstep(0.47, 0.57, textureLod(noise_tex, land * 0.0013 + 0.45, 1.5).r + (broad - 0.5) * 0.12) * step(1.5, climate_share);
+	wooded -= clearing * smoothstep(0.40, 0.10, steep) * 0.45;
 	float forest = smoothstep(mix(0.17, 0.33, beyond), mix(0.33, 0.43, beyond), wooded - beyond * smoothstep(0.60, 0.80, gully) * smoothstep(0.08, 0.2, steep) * 0.30);
 	forest *= 1.0 - smoothstep(-0.22, 0.22, (line - tree_line) / 130.0 + ragged * 1.3);
 	forest = smoothstep(0.25, 0.50, forest);
 	// Crowns: small heaps, lit on the side of the sun.
 	float crowns = texture(noise_tex, land * 0.031).r;
 	float towards_sun = texture(noise_tex, land * 0.031 + sun_dir.xz * 0.014).r;
-	float crown_light = clamp(0.42 + (crowns - towards_sun) * 3.4 + (fine - 0.5) * 1.3 + (relief.z - 0.5) * 0.5, 0.0, 1.0);
+	// Where a crown is no larger than a dot on the screen, whole groups of trees take its place.
+	float dots = smoothstep(0.5, 1.8, length(fwidth(land)));
+	float crown_light = clamp(0.42 + mix((crowns - towards_sun) * 3.4 + (fine - 0.5) * 1.3, (broad - 0.5) * 0.9 + (medium - 0.5) * 0.5, dots) + (relief.z - 0.5) * 0.5, 0.0, 1.0);
 	float beech = smoothstep(0.35, 0.80, broad * 0.6 + patches * 0.2 + fine * 0.2) * smoothstep(230.0, 70.0, cold);
 	vec3 needles = mix(vec3(0.008, 0.026, 0.020), vec3(0.046, 0.088, 0.030), crown_light);
 	// Beech, maple and birch below; in autumn copper, rust and gold side by side.
@@ -153,7 +158,9 @@ void fragment() {
 	color *= mix(1.0, 0.62, wetness * (1.0 - snow));
 
 	// Fresh snow, as on the near ground; trees show dark through it.
-	float cover = fresh_snow(cold);
+	// Where the snow line lies among the summits it climbs and falls with ribs and gullies.
+	float uneven = (ridge - 0.5 + patches - 0.5) * 60.0 * smoothstep(1.5, 3.0, climate_share);
+	float cover = fresh_snow(cold + uneven);
 	float spots = broad * 0.35 + medium * 0.35 + fine * 0.30;
 	float white = smoothstep(spots * 0.75, spots * 0.75 + 0.22, cover) * smoothstep(0.62, 0.42, steep - (bands - 0.5) * 0.25 * rocky);
 	// Winter snow stays on the boughs, a passing fall soon drops off.

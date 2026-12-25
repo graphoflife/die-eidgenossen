@@ -50,32 +50,27 @@ func find_place() -> Vector3:
 ## branches; empty if there is no fine tree there.
 func _feel_trunk(middle: Vector3) -> Array:
 	var rows: Array = []
-	var forest: Node = get_node_or_null("../../Forest")
-	for child: Node in (forest.get_children() if forest != null else []):
-		var trees := child as MultiMeshInstance3D
-		if trees == null or trees.visibility_range_end <= 0.0 or not (trees.global_transform * trees.custom_aabb).has_point(middle + Vector3.UP):
-			continue
-		for i: int in trees.multimesh.instance_count:
-			var tree: Transform3D = trees.global_transform * trees.multimesh.get_instance_transform(i)
-			if Vector2(tree.origin.x - middle.x, tree.origin.z - middle.z).length() > 0.05:
-				continue
-			var faces: TriangleMesh = trees.multimesh.mesh.generate_triangle_mesh()
-			var back: Transform3D = tree.affine_inverse()
-			for height: float in HEIGHTS:
-				var row := PackedFloat32Array()
-				for k: int in DIRECTIONS:
-					var out := Vector3(sin(TAU * k / DIRECTIONS), 0, cos(TAU * k / DIRECTIONS))
-					var start: Vector3 = back * (middle + Vector3.UP * height + out * FEELER)
-					var hit: Dictionary = faces.intersect_ray(start, (back.basis * -out).normalized())
-					if hit.is_empty():
-						return rows
-					var away: float = (tree * (hit.position as Vector3) - middle - Vector3.UP * height).dot(out)
-					var last: float = row[k - 1] if k > 0 else away
-					if away < 0.03 or away > 0.62 or absf(away - last) > 0.16:
-						return rows
-					row.append(away)
-				rows.append(row)
-			return rows
+	for found: Array in StandingTrees.in_area(Rect2(middle.x - 0.05, middle.z - 0.05, 0.1, 0.1)):
+		var tree: Transform3D = found[1]
+		var kind: TreeWood.Kind = TreeWood.of(found[0])
+		if kind == null or kind.low == null:
+			break
+		var back: Transform3D = tree.affine_inverse()
+		for height: float in HEIGHTS:
+			var row := PackedFloat32Array()
+			for k: int in DIRECTIONS:
+				var out := Vector3(sin(TAU * k / DIRECTIONS), 0, cos(TAU * k / DIRECTIONS))
+				var start: Vector3 = back * (middle + Vector3.UP * height + out * FEELER)
+				var hit: Dictionary = kind.low.intersect_ray(start, (back.basis * -out).normalized())
+				if hit.is_empty():
+					return rows
+				var away: float = (tree * (hit.position as Vector3) - middle - Vector3.UP * height).dot(out)
+				var last: float = row[k - 1] if k > 0 else away
+				if away < 0.03 or away > 0.62 or absf(away - last) > 0.16:
+					return rows
+				row.append(away)
+			rows.append(row)
+		return rows
 	# The shape of the trees is unknown (for example without a screen): a plain post.
 	for i: int in 5:
 		var row := PackedFloat32Array()
@@ -125,7 +120,7 @@ func _place(animal: Animal) -> void:
 
 
 func act(animal: Animal, delta: float) -> void:
-	var there: Vector3 = sense.person - animal.home
+	var there: Vector3 = sense.threat(animal.home) - animal.home
 	var highest: float = _top(animal)
 	var trunk_radius: float = maxf(_bark(_trunks[animal.group], animal.from.x, animal.from.y), 0.1)
 	if animal.state == CLING:
@@ -138,7 +133,7 @@ func act(animal: Animal, delta: float) -> void:
 		if animal.leaving and sense.hidden(animal.at):
 			animal.gone = true
 		var seen: bool = absf(angle_difference(animal.from.x, atan2(there.x, there.z))) < 1.7
-		if animal.left <= 0.0 or (threatened and seen):
+		if animal.left <= 0.0 or (threatened and (seen or Surroundings.bang_near(animal.home) != Vector3.INF)):
 			animal.state = CLIMB
 			animal.goal.y = clampf(animal.from.y + randf_range(-1.0, 1.1), 0.5, highest)
 			animal.goal.x = animal.from.x + randf_range(-0.8, 0.8)
@@ -146,6 +141,9 @@ func act(animal: Animal, delta: float) -> void:
 				# To the far side, and a little higher.
 				animal.goal.x = animal.from.x + angle_difference(animal.from.x, atan2(-there.x, -there.z) + randf_range(-0.5, 0.5))
 				animal.goal.y = minf(animal.from.y + randf_range(0.6, 1.6), highest)
+				if highest - animal.from.y < 0.4:
+					# At the top already: down the trunk instead of sitting still.
+					animal.goal.y = maxf(animal.from.y - randf_range(0.6, 1.6), 0.5)
 			animal.left = randf_range(0.6, 3.5)
 	else:
 		animal.going = move_toward(animal.going, 2.0, delta * 12.0)

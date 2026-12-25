@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/hook_test_valley.gd" id="1"]
+
+[node name="HookTestValley" type="Node"]
+script = ExtResource("1")
+throws = 12
+ways = Array[String](["gorge_way", "saddle_way"])
+luck = 6

@@ -54,4 +54,4 @@ func arrow_hit(_point: Vector3, missile: Node3D) -> void:
 	var to: Vector3 = heart() - missile.global_position
 	last_miss = (to - way * to.dot(way)).length()
 	missile.queue_free()
-	quarry.take_hit(last_miss < maxf(HEART_WIDE * _long, 0.08) and absf(way.dot(global_basis.z)) < END_ON)
+	quarry.take_shot(last_miss < maxf(HEART_WIDE * _long, 0.08) and absf(way.dot(global_basis.z)) < END_ON)

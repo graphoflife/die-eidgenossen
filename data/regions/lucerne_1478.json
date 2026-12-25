@@ -1,4 +1,5 @@
-{"id": "lucerne_1478", "name": "Lucerne", "middle": [665975, 211600], "size": 1280, "from": 1408, "to": 1600, "status": 2,
+{"id": "lucerne_1478", "name": "Lucerne", "name_de": "Luzern", "middle": [665975, 211600], "size": 1280, "from": 1408, "to": 1600, "status": 2,
  "shape": "res://scripts/lucerne1478/lucerne_1478_shape.gd", "scene": "res://scenes/lucerne_1478.tscn",
  "words": "Down to the town at the outlet of the lake,\nwith nine towers on its hill",
+ "words_de": "Hinunter in die Stadt am Ausfluss des Sees,\nmit neun Türmen auf dem Hügel",
  "notes": "True size, plan worked back from 1792 and 1597, see docs/LUCERNE_1478.md. From 1408: the bridge of the mills is whole and the Musegg wall stands. To 1600: before the town hall, the Jesuits and the new great church."}

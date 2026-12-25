@@ -22,7 +22,7 @@ func _ready() -> void:
 	_rng.seed = 145
 	for jump: Array in JUMPS:
 		_build_jump(PLACE + (jump[0] as Vector2), deg_to_rad(jump[1]), jump[2], jump[3])
-	ground.add_station(&"riding", PLACE + Vector2(-5.0, 2.0), 120.0, "Riding", "Hear about the horse", func() -> void: Lesson.remark("ride_station", 9.0))
+	ground.add_station(&"riding", PLACE + Vector2(-5.0, 2.0), 120.0, "Riding", "How it works", HowTo.show.bind(&"riding"))
 	horse.position = _shape.on_ground(PLACE, 0.05)
 	horse.rotation.y = 0.5
 	add_child(horse)
@@ -36,6 +36,14 @@ func _ready() -> void:
 		var riding := Riding.new(horse)
 		ground.player().go_by(riding)
 		Lesson.start(riding, "ride"))
+
+
+## The horse stands at its place again.
+func make_ready() -> void:
+	horse.velocity = Vector3.ZERO
+	horse.speed = 0.0
+	horse.global_position = _shape.on_ground(PLACE, 0.05)
+	horse.rotation.y = 0.5
 
 
 func _build_jump(at: Vector2, turn: float, kind: StringName, high: float) -> void:

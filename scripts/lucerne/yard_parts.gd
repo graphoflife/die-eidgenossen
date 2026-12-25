@@ -96,7 +96,7 @@ static func wattle(site: SiteSketch, from: Vector2, to: Vector2) -> void:
 			var way: float = 1.0 if (row + i) % 2 == 0 else -1.0
 			var high: Vector3 = Vector3.UP * (0.10 + row * 0.155 + site.rng.randf_range(-0.02, 0.02))
 			site.near.stick(feet[i - 1] + high + side * way - site.origin, feet[i] + high - side * way - site.origin, 0.030, 0.026, 3, site.shade(BuildingParts.PLANK * 0.8, 0.3))
-	solid_wall(site, on_ground(site, from, to, 4.0), 1.0, 0.16)
+	solid_wall(site, on_ground(site, from, to, 1.6), 1.1, 0.12)
 
 
 ## Posts with split rails between them.
@@ -111,7 +111,7 @@ static func rails(site: SiteSketch, from: Vector2, to: Vector2) -> void:
 			var a: Vector3 = feet[i - 1] + Vector3.UP * (high + site.rng.randf_range(-0.07, 0.07)) + (feet[i - 1] - feet[i]) * 0.06
 			var b: Vector3 = feet[i] + Vector3.UP * (high + site.rng.randf_range(-0.07, 0.07)) + (feet[i] - feet[i - 1]) * 0.06
 			site.base.stick(a - site.origin, b - site.origin, 0.052, 0.042, 4, site.shade(BuildingParts.OLD_LOG, 0.3))
-	solid_wall(site, on_ground(site, from, to, 5.0), 1.0, 0.16)
+	solid_wall(site, feet, 1.15, 0.12)
 
 
 ## Fence around an area with a gap in the middle of the first side.
@@ -158,15 +158,16 @@ static func bed(site: SiteSketch, from: Vector2, to: Vector2, wide: float, kind:
 	var b: Vector3 = site.ground(to)
 	var long: float = a.distance_to(b)
 	var turn := Basis.looking_at(b - a)
-	site.block((a + b) * 0.5 + Vector3.UP * 0.02, Vector3(wide, 0.36, long), site.shade(SOIL, 0.12), turn, MeshSketch.ALL_FACES - 4)
-	for side: float in [-1.0, 1.0]:
-		site.near.box((a + b) * 0.5 + turn.x * side * (wide * 0.5 + 0.02) + Vector3.UP * 0.04 - site.origin, Vector3(0.05, 0.40, long + 0.05), site.shade(BuildingParts.OLD_LOG), turn, MeshSketch.ALL_FACES - 4)
+	var tops: PackedFloat32Array = _bed_frame(site, from, to, wide)
 	var rows: int = maxi(int(long / 0.5), 1)
 	for row: int in rows:
 		for side: float in [-0.27, 0.27]:
 			if site.rng.randf() < 0.12:
 				continue
-			var p: Vector3 = a.lerp(b, (row + 0.5) / rows) + turn.x * (side * wide + site.rng.randf_range(-0.05, 0.05)) + Vector3.UP * 0.20
+			var share: float = (row + 0.5) / rows
+			var p: Vector3 = a.lerp(b, share) + turn.x * (side * wide + site.rng.randf_range(-0.05, 0.05))
+			var section: float = share * (tops.size() - 1)
+			p.y = lerpf(tops[int(section)], tops[mini(int(section) + 1, tops.size() - 1)], section - int(section))
 			match kind:
 				0:
 					var size: float = site.rng.randf_range(0.20, 0.34)
@@ -187,6 +188,49 @@ static func bed(site: SiteSketch, from: Vector2, to: Vector2, wide: float, kind:
 						var out := Vector3(site.rng.randf_range(-1, 1), 0.7, site.rng.randf_range(-1, 1))
 						site.near.stick(knot - site.origin, knot + out * 0.16 - site.origin, 0.006, 0.003, 3, BuildingParts.OLD_LOG)
 						site.leaves(knot + out * 0.05, out, site.rng.randf_range(0.15, 0.22), PEA)
+
+
+## Soil between boards, in cross-sections that ask the land on both sides: level
+## across, never floating and never sunk. Too low to block anybody. Returns the
+## height of the soil at every section.
+static func _bed_frame(site: SiteSketch, from: Vector2, to: Vector2, wide: float) -> PackedFloat32Array:
+	const SECTION: float = 1.1
+	const PROUD: float = 0.16
+	const BOARD: float = 0.05
+	var parts: int = maxi(roundi(from.distance_to(to) / SECTION), 1)
+	var way: Vector2 = (to - from).normalized()
+	var side: Vector2 = way.orthogonal() * wide * 0.5
+	var tops := PackedFloat32Array()
+	var lows := PackedFloat32Array()
+	for i: int in parts + 1:
+		var at: Vector2 = from.lerp(to, float(i) / parts)
+		var left: float = site.ground(at - side).y
+		var right: float = site.ground(at + side).y
+		tops.append(maxf(maxf(left, right), site.ground(at).y) + PROUD)
+		lows.append(minf(left, right) - 0.25)
+	var soil: Color = site.shade(SOIL, 0.12)
+	var wood: Color = site.shade(BuildingParts.OLD_LOG)
+	site.base.wraps = true
+	for i: int in parts:
+		var a: Vector2 = from.lerp(to, float(i) / parts)
+		var b: Vector2 = from.lerp(to, float(i + 1) / parts)
+		site.quad(_up(a - side, tops[i]), _up(b - side, tops[i + 1]), _up(b + side, tops[i + 1]), _up(a + side, tops[i]), Vector3.UP, soil)
+		for hand: float in [-1.0, 1.0]:
+			var inner: Vector2 = side * hand
+			var outer: Vector2 = inner + inner.normalized() * BOARD
+			var out := Vector3(inner.x, 0, inner.y)
+			site.quad(_up(a + outer, lows[i]), _up(a + outer, tops[i] + 0.04), _up(b + outer, tops[i + 1] + 0.04), _up(b + outer, lows[i + 1]), out, wood)
+			site.quad(_up(a + inner, tops[i] + 0.04), _up(b + inner, tops[i + 1] + 0.04), _up(b + outer, tops[i + 1] + 0.04), _up(a + outer, tops[i] + 0.04), Vector3.UP, wood)
+			site.quad(_up(a + inner, tops[i]), _up(a + inner, tops[i] + 0.04), _up(b + inner, tops[i + 1] + 0.04), _up(b + inner, tops[i + 1]), -out, wood)
+	for i: int in [0, parts]:
+		var at: Vector2 = from.lerp(to, float(i) / parts)
+		site.quad(_up(at - side * 1.08, lows[i]), _up(at - side * 1.08, tops[i] + 0.04), _up(at + side * 1.08, tops[i] + 0.04), _up(at + side * 1.08, lows[i]), Vector3(way.x, 0, way.y) * (-1.0 if i == 0 else 1.0), wood)
+	site.base.wraps = false
+	return tops
+
+
+static func _up(at: Vector2, high: float) -> Vector3:
+	return Vector3(at.x, high, at.y)
 
 
 ## Row of vines on stakes with a cross rail.
@@ -213,7 +257,8 @@ static func vine_row(site: SiteSketch, from: Vector2, to: Vector2) -> void:
 ## Hay on a pole with short arms, as it dries before it goes to the barn.
 static func hay_pole(site: SiteSketch, at: Vector2, size: float) -> void:
 	StreetProps.hay(site.near, site.local(Transform3D(Basis(Vector3.UP, site.rng.randf() * TAU), site.ground(at))), site.rng, size)
-	site.solid(site.ground(at, 0.5 * size), Vector3(1.3, 1.3, 1.3) * size)
+	site.solid(site.ground(at, 0.35 * size), Vector3(1.2, 0.9, 1.2) * size)
+	site.solid(site.ground(at, 1.0 * size), Vector3(0.7, 0.8, 0.7) * size)
 
 
 static func grave_cross(site: SiteSketch, at: Vector2, facing: float) -> void:
@@ -241,7 +286,8 @@ static func wayside_cross(site: SiteSketch, at: Vector2, facing: float) -> void:
 	site.block(foot + turn * Vector3(0, 2.75, 0), Vector3(1.5, 0.18, 0.15), BuildingParts.OLD_LOG, turn)
 	for side: float in [-1.0, 1.0]:
 		site.block(foot + turn * Vector3(side * 0.42, 3.62, 0), Vector3(1.05, 0.05, 0.5), BuildingParts.SHINGLE, turn * Basis(Vector3.BACK, side * -0.62))
-	site.solid(foot + Vector3.UP * 0.8, Vector3(0.95, 2.4, 0.95), turn)
+	site.solid(foot + Vector3.UP * 0.1, Vector3(0.95, 0.8, 0.95), turn)
+	site.solid(foot + turn * Vector3(0, 1.9, 0), Vector3(0.24, 3.4, 0.24), turn)
 
 
 ## Stack of planks or trunks for the carpenter.
@@ -254,4 +300,6 @@ static func timber_stack(site: SiteSketch, at: Vector2, facing: float, long: flo
 			var shift: float = site.rng.randf_range(-0.3, 0.3)
 			var y: float = 0.14 + layer * 0.31
 			site.base.cut_log(foot + turn * Vector3(x, y, -long * 0.5 + shift) - site.origin, foot + turn * Vector3(x, y, long * 0.5 + shift) - site.origin, 0.17, site.shade(BuildingParts.OLD_LOG), BuildingParts.CUT_WOOD, 7)
-	site.solid(foot + Vector3.UP * 0.5, Vector3(1.9, 1.1, long), turn)
+	# The stack grows narrower towards the top, and so does its body.
+	for layer: int in 3:
+		site.solid(foot + Vector3.UP * (0.14 + layer * 0.31), Vector3(0.34 + (4 - layer) * 0.36, 0.34, long), turn)

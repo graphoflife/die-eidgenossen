@@ -17,6 +17,7 @@ const float LEAVES = 12.0;
 // foliage.gdshader reads them.
 const float SPRAYS = 13.0;
 const float HERBS = 14.0;
+const float CLUMPS = 15.0;  // 2 x 2 round bunches of leaves
 
 // x = height, y = brightness, zw = slope along u and v.
 vec4 pattern(vec2 uv, float layer) {

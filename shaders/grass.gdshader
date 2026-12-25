@@ -5,6 +5,7 @@ render_mode world_vertex_coords, cull_disabled, diffuse_burley, specular_schlick
 #include "include/snow.gdshaderinc"
 #include "include/season.gdshaderinc"
 #include "include/drawn_ground.gdshaderinc"
+#include "include/tended.gdshaderinc"
 
 // Mesh: UV.y = 0 at the root, 1 at the tip. UV2.x = 1 on flowering stalks,
 // 2 on their plumes. UV2.y = random number of the blade. Vertex x and z of the
@@ -15,10 +16,18 @@ uniform sampler2D forest_tex : repeat_disable, filter_linear;
 uniform sampler2D water_tex : repeat_disable, filter_linear;
 uniform sampler2D trodden_tex : repeat_disable, filter_linear;
 uniform float reach = 70.0;
+uniform float painted_look = 0.0;  // 1 = lighter tips, stronger waves, see plant_style.gd
+uniform vec4 stalk_share = vec4(0.16, 0.80, 0.42, 0.40);  // tufts with a flowering stalk, by season, see grass.gd
 uniform float land_pixels = 1025.0;
+uniform float turf_holds = 0.0;  // see terrain_shape.gd
+uniform vec4 grazed = vec4(0.0);  // place x, z, radius in metres, share that is eaten: short grass
 uniform float reed_line = 24.0;  // no reeds on higher ground
 global uniform vec3 player_position;
 global uniform float wetness;
+
+// Up to here no piece of the ground has begun to change to a wider net: 80 % of
+// its first reach (125 m), less the way from the middle of a piece to its corner.
+const float NEAR_GROUND = 50.0;
 
 varying vec3 blade_color;
 varying vec3 blade_normal;
@@ -45,16 +54,18 @@ void vertex() {
 	lit_pos = root;
 	// Most stalks have no flower in this season. Only near reeds can they
 	// still be needed; everywhere else they cost nothing more.
-	if (UV2.x > 0.5 && fract(INSTANCE_CUSTOM.z * 5.17 + UV2.y) > dot(season, vec4(0.16, 0.80, 0.42, 0.40)) * 1.25
+	if (UV2.x > 0.5 && fract(INSTANCE_CUSTOM.z * 5.17 + UV2.y) > dot(season, stalk_share) * 1.25
 			&& textureLod(noise_tex, root.xz * 0.031 + 0.2, 0.0).r <= 0.50) {
 		size = 0.0;
 	}
+	// A stalk right before the eye would break up into dashes against the sky.
+	size *= UV2.x > 0.5 && painted_look > 0.5 ? smoothstep(1.2, 2.2, dist) : 1.0;
 	// Tufts that are thinned out here cost nothing more.
 	if (size < 0.01) {
 		VERTEX = root - vec3(0.0, 50.0, 0.0);
 	} else {
 		// Exactly the ground that is drawn here, or the roots would float and flicker.
-		float ground = drawn_height(root.xz, viewer);
+		float ground = dist < NEAR_GROUND ? drawn_height_near(root.xz) : drawn_height(root.xz, viewer);
 		ivec2 point = ivec2(floor(root.xz + LAND_SIZE * 0.5));
 		vec2 slope = vec2(stored_height(point - ivec2(2, 0)) - stored_height(point + ivec2(2, 0)), stored_height(point - ivec2(0, 2)) - stored_height(point + ivec2(0, 2)));
 		vec3 ground_normal = normalize(vec3(slope.x, 4.0, slope.y));
@@ -68,10 +79,14 @@ void vertex() {
 		// Full-grown before the hay harvest, short after the last one.
 		height *= dot(season, vec4(0.90, 1.22, 0.74, 0.55));
 		height *= (1.0 - 0.45 * smoothstep(200.0, 340.0, ground * climate_share)) * (1.0 - 0.50 * smoothstep(380.0, 450.0, ground * climate_share));
+		float eaten = grazed.w * (1.0 - smoothstep(grazed.z * 0.45, max(grazed.z, 0.01), distance(root.xz, grazed.xy)));
+		height *= 1.0 - eaten;
+		vec4 farmed = tended_at(root.xz);
+		height *= tended_height(root.xz, farmed);
 		// Woodland floor: only thin tufts.
 		height *= mix(1.0, 0.7, forest);
 		size *= step(INSTANCE_CUSTOM.y, 1.0 - smoothstep(0.25, 0.75, forest) * 0.62);
-		size *= smoothstep(0.80, 0.86, ground_normal.y);
+		size *= smoothstep(0.80, 0.86, ground_normal.y + turf_holds);
 		size *= 1.0 - smoothstep(0.1, 0.5, old_snow(root.xz, ground, noise_tex));
 		float to_lane = (1.0 - textureLod(trodden_tex, root.xz / LAND_SIZE + 0.5, 0.0).r) * 6.0;
 		size *= smoothstep(0.75, 2.2, to_lane + (INSTANCE_CUSTOM.y - 0.5) * 0.9);
@@ -91,8 +106,8 @@ void vertex() {
 		bool stalk = UV2.x > 0.5;
 		bool plume = UV2.x > 1.5;
 		if (stalk) {
-			float bloom = dot(season, vec4(0.16, 0.80, 0.42, 0.40)) * mix(1.25, 0.55, smoothstep(0.35, 0.65, patches));
-			size *= step(fract(INSTANCE_CUSTOM.z * 5.17 + UV2.y), max(bloom * (1.0 - forest), reeds));
+			float bloom = dot(season, stalk_share) * mix(1.25, 0.55, smoothstep(0.35, 0.65, patches));
+			size *= step(fract(INSTANCE_CUSTOM.z * 5.17 + UV2.y), max(bloom * (1.0 - forest) * (1.0 - eaten * 0.85), reeds));
 			up *= mix(1.0 + 0.25 * season.y, 0.86, reeds);
 			wide *= plume ? mix(1.0, 1.7, reeds) : 1.0;
 			stem *= 1.0 - 0.5 * reeds;
@@ -149,7 +164,7 @@ void vertex() {
 		VERTEX.xz = root.xz + side + push * tip * up;
 		VERTEX.y = ground - 0.03 + up * (1.0 - 0.45 * tip * dot(push, push));
 
-		vec3 base = meadow_color(root.xz, ground, noise_tex);
+		vec3 base = tended_color(meadow_color(root.xz, ground, noise_tex), farmed);
 		// Deep green between the blades, light tips; a gust shows their silver side.
 		float blade = fract(INSTANCE_CUSTOM.y + UV2.y);
 		// Blades only a pixel wide must look alike, or the meadow sparkles.
@@ -159,9 +174,9 @@ void vertex() {
 		// Here and there a dry blade, more of them late in the year.
 		float dry = step(fract(fract(INSTANCE_CUSTOM.y + UV2.y) * 7.3 + INSTANCE_CUSTOM.z), dot(season, vec4(0.04, 0.10, 0.22, 0.45)));
 		top = mix(top, vec3(0.260, 0.195, 0.075), dry * mix(0.75, 0.40, calm));
-		top += vec3(0.020, 0.034, 0.018) * (gust * 0.6 + ripple * gust * 0.8) * smoothstep(1.0, 7.0, speed) * (1.0 - season.w);
+		top += vec3(0.020, 0.034, 0.018) * mix(gust * 0.6 + ripple * gust * 0.8, (gust * 0.7 + ripple * gust * 1.5) * (0.4 + 0.6 * UV.y), painted_look) * smoothstep(1.0, 7.0, speed) * (1.0 - season.w);
 		float open_ground = smoothstep(1.5, 26.0, dist);
-		blade_color = mix(base * mix(0.34, 0.92, open_ground), top, pow(UV.y, 0.8));
+		blade_color = mix(base * mix(mix(0.34, 0.50, painted_look), 0.92, open_ground), top * mix(1.0, 0.92 + 0.38 * UV.y * UV.y, painted_look), pow(UV.y, 0.8));
 		blade_color = mix(blade_color, mix(vec3(0.030, 0.092, 0.020), base, 0.35) * (0.45 + 1.2 * UV.y), forest * 0.75);
 		if (stalk) {
 			vec3 straw = mix(base * 1.5, vec3(0.330, 0.240, 0.095), clamp(season.z + season.w + season.y * 0.45, 0.0, 1.0) * (0.35 + 0.65 * UV.y));

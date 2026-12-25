@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/bang_test.gd" id="1"]
+
+[node name="BangTest" type="Node"]
+script = ExtResource("1")
+place = &"entlebuch_pass_1478"
+spots = Array[Vector2]([Vector2(330, 84), Vector2(200, 40)])

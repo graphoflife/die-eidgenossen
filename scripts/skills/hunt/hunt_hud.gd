@@ -3,9 +3,9 @@ extends CanvasLayer
 ## A thin arc above the animal: how sure it is that somebody is there.
 ## Seen only while it is uneasy; the lifted head says the same.
 
-const INK := Color(0.97, 0.93, 0.82, 0.85)
+const INK := Color(Ink.PAPER, 0.92)
 const WARM := Color(0.98, 0.45, 0.18, 0.95)
-const SHADOW := Color(0, 0, 0, 0.40)
+const SHADOW := Color(Ink.DARK, 0.60)
 
 @export var seen_until: float = 90.0
 
@@ -38,5 +38,5 @@ func _draw() -> void:
 	var at: Vector2 = camera.unproject_position(head)
 	const FROM: float = -PI * 0.85
 	const WIDE: float = PI * 0.70
-	_sheet.draw_arc(at, 20.0, FROM, FROM + WIDE, 24, SHADOW, 6.0, true)
-	_sheet.draw_arc(at, 20.0, FROM, FROM + WIDE * much, 24, INK.lerp(WARM, smoothstep(0.3, 0.9, much)), 3.0, true)
+	_sheet.draw_arc(at, 24.0, FROM, FROM + WIDE, 24, SHADOW, 7.5, true)
+	_sheet.draw_arc(at, 24.0, FROM, FROM + WIDE * much, 24, INK.lerp(WARM, smoothstep(0.3, 0.9, much)), 4.0, true)

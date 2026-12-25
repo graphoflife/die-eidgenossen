@@ -83,7 +83,7 @@ func _place_answers() -> void:
 		answer.use_bus(Sounds.FAR)
 		answer.dull(echo.bright)
 		# Its loudness is set here and not by the distance to the wall.
-		answer.trim_db = echo.gain + voice.instrument.echo_db + linear_to_db(maxf(echo.distance / voice.instrument.reach, 1.0))
+		answer.trim_db = echo.gain + (0.0 if voice.placed else voice.instrument.own_db) + voice.instrument.echo_db + linear_to_db(maxf(echo.distance / voice.instrument.reach, 1.0))
 		_answers.append(answer)
 		_waiting.append([])
 

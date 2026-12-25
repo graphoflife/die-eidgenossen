@@ -16,8 +16,9 @@ const HILL_REACH: float = 62.0
 ## Trampled ground: [middle, half size].
 const YARDS: Array[Array] = [
 	[Vector2(-27, -26), Vector2(20, 24)], [Vector2(22, 10), Vector2(6, 5)], [Vector2(-13, 11), Vector2(6.5, 6.5)],
-	[Vector2(6, 27), Vector2(4, 4)], [Vector2(20, -14), Vector2(5, 2)], [Vector2(0, 8), Vector2(2.5, 10)],
+	[Vector2(6, 27), Vector2(4, 4)], [Vector2(20, -14), Vector2(5, 2)], [Vector2(0, 8), Vector2(2.5, 10)], [Vector2(0, -12.5), Vector2(2.6, 15.0)],
 	[Vector2(-14, 34.8), Vector2(5.0, 3.0)], [Vector2(-4.2, 9.5), Vector2(1.4, 5.0)],
+	[Vector2(-49, 31), Vector2(8.5, 11.5)], [Vector2(-50, 11), Vector2(4.2, 7.0)],
 	[Vector2(-97, 65), Vector2(7, 8)], [Vector2(-116, 69), Vector2(4, 3)]]
 
 ## Narrow ways of the game: up to the fork, then left and right. Not a
@@ -45,7 +46,8 @@ func compute_height(x: float, z: float) -> float:
 	height += HILL_HEIGHT * smoothstep(HILL_REACH, 6.0, stretched.length())
 	height += CraftsShape.height(x, z)
 	height += MusicShape.height(x, z)
-	height += SnowSlope.height(x, z)
+	height = lerpf(height, LEVEL, PisteSlope.run_out(x, z))
+	height += SnowSlope.height(x, z) + SledgeRun.height(x, z) + PisteSlope.height(x, z)
 	height = LakeBay.shape(x, z, height)
 	return height - POND_DEPTH * smoothstep(1.02, 0.35, pond_ratio(x, z))
 
@@ -63,7 +65,7 @@ func forest_at(x: float, z: float, _height: float) -> float:
 	var away: float = Vector2(x, z).length()
 	if CraftsShape.is_near(x, z):
 		return CraftsShape.forest(x, z)
-	return smoothstep(170.0, 215.0, away + 60.0 * _forest.get_noise_2d(x, z)) * SnowSlope.woods(x, z) * LakeBay.woods(x, z) * MusicShape.woods(x, z)
+	return smoothstep(170.0, 215.0, away + 60.0 * _forest.get_noise_2d(x, z)) * SnowSlope.woods(x, z) * LakeBay.woods(x, z) * MusicShape.woods(x, z) * FogShore.woods(x, z) * PisteSlope.woods(x, z)
 
 
 func planted_trees() -> Array[Array]:
@@ -71,7 +73,7 @@ func planted_trees() -> Array[Array]:
 
 
 func lone_tree_chance(x: float, z: float) -> float:
-	return 0.004 if Vector2(x, z).length() > 105.0 and SnowSlope.woods(x, z) * LakeBay.woods(x, z) > 0.5 else 0.0
+	return 0.004 if Vector2(x, z).length() > 105.0 and SnowSlope.woods(x, z) * LakeBay.woods(x, z) * FogShore.woods(x, z) * PisteSlope.woods(x, z) > 0.5 else 0.0
 
 
 func building_distance(x: float, z: float) -> float:
@@ -83,7 +85,7 @@ func building_distance(x: float, z: float) -> float:
 
 
 func places() -> Dictionary:
-	return {"Start": Vector2(0, 14), "Moves": Vector2(-27, 2), "Pond": Vector2(50, 18), "Hill": Vector2(-120, -44), "Snow slope": Vector2(70, -366), "Lake": Vector2(166, 66), "Fights": Vector2(-13, 23), "Hunt": Vector2(60, -66), "Woodcutters": Vector2(10, 163), "Rock": Vector2(40, 82), "Swinging": Vector2(-29, 80), "Music": MusicShape.MIDDLE}
+	return {"Start": Vector2(0, 14), "Moves": Vector2(-27, 2), "Pond": Vector2(50, 18), "Hill": Vector2(-120, -44), "Snow slope": Vector2(70, -366), "Piste 2026": PisteSlope.TOP + Vector2(0, 4), "Sledges": SledgeRun.at(4.0), "Lake": Vector2(166, 66), "Fights": Vector2(-13, 23), "Hunt": Vector2(60, -66), "Woodcutters": Vector2(10, 163), "Rock": Vector2(40, 82), "Swinging": Vector2(-29, 80), "Music": MusicShape.MIDDLE}
 
 
 func far_reach() -> float:
@@ -94,6 +96,8 @@ func _make_trodden_image() -> Image:
 	var image: Image = Trodden.new().paint(ways, building_distance, Rect2(-60, -60, 116, 160))
 	for i: int in game_trails.size():
 		_wear_along(image, game_trails[i])
+	_wear_along(image, SledgeRun.line(), SledgeRun.HALF_WIDE)
+	_wear(image, Rect2(PisteSlope.TOP - Vector2(42, 16), Vector2(84, 486)), PisteSlope.mown)
 	for one: Array in GRAZED:
 		var middle: Vector2 = one[0]
 		_wear(image, Rect2(middle, Vector2.ZERO).grow(one[1] + 12.0), func(at: Vector2) -> float:
@@ -102,12 +106,13 @@ func _make_trodden_image() -> Image:
 	return image
 
 
-func _wear_along(image: Image, line: PackedVector2Array) -> void:
+## half: so far from the middle it is as bare as in the middle, metres.
+func _wear_along(image: Image, line: PackedVector2Array, half: float = 0.0) -> void:
 	for i: int in line.size() - 1:
 		var a: Vector2 = line[i]
 		var b: Vector2 = line[i + 1]
 		_wear(image, Rect2(a, Vector2.ZERO).expand(b).grow(4.0), func(at: Vector2) -> float:
-			return Geometry2D.get_closest_point_to_segment(at, a, b).distance_to(at) + TRAIL_BARE)
+			return maxf(Geometry2D.get_closest_point_to_segment(at, a, b).distance_to(at) - half, 0.0) + TRAIL_BARE)
 
 
 ## Lays more trodden ground over the picture. away: metres to it.

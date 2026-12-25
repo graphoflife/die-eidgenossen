@@ -109,6 +109,7 @@ func _begin() -> void:
 	add_child(_effects)
 	_feel_ground()
 	_pose.set_up()
+	stand_ready()
 
 
 func _end() -> void:

@@ -1,5 +1,6 @@
-// Waves of lake and river, foam and rain rings. The patterns come from
+// Waves of lake and river, and foam. The patterns come from
 // tools/make_water.py. Slopes are world slopes along x and z.
+#include "rain_rings.gdshaderinc"
 uniform sampler2D wave_tex : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D small_wave_tex : repeat_enable, filter_linear_mipmap;  // the same picture, cheaper to read
 uniform sampler2D mark_tex : repeat_enable, filter_linear_mipmap;
@@ -32,18 +33,44 @@ void add_small_waves(inout Waves w, vec2 p, float size, vec2 axis, float travel,
 
 // 0 = mirror, 1 = usual, more = a gust. Patches drift with the wind; long
 // lanes along the wind stay smooth.
-float ruffled(vec2 p, vec2 travelled) {
+// even = 0-1, how much single waves vanish because one looks from high above:
+// see lake_waves. Then patches a kilometre wide take over, as the small ones
+// would repeat again and again.
+float ruffled(vec2 p, vec2 travelled, float even) {
+	float broad = 0.0;
+	if (even > 0.0) {
+		vec2 turned = vec2(0.80 * p.x - 0.60 * p.y, 0.60 * p.x + 0.80 * p.y);
+		float wide = textureLod(mark_tex, turned * 0.00031 + 0.17, 2.0).b;
+		float middle = textureLod(mark_tex, (p - travelled) * vec2(0.00083, 0.00107) + 0.41, 2.0).b;
+		broad = mix(0.35, 1.35, smoothstep(0.25, 0.75, wide * 0.62 + middle * 0.38));
+		if (even > 0.999) {
+			return broad;
+		}
+	}
 	float gust = texture(mark_tex, (p - travelled * 0.8) * 0.0031).b;
 	float small = texture(mark_tex, (p - travelled * 1.3) * vec2(0.013, 0.017) + 0.3).b;
 	vec2 along = vec2(dot(p, WIND_AXIS), dot(p, vec2(-WIND_AXIS.y, WIND_AXIS.x)));
 	float lane = texture(mark_tex, along * vec2(0.0014, 0.0105) + 0.6).b;
-	return mix(0.20, 1.50, smoothstep(0.28, 0.82, gust * 0.42 + small * 0.20 + lane * 0.38));
+	return mix(mix(0.20, 1.50, smoothstep(0.28, 0.82, gust * 0.42 + small * 0.20 + lane * 0.38)), broad, even);
 }
 
 // Rough sea state from the wind speed (after Cox and Munk).
-Waves lake_waves(vec2 p, float wind, float ruffle, float away) {
+// From high above no single wave can be seen, only how rough they make the
+// mirror (even = 1). So the lake lies smooth, and the sun draws one broad path.
+const vec2 GLASS_WIND = vec2(0.25, 1.1);  // m/s: smooth as glass below, ordinary waves above
+const float GLASS_ROUGH = 0.03;           // share of the roughness that is left then
+
+Waves lake_waves(vec2 p, float wind, float ruffle, float away, float even) {
 	Waves w = Waves(vec2(0.0), 0.0, 0.0);
-	float slope = sqrt(0.0011 + 0.0042 * wind) / TILE_SLOPE;
+	// Below one metre a second a lake lies like glass, with a breath here and there.
+	float glass = smoothstep(GLASS_WIND.y, GLASS_WIND.x, wind);
+	float rough = (0.0011 + 0.0042 * wind) * mix(1.0, GLASS_ROUGH, glass);
+	float all_waves = rough * mix(0.40, 1.15, clamp(ruffle / 1.35, 0.0, 1.0));
+	if (even > 0.999) {
+		w.spread = all_waves;
+		return w;
+	}
+	float slope = sqrt(rough) / TILE_SLOPE;
 	float long_part = slope * mix(0.40, 1.0, ruffle) * smoothstep(0.0, 9.0, wind + 2.5);
 	add_waves(w, p, 47.0, vec2(0.985, -0.17), TIME * 2.9, long_part * 0.42);
 	add_waves(w, p, 19.0, vec2(0.62, -0.785), TIME * 1.75, long_part * 0.46);
@@ -59,7 +86,9 @@ Waves lake_waves(vec2 p, float wind, float ruffle, float away) {
 	if (away < 45.0) {
 		add_small_waves(w, p, 1.27, vec2(0.99, 0.14), TIME * 0.42, skin * (1.0 - smoothstep(25.0, 45.0, away)));
 	}
-	w.height = clamp(w.height / max(slope, 0.01), -1.0, 1.0);
+	w.height = clamp(w.height / max(slope, 0.01), -1.0, 1.0) * (1.0 - even);
+	w.slope *= 1.0 - even;
+	w.spread = mix(all_waves, w.spread, (1.0 - even) * (1.0 - even));
 	return w;
 }
 
@@ -79,17 +108,4 @@ Waves river_waves(vec2 p, float speed, float rapid, float away) {
 		add_waves(w, p * vec2(0.8, 1.0), 13.0, vec2(0.10, 0.995), sin(TIME * 0.9) * 0.10 + t * 0.04, rapid * 0.85);
 	}
 	return w;
-}
-
-// Rings of falling drops, as slopes.
-vec2 rain_rings(vec2 p, float per_metre) {
-	vec2 cell = floor(p * per_metre);
-	vec2 rnd = fract(sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) * 43758.5453);
-	float beat = TIME * 1.15 + rnd.x * 7.0;
-	rnd = fract(rnd + floor(beat) * vec2(0.618, 0.382));
-	float age = fract(beat);
-	vec2 off = fract(p * per_metre) - 0.32 - rnd * 0.36;
-	float r = length(off);
-	float ring = r - age * 0.32;
-	return off / max(r, 0.01) * sin(ring * 62.0) * smoothstep(0.085, 0.0, abs(ring)) * (1.0 - age) * (1.0 - age);
 }

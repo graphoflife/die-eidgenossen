@@ -14,6 +14,10 @@ const FORMS: Dictionary = {"pyramid": 0, "round": 0, "spire": 1, "clock": 2, "wa
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	var plan: Dictionary = Plan1478.PLAN.data
 	var musegg := PackedVector2Array()
 	var towers: Array[Vector4] = []

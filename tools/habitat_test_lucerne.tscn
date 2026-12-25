@@ -4,4 +4,4 @@
 
 [node name="HabitatTestLucerne" type="Node"]
 script = ExtResource("1")
-places = Array[StringName]([&"lucerne"])
+places = Array[StringName]([&"lucerne_1478"])

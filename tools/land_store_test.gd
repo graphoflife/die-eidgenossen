@@ -2,7 +2,7 @@ extends Node
 ## Open tools/land_store_test.tscn and press F6, or run it with --headless.
 ## Land from the disk must be exactly the calculated land, in every place.
 
-@export var places: Array[StringName] = [&"entlebuch", &"goldau_1478", &"goldau_1807", &"rigi", &"lucerne_1478"]
+@export var places: Array[StringName] = [&"entlebuch_1478", &"goldau_1478", &"goldau_1807", &"rigi", &"lucerne_1478"]
 
 var _failures: int = 0
 

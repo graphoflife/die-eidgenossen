@@ -12,6 +12,7 @@ var quarry := RockYard.new()
 var quarrywoman := CraftTeacher.new()
 var ring := WrestlingRing.new()
 var wrestler := Wrestler.new()
+## One has left the ring since the last bout: coming close grips again.
 
 var _shape: TerrainShape = TerrainShape.shared()
 var _stake := Node3D.new()
@@ -21,7 +22,6 @@ func _ready() -> void:
 	_wood()
 	_rock()
 	_swing()
-	LandTraces.bring_back(self)
 
 
 func player() -> Player:
@@ -79,7 +79,24 @@ func _wood() -> void:
 	BuildingParts.add_mesh(_stake, sketch)
 
 
+## Any tree, any side: hit it until it falls. The old way of cutting a notch
+## and hauling the log is the level "real".
 func fell() -> void:
+	if Levels.of(&"felling") != Levels.Kind.REAL:
+		_take_tool(&"axe")
+		woodcutter.teach("fell_easy")
+		return
+	fell_real()
+
+
+func _take_tool(id: StringName) -> void:
+	var gear: Gear = player().gear
+	gear.choose(id)
+	if not gear.drawn:
+		gear.draw()
+
+
+func fell_real() -> void:
 	var skill := Felling.new()
 	skill.stake = _stake.position
 	skill.felled.connect(_on_felled)
@@ -116,8 +133,14 @@ func _rock() -> void:
 	_station(&"rock", RockYard.door() + Vector2(2.4, 0.2), 0.0, "Rock", "Take the pickaxe", dig)
 
 
+## A yard full of rubble gets new boulders.
+func new_rock() -> void:
+	if quarry.is_used_up():
+		quarry.lay_new()
+
+
 func dig() -> void:
-	player().take_up(Quarrying.new())
+	_take_tool(&"pickaxe")
 	quarrywoman.teach("rock_intro")
 
 
@@ -139,12 +162,30 @@ func _swing() -> void:
 	look.hose_left = Color(0.20, 0.14, 0.08)
 	look.hose_right = Color(0.20, 0.14, 0.08)
 	_teacher(wrestler, WrestlingRing.MIDDLE + Vector2(0.0, 1.4), 0.0, look)
+	_onlookers()
 	_station(&"wrestling", WrestlingRing.MIDDLE + Vector2(-3.4, -4.6), 0.0, "Swinging", "Grip the breeches", swing)
 
 
+## They clap when somebody lands in the shavings.
+func _onlookers() -> void:
+	for i: int in 3:
+		var one: FigureLook = _plain_look()
+		one.woman = i == 1
+		one.face = [&"old_man", &"woman_5", &"man_2"][i]
+		one.garment = FigureLook.Garment.KIRTLE if one.woman else FigureLook.Garment.TUNIC
+		one.age = [0.7, 0.3, 0.1][i]
+		one.beard = [0.8, 0.0, 0.0][i]
+		one.hair = Color(0.24, 0.15, 0.08) * [1.4, 0.8, 1.2][i]
+		one.main_color = [Color(0.11, 0.13, 0.17), Color(0.30, 0.10, 0.07), Color(0.13, 0.17, 0.08)][i]
+		var turn: float = PI * (0.22 + 0.25 * i)
+		_teacher(CraftTeacher.new(), WrestlingRing.MIDDLE + Vector2(cos(turn), sin(turn)) * (WrestlingRing.RADIUS + 2.4), 0.0, one)
+
+
+func _physics_process(_delta: float) -> void:
+	if wrestler.look_for(player(), ring.middle()) != null:
+		wrestler.teach("swing_intro")
+
+
 func swing() -> void:
-	var skill := Wrestling.new()
-	skill.other = wrestler
-	skill.ring = ring.middle()
-	player().take_up(skill)
+	wrestler.grip(player(), ring.middle())
 	wrestler.teach("swing_intro")

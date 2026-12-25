@@ -11,6 +11,8 @@ extends PlantCells
 var blossoms: Dictionary[int, PackedVector3Array] = {}
 ## The same for every kind, whatever the season: cell number -> list of places.
 var _heads: Dictionary[int, Array] = {}
+## The same while the cell still waits, by cell; written on the other thread.
+var _heads_of: Array[Array] = []
 
 ## Kinds that look alike or differ by season may share one species. species: data/plants.json, says where and
 ## when. The look: see flower_meshes.gd, or shape: high_flowers.gd. later = months after the flowers, fruit = shown
@@ -81,10 +83,17 @@ func _init() -> void:
 	cell_size = 16.0
 
 
+func build_ahead() -> void:
+	if PlantStyle.painted():
+		tries_per_cell = maxi(tries_per_cell, PlantStyle.FLOWERS)
+	super()
+
+
 func _make_meshes() -> Array[ArrayMesh]:
 	_material.set_shader_parameter(&"dissolve_distance", 0.0)
 	_material.set_shader_parameter(&"tree_height", 3.0)
 	_material.set_shader_parameter(&"grow_with_distance", 1.1)
+	_heads_of.resize(_row * _row)
 	var meshes: Array[ArrayMesh] = []
 	for kind: Dictionary in KINDS:
 		_species.append(PlantBook.of(kind.species))
@@ -118,20 +127,25 @@ func _fill_cell(from: Vector2, rng: RandomNumberGenerator, into: Array) -> void:
 		_try(from + Vector2(rng.randf(), rng.randf()) * cell_size, able, spot, rng, into)
 
 
-func _plant_cell(cell: int) -> void:
+func _prepare(cell: int, found: Array) -> void:
+	super(cell, found)
 	var by_kind: Array[PackedVector3Array] = []
 	for kind: int in _meshes.size():
 		var heads := PackedVector3Array()
-		var places: Array[Transform3D] = _found[cell][kind][0]
+		var places: Array[Transform3D] = found[kind][0]
 		if KINDS[kind].has("insects"):
 			var top := Vector3(0, _meshes[kind].get_aabb().end.y, 0)
 			var step: int = maxi(ceili(float(places.size()) / remembered), 1)
 			for i: int in range(0, places.size(), step):
 				heads.append(places[i] * top)
 		by_kind.append(heads)
-	_heads[cell] = by_kind
+	_heads_of[cell] = by_kind
+
+
+func _begin_cell(cell: int) -> void:
+	_heads[cell] = _heads_of[cell]
+	_heads_of[cell] = []
 	_remember(cell)
-	super(cell)
 
 
 func _follow_season() -> void:

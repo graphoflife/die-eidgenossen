@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/platform_look.gd" id="1"]
+
+[node name="PlatformCost" type="Node"]
+script = ExtResource("1")
+only = Array[String](["edge", "block", "morning"])
+cost_at = Array[String](["edge"])
+measure_frames = 60

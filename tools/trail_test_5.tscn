@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/trail_test.gd" id="1"]
+
+[node name="LandscapeTest" type="Node"]
+script = ExtResource("1")
+part_from = 0.5
+part_to = 0.625

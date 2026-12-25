@@ -1,7 +1,8 @@
 extends Node3D
 ## Over-the-shoulder camera. Turns with mouse or right stick. It breathes with
 ## speed and landscape: closer in the woods, wider over open country, a little
-## up when the way climbs. It never shakes and never fights the mouse.
+## up when the way climbs. It never fights the mouse and only shakes when something
+## large comes down close by, see quake().
 
 @export var mouse_sensitivity: float = 0.0022
 @export var stick_sensitivity: float = 2.4
@@ -9,6 +10,8 @@ extends Node3D
 @export var pitch_max_deg: float = 55.0
 @export var pivot_height: float = 1.62
 @export var shoulder_offset: float = 0.55
+## So far to the free side while somebody runs along a wall.
+@export var wall_offset: float = 1.25
 @export var distance: float = 2.9
 ## Closer behind the player inside a room.
 @export var room_distance: float = 1.9
@@ -21,9 +24,14 @@ extends Node3D
 @export var aim_distance: float = 1.75
 @export var aim_shoulder_offset: float = 0.80
 @export var aim_field_of_view: float = 50.0
+## While something wide is carried on the left.
+@export var carry_offset: float = 0.05
+@export var carry_extra: float = 0.55
 @export var sneak_height: float = 1.18
 @export var field_of_view: float = 68.0
 @export var run_field_of_view: float = 74.0
+## The eye keeps so many metres above a water surface, unless somebody dives.
+@export var above_water: float = 0.30
 @export_group("Breathing")
 ## Off: always the same distance.
 @export var breathes: bool = true
@@ -71,8 +79,19 @@ var roll: float = 0.0
 var rush: float = 0.0
 ## Metres the camera looks lower, for a body that lies in the water or sits on a horse (negative).
 var lower: float = 0.0
+## Metres further over the shoulder, so that the body does not hide whom it fights.
+var extra_aside: float = 0.0
 ## The camera stays below this height, so that it dives as well.
 var ceiling: float = INF
+## True: the eye may go through the surface, for a body that dives or leaps.
+var dives: bool = false
+## Pictures in which something else last had mouse and stick, see lead(), and
+## last carried something wide, see show_left().
+var _led: int = -10
+var _shown_left: int = -10
+var _wide: float = 0.0
+## What is left of a shake, metres.
+var _quake: float = 0.0
 ## The player sits: so many metres lower.
 var sunk: float = 0.0
 ## A picture to glide to while the player rests, null = none.
@@ -83,6 +102,9 @@ var frame_soon: bool = false
 var idle: float = 0.0
 var hand_seen: bool = false
 var _aiming: float = 0.0
+## Side of the picture that is free, -1 left to 1 right, 0 = no wall; set by Acrobat.
+var off_wall: float = 0.0
+var _off_wall: float = 0.0
 var _low: float = 0.0
 var _in_room: float = 0.0
 var _framed: float = 0.0
@@ -101,6 +123,11 @@ var _next_look: float = 0.0
 var _query := PhysicsRayQueryParameters3D.new()
 
 
+## Something large falls close by. much: 0 to 1; as strong as "camera push" allows.
+func quake(much: float) -> void:
+	_quake = maxf(_quake, 0.06 * much * FightStyle.now.push)
+
+
 func _ready() -> void:
 	top_level = true
 	yaw = _player.rotation.y
@@ -117,11 +144,11 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if _is_now(_led):
+			return
 		var motion: Vector2 = (event as InputEventMouseMotion).screen_relative
-		_turn(-motion * mouse_sensitivity)
-	elif event.is_action_pressed(&"release_mouse"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	elif event is InputEventMouseButton and event.is_pressed():
+		_turn(-motion * mouse_sensitivity * Options.look_speed)
+	elif event is InputEventMouseButton and event.is_pressed() and not DebugPanel.is_open:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -129,14 +156,16 @@ func _process(delta: float) -> void:
 	_seconds += delta
 	idle += delta
 	var stick: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down")
-	if stick != Vector2.ZERO:
-		_turn(-stick * stick_sensitivity * delta)
+	_wide = lerpf(_wide, 1.0 if _is_now(_shown_left) else 0.0, 1.0 - exp(-4.0 * delta))
+	if stick != Vector2.ZERO and not _is_now(_led):
+		# Soft around the middle, for small corrections; slower while aiming.
+		_turn(-stick * lerpf(0.35, 1.0, stick.length()) * stick_sensitivity * Options.stick_speed * lerpf(1.0, 0.5, _aiming) * delta)
 	_feel_landscape(delta)
 	_open_view(delta)
 	_follow_way(delta)
 	_glide_to_frame(delta)
 	_aiming = lerpf(_aiming, aim, 1.0 - exp(-9.0 * delta))
-	var lying: bool = _player.moves.busy() and _player.moves.kind != Moves.Kind.CLIMB
+	var lying: bool = _player.moves.busy() and _player.moves.kind not in [Moves.Kind.CLIMB, Moves.Kind.SPIN]
 	_low = lerpf(_low, 1.0 if _player.sneaking or lying else 0.0, 1.0 - exp(-6.0 * delta))
 	_sinking = lerpf(_sinking, sunk, 1.0 - exp(-2.6 * delta))
 	var speed: float = Vector2(_player.velocity.x, _player.velocity.z).length()
@@ -144,7 +173,10 @@ func _process(delta: float) -> void:
 	rotation = Vector3(0.0, yaw + sway.x, 0.0)
 	_arm.rotation.x = clampf(pitch + sway.y + _slope * slope_share * (1.0 - _aiming) * (1.0 - _framed), deg_to_rad(pitch_min_deg), deg_to_rad(pitch_max_deg))
 	var aside: float = lerpf(lerpf(shoulder_offset, room_shoulder_offset, _in_room), aim_shoulder_offset, _aiming)
-	var far: float = lerpf(lerpf(distance + _breath() * (1.0 - _in_room), room_distance, _in_room), aim_distance, _aiming) + extra_distance
+	var far: float = lerpf(lerpf(distance + _breath() * (1.0 - _in_room), room_distance, _in_room), aim_distance, _aiming) + extra_distance + carry_extra * _wide
+	aside = lerpf(aside, carry_offset, _wide) + extra_aside * (1.0 - _aiming)
+	_off_wall = lerpf(_off_wall, off_wall, 1.0 - exp(-9.0 * delta))
+	aside = lerpf(aside, wall_offset * signf(_off_wall), minf(absf(_off_wall) * 1.4, 1.0))
 	if frame != null:
 		aside = lerpf(aside, frame.aside, smoothstep(0.0, 1.0, _framed))
 		far = lerpf(far, frame.distance, smoothstep(0.0, 1.0, _framed))
@@ -154,16 +186,68 @@ func _process(delta: float) -> void:
 	if ceiling < INF and rises > 0.05:
 		_arm.spring_length = clampf((ceiling - global_position.y) / rises, 1.1, _arm.spring_length)
 	_camera.rotation.z = roll
+	_quake *= exp(-5.0 * delta)
+	_camera.h_offset = _quake * 0.6 * sin(_seconds * 41.0)
+	_camera.v_offset = _quake * sin(_seconds * 53.0)
 	var goal: Vector3 = _goal()
 	var level: Vector3 = global_position.lerp(goal, 1.0 - exp(-follow_speed * delta))
 	global_position = Vector3(level.x, lerpf(global_position.y, goal.y, 1.0 - exp(-follow_height * delta)), level.z)
+	if not dives and ceiling == INF:
+		_stay_dry()
 	# Pressed against a wall the camera would sit inside the head.
 	_body.visible = _arm.get_hit_length() > 0.8
-	_camera.fov = lerpf(_camera.fov, lerpf(lerpf(field_of_view, run_field_of_view, wide), aim_field_of_view, _aiming) + rush, 1.0 - exp(-4.0 * delta))
+	_camera.fov = lerpf(_camera.fov, lerpf(lerpf(field_of_view, run_field_of_view, wide), aim_field_of_view, _aiming) + rush - (frame.narrow * _framed if frame != null else 0.0), 1.0 - exp(-4.0 * delta))
+
+
+## Half a picture under water is ugly, and nobody asked for it: whoever stands
+## or swims in the water and looks up gets the eye closer and flatter instead.
+func _stay_dry() -> void:
+	var shape: TerrainShape = TerrainShape.shared()
+	var eye: Vector3 = _arm.global_transform * Vector3(0, 0, _arm.spring_length)
+	var level: float = -INF
+	for at: Vector3 in [_player.global_position, eye]:
+		var here: float = shape.water_level_at(at.x, at.z)
+		if here > shape.height_at(at.x, at.z):
+			level = maxf(level, here)
+	# Far below it there is a cellar or a cave, not a lake.
+	if level == -INF or eye.y > level + above_water or global_position.y < level - 0.8:
+		return
+	level += above_water
+	global_position.y = maxf(global_position.y, level + 0.12)
+	var high: float = global_position.y - level
+	if _arm.rotation.x > 0.0:
+		_arm.spring_length = clampf(high / sin(_arm.rotation.x), minf(1.5, _arm.spring_length), _arm.spring_length)
+	_arm.rotation.x = minf(_arm.rotation.x, asin(clampf(high / _arm.spring_length, 0.0, 1.0)))
 
 
 func ignore(body: CollisionObject3D) -> void:
+	# A quest may begin before the camera stands.
+	if not is_node_ready():
+		await ready
 	_arm.add_excluded_object(body.get_rid())
+
+
+## Mouse and stick are needed for something else: the camera looks after itself
+## and swings behind the walker. Call it every frame; it ends by itself.
+func lead(delta: float, how_quick: float = 1.5) -> void:
+	_led = Engine.get_process_frames()
+	var flat := Vector2(_player.velocity.x, _player.velocity.z)
+	if flat.length() > 0.6 and not _player.moves.busy():
+		var aside: float = angle_difference(yaw, atan2(-flat.x, -flat.y))
+		# Whoever comes towards the camera keeps seeing where he came from.
+		if absf(aside) < 2.5:
+			yaw = wrapf(yaw + aside * (1.0 - exp(-how_quick * delta)), -PI, PI)
+	pitch = lerpf(pitch, -0.20, 1.0 - exp(-1.2 * delta))
+
+
+func _is_now(picture: int) -> bool:
+	return Engine.get_process_frames() - picture <= 2
+
+
+## Something wide is carried on the left: a little further back and more in the
+## middle, so that one sees it. Call it every frame; it ends by itself.
+func show_left() -> void:
+	_shown_left = Engine.get_process_frames()
 
 
 ## Jump to the player at once, for teleports.
@@ -188,7 +272,7 @@ func _turn(amount: Vector2) -> void:
 	hand_seen = true
 	idle = 0.0
 	yaw = wrapf(yaw + amount.x, -PI, PI)
-	pitch = clampf(pitch + amount.y, deg_to_rad(pitch_min_deg), deg_to_rad(pitch_max_deg))
+	pitch = clampf(pitch + amount.y * (-1.0 if Options.invert_look else 1.0), deg_to_rad(pitch_min_deg), deg_to_rad(pitch_max_deg))
 
 
 # --- Breathing ----------------------------------------------------------------

@@ -12,7 +12,7 @@ var _failures: int = 0
 
 
 func _ready() -> void:
-	var world: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	var world: Node = (load("res://scenes/entlebuch_1478.tscn") as PackedScene).instantiate()
 	add_child(world)
 	_player = world.get_node("Player")
 	_rig = _player.get_node("CameraRig")
@@ -132,6 +132,9 @@ func _whistle() -> void:
 
 
 func _stop() -> void:
+	if _shape.rests.is_empty():
+		_check("there is a bench", false, "")
+		return
 	var best := Vector2.ZERO
 	for rest: Array in _shape.rests:
 		best = rest[0]

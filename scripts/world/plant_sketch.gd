@@ -9,7 +9,12 @@ const FAR_SPRUCE: float = 3.0
 const SPRAY: float = 4.0      ## twig from the "sprays" pattern, coloured by the season
 const HERB: float = 5.0       ## cut-out from the "herbs" pattern, in its own colour
 const FRUIT: float = 6.0
+const CLUMP: float = 7.0      ## round bunch of leaves that always faces the viewer
+const HEART: float = 8.0      ## dark inside of a cloud of leaves
 const WOOD: float = 9.0
+const BARE_TWIG: float = 10.0 ## shows only on a bare tree, snow on its upper edge
+## The largest clump, metres from its middle to its rim.
+const MOST_CLUMP: float = 4.0
 ## Boughs swing at most so many metres (one step of the stored number = 1/255).
 const MOST_SWING: float = 4.0
 
@@ -88,6 +93,52 @@ func card(root: Vector3, tip: Vector3, side: Vector3, normals: PackedVector3Arra
 	for k: int in steps:
 		var a: int = first + k * 2
 		_indices.append_array(PackedInt32Array([a, a + 2, a + 3, a, a + 3, a + 1]))
+
+
+## Round bunch of leaves around a point. The shader spreads its corners towards
+## the viewer, so it has no thin side. out = away from the middle of its cloud.
+func clump(at: Vector3, out: Vector3, color: Color, size: float, cell: Vector2, swinging: float, luck: float) -> void:
+	var first: int = _vertices.size()
+	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+		_push(at, out, color, (cell + corner * 0.98 + Vector2(0.01, 0.01)) * 0.5, CLUMP, luck, swinging, luck)
+		_moves[_moves.size() - 1] = int(clampf(size / MOST_CLUMP, 0.0, 1.0) * 255.0)
+	_indices.append_array(PackedInt32Array([first, first + 1, first + 2, first, first + 2, first + 3]))
+
+
+## Twig of a bare tree, a strip that stands upright so that one sees it from the side.
+func bare_twig(from: Vector3, to: Vector3, wide_from: float, wide_to: float, color: Color, swing_from: float, swing_to: float) -> void:
+	var first: int = _vertices.size()
+	var along: Vector3 = (to - from).normalized()
+	var flat: Vector3 = along.cross(Vector3.UP if absf(along.y) < 0.95 else Vector3.RIGHT).normalized()
+	var up: Vector3 = flat.cross(along).normalized()
+	up *= signf(up.y) if absf(up.y) > 0.001 else 1.0
+	var bark := Color(color, 0.0)
+	for edge: float in [-1.0, 1.0]:
+		_push(from + up * wide_from * edge, (flat + Vector3.UP).normalized(), bark, Vector2(0.0, edge), BARE_TWIG, 0.3, swing_from, 0.0)
+		_push(to + up * wide_to * edge, (flat + Vector3.UP).normalized(), bark, Vector2(from.distance_to(to), edge), BARE_TWIG, 0.3, swing_to, 0.0)
+	_indices.append_array(PackedInt32Array([first, first + 1, first + 3, first, first + 3, first + 2]))
+
+
+## Wood that rises into the crown lies in its shade: darker from one height to another.
+func shade_wood(from: float, to: float, darkest: Color) -> void:
+	for i: int in _vertices.size():
+		if _kinds[i].x == WOOD:
+			var bark: Color = _colors[i] * Color.WHITE.lerp(darkest, smoothstep(from, to, _vertices[i].y))
+			_colors[i] = Color(bark, _colors[i].a)
+
+
+## Closed ball that hides what lies behind a cloud of leaves. below = height of its lower half against the upper one.
+func heart(middle: Vector3, half: Vector3, below: float, colors: Callable, swinging: float, luck: float, rows: int = 4, sides: int = 7) -> void:
+	var first: int = _vertices.size()
+	for row: int in rows + 1:
+		for i: int in sides + 1:
+			var out := Vector3.UP.rotated(Vector3.RIGHT, PI * row / rows).rotated(Vector3.UP, TAU * i / sides)
+			_push(middle + out * half * Vector3(1.0, below if out.y < 0.0 else 1.0, 1.0), (out / half).normalized(), colors.call(out), Vector2(float(i) / sides, float(row) / rows), HEART, luck, swinging, luck)
+	for row: int in rows:
+		for i: int in sides:
+			var a: int = first + row * (sides + 1) + i
+			var b: int = a + sides + 1
+			_indices.append_array(PackedInt32Array([a, a + 1, b + 1, a, b + 1, b]))
 
 
 ## Half of a needle bough: from its spine down to one side. edge = -1 or 1.

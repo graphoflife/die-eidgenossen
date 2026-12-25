@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cuq8rnsg565h2"
+path="res://.godot/imported/piste_nationale_around.png-9b14fd0d56323c467bb73d030b270f3b.image"
+
+[deps]
+
+source_file="res://data/land/fine/piste_nationale_around.png"
+dest_files=["res://.godot/imported/piste_nationale_around.png-9b14fd0d56323c467bb73d030b270f3b.image"]
+
+[params]
+

@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/stream_test.gd" id="1"]
+
+[node name="StreamTest" type="Node"]
+script = ExtResource("1")
+top_speed = 300.0
+from = Vector2(640000, 195000)
+towards = Vector2(690000, 235000)
+over_ground = 160.0

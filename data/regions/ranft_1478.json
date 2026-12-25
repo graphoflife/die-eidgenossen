@@ -1,0 +1,5 @@
+{"id": "ranft_1478", "name": "Flüeli and the Ranft", "name_de": "Flüeli und der Ranft", "middle": [663500, 191280], "from": 1469, "to": 1486, "status": 1,
+ "shape": "res://scripts/ranft/ranft_shape.gd", "scene": "res://scenes/ranft_1478.tscn",
+ "words": "Above Lake Sarnen, then down\nto the loud water",
+ "words_de": "Über dem Sarnersee, dann hinab\nzum lauten Wasser",
+ "notes": "Cell, chapel, family house and the hut of Brother Ulrich stand where sources and inventory put them; their sizes, the paths, the footbridge and the other farms are guessed. The ground is measured every 2 m, with today's roads and terraces taken out. From the consecration of the chapel (1469) to the year before Niklaus died. See docs/RANFT_1478.md."}

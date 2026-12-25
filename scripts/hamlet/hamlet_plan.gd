@@ -2,7 +2,7 @@ class_name HamletPlan
 extends RefCounted
 ## Where everything in a hamlet stands. Only data and distances; terrain,
 ## forest, grass and buildings all read it. x = east, y of Vector2 = south.
-## Each place with a hamlet fills in its own (OldHamletPlan, WaldemmePlan) and
+## Each place with a hamlet fills in its own (WaldemmePlan, SattelPlan) and
 ## keeps it in TerrainShape.hamlet.
 
 const CART := GradedWay.Kind.CART
@@ -22,6 +22,8 @@ var reach: float = 0.0
 ## like: a farm built as another one, see hamlet.gd.
 var sites: Dictionary = {}
 var trough := Vector2.INF
+## Troughs without the sound of a spout.
+var more_troughs: Array[Vector2] = []
 ## Kitchen gardens beside the houses.
 var gardens: Array[Dictionary] = []
 ## Trodden places without a building, like the landing place of a boat: {at, size, facing}.
@@ -30,6 +32,16 @@ var bare_places: Array[Dictionary] = []
 ## climbing straight up. Later ones join the earlier ones at their height.
 var lanes: Array[Array] = []
 var fences: Array[PackedVector2Array] = []
+## Gates that stand open: post with the hinge, other post.
+var gates: Array[Vector4] = []
+## Bars to tie horses to: from x, z to x, z.
+var tying_rails: Array[Vector4] = []
+## Pastures, hay meadows and fields, or null.
+var mosaic: FieldMosaic
+## Fruit trees: middle, direction in degrees, trees along and across.
+var orchards: Array[Array] = []
+## Single trees: kind, place, size, as TerrainShape.planted_trees().
+var trees: Array[Array] = []
 ## Things in the yards: x, z, direction in degrees.
 var carts: Array[Vector3] = []
 var hay: Array[Vector2] = []
@@ -67,6 +79,19 @@ static func current() -> HamletPlan:
 
 func is_lived_in() -> bool:
 	return lived_in.is_empty() or Season.current in lived_in
+
+
+## Rows of fruit trees that were never quite straight. Call before add_up().
+func add_orchards(gap: float = 6.4) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1514
+	for orchard: Array in orchards:
+		for i: int in int(orchard[2]):
+			for k: int in int(orchard[3]):
+				if rng.randf() < 0.1:
+					continue
+				var off := Vector2(i - (orchard[2] - 1) * 0.5, k - (orchard[3] - 1) * 0.5) * gap + Vector2(rng.randfn(0.0, 0.55), rng.randfn(0.0, 0.55))
+				trees.append([(["apple", "apple", "cherry", "pear"] as Array[String])[rng.randi() % 4], (orchard[0] as Vector2) + off.rotated(-deg_to_rad(orchard[1])), rng.randf_range(0.75, 1.1)])
 
 
 ## Call when sites and gardens are filled in.

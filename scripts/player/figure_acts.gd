@@ -9,7 +9,7 @@ const WHOLE: Array[StringName] = [&"roll", &"climb", &"vault", &"swim", &"slide"
 ## Cloth must not sink into the ground here.
 const ON_GROUND: Array[StringName] = [&"roll", &"kneel", &"rest"]
 ## Seconds from the pose before into this one; 0.12 where nothing is said.
-const FADES: Dictionary = {&"kneel": 0.38, &"rest": 0.35, &"given": 0.30, &"swim": 0.30, &"slide": 0.20, &"": 0.20}
+const FADES: Dictionary = {&"hit": 0.06, &"kneel": 0.38, &"rest": 0.35, &"given": 0.30, &"swim": 0.30, &"slide": 0.20, &"": 0.20}
 const FADE: float = 0.12
 ## The swimmer's origin is this deep under water, metres.
 const SWIM_DEPTH: float = 1.35
@@ -41,6 +41,7 @@ var bend: float = 0.0
 var yaw: float = 0.0
 var sink: float = 0.0
 var lean_aside: float = 0.0
+var _was_struck: bool = false
 ## How far the scabbard is lifted off the ground, radians.
 var sword_up: float = 0.0
 
@@ -99,6 +100,9 @@ func prepare(delta: float) -> void:
 	bend = 0.0
 	yaw = 0.0
 	sink = 0.0
+	if _act == &"hit" or _was_struck:
+		lean_aside = 0.0
+		_was_struck = _act == &"hit"
 	var t: float = _m.act_time
 	if _act == &"drink":
 		nod = 0.42 * smoothstep(0.28, 0.50, t) * smoothstep(0.88, 0.70, t)
@@ -109,6 +113,32 @@ func prepare(delta: float) -> void:
 		yaw = 0.40 * blow
 		nod = 0.20 * blow
 		sink = 0.07 * blow
+		if _m.act_side >= 0:
+			_struck(t)
+
+
+## The body answers from where it was struck: quickly there, slowly back.
+## Sides as the one who strikes sees them: his right is the left shoulder here.
+func _struck(t: float) -> void:
+	var blow: float = smoothstep(0.0, 0.07, t) * pow(1.0 - clampf(t, 0.0, 1.0), 1.4) * _m.act_force
+	match _m.act_side:
+		0:  # from above: head down, knees give
+			bend = 0.68 * blow
+			nod = 0.60 * blow
+			yaw = 0.12 * blow
+			sink = 0.13 * blow
+		1, 2:
+			var side: float = 1.0 if _m.act_side == 1 else -1.0
+			bend = 0.24 * blow
+			yaw = 0.90 * side * blow
+			nod = 0.26 * blow
+			lean_aside = -0.52 * side * blow
+			sink = 0.09 * blow
+		3:  # a thrust: folds over it
+			bend = 0.70 * blow
+			nod = -0.12 * blow
+			yaw = 0.0
+			sink = 0.08 * blow
 
 
 func _remember() -> void:

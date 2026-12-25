@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Die Eidgenossen
+Comment=Walks and adventures through old Switzerland
+Comment[de]=Unterwegs in der alten Schweiz
+Exec=/usr/bin/die-eidgenossen
+Icon=die-eidgenossen
+Categories=Game;AdventureGame;
+Terminal=false

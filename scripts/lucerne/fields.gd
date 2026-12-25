@@ -25,10 +25,16 @@ var _center := Vector2i(99999, 99999)
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_build_strips()
 	_make_tiles()
-	Quality.changed.connect(_apply_quality)
+	Ahead.listen(Quality.changed, _apply_quality)
 	_apply_quality()
+	if not is_inside_tree():
+		_finish_strips()
 
 
 func _build_strips() -> void:
@@ -54,6 +60,7 @@ func _finish_strips() -> void:
 	material.shader = preload("res://shaders/fields.gdshader")
 	material.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
 	material.set_shader_parameter(&"pattern_tex", Patterns.stack())
+	material.set_shader_parameter(&"painted_look", 1.0 if PlantStyle.painted() else 0.0)
 	for i: int in _cells.size():
 		var instance := MeshInstance3D.new()
 		instance.mesh = _meshes[i]
@@ -112,6 +119,7 @@ func _draw_cell(index: int) -> void:
 func _make_tiles() -> void:
 	_crop_material.shader = preload("res://shaders/crops.gdshader")
 	_crop_material.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
+	_crop_material.set_shader_parameter(&"painted_look", 1.0 if PlantStyle.painted() else 0.0)
 	_crop_material.set_shader_parameter(&"height_tex", _shape.height_texture)
 	_crop_material.set_shader_parameter(&"field_tex", _shape.fields.texture())
 	var rng := RandomNumberGenerator.new()

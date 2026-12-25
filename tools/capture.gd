@@ -8,7 +8,7 @@ extends Node
 @export var only: Array[String] = []
 @export var output_folder: String = "res://docs/screenshots"
 ## The scene to open.
-@export var place: StringName = &"entlebuch"
+@export var place: StringName = &"entlebuch_1478"
 ## The year, and for place = open the spot in Swiss coordinates.
 @export var year: int = 1478
 @export var point := Vector2(688600, 211600)
@@ -18,70 +18,75 @@ extends Node
 @export var settle_seconds: float = 1.3
 ## At least so many frames as well: on a busy computer the seconds alone are too few.
 @export var settle_frames: int = 30
+## And at most so long until all plants stand.
+@export var plants_wait: float = 12.0
 ## Stay open and take more pictures on request, see StudioDesk. Empty = close at the end.
 @export var studio_folder: String = ""
 @export var measure_seconds: float = 5.0
+## What does a part cost? Each of these is measured against the whole picture, in
+## the same run: paths below the place, such as "World/Rockfall". From a terminal:
+## HIDE="World/Rockfall,World/Grass". A name that does not exist stops the run.
+@export var hide_parts: Array[String] = []
+## So many turns of with and without, so that other programs disturb both alike.
+@export var hide_turns: int = 3
 
 ## Camera x, z, height above ground; target x, z, height above ground.
 ## "player": the player stands at x, z and looks along yaw, pitch (degrees).
 const SHOTS: Array[Dictionary] = [
-	{name = "00_start_view", hour = 5.1, weather = &"valley_fog", player = [-212.0, 78.0], yaw = 0.0, pitch = -4.5},
-	{name = "00_start_view_scale_75", hour = 5.1, weather = &"valley_fog", player = [-212.0, 78.0], yaw = 0.0, pitch = -4.5, scale = 0.75},
-	{name = "01_dawn_fog", hour = 6.6, weather = &"valley_fog", from = [-60.0, 130.0, 3.0], to = [-330.0, -160.0, 0.0]},
-	{name = "02_midday_sun", hour = 12.5, weather = &"clear", player = [-212.0, 96.0], yaw = -20.0, pitch = -3.0},
-	{name = "03_rain", hour = 14.0, weather = &"rain", player = [-236.0, 90.0], yaw = -8.0, pitch = -4.0},
-	{name = "04_dusk", hour = 19.05, weather = &"clear", player = [-254.0, 40.0], yaw = 56.0, pitch = 2.0},
-	{name = "10_sunset_from_the_pass", hour = 18.75, weather = &"clear", from = [380.0, -40.0, 3.0], to = [-300.0, -270.0, 330.0]},
-	{name = "11_sunrise_from_the_pass", hour = 5.25, weather = &"clear", from = [440.0, -40.0, 3.0], to = [508.0, -64.0, 34.0]},
-	{name = "12_dawn_facing_west", hour = 5.0, weather = &"valley_fog", from = [-60.0, 130.0, 3.0], to = [-330.0, -100.0, 70.0]},
-	{name = "13_sun_behind_west_ridge", hour = 17.9, weather = &"clear", player = [-240.0, 60.0], yaw = 74.0, pitch = 4.0},
-	{name = "14_valley_before_sun_reaches_it", hour = 6.3, weather = &"clear", player = [-262.0, 100.0], yaw = -72.0, pitch = 6.0},
-	{name = "15_river", hour = 11.0, weather = &"clear", from = [-262.0, 62.0, 2.2], to = [-285.0, -10.0, 0.0]},
-	{name = "16_river_close", hour = 15.0, weather = &"overcast", player = [-262.0, 24.0], yaw = 40.0, pitch = -16.0},
-	{name = "17_lake_morning", hour = 9.0, weather = &"clear", from = [-296.0, -72.0, 2.4], to = [-335.0, -200.0, 6.0]},
-	{name = "18_lake_sunset", hour = 18.7, weather = &"clear", player = [-283.0, -118.0], yaw = 62.0, pitch = -4.0},
-	{name = "19_lake_from_above", hour = 13.0, weather = &"clear", from = [-235.0, -60.0, 9.0], to = [-325.0, -140.0, 0.0]},
-	{name = "20_lake_rain", hour = 14.0, weather = &"rain", player = [-300.0, -76.0], yaw = 15.0, pitch = -8.0},
-	{name = "21_hamlet_morning", hour = 7.6, weather = &"clear", from = [-174.0, 2.0, 7.0], to = [-232.0, 30.0, 0.0]},
-	{name = "22_inn_front", hour = 9.3, weather = &"clear", from = [-212.0, 23.0, 1.9], to = [-229.0, 33.5, 2.4]},
-	{name = "23_inn_room_day", hour = 10.0, weather = &"overcast", player = [-226.4, 32.1], up = 0.45, yaw = 122.0, pitch = -7.0},
-	{name = "24_inn_room_night", hour = 21.5, weather = &"rain", player = [-226.7, 34.9], up = 0.45, yaw = 50.0, pitch = -7.0},
-	{name = "25_chapel", hour = 18.3, weather = &"clear", player = [-186.5, -12.5], yaw = 24.0, pitch = 6.0},
-	{name = "44_lake_lane", hour = 10.0, weather = &"clear", player = [-271.0, -90.0], yaw = 0.0, pitch = -6.0},
-	{name = "26_hamlet_night", hour = 20.4, weather = &"overcast", player = [-212.0, 62.0], yaw = 22.0, pitch = -1.0},
-	{name = "27_hamlet_rain", hour = 15.0, weather = &"rain", player = [-216.0, 2.0], yaw = 172.0, pitch = -4.0},
-	{name = "28_path_start", hour = 10.0, weather = &"clear", trail = 0.27, yaw = 0.0, pitch = 0.0},
-	{name = "29_footbridge", hour = 11.0, weather = &"overcast", bridge = 9.0, yaw = 12.0, pitch = -8.0},
-	{name = "30_path_in_snowfall", hour = 14.0, weather = &"snowfall", trail = 0.62, yaw = 0.0, pitch = -4.0, walk = 4.0},
-	{name = "31_blizzard", hour = 15.0, weather = &"blizzard", trail = 0.86, yaw = 0.0, pitch = -3.0, walk = 3.0},
-	{name = "32_shelter_in_blizzard", hour = 17.6, weather = &"blizzard", shelter = Vector3(-3.5, 0.3, 9.0), yaw = -16.0, pitch = 0.0},
-	{name = "33_shelter_room", hour = 17.6, weather = &"blizzard", shelter = Vector3(-0.3, 0.5, 0.5), yaw = -46.0, pitch = -8.0},
-	{name = "34_hamlet_in_snow", hour = 9.0, weather = &"snowfall", player = [-216.0, 2.0], yaw = 172.0, pitch = -4.0, walk = 2.0},
-	{name = "35_thunderstorm", hour = 17.0, weather = &"thunderstorm", player = [-212.0, 78.0], yaw = 12.0, pitch = 3.0, flash = true},
-	{name = "36_smoke", hour = 7.9, weather = &"clear", from = [-206.0, -4.0, 5.0], to = [-229.0, 34.0, 5.0]},
-	{name = "37_tracks", hour = 11.0, weather = &"clear", snow = true, trail = 0.70, yaw = 0.0, pitch = -24.0, walk = 5.0, turn_after = 155.0},
-	{name = "38_panel", hour = 12.0, weather = &"clear", trail = 0.5, yaw = 0.0, pitch = -2.0, panel = true},
-	{name = "39_wayside_cross", hour = 16.5, weather = &"clear", trail = 0.293, yaw = -14.0, pitch = 3.0},
-	{name = "40_shelter_clear", hour = 10.0, weather = &"clear", shelter = Vector3(-4.5, 0.3, 11.0), yaw = -20.0, pitch = 2.0},
-	{name = "41_frozen", hour = 13.0, weather = &"blizzard", trail = 0.95, yaw = 0.0, pitch = -4.0, warmth = 0.2},
-	{name = "42_flowers", hour = 10.5, weather = &"clear", player = [-262.0, 84.0], yaw = -30.0, pitch = -12.0, walk = 1.2},
-	{name = "43_figure", hour = 15.5, weather = &"clear", player = [-215.0, 40.0], yaw = 20.0, pitch = -6.0, walk = 1.0, turn_after = 140.0},
+	{name = "160_valley_rockfall", place = &"valley", hour = 9.5, weather = &"clear", from = [0.0, 3.0, 1.7], to = [-300.0, 20.0, 2.0]},
+	{name = "160_valley_rockfall_near", place = &"valley", hour = 9.5, weather = &"clear", from = [-262.0, 27.0, 1.7], to = [-296.0, 18.0, 8.0]},
+	{name = "161_valley_saddle", place = &"valley", hour = 9.5, weather = &"clear", from = [0.0, 3.0, 1.7], to = [60.0, -280.0, -40.0]},
+	{name = "162_valley_from_above", place = &"valley", hour = 10.0, weather = &"clear", from = [60.0, -276.0, 2.0], to = [0.0, 0.0, 2.0]},
+	{name = "168_valley_far_trees", place = &"valley", hour = 12.5, weather = &"clear", from = [62.0, -272.0, 2.0], to = [62.0, 134.0, 0.0], fov = 30.0},
+	{name = "169_valley_market_dusk", place = &"valley", hour = 18.6, weather = &"clear", from = [20.0, 20.0, 2.0], to = [-12.0, -8.0, 3.0]},
+	{name = "170_valley_far_trees_dusk", place = &"valley", hour = 18.6, weather = &"clear", from = [62.0, -272.0, 2.0], to = [62.0, 134.0, 0.0], fov = 30.0},
+	{name = "171_valley_spring", place = &"valley", season = &"spring", hour = 12.0, weather = &"clear", from = [-58.0, -20.0, 1.7], to = [-118.0, -80.0, 9.0]},
+	{name = "172_valley_summer", place = &"valley", season = &"summer", hour = 12.0, weather = &"clear", from = [-58.0, -20.0, 1.7], to = [-118.0, -80.0, 9.0]},
+	{name = "173_valley_autumn", place = &"valley", season = &"autumn", hour = 12.0, weather = &"clear", from = [-58.0, -20.0, 1.7], to = [-118.0, -80.0, 9.0]},
+	{name = "174_valley_winter", place = &"valley", season = &"winter", hour = 12.0, weather = &"clear", snow = true, from = [-58.0, -20.0, 1.7], to = [-118.0, -80.0, 9.0]},
+	{name = "163_valley_evening", place = &"valley", hour = 18.0, weather = &"clear", from = [0.0, 3.0, 1.7], to = [-300.0, 0.0, 20.0]},
+	{name = "165_valley_market", place = &"valley", hour = 12.5, weather = &"clear", from = [20.0, 20.0, 2.0], to = [-12.0, -8.0, 3.0]},
+	{name = "166_valley_meadow", place = &"valley", hour = 10.0, weather = &"clear", from = [30.0, 78.0, 1.7], to = [-20.0, 5.0, 3.0]},
+	{name = "167_valley_wood", place = &"valley", hour = 12.5, weather = &"clear", from = [-132.0, -91.0, 1.7], to = [-185.0, -108.0, 2.0]},
+	{name = "valley_hall", place = &"valley", hour = 12.0, weather = &"clear", from = [214.0, 190.4, 4.2], to = [207.0, 186.3, 5.5]},
+	{name = "valley_hall_fish", place = &"valley", hour = 12.0, weather = &"clear", from = [206.0, 188.6, 2.8], to = [208.6, 186.8, 2.6]},
+	{name = "valley_niche", place = &"valley", hour = 10.0, weather = &"clear", from = [-286.0, 12.8, 1.65], to = [-289.8, 13.5, 1.5]},
+	{name = "164_valley_baker_lane", place = &"valley", hour = 10.5, weather = &"clear", from = [3.0, -5.0, 1.7], to = [-14.0, -20.0, 2.0]},
+	{name = "165_valley_chapel", place = &"valley", hour = 16.5, weather = &"clear", from = [29.4, -54.3, 2.3], to = [29.9, -58.8, 1.2]},
+	{name = "00_start_view", place = &"entlebuch_1478", hour = 6.8, weather = &"clear", player = [-206.0, 74.0], yaw = 0.0, pitch = -4.0},
+	{name = "00_start_view_scale_75", place = &"entlebuch_1478", hour = 6.8, weather = &"clear", player = [-206.0, 74.0], yaw = 0.0, pitch = -4.0, scale = 0.75},
+	{name = "01_dawn_fog", place = &"entlebuch_1478", hour = 6.9, weather = &"valley_fog", from = [-262.0, 150.0, 16.0], to = [-180.0, 70.0, 4.0]},
+	{name = "02_midday_sun", place = &"entlebuch_1478", hour = 12.5, weather = &"clear", player = [-208.0, 130.0], yaw = 10.0, pitch = -3.0},
+	{name = "03_rain", place = &"entlebuch_1478", hour = 14.0, weather = &"rain", player = [-207.0, 104.0], yaw = 4.0, pitch = -4.0},
+	{name = "04_dusk", place = &"entlebuch_1478", hour = 19.05, weather = &"clear", player = [-206.0, 96.0], yaw = 40.0, pitch = 2.0},
+	{name = "10_sunset_from_the_pass", place = &"entlebuch_pass_1478", hour = 18.75, weather = &"clear", player = [330.0, 84.0], yaw = 92.0, pitch = -4.0},
+	{name = "11_sunrise_from_the_pass", place = &"entlebuch_pass_1478", hour = 5.25, weather = &"clear", player = [344.0, 74.0], yaw = -80.0, pitch = 2.0},
+	{name = "12_dawn_facing_west", place = &"entlebuch_1478", hour = 5.0, weather = &"valley_fog", from = [-120.0, 200.0, 12.0], to = [-420.0, 60.0, 60.0]},
+	{name = "13_sun_behind_west_ridge", place = &"entlebuch_1478", hour = 17.9, weather = &"clear", player = [-206.0, 74.0], yaw = 74.0, pitch = 6.0},
+	{name = "14_valley_before_sun_reaches_it", place = &"entlebuch_1478", hour = 6.3, weather = &"clear", player = [-206.0, 74.0], yaw = -60.0, pitch = 6.0},
+	{name = "15_river", place = &"entlebuch_1478", hour = 11.0, weather = &"clear", from = [-306.0, 110.0, 2.4], to = [-324.0, 50.0, 0.0]},
+	{name = "16_river_close", place = &"entlebuch_1478", hour = 15.0, weather = &"overcast", player = [-314.0, 92.0], yaw = 40.0, pitch = -16.0},
+	{name = "21_hamlet_morning", place = &"entlebuch_1478", hour = 7.6, weather = &"clear", from = [-160.0, 30.0, 7.0], to = [-219.0, 82.0, 0.0]},
+	{name = "22_inn_front", place = &"entlebuch_1478", hour = 9.3, weather = &"clear", from = [-203.0, 70.0, 1.9], to = [-219.5, 78.0, 2.4]},
+	{name = "23_inn_room_day", place = &"entlebuch_1478", hour = 10.0, weather = &"overcast", player = [-216.9, 76.1], up = 0.45, yaw = 122.0, pitch = -7.0},
+	{name = "24_inn_room_night", place = &"entlebuch_1478", hour = 21.5, weather = &"rain", player = [-217.2, 78.9], up = 0.45, yaw = 50.0, pitch = -7.0},
+	{name = "25_chapel", place = &"entlebuch_1478", hour = 18.3, weather = &"clear", player = [-199.0, 22.0], yaw = -36.0, pitch = 4.0},
+	{name = "26_hamlet_night", place = &"entlebuch_1478", hour = 20.4, weather = &"overcast", player = [-206.0, 110.0], yaw = 14.0, pitch = -1.0},
+	{name = "27_hamlet_rain", place = &"entlebuch_1478", hour = 15.0, weather = &"rain", player = [-212.0, 44.0], yaw = 190.0, pitch = -4.0},
+	{name = "28_path_start", place = &"entlebuch_1478", hour = 10.0, weather = &"clear", trail = 0.08, yaw = 0.0, pitch = 0.0},
+	{name = "29_footbridge", place = &"entlebuch_1478", hour = 11.0, weather = &"overcast", player = [-240.0, -192.0], yaw = 60.0, pitch = -6.0},
+	{name = "30_path_in_snowfall", place = &"entlebuch_pass_1478", hour = 14.0, weather = &"snowfall", trail = 0.50, yaw = 0.0, pitch = -4.0, walk = 4.0},
+	{name = "31_blizzard", place = &"entlebuch_pass_1478", hour = 15.0, weather = &"blizzard", trail = 0.80, yaw = 0.0, pitch = -3.0, walk = 3.0},
+	{name = "32_shelter_in_blizzard", place = &"entlebuch_pass_1478", hour = 17.6, weather = &"blizzard", shelter = Vector3(-3.5, 0.3, 9.0), yaw = -16.0, pitch = 0.0},
+	{name = "33_shelter_room", place = &"entlebuch_pass_1478", hour = 17.6, weather = &"blizzard", shelter = Vector3(-0.3, 0.5, 0.5), yaw = -46.0, pitch = -8.0},
+	{name = "34_hamlet_in_snow", place = &"entlebuch_1478", hour = 9.0, weather = &"snowfall", player = [-212.0, 44.0], yaw = 190.0, pitch = -4.0, walk = 2.0},
+	{name = "35_thunderstorm", place = &"entlebuch_1478", hour = 17.0, weather = &"thunderstorm", player = [-206.0, 96.0], yaw = 12.0, pitch = 3.0, flash = true},
+	{name = "37_tracks", place = &"entlebuch_pass_1478", hour = 11.0, weather = &"clear", snow = true, trail = 0.75, yaw = 0.0, pitch = -24.0, walk = 5.0, turn_after = 155.0},
+	{name = "39_wayside_cross", place = &"entlebuch_pass_1478", hour = 16.5, weather = &"clear", trail = 0.293, yaw = -14.0, pitch = 3.0},
+	{name = "41_frozen", place = &"entlebuch_pass_1478", hour = 13.0, weather = &"blizzard", trail = 0.90, yaw = 0.0, pitch = -4.0, warmth = 0.2},
+	{name = "42_flowers", place = &"entlebuch_1478", hour = 10.5, weather = &"clear", player = [-290.0, 130.0], yaw = -30.0, pitch = -12.0, walk = 1.2},
+	{name = "43_figure", place = &"entlebuch_1478", hour = 15.5, weather = &"clear", player = [-205.0, 64.0], yaw = 20.0, pitch = -6.0, walk = 1.0, turn_after = 140.0},
 	# Lucerne
-	{name = "50_lucerne_arrival", place = &"lucerne", hour = 16.2, weather = &"clear", player = [-440.0, 261.0], yaw = -50.0, pitch = -4.0},
-	{name = "51_lucerne_chapel_bridge", place = &"lucerne", hour = 10.0, weather = &"clear", from = [-26.0, 40.0, 6.5], to = [48.0, 4.0, 13.0]},
-	{name = "52_lucerne_market", place = &"lucerne", hour = 11.5, weather = &"clear", player = [-124.0, -84.0], yaw = -75.0, pitch = 2.0},
-	{name = "53_lucerne_street", place = &"lucerne", hour = 15.0, weather = &"clear", player = [-215.0, -52.0], yaw = -92.0, pitch = 3.0},
-	{name = "54_lucerne_lake_view", place = &"lucerne", hour = 9.0, weather = &"clear", from = [66.0, -66.0, 3.0], to = [600.0, 900.0, 60.0]},
-	{name = "55_lucerne_pilatus", place = &"lucerne", hour = 9.5, weather = &"clear", from = [0.0, -70.0, 9.0], to = [-330.0, 600.0, 90.0]},
-	{name = "56_lucerne_on_the_bridge", place = &"lucerne", hour = 17.0, weather = &"clear", player = [38.5, 32.0], yaw = 12.0, pitch = -2.0, up = 9.0},
-	{name = "57_lucerne_wall", place = &"lucerne", hour = 17.3, weather = &"clear", from = [-150.0, -262.0, 16.0], to = [40.0, 60.0, 8.0]},
-	{name = "58_lucerne_dusk", place = &"lucerne", hour = 19.0, weather = &"clear", from = [96.0, 74.0, 4.0], to = [-60.0, -70.0, 9.0]},
-	{name = "59_lucerne_rain", place = &"lucerne", hour = 17.8, weather = &"rain", player = [-172.0, 100.0], yaw = 0.0, pitch = 2.0},
-	{name = "60_lucerne_hofkirche", place = &"lucerne", hour = 17.0, weather = &"clear", from = [108.0, -88.0, 7.0], to = [235.0, -185.0, 12.0]},
-	{name = "61_lucerne_valley_fog", place = &"lucerne", hour = 6.4, weather = &"valley_fog", player = [-440.0, 261.0], yaw = -50.0, pitch = -5.0},
-	{name = "62_lucerne_photo_east", place = &"lucerne", hour = 15.0, weather = &"clear", fov = 40.0, from = [-80.0, -219.0, 24.0], to = [826.0, 204.0, 18.0]},
-	{name = "63_lucerne_photo_south", place = &"lucerne", hour = 15.0, weather = &"clear", fov = 40.0, from = [-80.0, -219.0, 24.0], to = [-460.0, 706.0, 60.0]},
-	{name = "64_lucerne_photo_pilatus", place = &"lucerne", hour = 10.5, weather = &"clear", fov = 38.0, from = [-20.0, -52.0, 3.0], to = [-440.0, 860.0, 90.0]},
 	# Any spot of the big map, see `point` and `year`.
 	{name = "100_open_n", place = &"open", hour = 10.0, weather = &"clear", player = [0.0, 0.0], yaw = 0.0, pitch = -4.0},
 	{name = "101_open_e", place = &"open", hour = 10.0, weather = &"clear", player = [0.0, 0.0], yaw = -90.0, pitch = -4.0},
@@ -95,9 +100,10 @@ const SHOTS: Array[Dictionary] = [
 	{name = "113_valley_river", place = &"entlebuch_1478", hour = 11.0, weather = &"clear", player = [-311.0, 100.0], yaw = 18.0, pitch = -7.0},
 	{name = "119_valley_square", place = &"entlebuch_1478", hour = 10.0, weather = &"clear", from = [-196.0, 108.0, 2.0], to = [-212.0, 74.0, 1.4]},
 	{name = "119b_gold_washer", place = &"entlebuch_1478", hour = 11.0, weather = &"clear", player = [184.0, 74.0], yaw = -10.0, pitch = -8.0},
-	{name = "119c_lookout", place = &"entlebuch_1478", hour = 17.0, weather = &"clear", player = [41.0, 420.0], yaw = 45.0, pitch = -4.0},
+	{name = "119c_lookout", place = &"entlebuch_1478", hour = 17.0, weather = &"clear", player = [125.0, 436.0], yaw = 42.0, pitch = -4.0},
 	{name = "119d_rapids", place = &"entlebuch_1478", hour = 12.0, weather = &"clear", from = [-312.0, 98.0, 1.5], to = [-326.0, 60.0, 0.0]},
 	{name = "114_valley_forest", place = &"entlebuch_1478", hour = 11.0, weather = &"clear", trail = 0.66, yaw = 0.0, pitch = -3.0},
+	{name = "120_hamlet_middle", place = &"entlebuch_1478", hour = 8.4, weather = &"clear", from = [-204.6, 92.0, 1.7], to = [-203.0, 40.0, 2.4]},
 	{name = "115_valley_above", place = &"entlebuch_1478", hour = 10.5, weather = &"clear", from = [-60.0, 330.0, 70.0], to = [-230.0, 20.0, 0.0]},
 	{name = "116_valley_top", place = &"entlebuch_1478", hour = 11.0, weather = &"clear", from = [120.0, 420.0, 330.0], to = [-120.0, 0.0, 0.0]},
 	{name = "117_valley_evening", place = &"entlebuch_1478", hour = 19.3, weather = &"clear", player = [-206.0, 150.0], yaw = 12.0, pitch = -3.0},
@@ -180,14 +186,6 @@ const SHOTS: Array[Dictionary] = [
 	{name = "73_pilatus_arrival", place = &"pilatus", hour = 14.0, weather = &"clear", player = [-438.0, 18.0], yaw = -88.0, pitch = 2.0},
 	{name = "74_pilatus_sunrise", place = &"pilatus", hour = 5.6, weather = &"clear", player = [2.0, -2.0], yaw = -65.0, pitch = -6.0},
 	{name = "75_pilatus_lucerne", place = &"pilatus", hour = 10.0, weather = &"clear", fov = 14.0, from = [2.0, -4.0, 2.0], to = [1003.0, -1782.0, 0.0]},
-	{name = "100_lucerne_harbour", place = &"lucerne", hour = 10.0, weather = &"clear", from = [81.0, 42.0, 13.5], to = [60.0, 66.0, 3.0]},
-	{name = "101_lucerne_river_lane", place = &"lucerne", hour = 10.0, weather = &"clear", player = [-20.0, -56.3], yaw = 80.0, pitch = -4.0},
-	{name = "102_lucerne_fields_south", place = &"lucerne", hour = 10.5, weather = &"clear", from = [-140.0, 129.0, 11.0], to = [-60.0, 330.0, 0.0]},
-	{name = "103_lucerne_from_above", place = &"lucerne", hour = 11.0, weather = &"clear", from = [-60.0, 420.0, 105.0], to = [-70.0, 60.0, 0.0]},
-	{name = "104_lucerne_field_track", place = &"lucerne", hour = 9.5, weather = &"clear", player = [-30.0, 175.5], yaw = 200.0, pitch = -6.0},
-	{name = "105_lucerne_great_church", place = &"lucerne", hour = 10.0, weather = &"clear", from = [130.0, -60.0, 17.0], to = [250.0, -170.0, 4.0]},
-	{name = "106_lucerne_from_lake", place = &"lucerne", hour = 10.0, weather = &"clear", from = [150.0, -20.0, 11.0], to = [40.0, -60.0, 6.0]},
-	{name = "107_lucerne_vines", place = &"lucerne", hour = 14.0, weather = &"clear", player = [-110.0, -205.0], yaw = 150.0, pitch = -10.0},
 	# Plants. Open places need `point`: meadow and wood 671500, 201000 (Stans), lily 656700, 221500 (Lake Sempach).
 	{name = "110_plants_meadow", place = &"open", hour = 10.0, weather = &"clear", from = [0.0, 0.0, 0.9], to = [0.0, -8.0, 0.1]},
 	{name = "110_plants_wood", place = &"open", hour = 10.0, weather = &"clear", from = [-440.0, -360.0, 1.7], to = [-455.0, -375.0, 1.0]},
@@ -239,18 +237,23 @@ const SHOTS: Array[Dictionary] = [
 	{name = "180_bridge_fire", place = &"lucerne_1993", season = &"summer", hour = 1.2, weather = &"clear", above_water = true, from = [95.0, 78.0, 3.5], to = [10.0, 92.0, 9.0]},
 	{name = "181_bridge_fire_close", place = &"lucerne_1993", season = &"summer", hour = 1.2, weather = &"clear", player = [80.0, -17.0], up = 4.2, yaw = 160.0, pitch = 4.0},
 	{name = "182_bridge_after_fire", place = &"lucerne_1993", season = &"summer", hour = 7.4, weather = &"valley_fog", above_water = true, from = [95.0, 78.0, 3.5], to = [10.0, 92.0, 7.0]},
+	{name = "190_lucerne50_stroll", place = &"lucerne_1950", hour = 15.0, weather = &"clear", from = [60.0, -133.0, 2.2], to = [260.0, -150.0, 2.0]},
+	{name = "191_lucerne50_square", place = &"lucerne_1950", hour = 16.0, weather = &"clear", from = [-420.0, 62.0, 5.0], to = [-300.0, -40.0, 5.0]},
+	# The same spot and direction in two years.
+	{name = "192_pair_1950", place = &"lucerne_1950", hour = 16.0, weather = &"clear", from = [-413.0, 54.0, 7.0], to = [-345.0, 220.0, 4.0]},
+	{name = "193_pair_1478", place = &"lucerne_1478", hour = 16.0, weather = &"clear", from = [92.0, -46.0, 7.0], to = [160.0, 120.0, 4.0]},
 	{name = "145_lucerne78_plan", place = &"lucerne_1478", hour = 12.0, weather = &"clear", from = [-80.0, 80.0, 760.0], to = [-80.0, 60.0, 0.0]},
 	# Kinds of cloud. Looking up on purpose.
-	{name = "110_sky_fleecy", place = &"lucerne", hour = 9.0, weather = &"fleecy_rows", from = [66.0, -66.0, 3.0], to = [600.0, 900.0, 330.0]},
-	{name = "111_sky_fleecy_sunset", place = &"lucerne", hour = 18.6, weather = &"fleecy_rows", from = [90.0, 60.0, 4.0], to = [-400.0, 60.0, 130.0]},
-	{name = "112_sky_halo", place = &"lucerne", hour = 9.0, weather = &"sun_halo", from = [66.0, -66.0, 3.0], to = [700.0, 260.0, 440.0]},
-	{name = "113_sky_foehn", place = &"lucerne", hour = 10.0, weather = &"foehn", from = [66.0, -66.0, 3.0], to = [500.0, 900.0, 250.0]},
-	{name = "114_sky_layers", place = &"lucerne", hour = 9.0, weather = &"broken_layers", from = [66.0, -66.0, 3.0], to = [700.0, 400.0, 240.0]},
-	{name = "115_sky_towers", place = &"lucerne", hour = 16.0, weather = &"storm_towers", from = [66.0, -66.0, 3.0], to = [400.0, 900.0, 170.0], season = &"summer"},
-	{name = "116_sky_after_storm", place = &"lucerne", hour = 18.4, weather = &"after_storm", from = [66.0, -66.0, 3.0], to = [900.0, 100.0, 330.0]},
-	{name = "117_sky_high_fog_below", place = &"lucerne", hour = 11.0, weather = &"high_fog", from = [66.0, -66.0, 3.0], to = [600.0, 900.0, 120.0], season = &"autumn"},
-	{name = "118_sky_hat", place = &"lucerne", hour = 10.5, weather = &"mountain_hat", fov = 38.0, from = [-20.0, -52.0, 3.0], to = [-440.0, 860.0, 90.0]},
-	{name = "119_sky_scraps", place = &"lucerne", hour = 14.0, weather = &"rain", from = [66.0, -66.0, 3.0], to = [600.0, 900.0, 250.0]},
+	{name = "110_sky_fleecy", place = &"lucerne_1478", hour = 9.0, weather = &"fleecy_rows", above_water = true, from = [120.0, 40.0, 4.0], to = [654.0, 1006.0, 331.0]},
+	{name = "111_sky_fleecy_sunset", place = &"lucerne_1478", hour = 18.6, weather = &"fleecy_rows", above_water = true, from = [120.0, 40.0, 4.0], to = [-370.0, 40.0, 130.0]},
+	{name = "112_sky_halo", place = &"lucerne_1478", hour = 9.0, weather = &"sun_halo", above_water = true, from = [120.0, 40.0, 4.0], to = [754.0, 366.0, 441.0]},
+	{name = "113_sky_foehn", place = &"lucerne_1478", hour = 10.0, weather = &"foehn", above_water = true, from = [120.0, 40.0, 4.0], to = [554.0, 1006.0, 251.0]},
+	{name = "114_sky_layers", place = &"lucerne_1478", hour = 9.0, weather = &"broken_layers", above_water = true, from = [120.0, 40.0, 4.0], to = [754.0, 506.0, 241.0]},
+	{name = "115_sky_towers", place = &"lucerne_1478", hour = 16.0, weather = &"storm_towers", above_water = true, from = [120.0, 40.0, 4.0], to = [454.0, 1006.0, 171.0], season = &"summer"},
+	{name = "116_sky_after_storm", place = &"lucerne_1478", hour = 18.4, weather = &"after_storm", above_water = true, from = [120.0, 40.0, 4.0], to = [954.0, 206.0, 331.0]},
+	{name = "117_sky_high_fog_below", place = &"lucerne_1478", hour = 11.0, weather = &"high_fog", above_water = true, from = [120.0, 40.0, 4.0], to = [654.0, 1006.0, 121.0], season = &"autumn"},
+	{name = "118_sky_hat", place = &"lucerne_1478", hour = 10.5, weather = &"mountain_hat", fov = 38.0, above_water = true, from = [-66.8, 46.5, 6.0], to = [-466.8, 857.5, 110.0]},
+	{name = "119_sky_scraps", place = &"lucerne_1478", hour = 14.0, weather = &"rain", above_water = true, from = [120.0, 40.0, 4.0], to = [654.0, 1006.0, 251.0]},
 	{name = "120_sky_towers_rigi", place = &"rigi", hour = 16.5, weather = &"storm_towers", from = [0.0, 0.0, 9.0], to = [4000.0, 22000.0, 3500.0], season = &"summer"},
 	{name = "121_sky_high_fog_rigi", place = &"rigi", hour = 9.0, weather = &"high_fog", player = [2.0, -1.0], up = 0.4, yaw = 150.0, pitch = -6.0, season = &"autumn"},
 	{name = "122_sky_hat_rigi", place = &"rigi", hour = 10.0, weather = &"mountain_hat", fov = 26.0, from = [0.0, 0.0, 9.0], to = [-18425.0, 9400.0, 0.0]},
@@ -260,36 +263,44 @@ const SHOTS: Array[Dictionary] = [
 	{name = "126_sky_high_fog_pilatus", place = &"pilatus", hour = 10.0, weather = &"high_fog", player = [-2.0, 0.0], up = 0.4, yaw = -45.0, pitch = -8.0, season = &"winter"},
 	{name = "127_sky_hat_pilatus", place = &"pilatus", hour = 10.0, weather = &"mountain_hat", fov = 40.0, from = [0.0, 0.0, 9.0], to = [7589.0, 4800.0, 0.0]},
 	{name = "128_sky_light_shafts", place = &"rigi", hour = 16.8, weather = &"broken_layers", player = [0.0, 0.0], up = 0.4, yaw = 72.0, pitch = 2.0},
-	{name = "129_sky_shafts_lucerne", place = &"lucerne", hour = 8.0, weather = &"broken_layers", from = [66.0, -66.0, 3.0], to = [900.0, 60.0, 190.0]},
-	{name = "130_autumn_noon", hour = 12.0, weather = &"clear", player = [-212.0, 96.0], yaw = -20.0, pitch = -3.0, season = &"autumn"},
-	{name = "131_winter_morning", hour = 9.0, weather = &"clear", player = [-212.0, 96.0], yaw = -20.0, pitch = -3.0, season = &"winter"},
-	{name = "132_winter_storm", hour = 13.0, weather = &"blizzard", player = [-216.0, 2.0], yaw = 172.0, pitch = -4.0, season = &"winter"},
-	{name = "133_summer_storm", hour = 17.0, weather = &"thunderstorm", player = [-212.0, 78.0], yaw = 12.0, pitch = 3.0, season = &"summer"},
-	{name = "134_autumn_rain", hour = 15.0, weather = &"rain", player = [-236.0, 90.0], yaw = -8.0, pitch = 3.0, season = &"autumn"},
-	{name = "135_entlebuch_hat", hour = 10.0, weather = &"mountain_hat", player = [-212.0, 96.0], yaw = -20.0, pitch = 6.0},
-	{name = "136_entlebuch_high_fog_pass", hour = 10.0, weather = &"high_fog", from = [400.0, -40.0, 3.0], to = [-300.0, 40.0, 0.0], season = &"autumn"},
-	{name = "137_entlebuch_foehn", hour = 11.0, weather = &"foehn", player = [-212.0, 96.0], yaw = 160.0, pitch = 10.0, season = &"autumn"},
-	{name = "138_winter_dusk", hour = 16.1, weather = &"fair", player = [-254.0, 40.0], yaw = 56.0, pitch = 2.0, season = &"winter"},
+	{name = "129_sky_shafts_lucerne", place = &"lucerne_1478", hour = 8.0, weather = &"broken_layers", above_water = true, from = [120.0, 40.0, 4.0], to = [954.0, 166.0, 191.0]},
+	{name = "130_autumn_noon", place = &"entlebuch_1478", hour = 12.0, weather = &"clear", player = [-208.0, 130.0], yaw = 10.0, pitch = -3.0, season = &"autumn"},
+	{name = "131_winter_morning", place = &"entlebuch_1478", hour = 9.0, weather = &"clear", player = [-208.0, 130.0], yaw = 10.0, pitch = -3.0, season = &"winter"},
+	{name = "132_winter_storm", place = &"entlebuch_1478", hour = 13.0, weather = &"blizzard", player = [-212.0, 44.0], yaw = 190.0, pitch = -4.0, season = &"winter"},
+	{name = "133_summer_storm", place = &"entlebuch_1478", hour = 17.0, weather = &"thunderstorm", player = [-206.0, 96.0], yaw = 12.0, pitch = 3.0, season = &"summer"},
+	{name = "134_autumn_rain", place = &"entlebuch_1478", hour = 15.0, weather = &"rain", player = [-207.0, 104.0], yaw = 4.0, pitch = 3.0, season = &"autumn"},
+	{name = "135_entlebuch_hat", place = &"entlebuch_1478", hour = 10.0, weather = &"mountain_hat", player = [-206.0, 60.0], yaw = 192.0, pitch = 6.0},
+	{name = "136_entlebuch_high_fog_pass", place = &"entlebuch_pass_1478", hour = 10.0, weather = &"high_fog", player = [330.0, 84.0], yaw = 92.0, pitch = -8.0, season = &"autumn"},
+	{name = "137_entlebuch_foehn", place = &"entlebuch_1478", hour = 11.0, weather = &"foehn", player = [-206.0, 60.0], yaw = 192.0, pitch = 8.0, season = &"autumn"},
+	{name = "138_winter_dusk", place = &"entlebuch_1478", hour = 16.1, weather = &"fair", player = [-206.0, 96.0], yaw = 40.0, pitch = 2.0, season = &"winter"},
 	# Burning evenings and mornings, "fire" = strength. Sunset is at 18.93 in spring, 17.12 in autumn.
-	{name = "140_fire_lake_before", place = &"lucerne", hour = 18.55, weather = &"fleecy_rows", fire = 1.0, from = [90.0, 60.0, 4.0], to = [-400.0, 60.0, 130.0]},
-	{name = "141_fire_lake_peak", place = &"lucerne", hour = 19.06, weather = &"fleecy_rows", fire = 1.0, from = [90.0, 60.0, 4.0], to = [-400.0, 60.0, 130.0]},
-	{name = "142_fire_lake_late", place = &"lucerne", hour = 19.26, weather = &"fleecy_rows", fire = 1.0, from = [90.0, 60.0, 4.0], to = [-400.0, 60.0, 130.0]},
-	{name = "143_fire_lake_after", place = &"lucerne", hour = 19.5, weather = &"fleecy_rows", fire = 1.0, from = [90.0, 60.0, 4.0], to = [-400.0, 60.0, 130.0]},
-	{name = "144_pastel_lake", place = &"lucerne", hour = 19.06, weather = &"fleecy_rows", fire = 0.0, from = [90.0, 60.0, 4.0], to = [-400.0, 60.0, 130.0]},
-	{name = "145_fire_lake_east", place = &"lucerne", hour = 19.1, weather = &"fleecy_rows", fire = 1.0, from = [66.0, -66.0, 3.0], to = [900.0, 300.0, 200.0]},
-	{name = "146_fire_layers_morning", place = &"lucerne", hour = 4.93, weather = &"broken_layers", fire = 1.0, from = [66.0, -66.0, 3.0], to = [900.0, -20.0, 200.0]},
+	{name = "140_fire_lake_before", place = &"lucerne_1478", hour = 18.55, weather = &"fleecy_rows", fire = 1.0, above_water = true, from = [120.0, 40.0, 4.0], to = [-370.0, 40.0, 130.0]},
+	{name = "141_fire_lake_peak", place = &"lucerne_1478", hour = 19.06, weather = &"fleecy_rows", fire = 1.0, above_water = true, from = [120.0, 40.0, 4.0], to = [-370.0, 40.0, 130.0]},
+	{name = "142_fire_lake_late", place = &"lucerne_1478", hour = 19.26, weather = &"fleecy_rows", fire = 1.0, above_water = true, from = [120.0, 40.0, 4.0], to = [-370.0, 40.0, 130.0]},
+	{name = "143_fire_lake_after", place = &"lucerne_1478", hour = 19.5, weather = &"fleecy_rows", fire = 1.0, above_water = true, from = [120.0, 40.0, 4.0], to = [-370.0, 40.0, 130.0]},
+	{name = "144_pastel_lake", place = &"lucerne_1478", hour = 19.06, weather = &"fleecy_rows", fire = 0.0, above_water = true, from = [120.0, 40.0, 4.0], to = [-370.0, 40.0, 130.0]},
+	{name = "145_fire_lake_east", place = &"lucerne_1478", hour = 19.1, weather = &"fleecy_rows", fire = 1.0, above_water = true, from = [120.0, 40.0, 4.0], to = [954.0, 406.0, 201.0]},
+	{name = "146_fire_layers_morning", place = &"lucerne_1478", hour = 4.93, weather = &"broken_layers", fire = 1.0, above_water = true, from = [120.0, 40.0, 4.0], to = [954.0, 86.0, 201.0]},
 	{name = "147_fire_rigi_evening", place = &"rigi", hour = 17.24, weather = &"foehn", fire = 1.0, season = &"autumn", player = [0.0, 0.0], up = 0.4, yaw = 95.0, pitch = 3.0},
 	{name = "148_fire_rigi_morning", place = &"rigi", hour = 6.72, weather = &"fleecy_rows", fire = 1.0, season = &"autumn", player = [0.0, 0.0], up = 0.4, yaw = -115.0, pitch = 3.0},
 	{name = "149_fire_rigi_alps", place = &"rigi", hour = 17.2, weather = &"fleecy_rows", fire = 1.0, season = &"autumn", player = [0.0, 0.0], up = 0.4, yaw = 180.0, pitch = 2.0},
-	{name = "150_fire_valley_clear", hour = 19.1, weather = &"clear", fire = 1.0, player = [-254.0, 40.0], yaw = 56.0, pitch = 4.0},
-	{name = "151_fire_towers", place = &"lucerne", hour = 19.72, weather = &"storm_towers", fire = 1.0, season = &"summer", from = [66.0, -66.0, 3.0], to = [400.0, 900.0, 170.0]},
-	{name = "05_night_window", hour = 22.6, weather = &"clear", player = [-211.0, 75.0], yaw = -38.0, pitch = -2.0},
-	{name = "06_forest_shafts", hour = 9.6, weather = &"valley_fog", player = [-150.0, 6.0], yaw = -112.0, pitch = 5.0},
-	{name = "09_dense_forest_rain", hour = 10.0, weather = &"rain", player = [30.0, -104.0], yaw = 60.0, pitch = 3.0},
-	{name = "08_debug_panel", hour = 16.5, weather = &"overcast", player = [-236.0, 90.0], yaw = -10.0, pitch = -3.0, panel = true},
-	{name = "07_from_the_pass", hour = 8.6, weather = &"valley_fog", from = [400.0, -40.0, 3.0], to = [-300.0, 40.0, 0.0]},
+	{name = "150_fire_valley_clear", place = &"entlebuch_1478", hour = 19.1, weather = &"clear", fire = 1.0, player = [-206.0, 96.0], yaw = 40.0, pitch = 4.0},
+	{name = "151_fire_towers", place = &"lucerne_1478", hour = 19.72, weather = &"storm_towers", fire = 1.0, season = &"summer", above_water = true, from = [120.0, 40.0, 4.0], to = [454.0, 1006.0, 171.0]},
+	{name = "ra_yard", place = &"ranft_1478", hour = 11.0, weather = &"clear", from = [-26.0, -26.0, 2.5], to = [-23.0, -8.0, 1.5]},
+	{name = "ra_gorge", place = &"ranft_1478", hour = 11.0, weather = &"clear", from = [62.0, -24.0, 1.8], to = [66.0, -90.0, 2.0]},
+	{name = "ra_mist", place = &"ranft_1478", hour = 6.8, weather = &"valley_fog", from = [-6.0, -94.0, 1.9], to = [-19.0, -9.0, 3.0]},
+	{name = "ra_rain", place = &"ranft_1478", hour = 13.0, weather = &"rain", from = [-19.0, 4.0, 1.8], to = [-18.0, -8.0, 3.0]},
+	{name = "ra_dusk", place = &"ranft_1478", hour = 19.3, weather = &"clear", from = [-27.0, -20.0, 1.7], to = [-23.0, -8.0, 1.5]},
+	{name = "ra_night", place = &"ranft_1478", hour = 21.5, weather = &"clear", from = [-9.0, -4.0, 1.5], to = [-15.0, -8.0, 3.2]},
+	{name = "ra_house", place = &"ranft_1478", hour = 11.0, weather = &"clear", from = [-150.0, -243.0, 1.8], to = [-158.0, -269.0, 3.0]},
+	{name = "ra_lake", place = &"ranft_1478", hour = 17.0, weather = &"clear", from = [-252.0, -306.0, 1.8], to = [-900.0, -330.0, -40.0]},
+	{name = "05_night_window", place = &"entlebuch_1478", hour = 22.6, weather = &"clear", player = [-206.0, 84.0], yaw = 62.0, pitch = -1.0},
+	{name = "06_forest_shafts", place = &"entlebuch_1478", hour = 9.6, weather = &"valley_fog", player = [200.0, 90.0], yaw = -80.0, pitch = 5.0},
+	{name = "09_dense_forest_rain", place = &"entlebuch_1478", hour = 10.0, weather = &"rain", player = [200.0, 130.0], yaw = 60.0, pitch = 3.0},
+	{name = "08_debug_panel", place = &"entlebuch_1478", hour = 16.5, weather = &"overcast", player = [-207.0, 104.0], yaw = -10.0, pitch = -3.0, panel = true},
+	{name = "07_from_the_pass", place = &"entlebuch_pass_1478", hour = 8.6, weather = &"valley_fog", player = [330.0, 84.0], yaw = 92.0, pitch = -6.0},
 ]
-const SPEED_TESTS: Array[String] = ["00_start_view", "00_start_view_scale_75", "02_midday_sun", "03_rain", "06_forest_shafts", "07_from_the_pass", "09_dense_forest_rain", "15_river", "18_lake_sunset", "21_hamlet_morning", "23_inn_room_day", "27_hamlet_rain", "30_path_in_snowfall", "31_blizzard", "34_hamlet_in_snow", "35_thunderstorm", "50_lucerne_arrival", "51_lucerne_chapel_bridge", "52_lucerne_market", "54_lucerne_lake_view", "57_lucerne_wall", "59_lucerne_rain"]
+const SPEED_TESTS: Array[String] = ["00_start_view", "00_start_view_scale_75", "02_midday_sun", "03_rain", "06_forest_shafts", "07_from_the_pass", "09_dense_forest_rain", "15_river", "21_hamlet_morning", "23_inn_room_day", "27_hamlet_rain", "30_path_in_snowfall", "31_blizzard", "34_hamlet_in_snow", "35_thunderstorm"]
 
 ## In the year 1993: the night of the fire, else a day after it.
 @export var bridge_burns: bool = false
@@ -308,6 +319,14 @@ func _ready() -> void:
 	OpenShape.choose(point)
 	_main = (load(Journey.scene_of(place)) as PackedScene).instantiate()
 	add_child(_main)
+	if OS.get_environment("HIDE") != "":
+		hide_parts.assign(OS.get_environment("HIDE").split(",", false))
+	for path: String in hide_parts:
+		var part: Node = _main.get_node_or_null(path)
+		if part == null or not &"visible" in part:
+			push_error("HIDE: there is nothing to hide at %s. There are: %s" % [path, ", ".join(_hideable())])
+			get_tree().quit(1)
+			return
 	print("world built in %.1f s" % ((Time.get_ticks_msec() - started) / 1000.0))
 	_main.get_node("DebugPanel").visible = false
 	# Real mouse movement must not turn the camera during a shot.
@@ -331,13 +350,13 @@ func _run() -> void:
 	if take_screenshots:
 		await GpuTurn.take(self)
 		for shot: Dictionary in SHOTS:
-			if shot.get("place", &"entlebuch") == place and (only.is_empty() or only.has(shot.name)) and not shot.has("scale"):
+			if shot.get("place", &"entlebuch_1478") == place and (only.is_empty() or only.has(shot.name)) and not shot.has("scale"):
 				await _take(shot)
 	if measure_speed:
 		GpuTurn.give_back()
 		await GpuTurn.take(self, true)
 		for shot: Dictionary in SHOTS:
-			if shot.get("place", &"entlebuch") == place and (SPEED_TESTS if only.is_empty() else only).has(shot.name):
+			if shot.get("place", &"entlebuch_1478") == place and (SPEED_TESTS if only.is_empty() else only).has(shot.name):
 				await _measure(shot)
 
 
@@ -433,6 +452,7 @@ func _set_up(shot: Dictionary) -> void:
 	await get_tree().create_timer(settle_seconds).timeout
 	while Engine.get_frames_drawn() < first_frame + settle_frames:
 		await get_tree().process_frame
+	await _wait_for_plants()
 	if shot.has("person"):
 		# "person" = n-th nearest to the player, -1 = the player: a portrait, see portrait.gd.
 		Portrait.aim(_camera, shot, _main)
@@ -493,8 +513,52 @@ func _gpu_clock() -> float:
 	return 0.0
 
 
+func _hideable() -> PackedStringArray:
+	var found := PackedStringArray()
+	for part: Node in _main.get_children() + _main.get_node(^"World").get_children():
+		if &"visible" in part and not String(part.name).begins_with("@"):
+			found.append(String(_main.get_path_to(part)))
+	return found
+
+
 func _measure(shot: Dictionary) -> void:
 	await _set_up(shot)
+	if hide_parts.is_empty():
+		await _measure_now(shot.name)
+		return
+	for path: String in hide_parts:
+		await _compare(shot.name, path)
+
+
+## The same view with and without one part, in turns; the middle value of the turns counts.
+func _compare(view: String, path: String) -> void:
+	var part: Node = _main.get_node(path)
+	if not part.get(&"visible"):
+		print("%s: %s is not visible here anyway" % [view, path])
+		return
+	var gains: Array[Vector4] = []
+	for turn: int in hide_turns:
+		var found: Array[Vector4] = []
+		for shown: bool in [true, false]:
+			part.set(&"visible", shown)
+			await get_tree().create_timer(0.3).timeout
+			found.append(await _measure_now("%s %s %s" % [view, "with" if shown else "WITHOUT", path]))
+			if part.get(&"visible") != shown:
+				print("!!! %s has shown itself again: this comparison is worth nothing" % path)
+		gains.append(found[0] - found[1])
+	part.set(&"visible", true)
+	var middle := Vector4.ZERO
+	for axis: int in 4:
+		var values: Array = gains.map(func(gain: Vector4) -> float: return gain[axis])
+		values.sort()
+		middle[axis] = values[floori(values.size() * 0.5)]
+	print("%s: %s costs %.2f ms per frame, GPU %.2f ms = %.2f M cycles, %d draw calls  (middle of %d turns; on a busy computer trust the cycles)" % [view, path, middle.x, middle.y, middle.w, middle.z, hide_turns])
+	if is_zero_approx(middle.z):
+		print("!!! not one draw call less without %s: it is out of sight, or not drawn by its own node" % path)
+
+
+## Milliseconds per frame, of them on the GPU, draw calls, million GPU cycles.
+func _measure_now(view: String) -> Vector4:
 	var times := PackedFloat32Array()
 	var gpu_sum: float = 0.0
 	var gpu_times := PackedFloat32Array()
@@ -515,6 +579,17 @@ func _measure(shot: Dictionary) -> void:
 	# The fastest tenth tells most about the scene when other programs use the machine too.
 	gpu_times.sort()
 	var average: float = (last - start) / 1000.0 / times.size()
-	print("%s: %.1f fps average, GPU %.1f ms per frame (fastest tenth %.1f; %.0f MHz, %.1f M cycles), slowest 1%% %.1f ms, %d draw calls, %.2f M triangles" % [shot.name, 1000.0 / average, gpu_sum / times.size(), gpu_times[int(gpu_times.size() * 0.1)], clocks / times.size(), gpu_sum / times.size() * clocks / times.size() / 1000.0,
+	print("%s: %.1f fps average, GPU %.1f ms per frame (fastest tenth %.1f; %.0f MHz, %.1f M cycles), slowest 1%% %.1f ms, %d draw calls, %.2f M triangles" % [view, 1000.0 / average, gpu_sum / times.size(), gpu_times[int(gpu_times.size() * 0.1)], clocks / times.size(), gpu_sum / times.size() * clocks / times.size() / 1000.0,
 			times[int(times.size() * 0.99)], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000000.0])
+	return Vector4(average, gpu_sum / times.size(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), gpu_sum / times.size() * clocks / times.size() / 1000.0)
+
+
+## Flowers and undergrowth arrive a little later than the camera.
+func _wait_for_plants() -> void:
+	var latest: int = Time.get_ticks_msec() + int(plants_wait * 1000.0)
+	while get_tree().get_nodes_in_group(&"plant_cells").any(func(plants: PlantCells) -> bool: return plants.is_visible_in_tree() and plants.is_growing()):
+		if Time.get_ticks_msec() > latest:
+			push_warning("Plants are still missing after %.0f s" % plants_wait)
+			return
+		await get_tree().process_frame

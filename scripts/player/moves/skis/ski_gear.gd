@@ -20,6 +20,8 @@ var pole := Node3D.new()
 static var _ski_mesh: ArrayMesh
 static var _pole_mesh: ArrayMesh
 static var _wood: ShaderMaterial
+## Parts of a place may be built on several cores at once.
+static var _lock := Mutex.new()
 
 
 func _init() -> void:
@@ -44,10 +46,19 @@ func _show(parent: Node3D, mesh: ArrayMesh) -> void:
 
 ## The usual wood, but snow slides off things that move.
 static func wood() -> ShaderMaterial:
+	Ahead.take(_lock)
 	if _wood == null:
-		_wood = BuildingParts.material().duplicate()
-		_wood.set_shader_parameter(&"snow_lies", 0.25)
-	return _wood
+		_wood = _make_wood()
+	var found: ShaderMaterial = _wood
+	_lock.unlock()
+	return found
+
+
+## Apart from the lock: an error in here must not leave it taken for ever.
+static func _make_wood() -> ShaderMaterial:
+	var made: ShaderMaterial = BuildingParts.material().duplicate()
+	made.set_shader_parameter(&"snow_lies", 0.25)
+	return made
 
 
 ## Height of the sole of the ski at `z` (ahead = negative): a light arch and the tip.

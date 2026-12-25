@@ -71,7 +71,7 @@ func act(animal: Animal, delta: float) -> void:
 func _flee(animal: Animal) -> void:
 	animal.state = FLEE
 	animal.left = randf_range(1.2, 2.2)
-	var away: Vector3 = animal.at - sense.person
+	var away: Vector3 = animal.at - sense.threat(animal.at)
 	away.y = 0.0
 	animal.goal = animal.at + away.normalized().rotated(Vector3.UP, randf_range(-0.7, 0.7)) * 6.0
 	animal.goal.y = sense.shape.height_at(animal.goal.x, animal.goal.z) + randf_range(1.4, 2.4)

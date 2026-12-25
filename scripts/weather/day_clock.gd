@@ -7,7 +7,7 @@ const APRIL_DAY: int = 114
 
 signal hour_changed(hour: int)
 
-@export var start_hour: float = 8.5
+@export var start_hour: float = 6.8
 ## Real minutes for one game day.
 @export var minutes_per_day: float = 24.0
 @export var running: bool = true

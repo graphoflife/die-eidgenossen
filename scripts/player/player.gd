@@ -3,6 +3,14 @@ extends CharacterBody3D
 ## Walking, running, sneaking and jumping; everything else the body can do is
 ## in moves/moves.gd. Slopes, snow and water slow the player down.
 
+const LEVEL: StringName = &"running"
+## What the level playful changes: the body answers at once, hills and snow
+## hardly slow it down, and it jumps higher. Middle and real: the values below.
+const LIGHT: Dictionary = {&"walk_speed": 3.2, &"run_speed": 7.2, &"sneak_speed": 2.0, &"start_response": 13.0, &"stop_response": 15.0, &"air_response": 4.5,
+	&"run_response": 1.0, &"turn_speed": 15.0, &"climb_factor": 0.80, &"steepest_slope_deg": 52.0, &"snow_drag": 0.12, &"wading_factor": 0.75,
+	&"jump_speed": 6.0, &"gravity": 16.0, &"hard_landing": 13.0, &"stumble_seconds": 0.25, &"roll_length": 4.4, &"roll_seconds": 0.48, &"roll_effort": 0.0,
+	&"climb_height": 2.6, &"climb_effort": 0.0, &"climb_time": 0.62}
+
 @export_group("Speed")
 @export var walk_speed: float = 2.6
 @export var run_speed: float = 5.6
@@ -44,6 +52,11 @@ extends CharacterBody3D
 @export var roll_length: float = 3.2
 @export var roll_seconds: float = 0.62
 @export var roll_effort: float = 0.10
+## With a tray in the hand the roll becomes a spin.
+@export var spin_length: float = 1.7
+@export var spin_seconds: float = 0.50
+## With a tray a tap on sneak is a quick bow, seconds.
+@export var duck_seconds: float = 0.65
 ## Lower edges are simply stepped on.
 @export var step_height: float = 0.38
 @export var ledge_reach: float = 0.75
@@ -51,6 +64,8 @@ extends CharacterBody3D
 @export var vault_height: float = 1.25
 @export var climb_height: float = 2.15
 @export var climb_effort: float = 0.07
+## Times the usual seconds for climbing and jumping over.
+@export var climb_time: float = 1.0
 @export_subgroup("Slide")
 @export var slide_ends_deg: float = 17.0
 ## Sneaking while running starts a slide from this slope on.
@@ -74,6 +89,11 @@ extends CharacterBody3D
 @onready var _influence: Influence = $Influence
 
 var moves: Moves
+## What the player carries, one thing in each hand.
+var hands: TwoHands
+## What can be drawn and is chosen, and what blows do to the player.
+var gear: Gear
+var life: PlayerLife
 ## The tool or craft in hand, null = none; see skills/skill.gd.
 var skill: Skill
 ## Body turned to this direction whatever the legs do, NAN = free. For aiming and fencing.
@@ -88,27 +108,56 @@ var sneaking: bool = false
 ## Skis, saddle or anything else that moves the body instead of the legs, null = on foot.
 var other_way: OtherWay
 
+## Jumps in the air, wall runs and glides; null = the other way on foot.
+var acrobat: Acrobat
+
+var _usual: Dictionary = {}
 var _boat: Node3D
 var _since_floor: float = 0.0
 var _since_jump: float = 10.0
 var _fall_speed: float = 0.0
 var _stumble: float = 0.0
 var _crouch: float = 0.0
+## A quick bow, seconds left.
+var _ducks: float = 0.0
 ## Height the body still has to catch up with after a step, metres.
 var _step_left: float = 0.0
 var _foot_ray := PhysicsRayQueryParameters3D.new()
 
 
 func _ready() -> void:
+	for id: StringName in LIGHT:
+		_usual[id] = get(id)
+	_fit_level()
+	Options.changed.connect(_fit_level)
 	floor_max_angle = deg_to_rad(steepest_slope_deg)
 	floor_snap_length = 0.45
 	moves = Moves.new(self)
+	life = PlayerLife.new()
+	add_child(life)
+	gear = Gear.new()
+	add_child(gear)
 	_camera_rig.add_child.call_deferred(UnderWater.new())
+	add_child(OwnCar.new())
+	add_child(OwnHorse.new())
 	var shape: TerrainShape = TerrainShape.shared()
 	global_position.y = shape.height_at(global_position.x, global_position.z) + 0.1
 	_foot_ray.exclude = [get_rid()]
 	_foot_ray.collision_mask = collision_mask
 	_body.motion.feet.ground = _ground_at
+
+
+func _fit_level() -> void:
+	var values: Dictionary = LIGHT if Levels.of(LEVEL) == Levels.Kind.PLAYFUL else _usual
+	for id: StringName in values:
+		set(id, values[id])
+	if other_way == null:
+		floor_max_angle = deg_to_rad(steepest_slope_deg)
+	var agile: bool = Levels.of(LEVEL) == Levels.Kind.PLAYFUL and PlayWays.of(LEVEL, &"quick") == Acrobat.WAY
+	if agile != (acrobat != null):
+		if acrobat != null:
+			acrobat.let_go(_body)
+		acrobat = Acrobat.new(self) if agile else null
 
 
 func _physics_process(delta: float) -> void:
@@ -128,7 +177,8 @@ func _physics_process(delta: float) -> void:
 		wish = Vector3.ZERO
 	elif _start_move(wish):
 		return
-	_crouch = move_toward(_crouch, 1.0 if sneaking else 0.0, delta * 5.5)
+	_ducks = maxf(_ducks - delta, 0.0)
+	_crouch = move_toward(_crouch, 1.0 if sneaking else (0.75 if _ducks > 0.0 else 0.0), delta * (9.0 if _ducks > 0.0 else 5.5))
 	var goal: Vector3 = wish * _speed_now() * _slope_factor(wish)
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	var response: float = start_response if goal.length() > flat.length() else stop_response
@@ -143,10 +193,18 @@ func _physics_process(delta: float) -> void:
 	velocity.z = flat.z
 	if on_floor:
 		_step_up(flat, delta)
+		if acrobat != null:
+			acrobat.landed()
 	else:
 		velocity.y -= gravity * delta
+		if acrobat != null and not rooted and skill == null:
+			flat = acrobat.fly(flat, wish, delta)
+			if acrobat.gliding or acrobat.wall != Vector3.ZERO or velocity.y > 0.0:
+				_fall_speed = 0.0
+			velocity.x = flat.x
+			velocity.z = flat.z
 		_fall_speed = maxf(_fall_speed, -velocity.y)
-		if velocity.y > 0.0 and Input.is_action_just_released(&"jump"):
+		if velocity.y > 0.0 and Input.is_action_just_released(&"jump") and (acrobat == null or not acrobat.is_own_jump()):
 			velocity.y *= short_jump
 	move_and_slide()
 	if is_on_floor() and _fall_speed > 0.0:
@@ -166,7 +224,7 @@ func _wish() -> Vector3:
 func _speed_now() -> float:
 	var running: bool = Input.is_action_pressed(&"run") and _survival.can_run() and not sneaking
 	var speed: float = run_speed if running else (sneak_speed if sneaking else walk_speed)
-	speed = minf(speed, speed_limit)
+	speed = minf(speed, speed_limit) * hands.pace()
 	return speed * _survival.speed_factor() * _snow_factor() * lerpf(1.0, 0.25, smoothstep(0.0, stumble_seconds * 0.5, _stumble))
 
 
@@ -177,15 +235,24 @@ func _start_move(wish: Vector3) -> bool:
 	var held: bool = skill != null and skill.holds_body()
 	if can_swim and _water_depth() > swim_depth:
 		moves.ahead = ahead
+		if Levels.of(Swimmer.LEVEL) != Levels.Kind.REAL:
+			go_by(Swimmer.chosen())
+			return true
 		_let_go()
 		moves.swim()
 		return true
 	if Input.is_action_just_pressed(&"roll") and _since_floor < late_jump and _survival.can_run():
 		_survival.spend(roll_effort)
 		sneaking = false
-		moves.roll(ahead, flat.length())
+		if hands.spins():
+			moves.spin(ahead, flat.length())
+		else:
+			moves.roll(ahead, flat.length())
 		return true
-	if Input.is_action_just_pressed(&"sneak"):
+	if hands.spins():
+		if Input.is_action_pressed(&"sneak"):
+			_ducks = duck_seconds
+	elif Input.is_action_just_pressed(&"sneak"):
 		sneaking = not sneaking
 	var steep: float = moves.steepness()
 	var dives: bool = sneaking and is_on_floor() and flat.length() > walk_speed * 1.2 and steep > deg_to_rad(slide_from_deg)
@@ -200,7 +267,9 @@ func _start_move(wish: Vector3) -> bool:
 	if held:
 		return false
 	if _since_jump < early_jump and _since_floor < late_jump:
-		if wish.length() > 0.2 and moves.try_ledge(ahead, climb_height, true):
+		if wish.length() > 0.2 and hands.free_hands() > 0 and moves.try_ledge(ahead, hands.reach_up(climb_height), true):
+			if hands.free_hands() < 2:
+				moves.slow_down(hands.slower)
 			_survival.spend(climb_effort * moves.edge_height)
 			sneaking = false
 			_since_jump = 10.0
@@ -212,7 +281,7 @@ func _start_move(wish: Vector3) -> bool:
 		velocity.y = jump_speed
 		_since_jump = 10.0
 		_since_floor = 10.0
-	elif not is_on_floor() and wish.length() > 0.5 and velocity.y < 1.5 and moves.try_ledge(ahead, 1.7, false):
+	elif not is_on_floor() and wish.length() > 0.5 and velocity.y < 1.5 and hands.free_hands() == 2 and moves.try_ledge(ahead, 1.7, false):
 		# In the air the hands catch an edge by themselves.
 		_survival.spend(climb_effort * 1.3)
 		return true
@@ -222,6 +291,7 @@ func _start_move(wish: Vector3) -> bool:
 func _land(flat: Vector3) -> void:
 	var speed: float = _fall_speed
 	_fall_speed = 0.0
+	Rumble.landing(speed)
 	if speed < hard_landing:
 		return
 	_survival.spend(0.12)
@@ -274,11 +344,20 @@ func swim_now() -> float:
 
 func go_by(way: OtherWay) -> void:
 	on_foot()
-	_let_go()
+	if acrobat != null:
+		acrobat.let_go(_body)
+	if not way.keeps_skill:
+		_let_go()
+	hands.make_room(way.hands_needed())
 	moves.stop()
 	other_way = way
 	_body.position.y = 0.0
 	way.begin(self)
+
+
+## On the own legs, with nothing in the way of simply walking off.
+func is_walking() -> bool:
+	return other_way == null and _boat == null and skill == null and not rooted and is_on_floor()
 
 
 func on_foot() -> void:
@@ -295,11 +374,39 @@ func on_foot() -> void:
 	_step_left = 0.0
 
 
+## Puts the player somewhere else at once, whatever he does now: tools, saddle,
+## ladder and boat are left, camera and body are as usual again. What the hands
+## carry comes along. yaw: where to look, NAN = as before. The only right way to jump.
+func put_at(at: Vector3, yaw: float = NAN) -> void:
+	if _boat != null:
+		if _boat.has_method("let_off"):
+			_boat.call("let_off")
+		stand_up(at)
+	on_foot()
+	put_away()
+	moves.stop()
+	sneaking = false
+	velocity = Vector3.ZERO
+	_stumble = 0.0
+	_ducks = 0.0
+	_fall_speed = 0.0
+	_step_left = 0.0
+	_body.position = Vector3.ZERO
+	_body.rotation = Vector3(0.0, _body.rotation.y if is_nan(yaw) else yaw, 0.0)
+	global_position = at
+	if not is_nan(yaw):
+		_camera_rig.set("yaw", yaw)
+	_camera_rig.call("snap")
+
+
 # --- Skills -------------------------------------------------------------------
 
 func take_up(what: Skill) -> void:
-	on_foot()
+	# From the saddle one can strike and shoot.
+	if other_way == null or not other_way.lets_use(what):
+		on_foot()
 	put_away()
+	hands.make_room(what.hands_needed())
 	skill = what
 	skill.begin(self)
 
@@ -317,6 +424,11 @@ func put_away() -> void:
 	_camera_rig.set("aim", 0.0)
 
 
+## Blows of others, see Hit.
+func take_hit(hit: Hit) -> StringName:
+	return life.take(hit)
+
+
 ## A blow: the body gives way for a moment. push: metres per second.
 func stagger(seconds: float, push: Vector3 = Vector3.ZERO) -> void:
 	_stumble = maxf(_stumble, minf(seconds, stumble_seconds))
@@ -329,10 +441,16 @@ func _let_go() -> void:
 	put_away()
 
 
+## Is the head lower than usual?
+func bows() -> float:
+	return _crouch
+
+
 ## The boat moves the player from now on; their feet stand on its floor.
 func sit_in(boat: Node3D, camera_distance: float, seat_height: float) -> void:
 	on_foot()
 	_let_go()
+	hands.make_room(2)
 	moves.stop()
 	set_physics_process(false)
 	velocity = Vector3.ZERO
@@ -425,6 +543,9 @@ func _animate_body(flat: Vector3, delta: float) -> void:
 	motion.velocity = flat if is_on_floor() else Vector3(velocity.x, 0.0, velocity.z)
 	motion.snow = Weather.snow_cover_at(global_position.y) * (1.0 - _survival.inside)
 	motion.airborne = not is_on_floor()
+	if acrobat != null:
+		acrobat.pose(_body, delta)
+		motion.airborne = motion.airborne and acrobat.wall == Vector3.ZERO
 	motion.rising = velocity.y
 	motion.slope = Vector2.ZERO
 	if is_on_floor():
@@ -439,14 +560,20 @@ func _animate_body(flat: Vector3, delta: float) -> void:
 ## Roll, vault, climb, slide and swim have poses of their own.
 func _animate_move(delta: float) -> void:
 	var motion: FigureMotion = _body.motion
-	_body.rotation.y = lerp_angle(_body.rotation.y, atan2(-moves.ahead.x, -moves.ahead.z), 1.0 - exp(-turn_speed * 1.6 * delta))
+	var way: float = atan2(-moves.ahead.x, -moves.ahead.z)
+	if moves.kind == Moves.Kind.SPIN:
+		_body.rotation.y = wrapf(way + moves.turned * TAU * smoothstep(0.0, 1.0, moves.time), -PI, PI)
+	else:
+		_body.rotation.y = lerp_angle(_body.rotation.y, way, 1.0 - exp(-turn_speed * 1.6 * delta))
 	_body.position.y = 0.0
+	if acrobat != null:
+		acrobat.let_go(_body)
 	_step_left = 0.0
 	_crouch = 0.0
 	_fall_speed = 0.0
 	_since_floor = 0.0
 	# A swimmer hangs upright in the water; piers and boats must stop the head.
-	_set_height({Moves.Kind.NONE: 0.0, Moves.Kind.SWIM: 0.15}.get(moves.kind, 1.0))
+	_set_height({Moves.Kind.NONE: 0.0, Moves.Kind.SPIN: 0.0, Moves.Kind.SWIM: 0.15}.get(moves.kind, 1.0))
 	motion.act = Moves.POSES[moves.kind]
 	motion.act_time = moves.time
 	motion.act_height = moves.edge_height

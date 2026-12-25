@@ -113,7 +113,7 @@ func _watch_out(animal: Animal, delta: float) -> void:
 	if sense.danger(animal.at, shyness) and group.calm > 1.5:
 		group.calm = 0.0
 		say(voice, voices, animal.at, -7.0)
-		var away: Vector3 = animal.at - sense.person
+		var away: Vector3 = animal.at - sense.threat(animal.at)
 		away.y = 0.0
 		# Parents never leave their young.
 		if not family and sense.person_speed > 3.0 and sense.danger(animal.at, shyness * 0.7):
@@ -121,12 +121,14 @@ func _watch_out(animal: Animal, delta: float) -> void:
 				other.fright = randf_range(0.05, 0.5)
 			group.goal = _landing(animal.at, away)
 			return
-		for i: int in 10:
-			var next: Vector3 = animal.at + away.normalized().rotated(Vector3.UP, randf_range(-1.0, 1.0)) * randf_range(5.0, 10.0)
+		for i: int in 24:
+			# In a narrow bay also aside and not so far.
+			var next: Vector3 = animal.at + away.normalized().rotated(Vector3.UP, randf_range(-1.0, 1.0) * (1.0 + i * 0.08)) * (randf_range(5.0, 10.0) if i < 10 else randf_range(2.5, 6.0))
 			if _swimmable(next, 0.4) and _is_water_open(animal.at, next):
 				group.goal = _surface(next)
 				group.home = group.goal
-				group.left = 9.0
+				# Not back to that place soon.
+				group.left = randf_range(16.0, 24.0)
 				break
 	if animal.leaving and animal.fright < 0.0 and not family:
 		animal.fright = randf_range(0.0, 4.0)
@@ -155,7 +157,7 @@ func _take_off(animal: Animal) -> void:
 		if _swimmable(spot, 0.3) and _is_free_around(spot):
 			animal.path = FlightPath.find(sense, animal.at, _surface(spot), 3.5)
 	if animal.path == null:
-		animal.path = FlightPath.into_the_sky(sense, animal.at, animal.at - sense.person)
+		animal.path = FlightPath.into_the_sky(sense, animal.at, animal.at - sense.threat(animal.at))
 		if animal.path == null:
 			animal.fright = randf_range(0.6, 1.4)
 			return
@@ -230,9 +232,13 @@ func _swim(animal: Animal, delta: float) -> void:
 	var goal: Vector3 = _own_goal(animal)
 	var way := Vector3(goal.x - animal.at.x, 0, goal.z - animal.at.z)
 	var hurry: float = 2.4 if animal.group.calm < 6.0 else 1.0
-	var close: float = 0.10 if family and animal.group.members.find(animal) > 0 else 0.7
+	# A duckling keeps right behind the one before it, and paddles harder to catch up.
+	var follows: bool = family and animal.group.members.find(animal) > 0
+	var close: float = 0.10 if follows else 0.7
+	var slows_at: float = 0.30 if follows else 0.9
+	var most: float = pace * hurry * (1.0 + 0.6 * smoothstep(0.3, 1.2, way.length()) if follows else 1.0)
 	var speed: float = animal.velocity.length()
-	speed = move_toward(speed, pace * hurry * clampf(way.length() / 0.9, 0.0, 1.0) * float(way.length() > close), 0.7 * delta * hurry)
+	speed = move_toward(speed, most * clampf(way.length() / slows_at, 0.0, 1.0) * float(way.length() > close), 0.7 * delta * hurry)
 	if speed > 0.02:
 		animal.face(_round_posts(animal, way), 1.7 * hurry, delta)
 	animal.velocity = animal.ahead() * speed
@@ -261,7 +267,7 @@ func _swim(animal: Animal, delta: float) -> void:
 		animal.left = randf_range(1.2, 5.0)
 		animal.look = randf_range(-1.0, 1.0) if randf() < 0.6 else 0.0
 		var deep: bool = sense.water_depth(animal.at.x, animal.at.z) > 0.7
-		if animal.group.calm > 8.0 and speed < pace * 0.6 and randf() < 0.45 and (animal.size > 0.5):
+		if animal.group.calm > 8.0 and speed < pace * 0.6 and randf() < 0.45 and (animal.size > 0.5) and (not follows or way.length() < 0.4):
 			animal.state = DIVE if dives and deep else DABBLE
 			animal.left = randf_range(5.0, 9.0) if dives else randf_range(2.5, 5.5)
 			animal.look = 0.0

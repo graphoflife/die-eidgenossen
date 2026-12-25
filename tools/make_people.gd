@@ -8,7 +8,7 @@ const OUTPUT: String = "res://assets/people/"
 ## The neck beside and behind is not wider than this: height and half width,
 ## metres. It has to go into the collar, or for women into the open neckline.
 const NECK: Array[Vector2] = [Vector2(1.610, 0.130), Vector2(1.585, 0.082), Vector2(1.560, 0.064), Vector2(1.515, 0.060), Vector2(1.400, 0.058)]
-const NECK_WOMAN: Array[Vector2] = [Vector2(1.605, 0.120), Vector2(1.580, 0.080), Vector2(1.555, 0.056), Vector2(1.530, 0.052), Vector2(1.495, 0.064), Vector2(1.475, 0.072), Vector2(1.450, 0.058)]
+const NECK_WOMAN: Array[Vector2] = [Vector2(1.605, 0.120), Vector2(1.580, 0.080), Vector2(1.555, 0.053), Vector2(1.530, 0.049), Vector2(1.495, 0.058), Vector2(1.475, 0.072), Vector2(1.450, 0.058)]
 const NECK_BACK: float = 0.018
 ## Share of the triangles that is left for a distance.
 const FAR_SHARE: float = 0.12
@@ -16,6 +16,11 @@ const FAR_SHARE: float = 0.12
 const BEARD_SHAPES: Array[StringName] = [&"open", &"smile"]
 const LOWER_LASHES: float = 0.35
 const HAND_SHARE: float = 0.30
+
+## Painted heads: "layer" of their skin; brows and locks as solid shapes; the line of the upper lashes.
+const PAINTED: int = 10
+const SOLID: int = 3
+const LASH_LINE: int = 4
 
 var _table: Dictionary
 var _data: PackedByteArray
@@ -30,11 +35,12 @@ func _init() -> void:
 	_table = JSON.parse_string(FileAccess.get_file_as_string(INPUT + ".json"))
 	_data = FileAccess.get_file_as_bytes(INPUT + ".bin")
 	for name: String in _table.faces:
-		_make_face(name, _table.faces[name])
+		if _table.faces[name].has("painted"):
+			_make_face(name, _table.faces[name])
 	var parts := FigureParts.new()
 	for name: String in _table.hair:
 		var one: Dictionary = _table.hair[name]
-		parts.hair[StringName(name)] = {uvs = _flipped(_flat(one.uvs)), order = _turned(_whole(one.order)), normals = _spots(one.normals), where = _whole(one.where), shares = _spots(one.shares), off = _spots(one.off), tones = _spots(one.tones)}
+		parts.hair[StringName(name)] = {uvs = _flipped(_flat(one.uvs)), order = _turned(_whole(one.order)), normals = _spots(one.normals), where = _whole(one.where), shares = _spots(one.shares), off = _spots(one.off), tones = _spots(one.tones), layer = float(one.get("layer", 0))}
 	for name: String in _table.hands:
 		var one: Dictionary = _table.hands[name]
 		var full: Dictionary = {points = _spots(one.points), normals = _spots(one.normals), uvs = _flat(one.uvs), holds = _numbers(one.holds), order = _turned(_whole(one.order))}
@@ -147,6 +153,15 @@ class Surface:
 			shapes[k][0].append_array(moved[k][0] if not moved.is_empty() else p)
 			shapes[k][1].append_array(moved[k][1] if not moved.is_empty() else n)
 
+	## One more shape for each push that tells people apart.
+	func add_own(own: OwnShapes, which: Array[StringName] = FigureParts.OWN) -> void:
+		for what: StringName in which:
+			var there := PackedVector3Array()
+			there.resize(points.size())
+			for i: int in points.size():
+				there[i] = points[i] + own.push(what, points[i])
+			shapes.append([there, normals])
+
 	func arrays() -> Array:
 		var a: Array = []
 		a.resize(Mesh.ARRAY_MAX)
@@ -178,7 +193,7 @@ func _make_face(name: String, one: Dictionary) -> void:
 	var n: int = int(_table.skin.uvs[1]) / 2
 	var moved: Array[Array] = []
 	for shape: StringName in FigureParts.SHAPES:
-		moved.append(_tucked(_spots(one.shapes[shape].points), _spots(one.shapes[shape].normals), limits))
+		moved.append(_tucked(_spots(_shape(one, shape).points), _spots(_shape(one, shape).normals), limits))
 	var still: Array = _tucked(_spots(one.points), _spots(one.normals), limits)
 	var tones: PackedFloat32Array = _numbers(one.colors)
 	var colors := PackedColorArray()
@@ -188,38 +203,59 @@ func _make_face(name: String, one: Dictionary) -> void:
 	for i: int in n:
 		colors.append(Color(tones[i * 4], tones[i * 4 + 1], tones[i * 4 + 2], tones[i * 4 + 3]))
 		# Below zero: inside of the mouth.
-		stuffs.append(Vector2(BodySketch.Stuff.SKIN + 0.4 * ears[i], float(one.skin) if mouth[i] == 0 else -1.0))
+		stuffs.append(Vector2(BodySketch.Stuff.SKIN + 0.4 * ears[i], (float(PAINTED) if one.has("painted") else float(one.skin)) if mouth[i] == 0 else -1.0))
 	var held := PackedInt32Array([FigureRig.Part.NECKLINE])
-	skin.add(still[0], still[1], colors, _flat(_table.skin.uvs), stuffs, _turned(_whole(_table.skin.order)), moved, held)
+	skin.add(still[0], still[1], colors, _flat(one.uvs if one.has("painted") else _table.skin.uvs), stuffs, _turned(_whole(_table.skin.order)), moved, held)
 	_add_teeth(skin, one)
 	_add_eyes(skin, one)
 	var trims := Surface.new()
-	_add_trim(trims, one, "lashes", _table.lashes, Vector2(BodySketch.Stuff.HAIR, LASHES), func(uv: Vector2) -> Vector2: return Vector2(uv.x, 1.0 - uv.y) * 0.5)
-	var brow: int = int(one.brows)
-	_add_trim(trims, one, "arch", _table.brows[brow], Vector2(BodySketch.Stuff.HAIR, BROWS), func(uv: Vector2) -> Vector2: return (Vector2(uv.x, 1.0 - uv.y) + Vector2(brow % 4, brow / 4)) * 0.25)
+	var plain := func(uv: Vector2) -> Vector2: return uv
+	if one.has("painted"):
+		_add_trim(trims, one, "lashes", one.lashes_form, Vector2(BodySketch.Stuff.HAIR, LASH_LINE), plain)
+		_add_trim(trims, one, "arch", one.arch_form, Vector2(BodySketch.Stuff.HAIR, SOLID), plain)
+	else:
+		_add_hairs(trims, one)
+	var own := OwnShapes.new(skin.points, skin.uvs, skin.stuffs)
+	skin.add_own(own)
+	trims.add_own(own)
+	print("  ", own.marks())
 	var face := FigureFace.new()
 	face.near = ArrayMesh.new()
-	for shape: StringName in FigureParts.SHAPES:
+	for shape: StringName in FigureParts.SHAPES + FigureParts.OWN:
 		face.near.add_blend_shape(shape)
 	face.near.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 	for part: Surface in [skin, trims]:
 		face.near.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part.arrays(), part.others())
 	face.far = _plain(skin)
-	if name.contains("man") and not woman:
-		face.beard = _make_beard(skin, _table.beards.short)
-		face.long_beard = _make_beard(skin, _table.beards.long)
+	var kind: String = "painted_" if one.has("painted") else ""
+	if (name.contains("man") or name.begins_with("player") or name == "apprentice") and not woman:
+		face.beard = _make_beard(skin, _table.beards[kind + "short"], own)
+		face.long_beard = _make_beard(skin, _table.beards[kind + "long"], own)
+		face.moustache = _make_beard(skin, _table.beards[kind + "moustache"], own)
 	face.skull = _spots(one.skull)
 	face.hair_scale = Vector3(one.hair_scale[0], one.hair_scale[1], one.hair_scale[2])
 	print("  %s: %d + %d points, far %d triangles" % [name, skin.points.size(), trims.points.size(), face.far.surface_get_array_index_len(0) / 3])
 	_save(face, "face_%s.res" % name)
 
 
+## Lashes and brows of single hairs.
+func _add_hairs(trims: Surface, one: Dictionary) -> void:
+	_add_trim(trims, one, "lashes", _table.lashes, Vector2(BodySketch.Stuff.HAIR, LASHES), func(uv: Vector2) -> Vector2: return Vector2(uv.x, 1.0 - uv.y) * 0.5)
+	var brow: int = int(one.brows)
+	_add_trim(trims, one, "arch", _table.brows[brow], Vector2(BodySketch.Stuff.HAIR, BROWS), func(uv: Vector2) -> Vector2: return (Vector2(uv.x, 1.0 - uv.y) + Vector2(brow % 4, brow / 4)) * 0.25)
+
+
+## Only painted heads can smile with their eyes or lift one brow.
+func _shape(one: Dictionary, shape: StringName) -> Dictionary:
+	return one.shapes.get(shape, one if shape in [&"joy", &"doubt"] else null)
+
+
 func _add_teeth(to: Surface, one: Dictionary) -> void:
-	var order: PackedInt32Array = _turned(_whole(_table.teeth.order))
+	var order: PackedInt32Array = _turned(_whole(one.get("teeth_form", _table.teeth).order))
 	var points: PackedVector3Array = _spots(one.teeth)
 	var moved: Array[Array] = []
 	for shape: StringName in FigureParts.SHAPES:
-		var there: PackedVector3Array = _spots(one.shapes[shape].teeth)
+		var there: PackedVector3Array = _spots(_shape(one, shape).teeth)
 		moved.append([there, _soft(there, order)])
 	var colors := PackedColorArray()
 	var stuffs := PackedVector2Array()
@@ -237,11 +273,19 @@ func _add_eyes(to: Surface, one: Dictionary) -> void:
 	var colors := PackedColorArray()
 	var stuffs := PackedVector2Array()
 	var held := PackedInt32Array()
+	# The opening between the lids, for their shade: see OPENING in head.gdshader.
+	var open: Array = one.opening
+	var lids := Color(open[0] / 0.01, open[1] / 0.01, open[2] / 0.02, open[3] / 0.01 + 0.5)
 	for i: int in points.size():
-		colors.append(Color(0, 0, 0, 1))
-		stuffs.append(Vector2(BodySketch.Stuff.EYE, right[i]))
-		held.append(FigureRig.EYE_R if right[i] == 1 else FigureRig.EYE_L)
-	to.add(points, _spots(one.eyes.normals), colors, _flat(_table.eyes.uvs), stuffs, _turned(_whole(_table.eyes.order)), [], held)
+		colors.append(lids)
+		stuffs.append(Vector2(BodySketch.Stuff.EYE, right[i] + (2 if one.has("painted") else 0)))
+		# Painted eyes do not turn, see head.gdshader.
+		held.append(FigureRig.HEAD if one.has("painted") else FigureRig.EYE_R if right[i] == 1 else FigureRig.EYE_L)
+	# The iris has the size of a real one, whatever the size of the ball.
+	var places: PackedVector2Array = _flat(_table.eyes.uvs)
+	for i: int in places.size():
+		places[i] /= float(one.iris)
+	to.add(points, _spots(one.eyes.normals), colors, places, stuffs, _turned(_whole(_table.eyes.order)), [], held)
 
 
 func _add_trim(to: Surface, one: Dictionary, what: String, form: Dictionary, stuff: Vector2, place: Callable) -> void:
@@ -249,7 +293,7 @@ func _add_trim(to: Surface, one: Dictionary, what: String, form: Dictionary, stu
 	var points: PackedVector3Array = _spots(one[what])
 	var moved: Array[Array] = []
 	for shape: StringName in FigureParts.SHAPES:
-		var there: PackedVector3Array = _spots(one.shapes[shape][what])
+		var there: PackedVector3Array = _spots(_shape(one, shape)[what])
 		moved.append([there, _soft(there, order)])
 	var colors := PackedColorArray()
 	var stuffs := PackedVector2Array()
@@ -258,12 +302,12 @@ func _add_trim(to: Surface, one: Dictionary, what: String, form: Dictionary, stu
 		stuffs.append(stuff)
 		uvs.append(place.call(uv))
 		# Lower lashes are thin and fair.
-		colors.append(Color(0.5, 0.0, 1.0, LOWER_LASHES if what == "lashes" and points[colors.size()].y < FigureHats.EYES - 0.0015 else 1.0))
+		colors.append(Color(0.5, 0.0, 1.0, LOWER_LASHES if what == "lashes" and not one.has("painted") and points[colors.size()].y < FigureHats.EYES - 0.0015 else 1.0))
 	to.add(points, _soft(points, order), colors, uvs, stuffs, order, moved, PackedInt32Array([FigureRig.HEAD]))
 
 
 ## Locks that hang on the skin and move with it.
-func _make_beard(skin: Surface, one: Dictionary) -> ArrayMesh:
+func _make_beard(skin: Surface, one: Dictionary, own: OwnShapes) -> ArrayMesh:
 	var part := Surface.new(BEARD_SHAPES)
 	var where: PackedInt32Array = _whole(one.where)
 	var shares: PackedVector3Array = _spots(one.shares)
@@ -279,13 +323,14 @@ func _make_beard(skin: Surface, one: Dictionary) -> ArrayMesh:
 	var stuffs := PackedVector2Array()
 	for i: int in off.size():
 		colors.append(Color(tones[i].x, tones[i].y, tones[i].z))
-		stuffs.append(Vector2(BodySketch.Stuff.HAIR, LOCKS))
+		stuffs.append(Vector2(BodySketch.Stuff.HAIR, one.get("layer", LOCKS)))
 	var moved: Array[Array] = []
 	for name: StringName in BEARD_SHAPES:
 		moved.append([laid.call(skin.shapes[FigureParts.SHAPES.find(name)][0]), normals])
 	part.add(laid.call(skin.points), normals, colors, _flipped(_flat(one.uvs)), stuffs, _turned(_whole(one.order)), moved, PackedInt32Array([FigureRig.Part.NECKLINE]))
+	part.add_own(own, FigureParts.OWN_BEARD)
 	var mesh := ArrayMesh.new()
-	for shape: StringName in BEARD_SHAPES:
+	for shape: StringName in BEARD_SHAPES + FigureParts.OWN_BEARD:
 		mesh.add_blend_shape(shape)
 	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part.arrays(), part.others())

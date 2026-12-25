@@ -21,6 +21,10 @@ var _body := StaticBody3D.new()
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_rng.seed = 1433
 	add_child(_body)
 	if gold_washer != Vector2.INF:
@@ -167,7 +171,7 @@ func _build_spring() -> void:
 	var sound: AudioStreamPlayer3D = Sounds.player_3d(self, &"brook", -14.0, 1.6, Sounds.OUTSIDE, true)
 	sound.position = foot + Vector3.UP * 0.4
 	sound.max_distance = 26.0
-	sound.play()
+	sound.autoplay = true
 
 
 ## A rough stone with a cross cut into both sides. Invented; the border

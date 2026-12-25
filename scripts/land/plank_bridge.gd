@@ -23,6 +23,10 @@ var _ends: Array[Vector3] = []
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_rng.seed = int(from.x * 7.0 + from.y)
 	_ends = [_shape.on_ground(from, 0.05), _shape.on_ground(to, 0.05)]
 	var long: float = _ends[0].distance_to(_ends[1])

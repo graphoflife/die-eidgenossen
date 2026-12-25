@@ -23,6 +23,15 @@ var covers_all: bool = false
 var two_handed: bool = true
 ## Place of the left hand along the weapon.
 var left_hand: float = -0.13
+## Moves in its own way: quick stabs from low, high and above, or chops from far
+## over the head down to the ground, or long thrusts, the shaft sliding through the front hand.
+var stabs: bool = false
+var chops: bool = false
+var thrusts: bool = false
+## Short blows from behind the shoulder that spring back from what they meet.
+var bashes: bool = false
+## Too heavy to stop: a swing goes on over the head into the next, the last one once round.
+var whirls: bool = false
 
 
 static func make(which: Kind) -> FightWeapon:
@@ -58,6 +67,10 @@ static func make(which: Kind) -> FightWeapon:
 			it.parry_seconds = 0.20
 			it.two_handed = false
 	return it
+
+
+func is_pole() -> bool:
+	return kind == Kind.HALBERD
 
 
 func title() -> String:

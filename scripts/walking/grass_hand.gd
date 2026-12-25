@@ -8,7 +8,7 @@ extends Node
 @export var wait: float = 1.6
 ## So long one hand stays in the grass, then the other one, or none.
 @export var stay := Vector2(5.0, 11.0)
-@export var fastest: float = 3.2
+@export var fastest: float = 4.2
 @export var rustle_db: float = -21.0
 @export var seeds: bool = true
 
@@ -63,5 +63,5 @@ static func is_high(at: Vector3) -> bool:
 	if not Season.current in [&"summer", &"spring"] or Weather.snow_cover_at(at.y) > 0.1:
 		return false
 	var shape: TerrainShape = TerrainShape.shared()
-	return at.y < 320.0 and absf(at.y - shape.height_at(at.x, at.z)) < 0.3 and shape.trodden_distance(at.x, at.z) > 1.7 \
+	return shape.growing_height(at.y) < 320.0 and absf(at.y - shape.height_at(at.x, at.z)) < 0.3 and shape.trodden_distance(at.x, at.z) > 1.7 \
 			and shape.forest_at(at.x, at.z, at.y) < 0.3 and shape.water_depth_at(at.x, at.z) <= 0.0 and shape.building_distance(at.x, at.z) > 4.0

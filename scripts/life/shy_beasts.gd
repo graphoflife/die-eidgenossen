@@ -243,7 +243,7 @@ func _run(animal: Animal, delta: float) -> void:
 
 ## Away from the traveller, with sudden turns, around water, walls and cliffs.
 func _way_out(animal: Animal) -> Vector3:
-	var away: Vector3 = animal.at - sense.person
+	var away: Vector3 = animal.at - sense.threat(animal.at)
 	away.y = 0.0
 	animal.steps += 1
 	if animal.steps % 5 != 1 and animal.velocity.z != 0.0:

@@ -39,6 +39,7 @@ class Rock:
 
 static var _shared: RockField
 static var _land: TerrainShape
+static var _lock := Mutex.new()
 
 ## The quays of Lucerne end here, x; so far from the houses no stone lies.
 const QUAYS_END: float = 112.0
@@ -63,11 +64,16 @@ var _lonely: bool
 
 ## The rocks of the current place.
 static func shared() -> RockField:
-	if _shared == null or _land != TerrainShape.shared():
-		_land = TerrainShape.shared()
-		_shared = RockField.new()
-		_shared._lay_out(_land)
-	return _shared
+	var land: TerrainShape = TerrainShape.shared()
+	_lock.lock()
+	if _shared == null or _land != land:
+		var fresh := RockField.new()
+		fresh._lay_out(land)
+		_shared = fresh
+		_land = land
+	var found: RockField = _shared
+	_lock.unlock()
+	return found
 
 
 ## Does a rock stand here? margin = so many metres around count as well.
@@ -83,6 +89,7 @@ func stands_at(x: float, z: float, margin: float = 0.0) -> bool:
 
 
 const _NOTHING: PackedVector3Array = []
+const FIRST_SEED: int = 41
 
 
 func _lay_out(shape: TerrainShape) -> void:
@@ -95,7 +102,7 @@ func _lay_out(shape: TerrainShape) -> void:
 	for i: int in PARTS:
 		var part := RockField.new()
 		part._shape = shape
-		part._rng.seed = 41 + i
+		part._rng.seed = FIRST_SEED + i
 		parts.append(part)
 	var task: int = WorkerThreadPool.add_group_task(func(i: int) -> void: parts[i]._lay_out_part(), PARTS, -1, true)
 	WorkerThreadPool.wait_for_group_task_completion(task)
@@ -112,6 +119,10 @@ func _lay_out(shape: TerrainShape) -> void:
 
 
 func _lay_out_part() -> void:
+	if _rng.seed == FIRST_SEED:
+		for one: Vector3 in _shape.placed_rocks():
+			_family(Vector2(one.x, one.y), one.z)
+		_rng.seed = FIRST_SEED
 	if _shape is LucerneShape:
 		_built_lines = GroundsPlan.LAKE_WALLS + GroundsPlan.STOCKADES + ([LucernePlan.KAPELLBRUECKE, LucernePlan.HOFBRUECKE, LucernePlan.SPREUERBRUECKE, LucernePlan.REUSSBRUECKE] as Array[PackedVector2Array])
 	for i: int in TRIES:
@@ -192,37 +203,21 @@ func _cleared_stones(at: Vector2) -> void:
 
 ## Rounded stones in the bed and on the banks, in groups.
 func _line_waters(count: int) -> void:
-	var valley := _shape as EntlebuchShape
 	if _shape is TrueShape:
 		_line_rivers(count, _shape as TrueShape)
 		return
-	if valley == null and not _shape is LucerneShape:
+	if not _shape is LucerneShape:
 		return
-	var brook: PackedVector2Array = Ways.shared().brook if valley != null else PackedVector2Array()
 	for i: int in count:
-		var at: Vector2
-		var spread: float = 1.0
-		if valley != null and i % 5 < 2:
-			at = brook[_rng.randi() % brook.size()] + Vector2(_rng.randfn(), _rng.randfn()) * 1.3
-			spread = 0.6
-		elif valley != null:
-			at.y = _rng.randf_range(-505.0, 505.0)
-			at.x = valley.river_x(at.y)
-			if valley.lake_ratio(at.x, at.y) < 1.2:
-				at.x = EntlebuchShape.LAKE_CENTER.x
-				at = _to_shore(at, Vector2.from_angle(_rng.randf() * TAU))
-			else:
-				at.x += valley.river_width(at.y) * (1.0 if _rng.randf() < 0.5 else -1.0) * _rng.randf_range(0.35, 1.25)
-		else:
-			var w: PackedFloat32Array = LucerneShape.WATERS[_rng.randi() % LucerneShape.NEAR_WATERS]
-			var t: float = _rng.randf()
-			at = Vector2(lerpf(w[0], w[3], t), lerpf(w[1], w[4], t))
-			if absf(at.x) > 500.0 or absf(at.y) > 500.0:
-				continue
-			at = _to_shore(at, Vector2(w[1] - w[4], w[3] - w[0]).normalized() * (1.0 if _rng.randf() < 0.5 else -1.0))
+		var w: PackedFloat32Array = LucerneShape.WATERS[_rng.randi() % LucerneShape.NEAR_WATERS]
+		var t: float = _rng.randf()
+		var at := Vector2(lerpf(w[0], w[3], t), lerpf(w[1], w[4], t))
+		if absf(at.x) > 500.0 or absf(at.y) > 500.0:
+			continue
+		at = _to_shore(at, Vector2(w[1] - w[4], w[3] - w[0]).normalized() * (1.0 if _rng.randf() < 0.5 else -1.0))
 		if absf(at.x) > 505.0 or absf(at.y) > 505.0 or _shape.water_depth_at(at.x, at.y) > 1.3:
 			continue
-		var size: float = (0.10 + 0.75 * pow(_rng.randf(), 2.3)) * spread
+		var size: float = (0.10 + 0.75 * pow(_rng.randf(), 2.3))
 		if not _put(at, size, RockShapes.Kind.ROUND if _rng.randf() < 0.8 else RockShapes.Kind.SLAB):
 			continue
 		for k: int in _rng.randi_range(1, 5):

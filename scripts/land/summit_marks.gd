@@ -1,3 +1,4 @@
+class_name SummitMarks
 extends Node3D
 ## What people left on the mountain: the herders' hut on the saddle, stone men
 ## beside the path, a log to sit on and a cold fire at the top.
@@ -11,6 +12,10 @@ var _body := StaticBody3D.new()
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_rng.seed = 1387
 	add_child(_body)
 	var hut := Shelter.new()
@@ -22,22 +27,21 @@ func _ready() -> void:
 	var every: int = int(stone_man_gap / GradedWay.STEP)
 	for i: int in range(every, line.size() - 6, every):
 		var along: Vector2 = (line[i + 1] - line[i - 1]).normalized()
-		_stone_man(line[i] + along.orthogonal() * (2.1 if i % 2 else -2.1), _rng.randf_range(0.55, 0.95))
+		stone_man(_sketch, _body, _shape.on_ground(line[i] + along.orthogonal() * (2.1 if i % 2 else -2.1), -0.08), _rng.randf_range(0.55, 0.95), _rng)
 	_resting_place()
 	BuildingParts.add_mesh(self, _sketch)
 
 
 ## Flat stones, the larger ones below.
-func _stone_man(at: Vector2, high: float) -> void:
-	var foot: Vector3 = _shape.on_ground(at, -0.08)
+static func stone_man(sketch: MeshSketch, body: StaticBody3D, foot: Vector3, high: float, rng: RandomNumberGenerator) -> void:
 	var up: float = 0.0
 	while up < high:
 		var share: float = 1.0 - up / high
-		var size := Vector3(lerpf(0.16, 0.52, share), _rng.randf_range(0.07, 0.13), lerpf(0.14, 0.42, share))
-		_sketch.box(foot + Vector3(_rng.randf_range(-0.03, 0.03), up + size.y * 0.5, _rng.randf_range(-0.03, 0.03)), size,
-				BuildingParts.shade(BuildingParts.STONE, _rng, 0.3), Basis.from_euler(Vector3(_rng.randf_range(-0.05, 0.05), _rng.randf() * TAU, _rng.randf_range(-0.05, 0.05))))
+		var size := Vector3(lerpf(0.16, 0.52, share), rng.randf_range(0.07, 0.13), lerpf(0.14, 0.42, share))
+		sketch.box(foot + Vector3(rng.randf_range(-0.03, 0.03), up + size.y * 0.5, rng.randf_range(-0.03, 0.03)), size,
+				BuildingParts.shade(BuildingParts.STONE, rng, 0.3), Basis.from_euler(Vector3(rng.randf_range(-0.05, 0.05), rng.randf() * TAU, rng.randf_range(-0.05, 0.05))))
 		up += size.y * 0.93
-	BuildingParts.add_box(_body, foot + Vector3.UP * high * 0.5, Vector3(0.45, high, 0.4))
+	BuildingParts.add_box(body, foot + Vector3.UP * high * 0.5, Vector3(0.45, high, 0.4))
 
 
 func _resting_place() -> void:

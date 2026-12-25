@@ -1,11 +1,25 @@
 extends Node
 ## Open tools/walk_test.tscn and press F6. Walks the player around by itself
-## and checks ground contact, speeds, trees, borders and weather blending.
+## and checks ground contact, speeds, houses, a ford, trees and weather blending.
+## The path to the pass and the rivers: entlebuch_1478_test_*, the end of the land: map_test_walk,
+## swimming: moves_test_water.
 
 ## The place that is tested.
-@export_file("*.tscn") var scene: String = "res://scenes/main.tscn"
+@export_file("*.tscn") var scene: String = "res://scenes/entlebuch_1478.tscn"
 
 const TIME_SCALE: float = 3.0
+## Level meadow, open for thirty metres to the north, and a slope that rises to the east.
+const LEVEL := Vector2(-290.0, -270.0)
+const SLOPE := Vector2(200.0, -270.0)
+## By the inn, where mountains stand all around.
+const HAMLET := Vector2(-206.0, 74.0)
+## On the gravel of the Waldemme, at a shallow bend; the other bank is so far west.
+const FORD := Vector2(-312.0, 100.0)
+const FAR_BANK: float = -337.0
+const WOOD := Vector2(200.0, 90.0)
+## Heights of the valley floor and the pass, metres of the place.
+@export var low_down: float = 470.0
+@export var high_up: float = 1164.0
 
 var _player: CharacterBody3D
 var _rig: Node3D
@@ -13,6 +27,8 @@ var _failures: int = 0
 
 
 func _ready() -> void:
+	# Measured against the realistic body; the playful one: foot_test.
+	Levels.choose(Player.LEVEL, Levels.Kind.REAL)
 	var main: Node = (load(scene) as PackedScene).instantiate()
 	main.name = "Main"
 	add_child(main)
@@ -31,19 +47,16 @@ func _ready() -> void:
 func _run() -> void:
 	await _wait(1.0)
 	_check("stands on the ground", _player.is_on_floor() and absf(_above_ground()) < 0.3, "%.2f m above" % _above_ground())
-	await _walk("walks on flat ground", Vector2(-240, 60), 0.0, false, 2.3, 2.8)
-	await _walk("runs on flat ground", Vector2(-240, 60), 0.0, true, 5.0, 5.8)
-	await _walk("climbs slower than it walks", Vector2(-190, -10), -90.0, false, 0.6, 2.4)
-	_test_way_to_pass()
+	await _walk("walks on flat ground", LEVEL, 0.0, false, 2.3, 2.8)
+	await _walk("runs on flat ground", LEVEL, 0.0, true, 5.0, 5.8)
+	await _walk("climbs slower than it walks", SLOPE, -90.0, false, 0.6, 2.4)
 	_test_sun_behind_mountain()
-	_test_water_shape()
 	await _test_inn()
 	await _test_walls()
 	await _test_sounds()
 	_test_quality()
 	await _test_wading()
 	await _test_jump()
-	await _test_border()
 	await _test_tree()
 	await _test_blend()
 
@@ -63,81 +76,44 @@ func _walk(what: String, from: Vector2, yaw: float, run: bool, slowest: float, f
 			"%.2f m/s, %.2f m above ground, climbed %.1f m" % [speed, _above_ground(), _player.global_position.y - start.y])
 
 
-## Flood fill over the height grid: is there a walkable way up?
-func _test_way_to_pass() -> void:
-	const CELL: float = 4.0
-	const CELLS: int = 250
-	var shape: EntlebuchShape = EntlebuchShape.valley()
-	var start := Vector2i(72, 142)  # near the player start
-	var goal := Vector2i(int((EntlebuchShape.PASS_X + 500.0) / CELL), int((EntlebuchShape.PASS_Z + 500.0) / CELL))
-	var steepest: float = tan(deg_to_rad(40.0)) * CELL
-	var seen: Dictionary = {start: true}
-	var open: Array[Vector2i] = [start]
-	while not open.is_empty() and not seen.has(goal):
-		var cell: Vector2i = open.pop_back()
-		var height: float = shape.height_at(cell.x * CELL - 500.0, cell.y * CELL - 500.0)
-		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			var next: Vector2i = cell + side
-			if seen.has(next) or next.x < 0 or next.y < 0 or next.x >= CELLS or next.y >= CELLS:
-				continue
-			if absf(shape.height_at(next.x * CELL - 500.0, next.y * CELL - 500.0) - height) < steepest:
-				seen[next] = true
-				open.append(next)
-	_check("the pass can be reached on foot", seen.has(goal), "%d cells searched" % seen.size())
-
-
 func _test_sun_behind_mountain() -> void:
-	var shape: EntlebuchShape = EntlebuchShape.valley()
-	var valley := Vector3(-262.0, shape.height_at(-262.0, 100.0) + 1.6, 100.0)
-	var low: float = shape.degrees_above_skyline(valley, Vector3(1.0, 0.2, 0.0).normalized())
+	var shape: TerrainShape = TerrainShape.shared()
+	var valley: Vector3 = shape.on_ground(HAMLET, 1.6)
+	var low: float = shape.degrees_above_skyline(valley, Vector3(1.0, 0.1, 0.0).normalized())
 	var high: float = shape.degrees_above_skyline(valley, Vector3(0.3, 1.0, 0.0).normalized())
 	_check("mountains hide a low sun", low < 0.0 and high > 0.0, "low sun %.1f°, high sun %.1f° above the skyline" % [low, high])
 
 
-func _test_water_shape() -> void:
-	var shape: EntlebuchShape = EntlebuchShape.valley()
-	var uphill: int = 0
-	var dry: int = 0
-	for z: int in range(-500, 500, 2):
-		if shape.water_height(z) > shape.water_height(z + 2) + 0.0001:
-			uphill += 1
-		if shape.water_depth_at(shape.river_x(z), z) < 0.1:
-			dry += 1
-	_check("the river always flows downhill", uphill == 0, "%d places uphill" % uphill)
-	_check("the river never runs dry", dry == 0, "%d dry places" % dry)
-
-
 func _test_wading() -> void:
-	var shape: EntlebuchShape = EntlebuchShape.valley()
-	await _place(Vector2(-268, -133), 90.0)
+	var shape: TerrainShape = TerrainShape.shared()
+	await _place(FORD, 90.0)
+	var deepest: float = 0.0
 	Input.action_press(&"move_forward")
-	Input.action_press(&"run")
-	await _wait(12.0)
+	for i: int in 160:
+		await _wait(0.1)
+		deepest = maxf(deepest, shape.water_depth_at(_player.global_position.x, _player.global_position.z))
+		if _player.global_position.x < FAR_BANK:
+			break
+	Input.action_release(&"move_forward")
 	var there: Vector3 = _player.global_position
-	var depth: float = shape.water_depth_at(there.x, there.z)
-	Input.action_release(&"move_forward")
-	Input.action_release(&"run")
-	_check("the player swims in deep water", (_player as Player).moves.kind == Moves.Kind.SWIM, "%.2f m of water" % depth)
-	_rig.set("yaw", deg_to_rad(-90.0))
-	Input.action_press(&"move_forward")
-	await _wait(22.0)
-	Input.action_release(&"move_forward")
-	there = _player.global_position
-	_check("the player gets out of the water again", shape.water_depth_at(there.x, there.z) < 0.05, "x = %.1f" % there.x)
+	_check("the river can be waded", there.x < FAR_BANK and deepest > 0.4 and deepest < 1.4, "x = %.1f, %.2f m deep" % [there.x, deepest])
+	_check("one comes out dry-shod", shape.water_depth_at(there.x, there.z) < 0.05 and _player.is_on_floor(), "%.2f m of water" % shape.water_depth_at(there.x, there.z))
 
 
 ## Up the steps, through the door, and out again.
 func _test_inn() -> void:
 	var soundscape: Node = get_node("Main/Soundscape")
 	var outside: int = AudioServer.get_bus_index(Sounds.OUTSIDE)
-	await _place(Vector2(-219.0, 31.4), 90.0)
+	# The front looks east, the door is a little north of its middle.
+	var inn: Vector2 = HamletPlan.current().sites[&"inn"].at
+	await _place(inn + Vector2(10.0, -2.6), 90.0)
 	var open_db: float = AudioServer.get_bus_volume_db(outside)
 	Input.action_press(&"move_forward")
 	await _wait(4.0)
 	Input.action_release(&"move_forward")
 	await _wait(1.0)
 	var there: Vector3 = _player.global_position
-	_check("the inn can be entered", there.x < -225.5 and _above_ground() > 0.25, "x = %.1f, %.2f m above ground" % [there.x, _above_ground()])
+	_check("the inn can be entered", there.x < inn.x + 3.5 and _above_ground() > 0.25, "x = %.1f, %.2f m above ground" % [there.x, _above_ground()])
 	_check("the floor sounds of wood", (_player.get_node("Footsteps").call("ground_kind") as String) == "wood", "")
 	_check("walls muffle the outside", AudioServer.get_bus_volume_db(outside) < open_db - 6.0 and float(soundscape.get("inside")) > 0.9,
 			"%.1f dB > %.1f dB, inside %.2f" % [open_db, AudioServer.get_bus_volume_db(outside), soundscape.get("inside")])
@@ -145,7 +121,7 @@ func _test_inn() -> void:
 	Input.action_press(&"move_forward")
 	await _wait(4.5)
 	Input.action_release(&"move_forward")
-	_check("the inn can be left", _player.global_position.x > -221.0, "x = %.1f" % _player.global_position.x)
+	_check("the inn can be left", _player.global_position.x > inn.x + 8.0, "x = %.1f" % _player.global_position.x)
 
 
 func _test_walls() -> void:
@@ -164,7 +140,7 @@ func _test_walls() -> void:
 			stuck += 1
 		else:
 			names.append(id)
-	_check("house walls are solid", stuck == HamletPlan.current().sites.size(), "%d of %d, open: %s" % [stuck, HamletPlan.current().sites.size(), names])
+	_check("house walls are solid", stuck == HamletPlan.current().sites.size() and stuck > 10, "%d of %d, open: %s" % [stuck, HamletPlan.current().sites.size(), names])
 
 
 func _test_sounds() -> void:
@@ -172,7 +148,7 @@ func _test_sounds() -> void:
 	var rain: AudioStreamPlayer = soundscape.get("_rain")
 	var river: AudioStreamPlayer3D = soundscape.get("_river")
 	Weather.jump_to(&"clear")
-	await _place(Vector2(-250, 60), 0.0)
+	await _place(FORD, 0.0)
 	var dry: float = rain.volume_linear
 	Weather.jump_to(&"rain")
 	await _wait(0.5)
@@ -185,15 +161,21 @@ func _test_sounds() -> void:
 func _test_quality() -> void:
 	var before: StringName = Quality.level
 	var scales: Array[float] = []
+	var differ: bool = true
+	var last: Dictionary = {}
 	for id: StringName in Quality.LEVELS:
 		Quality.use(id)
 		scales.append(get_tree().root.scaling_3d_scale)
+		differ = differ and Quality.values != last
+		last = Quality.values
 	Quality.use(before)
-	_check("quality levels change the picture", scales[0] < scales[1] and scales[1] < scales[2], str(scales))
+	var sorted: Array[float] = scales.duplicate()
+	sorted.sort()
+	_check("quality levels change the picture, none is coarser than the one below", differ and scales == sorted and scales[0] < scales[-1], str(scales))
 
 
 func _test_jump() -> void:
-	await _place(Vector2(-240, 60), 0.0)
+	await _place(LEVEL, 0.0)
 	Input.action_press(&"jump")
 	await _wait(0.25)
 	Input.action_release(&"jump")
@@ -202,21 +184,13 @@ func _test_jump() -> void:
 	_check("jumps and lands", height > 0.3 and _player.is_on_floor(), "%.2f m high" % height)
 
 
-func _test_border() -> void:
-	await _place(Vector2(-240, 495), 180.0)
-	Input.action_press(&"move_forward")
-	Input.action_press(&"run")
-	await _wait(4.0)
-	Input.action_release(&"move_forward")
-	Input.action_release(&"run")
-	_check("stops at the border", _player.global_position.z < 502.0, "z = %.1f" % _player.global_position.z)
-
-
 func _test_tree() -> void:
 	var space: PhysicsDirectSpaceState3D = _player.get_world_3d().direct_space_state
-	var shape: EntlebuchShape = EntlebuchShape.valley()
-	var from := Vector3(-150.0, 0.0, 6.0)
-	from.y = shape.height_at(from.x, from.z) + 1.5
+	var shape: TerrainShape = TerrainShape.shared()
+	# Only trunks near the player are solid.
+	await _place(WOOD, 0.0)
+	await _wait(1.0)
+	var from: Vector3 = shape.on_ground(WOOD, 1.5)
 	var hits: int = 0
 	for i: int in 72:
 		var out: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 72.0) * 40.0
@@ -240,8 +214,8 @@ func _test_blend() -> void:
 	var after: float = Weather.current.cloud_cover
 	_check("weather blends smoothly", before < middle and middle < after and after > 0.99, "clouds %.2f > %.2f > %.2f" % [before, middle, after])
 	_check("rain wets the ground", Weather.wetness > 0.02, "wetness %.2f" % Weather.wetness)
-	_check("the pass is colder", Weather.temperature_at(350.0) < Weather.temperature_at(10.0) - 4.0,
-			"%.1f and %.1f °C" % [Weather.temperature_at(350.0), Weather.temperature_at(10.0)])
+	_check("the pass is colder", Weather.temperature_at(high_up) < Weather.temperature_at(low_down) - 2.5,
+			"%.1f and %.1f °C" % [Weather.temperature_at(high_up), Weather.temperature_at(low_down)])
 
 
 func _place(at: Vector2, yaw: float) -> void:

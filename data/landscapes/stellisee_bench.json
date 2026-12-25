@@ -1,0 +1,26 @@
+{
+ "id": "stellisee_bench",
+ "kind": "bench",
+ "name": "Stellisee",
+ "name_de": "Stellisee",
+ "under": "2543 m, above Zermatt",
+ "under_de": "2543 m, ob Zermatt",
+ "text": "At first light there are two Matterhorns and no wind. By ten there is one, and a queue.",
+ "text_de": "Beim ersten Licht gibt es zwei Matterhörner und keinen Wind. Um zehn gibt es eines, und eine Schlange davor.",
+ "middle": [628136, 95880],
+ "region": "stellisee_2025",
+ "year": 2025,
+ "season": "summer",
+ "day": 243,
+ "hour": 5.6,
+ "weather": "clear",
+ "scene": "res://scenes/landscape_bench.tscn",
+ "minutes": 5,
+ "status": 1,
+ "look": {"turn": 246, "down": 2, "back": 3.4, "aside": 0.9},
+ "moods": [
+  {"name": "First light", "name_de": "Erstes Licht", "season": "summer", "day": 243, "hour": 5.6, "weather": "clear", "wind": 0.1},
+  {"name": "Evening", "name_de": "Abend", "season": "summer", "day": 191, "hour": 18.6, "weather": "clear", "wind": 0.4},
+  {"name": "Midday", "name_de": "Mittag", "season": "summer", "day": 191, "hour": 11.5, "weather": "fair", "wind": 3.0},
+  {"name": "Morning", "name_de": "Morgen", "season": "summer", "day": 220, "hour": 7.6, "weather": "clear", "wind": 0.1}]
+}

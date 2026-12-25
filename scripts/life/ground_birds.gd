@@ -218,7 +218,7 @@ func _watch_out(animal: Animal, delta: float) -> void:
 
 ## Where the flock goes: another good place away from the traveller.
 func _refuge(animal: Animal) -> Vector3:
-	var away: Vector3 = animal.at - sense.person
+	var away: Vector3 = animal.at - sense.threat(animal.at)
 	away.y = 0.0
 	away = away.normalized()
 	if not flies:
@@ -227,6 +227,12 @@ func _refuge(animal: Animal) -> Vector3:
 			near.y = sense.shape.height_at(near.x, near.z)
 			if habitat.call(near.x, near.z, near.y) and sense.is_open(animal.at + Vector3.UP * 0.3, near + Vector3.UP * 0.3):
 				return near
+		# None of its own places is near: any dry way out, so nobody stays in danger.
+		for i: int in 24:
+			var out: Vector3 = animal.at + away.rotated(Vector3.UP, randf_range(-0.14, 0.14) * i) * randf_range(3.5, 8.0) * (1.0 if i < 16 else 0.6)
+			out.y = sense.shape.height_at(out.x, out.z)
+			if _is_dry(out) and sense.is_open(animal.at + Vector3.UP * 0.3, out + Vector3.UP * 0.3):
+				return out
 		return NOWHERE
 	if perches != null and randf() < 0.4:
 		var perch: Vector3 = perches.near(animal.at + away * 25.0, 30.0)
@@ -240,6 +246,11 @@ func _refuge(animal: Animal) -> Vector3:
 	return NOWHERE
 
 
+## Ground to run over in need, whether it likes to live there or not.
+func _is_dry(at: Vector3) -> bool:
+	return sense.is_inside_land(at.x, at.z) and sense.water_depth(at.x, at.z) <= 0.0 and sense.is_outside(at)
+
+
 func _escape(animal: Animal) -> void:
 	animal.look = 0.0
 	if not flies:
@@ -249,7 +260,7 @@ func _escape(animal: Animal) -> void:
 			animal.goal = animal.group.goal
 			for i: int in 12:
 				var beside: Vector3 = sense.around(animal.group.goal, 0.0, wide)
-				if habitat.call(beside.x, beside.z, beside.y) and _has_room(animal, beside):
+				if _is_dry(beside) and _has_room(animal, beside):
 					animal.goal = beside
 					break
 			animal.state = RUN
@@ -280,7 +291,7 @@ func take_off(animal: Animal, target: Vector3) -> void:
 			animal.path = FlightPath.find(sense, animal.at, spot, flight_high * randf_range(0.8, 1.3))
 			animal.home = spot
 	if animal.path == null:
-		var away: Vector3 = animal.at - sense.person + Vector3(randf(), 0, randf())
+		var away: Vector3 = animal.at - sense.threat(animal.at) + Vector3(randf(), 0, randf())
 		animal.path = FlightPath.into_the_sky(sense, animal.at, away)
 		if animal.path == null:
 			# Walls all around: it stays and tries again.
@@ -496,7 +507,7 @@ func _hop(animal: Animal, delta: float) -> void:
 func _walk(animal: Animal, delta: float) -> void:
 	var running: bool = animal.state == RUN
 	_calm_down(animal, delta, -0.12 if running else 0.0)
-	var speed: float = walk_pace * (5.0 if running else 1.0)
+	var speed: float = walk_pace * ((8.0 if Surroundings.bang_near(animal.at) != Vector3.INF else 5.0) if running else 1.0)
 	var way: Vector3 = animal.goal - animal.at
 	way.y = 0.0
 	animal.face(way, 9.0 if running else 4.0, delta)
@@ -511,6 +522,11 @@ func _walk(animal: Animal, delta: float) -> void:
 	var next: Vector3 = animal.at + way.normalized() * metres
 	next.y = sense.shape.height_at(next.x, next.z)
 	if metres > 0.001 and not _is_step_open(animal, next):
+		var other: Vector3 = _refuge(animal) if running and animal.left > 0.0 else NOWHERE
+		if other != NOWHERE:
+			# A cart, a fence: round it, not back to pecking.
+			animal.goal = other
+			return
 		animal.state = LOOK
 		animal.left = look_time * randf()
 		return

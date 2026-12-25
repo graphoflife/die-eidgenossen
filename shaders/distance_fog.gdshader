@@ -33,6 +33,10 @@ uniform sampler2D cell_tex : repeat_enable, filter_linear_mipmap;
 uniform float layered = 0.0;      // broken layers that let single beams through
 uniform vec3 gap_beam;            // their colour
 uniform vec2 cloud_travel;        // km
+// Air far below the eye lies in blue shade while the sun is low. 0 = off, see TerrainShape.air().
+uniform float deep_shade = 0.0;
+const vec2 DEEP = vec2(60.0, 230.0);       // metres below the eye
+const vec3 DEEP_BLUE = vec3(0.50, 0.80, 1.34);
 uniform vec3 beam_color;          // light shafts around the sun, black = none
 
 const int LIGHT_STEPS = 10;
@@ -123,6 +127,8 @@ void fragment() {
 		haze_tau *= mix(1.0, 0.22, smoothstep(0.03, 0.30, dir.y));  // folds of the clouds stay visible
 	}
 
+	float in_the_deep = is_sky ? 0.0 : deep_shade * smoothstep(DEEP.x, DEEP.y, from.y - to.y) * smoothstep(0.40, 0.12, sun_dir.y);
+	haze_tau += in_the_deep * 0.55 * smoothstep(0.0, 900.0, dist);
 	float open_air = 1.0 - way_through_room(from, dir, dist) / max(dist, 0.01);
 	fog_tau *= open_air;
 	haze_tau *= open_air;
@@ -139,14 +145,31 @@ void fragment() {
 	haze_color = mix(haze_color, mix(cover_light, cover_dark, 0.55 * smoothstep(0.02, 0.30, dir.y)), closed);
 	vec3 direct = sun_part;
 	float jitter = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+	// Deep in very thick fog neither its surface nor what stands far behind can be made out.
+	float thick = smoothstep(0.04, 0.12, fog_density);
+	wave *= 1.0 - thick;
+	// Instead slow veils drift past close to the eye, thicker and thinner.
+	float veil = 0.0;
+	if (thick > 0.0) {
+		float seen = min(dist, 60.0);
+		for (int i = 0; i < 4; i++) {
+			vec3 p = from + dir * min(seen, 3.0 * exp2(float(i)));
+			veil += textureLod(noise_tex, vec2(p.x + p.z * 0.35, p.y * 2.6 + p.z * 0.25) * 0.011 - wind_travel * 0.010 * vec2(1.0, 0.15) + float(i) * 0.37, 1.0).r - 0.5;
+		}
+		veil *= thick * 0.5;
+		tau *= 1.0 + 1.6 * clamp(veil, -0.45, 0.6);
+	}
 	if (!is_sky) {
 		// How much of the air in front of this spot does the sun reach?
 		float lit = 0.0;
-		for (int i = 0; i < LIGHT_STEPS; i++) {
-			float part = (float(i) + jitter) / float(LIGHT_STEPS);
+		// Air so thin that it hides less than a fiftieth needs no close look.
+		int steps = tau < 0.02 ? 2 : LIGHT_STEPS;
+		for (int i = 0; i < steps; i++) {
+			float part = (float(i) + jitter) / float(steps);
 			lit += light_reaches(from + dir * dist * part);
 		}
-		lit /= float(LIGHT_STEPS);
+		lit /= float(steps);
+		lit = mix(lit, 1.0, thick);
 		glow *= lit;
 		direct *= lit;
 		// High slopes still melt into the bright sky behind them.
@@ -154,8 +177,17 @@ void fragment() {
 		float day = smoothstep(0.0, 0.14, sun_dir.y);
 		haze_color = mix(shade_color, haze_color, max(lit * day, smoothstep(-0.03, 0.22, dir.y) * mix(0.15, 0.65, day)));
 	}
+	haze_color = mix(haze_color, shade_color * DEEP_BLUE, in_the_deep);
+	// The glare hangs around the sun, not over the ground of the valley.
+	glow *= 1.0 - in_the_deep;
 	vec3 fog = (fog_color + direct) * (1.0 + wave * 0.45) + glow * 0.8;
-	vec3 color = mix(haze_color + glow, fog, fog_tau / max(tau, 0.000001));
+	if (thick > 0.0) {
+		// The side of the sun is brighter, even when it cannot be seen.
+		float flat_side = dot(normalize(dir.xz + 0.00001), normalize(sun_dir.xz + 0.00001)) * 0.5 + 0.5;
+		fog *= 1.0 + thick * (0.80 * veil + mix(-0.14, 0.30, flat_side * flat_side) + 0.10 * smoothstep(0.0, 0.5, dir.y));
+		fog += sun_part * thick * 0.35 * pow(flat_side, 4.0) * smoothstep(-0.25, 0.1, dir.y);
+	}
+	vec3 color = mix(haze_color + glow, fog, min(fog_tau / max(tau, 0.000001), 1.0));
 	float cover = 1.0 - exp(-tau);
 	if (layered > 0.01) {
 		// Beams are seen best when one looks towards the sun.
@@ -199,7 +231,7 @@ void fragment() {
 	float around_sun = pow(sun_amount, 6.0);
 	if (beam_color.r * around_sun > 0.002) {
 		vec3 beam = beam_color * beams(SCREEN_UV, PROJECTION_MATRIX * (VIEW_MATRIX * vec4(sun_dir, 0.0)), jitter, depth_tex);
-		beam *= around_sun * open_air;
+		beam *= around_sun * open_air * (1.0 - 0.85 * in_the_deep);
 		color = (color * cover + beam) / max(cover, 0.03);
 		cover = max(cover, 0.03);
 	}

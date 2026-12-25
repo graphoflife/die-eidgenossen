@@ -8,6 +8,8 @@ extends RefCounted
 const FOREARM: float = 0.2501
 const UPPER_ARM: float = 0.2869
 ## Middle of a closed fist seen from the wrist, for the left hand.
+## Metres from the shoulder that a palm reaches with ease.
+const REACH: float = 0.56
 const PALM := Vector3(0.028, -0.080, -0.006)
 ## An arm is never stretched further than this share.
 const LONGEST: float = 0.965

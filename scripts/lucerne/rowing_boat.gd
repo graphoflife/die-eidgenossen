@@ -10,6 +10,8 @@ extends CharacterBody3D
 @export var draught: float = 0.55
 @export var camera_distance: float = 5.2
 @export var step_ashore: float = 6.0
+## Metres from its middle: the boat may lie with its stern to a landing stage.
+@export var board_from: float = 4.4
 ## Metres per step that bow and oars lift the water.
 @export var bow_wave: float = 0.022
 @export var oar_splash: float = 0.030
@@ -40,6 +42,11 @@ var _splash: AudioStreamPlayer3D
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+	position.y = _level()
+
+
+func build_ahead() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	# Gulls look for boats.
 	add_to_group(&"boats")
@@ -57,11 +64,10 @@ func _ready() -> void:
 	hull.position.y = 0.1
 	add_child(hull)
 	_entry.text = "Get into the boat"
-	_entry.radius = 3.6
+	_entry.radius = board_from
 	_entry.used.connect(_board)
 	add_child(_entry)
 	_splash = Sounds.player_3d(self, &"step_water_1", -4.0, 5.0)
-	position.y = _level()
 
 
 ## Height of the lake here, in any place.
@@ -98,6 +104,13 @@ func handles() -> Array[Vector3]:
 	for oar: Node3D in _oars:
 		points.append(oar.to_global(Vector3(-signf(oar.position.x) * INSIDE, 0, 0)))
 	return points
+
+
+## The rower is suddenly somewhere else.
+func let_off() -> void:
+	_rower = null
+	_entry.enabled = true
+	_entry.start_cooling()
 
 
 func _physics_process(delta: float) -> void:

@@ -6,7 +6,7 @@ extends ShaderMaterial
 const WAVES: Texture2D = preload("res://assets/textures/water_waves.png")
 const MARKS: Texture2D = preload("res://assets/textures/water_marks.png")
 ## Steps when searching the picture for reflections.
-const MIRROR_STEPS: Dictionary = {&"low": 12, &"medium": 17, &"high": 22}
+const MIRROR_STEPS: Dictionary = {&"low": 12, &"medium": 17, &"high": 22, &"very_high": 22}
 
 
 func _init() -> void:
@@ -14,7 +14,7 @@ func _init() -> void:
 	set_shader_parameter(&"wave_tex", WAVES)
 	set_shader_parameter(&"small_wave_tex", WAVES)
 	set_shader_parameter(&"mark_tex", MARKS)
-	Quality.changed.connect(_apply_quality)
+	Ahead.listen(Quality.changed, _apply_quality)
 	_apply_quality()
 
 

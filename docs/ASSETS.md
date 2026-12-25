@@ -4,16 +4,27 @@ Only self-made or CC0, with one exception: the height data of swisstopo. Ask the
 
 | File | What | Source | Licence |
 |---|---|---|---|
-| `assets/audio/*.wav` | All sounds: wind, rain, water, fire, thunder, bells, doors, tools, voices of the town, whistling (tunes made up for the game), steps on twelve grounds, breath, and animals (`life_*`) | self-made, calculated by `tools/make_sounds.py` and `tools/sounds/` | ours |
+| `assets/audio/*.wav` | All sounds: wind, rain, water, fire, thunder, bells, doors, tools, voices of the town, whistling (tunes made up for the game), steps on twelve grounds, breath, coughing, and animals (`life_*`) | self-made, calculated by `tools/make_sounds.py` and `tools/sounds/` | ours |
+| `clay_clink_*`, `clay_slide`, `crowd_oh_*`, `crowd_laugh_*`, `pour_*.wav` | Clay on clay, clay on wood, a table that says "oh" or laughs, a jug being filled | self-made, calculated by `tools/make_room_sounds.py` | ours |
+| `applause_*.wav` | A handful of people clap at the edge of a ring | self-made, `tools/sounds/applause.py` | ours |
+| `assets/howto/felling_*`, `rock_*`, `wrestling_*`, `bow_*`, `fight_*`, `hook_*`, `plank_*`, `bomb_*`, `boomerang_*`, `moving_*.webp` | Pictures of the cards | stills of the game itself (`tools/howto_crafts.tscn`) | ours |
 | `assets/life/*.res` | Animal models | self-made, built by `tools/make_animals.tscn` | ours |
 | `assets/audio/recorded/` | Real recordings, see the table below; cut by `tools/cut_recordings.py`. They replace the calculated file with the same name. | see below | public domain |
 | `assets/textures/*.png` | Thirteen surface patterns: grass, soil, slabs, rock, wood, plaster, paving, gravel, masonry, tiles, bark, needles, leaves | self-made, painted by `tools/make_textures.gd` | ours |
 | `assets/textures/sprays.png`, `herbs.png` | Cut-outs: four leafy twigs, twenty flowers, leaves, a fern and seed heads | self-made, painted by `tools/make_leaf_textures.gd` | ours |
+| `assets/title/dawn.png` | Blurred still of the title picture, shown while the title loads and as the start picture of the program | self-made: picture of the game itself, shrunk and blurred | ours |
+| `assets/icon/icon.svg` | Icon of the game: the two Mythen at sunrise over the lake | self-made, drawn by hand as SVG | ours |
 | Rocks, dry-stone walls, snow on roofs, dead wood, mushrooms, bushes | Shapes built when the game loads | self-made in code (`rock_shapes.gd`, `roof_snow.gd`, `dead_wood*.gd`, `undergrowth_meshes.gd`) | ours |
+| `assets/textures/clumps.png` | Cut-outs: four round bunches of leaves (oval, maple, willow, blossom) for the painted trees | self-made, painted by `tools/make_leaf_textures.gd` | ours |
 | `assets/textures/water_*.png` | Wave, light and foam patterns of the water | self-made, calculated by `tools/make_water.py` | ours |
-| `data/ways.json` | Course of the path and the brook, site of the shelter | self-made, calculated by `tools/find_ways.gd` | ours |
 | `data/land/middle.png`, `data/land/wide.png`, `data/land/lakes.json` | Real heights of Switzerland for the big map, every 25 m around Lake Lucerne and every 100 m elsewhere; natural lakes. Land abroad is made up | cut out of [DHM25](https://www.swisstopo.admin.ch/en/height-model-dhm25) by `tools/make_land.py` | swisstopo OGD terms, **credit required: ©swisstopo** |
-| `data/lucerne_heights.png`, `data/entlebuch_heights.png`, `data/pilatus_heights.png` and the three `*_heights_near.png` | Real heights around Lucerne, south of Flühli and around the Pilatus; the "near" files are finer, one value every 25 m | cut out of [DHM25](https://www.swisstopo.admin.ch/en/height-model-dhm25) by `tools/make_mountains.py`, lakes set to 0 | swisstopo OGD terms: free to use, change and sell, **credit required: ©swisstopo**. Shown in the F1 panel; keep it in every release |
+| `data/lucerne_heights.png`, `data/pilatus_heights.png` and the two `*_heights_near.png` | Real heights around Lucerne and around the Pilatus; the "near" files are finer, one value every 25 m | cut out of [DHM25](https://www.swisstopo.admin.ch/en/height-model-dhm25) by `tools/make_mountains.py`, lakes set to 0 | swisstopo OGD terms: free to use, change and sell, **credit required: ©swisstopo**. Shown in the F1 panel; keep it in every release |
+| `data/land/fine/ranft.webp` | Real heights of the Ranft gorge and Flüeli, every 2 m, 1.2 km square, 185 kB. Cut by `tools/make_ranft_ground.py` | swisstopo swissALTI3D 2022, ©swisstopo | open government data, credit ©swisstopo |
+| `data/land/fine/ranft_1478.webp` | The same ground as in 1478, 160 kB: roads, yards and platforms of today filled in by `tools/clean_ranft_ground.py` (the game uses this one) | made from the file above, ©swisstopo | open government data, credit ©swisstopo |
+| `data/land/squares/*.webp` | Real heights, every 25 m, of nine places outside the big map's fine part: Oeschinensee, Jungfrau, Aletsch, Stellisee, Crans-Montana, Upper Engadine, Palpuogna, Monte Brè, Murten. Beyond the border the 100 m heights fill in. Cut by `tools/make_land_squares.py`, packed without loss, 3.1 MB | swisstopo DHM25, ©swisstopo | open government data, credit ©swisstopo |
+| `data/land/squares/aletsch_ice.webp` | Where the Aletsch glacier lies and along which lines it flows, worked out from the heights above by `tools/make_ice.py` | self-made from swisstopo DHM25, ©swisstopo | as above |
+| `data/land/measured.png` | Which part of the big map is measured, for its soft edge in the menu | out of `wide.png` by `tools/make_map_edge.py` | as `wide.png` |
+| `data/land/fine/*` | Real ground of three ski runs: a strip of about 260 m to each side of the course, every 2 m; for Corviglia and Piste Nationale also the land around, every 26 m | cut out of swissALTI3D, 2 m, by `tools/make_ski_runs.py`: Lauberhorn (E 2636-2641, N 1158-1163, state 2025), Corviglia (E 2779-2784, N 1151-1155, 2023), Piste Nationale (E 2601-2606, N 1127-1133, 2024); 75 tiles of 1 km, not kept | swisstopo, [free geodata terms](https://www.swisstopo.admin.ch/en/conditions-geodata), **credit required: ©swisstopo** |
 | (no files) | All terrain, plants, buildings, people, furniture, the sky and the noise textures are generated by code in `scripts/world/`, `scripts/hamlet/`, `scripts/lucerne/`, `scripts/player/`, `scripts/mountain/` and `shaders/` | self-made | ours |
 | `assets/people/*` | Faces with expressions, skin, hair, beards and hands of all people | hair and beards self-made (`tools/people/locks.py`); the rest mixed for this game by `tools/make_faces.py` and `tools/make_people.gd` out of parts of MakeHuman, see the table below | CC0 |
 
@@ -30,7 +41,7 @@ No face is meant to look like a real person.
 | Skins `young`, `middleage` and `old` of `caucasian_male` and `caucasian_female`, the young ones also in their second version; `eyebrow001` to `012`; `eyelashes01` | pack [MakeHuman system assets](https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip) | the same |
 
 To bake again: put the `data` folder as `mh` and each unpacked pack as `src/<pack name>` into `.godot/makehuman/`,
-run `python3 tools/make_faces.py`, `python3 tools/retouch_faces.py`, then `godot --headless --path . --script res://tools/make_people.gd`, then `--import`.
+run `python3 tools/make_faces.py`, `python3 tools/grow_hair.py`, `python3 tools/retouch_faces.py`, then `godot --headless --path . --script res://tools/make_people.gd`, then `--import`.
 
 ## Recordings
 Downloaded on 2026-12-22 with the user's permission. archive.org: Public Domain Mark 1.0, read from the item's data. National Park Service: public domain, credit "NPS" asked for. Checked by spectrogram only; nobody has listened to them yet.
@@ -137,7 +148,11 @@ Fetched and made by `tools/make_music.py`, checked by `tools/check_music.py`; do
 | `music/alphorn_1-9.wav` | single notes of a French horn, moved to the natural notes of a horn of 3.7 m and made darker; **not a real alphorn** | the same | [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE) | CC0 1.0 |
 | `music/oergeli_1-9.wav`, `oergeli_drone_1.wav` | single notes of two mouth organs, two reeds a note plus the octave; **not a real Schwyzerörgeli** | Versilian Studios and helpers | [VCSL](https://github.com/sgossner/VCSL) | CC0 1.0 |
 | `music/truempi_1-9.wav` | nothing: a plucked steel tongue in front of a mouth, calculated | self-made | | ours |
+| `mood/*.ogg` | the background music: composed for this game (`tools/mood_score.py`), played by `tools/make_mood_music.py` with single recorded notes of folk harp, piano, tenor recorder and plucked psaltery | music ours; recordings Versilian Studios and helpers | [VCSL](https://github.com/sgossner/VCSL), downloaded 2026-12-23 | CC0 1.0 |
+| the same files | cellos and violins in them | Sam Gossner, Simon Dalzell (Versilian Studios) | [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), downloaded 2026-12-23 | CC0 1.0 |
 | `recorded/life_howl_1-2.wav` | "Jem howls", a chihuahua, slowed down to a bigger dog | amethysta | [page](https://commons.wikimedia.org/wiki/File:Jem_howls.ogg) | public domain |
+| `far_whistle_1-2.wav`, `far_train_1-2.wav`, `far_rockfall_1-3.wav` | nothing: whistle of a steamer, train and falling stone, heard from far above (`tools/sounds/far_valley.py`), calculated | self-made | | ours |
 | `coin_1-2.wav` | nothing: a small silver coin, calculated | self-made | | ours |
+| `assets/howto/*.webp` | moving pictures of the cards "How it works", taken from the game itself (`tools/howto_look.tscn`, `tools/howto_lab_look.tscn`, `tools/howto_play.tscn`) | self-made | | ours |
 
 Tunes (`data/tunes.json`): "L'homme armé" is a song of the 15th century, free of rights; its second voice and the "Evening call" are our own.

@@ -16,6 +16,8 @@ const GREEN := Color(0.130, 0.300, 0.050)
 const STALK := Color(0.210, 0.340, 0.085)
 
 static var _paint: StandardMaterial3D
+## Parts of a place may be built on several cores at once.
+static var _lock := Mutex.new()
 
 
 static func draw(kind: StringName, luck: int) -> Node3D:
@@ -81,6 +83,7 @@ static func draw(kind: StringName, luck: int) -> Node3D:
 
 ## Thin leaves: light shines through them.
 static func _material() -> StandardMaterial3D:
+	_lock.lock()
 	if _paint == null:
 		_paint = StandardMaterial3D.new()
 		_paint.vertex_color_use_as_albedo = true
@@ -88,7 +91,9 @@ static func _material() -> StandardMaterial3D:
 		_paint.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_paint.backlight_enabled = true
 		_paint.backlight = Color(0.16, 0.22, 0.05)
-	return _paint
+	var found: StandardMaterial3D = _paint
+	_lock.unlock()
+	return found
 
 
 ## A bent leaf seen from both sides.

@@ -26,9 +26,15 @@ var _leaves: Array[MultiMeshInstance3D] = []
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_plan()
 	_begin_drawing()
 	add_child(trees)
+	if not is_inside_tree():
+		_finish()
 
 
 ## What there is to draw. Another town plans its own.
@@ -59,7 +65,7 @@ func _finish() -> void:
 		return
 	_finish_drawing()
 	trees.grow()
-	Season.changed.connect(_change_season)
+	Ahead.listen(Season.changed, _change_season)
 	_change_season(Season.current)
 
 

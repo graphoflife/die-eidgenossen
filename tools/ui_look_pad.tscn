@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/ui_look.gd" id="1"]
+
+[node name="UiLook" type="Node"]
+script = ExtResource("1")
+what = "pad"
+sizes = Array[Vector2i]([Vector2i(1920, 1080), Vector2i(1280, 720)])

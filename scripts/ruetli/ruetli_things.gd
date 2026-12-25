@@ -9,6 +9,10 @@ const LOG_LONG: float = 3.2
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_hut()
 	_seat()
 	_landing()

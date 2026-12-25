@@ -139,8 +139,8 @@ func _spline(t: float) -> PackedFloat32Array:
 
 func _find_lakes(land: SwissLand, zero: Vector2) -> void:
 	# The first point of the stored net inside the square.
-	var east: float = SwissLand.MIDDLE_CORNER.x + ceilf((zero.x - REACH - SwissLand.MIDDLE_CORNER.x) / STEP) * STEP
-	var north: float = SwissLand.MIDDLE_CORNER.y - ceilf((SwissLand.MIDDLE_CORNER.y - zero.y - REACH) / STEP) * STEP
+	var east: float = land.corner.x + ceilf((zero.x - REACH - land.corner.x) / STEP) * STEP
+	var north: float = land.corner.y - ceilf((land.corner.y - zero.y - REACH) / STEP) * STEP
 	_corner = Vector2(east - zero.x, zero.y - north)
 	_side = int(REACH * 2.0 / STEP)
 	var wet := PackedByteArray()

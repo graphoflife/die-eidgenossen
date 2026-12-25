@@ -13,6 +13,9 @@ signal ended
 @export var camera_waits: float = 0.9
 @export var camera_follow: float = 2.2
 
+## The tool stays in the hands when this way begins, because it belongs to it.
+var keeps_skill: bool = false
+
 var player: Player
 var figure: Figure
 var motion: FigureMotion
@@ -70,6 +73,20 @@ func advance(delta: float) -> void:
 
 # --- What each way fills in ------------------------------------------------------
 
+## 2 = both hands, 0 = the way looks after them itself; see TwoHands.make_room().
+func hands_needed() -> int:
+	return 2
+
+## May this tool be used without leaving, for example from the saddle?
+func lets_use(_skill: Skill) -> bool:
+	return false
+
+
+## Does the body lie in the water? Then nothing can be carried.
+func in_water() -> bool:
+	return false
+
+
 func _begin() -> void:
 	pass
 
@@ -83,6 +100,13 @@ func _end() -> void:
 
 
 # --- Helpers ----------------------------------------------------------------------
+
+## Straight into the new pose, for ways that begin with things on the feet: the
+## soft change from the pose before would leave the feet beside them.
+func stand_ready() -> void:
+	figure.animate(0.35)
+	figure.settle()
+
 
 func stick() -> Vector2:
 	return Input.get_vector(&"move_left", &"move_right", &"move_back", &"move_forward")

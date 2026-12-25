@@ -6,7 +6,11 @@ extends Resource
 ## loaded when somebody with this face appears.
 
 ## Expressions every face can make, as blend shapes.
-const SHAPES: Array[StringName] = [&"blink", &"open", &"smile", &"frown", &"raise"]
+const SHAPES: Array[StringName] = [&"blink", &"open", &"smile", &"frown", &"raise", &"sad", &"joy", &"doubt"]
+## What tells two people with the same head apart, see tools/people/own_shapes.gd.
+const OWN: Array[StringName] = [&"own_jaw", &"own_chin", &"own_cheeks", &"own_nose", &"own_nostrils", &"own_mouth", &"own_brows"]
+## Those that a beard goes along with.
+const OWN_BEARD: Array[StringName] = [&"own_jaw", &"own_chin", &"own_mouth"]
 const FOLDER: String = "res://assets/people/"
 
 ## Hair by name: uvs, order, normals; "where", "shares" and "off" bind every

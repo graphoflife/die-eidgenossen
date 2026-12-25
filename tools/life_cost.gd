@@ -2,9 +2,9 @@ extends Node
 ## Open tools/life_cost.tscn and press F6, alone and in a real window. Shows and
 ## hides the animals and their traces in turns and prints what each costs.
 
-@export var place: StringName = &"entlebuch"
+@export var place: StringName = &"entlebuch_1478"
 ## x, z, degrees, hour
-@export var spots: Array[Vector4] = [Vector4(-214, 48, 20, 11), Vector4(-292, -92, 40, 11)]
+@export var spots: Array[Vector4] = [Vector4(-203, 68, 20, 11), Vector4(-312, 88, 40, 11)]
 @export var season: StringName = &"summer"
 @export var rounds: int = 6
 @export var seconds: float = 1.2

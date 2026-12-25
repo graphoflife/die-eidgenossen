@@ -1,0 +1,10 @@
+{
+	"about": "Single huts and barns in the open land between the modelled regions. Swiss coordinates LV03. All invented; that such buildings stood along these paths is plausible. kind = a house of hamlet.gd. See docs/ENTLEBUCH_1478.md.",
+	"huts": [
+		{"name": "hay barn above the Rotbach", "kind": "slope_barn", "at": [645293.6, 191137.0], "size": [5.0, 5.6], "from": 1400, "to": 1700},
+		{"name": "spring pasture, hut", "kind": "hut", "at": [646034.2, 191093.8], "size": [6.0, 6.4], "from": 1400, "to": 1700},
+		{"name": "spring pasture, stable", "kind": "hut_barn", "at": [646013.0, 191121.0], "size": [5.8, 7.6], "from": 1400, "to": 1700},
+		{"name": "hay barn at the stream", "kind": "brook_barn", "at": [646454.9, 190881.5], "size": [5.0, 5.8], "from": 1400, "to": 1700},
+		{"name": "upper pasture, stable", "kind": "hut_barn", "at": [646831.3, 190875.5], "size": [6.0, 7.8], "from": 1400, "to": 1700}
+	]
+}

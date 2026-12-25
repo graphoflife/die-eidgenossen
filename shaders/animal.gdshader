@@ -42,6 +42,7 @@ uniform vec4 front_lying = vec4(0.0);   // turn of the bones when it lies: three
 uniform vec4 hind_lying = vec4(0.0);
 uniform vec2 lying_high = vec2(0.0);    // height of shoulder and hip then; 0 = its legs only bend
 uniform float ear_flick = 0.0;
+uniform float mane_swings = 0.0;       // loose hair: CUSTOM0.z < 0, CUSTOM0.x = how loose
 uniform float tail_swish = 0.0;         // against flies
 uniform float chew_wide = 0.012;        // sideways way of the jaw, metres
 uniform float posture = 0.0;            // slope of the standing body, level in flight
@@ -96,6 +97,7 @@ uniform float relief = 1.0;
 // How strong the colours of fur and feathers are, 1 = as painted.
 uniform float coat_color = 0.80;
 uniform float shaggy = 0.0;              // 1 = rough coat of a wild animal: locks, dark lines, ragged outline
+uniform float curl = 0.0;                // a sleeper rolled up on its side of the fire, radians per metre
 uniform float sleek = 0.0;               // 1 = short smooth coat
 
 varying vec3 lit_pos;
@@ -106,6 +108,8 @@ varying vec3 size_gloss_sheen;
 varying vec3 rest_pos;
 varying float luck;
 varying float closed;               // 1 = part of a folded wing
+#define ROOFED_SURFACE
+#include "include/room.gdshaderinc"
 #include "include/surface_light.gdshaderinc"
 
 vec3 pitched(vec3 v, float a) {
@@ -306,6 +310,13 @@ void vertex() {
 			float round_goes = TIME * 1.15 * TAU + seed;
 			v += vec3(sin(round_goes) * chew_wide, -0.45 * chew_wide * (0.7 + cos(round_goes)), 0.0) * chews;
 		}
+		if (mane_swings > 0.0 && CUSTOM0.z < 0.0) {
+			// Wind plays in it; at every stride it flies up and falls back.
+			float loose = CUSTOM0.x * mane_swings;
+			float wave = sin(TIME * 1.7 + v.z * 5.0 + seed);
+			float beat = sin(phase * TAU + v.z * 1.6);
+			v += vec3(side * (0.010 * wave + 0.030 * going * (0.6 + beat)), 0.020 * going * beat, 0.008 * wave + 0.045 * going) * loose;
+		}
 		move_spine(v, n, share, lean, INSTANCE_CUSTOM.z, INSTANCE_CUSTOM.w, COLOR.y, seed);
 		if (share < 1.0) {
 			v += n * fluff * (1.0 - clamp(share, 0.0, 1.0)) * grounded;
@@ -402,6 +413,12 @@ void vertex() {
 		v.xz += slip * max(v.y, 0.0);
 		n.y -= dot(slip, n.xz);
 	}
+	if (curl > 0.0) {
+		float round_by = v.z * curl;
+		float out_by = 1.0 / curl - v.x;
+		v = vec3(1.0 / curl - out_by * cos(round_by), v.y, out_by * sin(round_by));
+		n = vec3(n.x * cos(round_by) + n.z * sin(round_by), n.y, n.z * cos(round_by) - n.x * sin(round_by));
+	}
 	base_thin = vec4(CUSTOM2.rgb * CUSTOM2.rgb, CUSTOM2.a);
 	second_amount = vec4(CUSTOM3.rgb * CUSTOM3.rgb, CUSTOM3.a);
 	kind = int(CUSTOM1.y + 0.5);
@@ -420,6 +437,7 @@ float random(vec2 p) {
 }
 
 void fragment() {
+	open_air = in_room(lit_pos) ? 0.0 : 1.0;
 	vec3 base = base_thin.rgb;
 	vec3 second = second_amount.rgb;
 	float amount = second_amount.a;

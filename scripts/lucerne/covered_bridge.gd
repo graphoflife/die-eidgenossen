@@ -25,6 +25,8 @@ var pile_gap: int = 2
 var gate_eaves: float = 6.9
 var gate_rise: float = 3.6
 var gate_roof: Color = TownParts.TILE
+## Tie beams and king posts under the roof.
+var tie_color: Color = TownParts.BEAM * 1.5
 ## Bays drawn as one mesh, so that what nobody sees can be left out.
 var part_bays: int = 12
 ## From here on, in metres, a part is drawn from plain shapes, if there are any.
@@ -36,9 +38,16 @@ var _sketch := MeshSketch.new()
 var _plain := MeshSketch.new()
 var _rng := RandomNumberGenerator.new()
 var _body := StaticBody3D.new()
+## The walkway from post to post, and the bay that is just being built.
+var _points := PackedVector3Array()
+var _bay: int = 0
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_rng.seed = int(line[0].x) + 9
 	add_child(_body)
 	if roofed:
@@ -46,11 +55,13 @@ func _ready() -> void:
 	if bank > 0.4:
 		_reach_land()
 	var points: PackedVector3Array = _walkway()
+	_points = points
 	var parts: Array[Array] = []
 	for i: int in range(0, points.size(), part_bays):
 		parts.append([MeshSketch.new(), MeshSketch.new()])
 	for i: int in points.size() - 1:
 		_use(parts[floori(float(i) / part_bays)])
+		_bay = i
 		_build_bay(points[i], points[i + 1], _is_on_land(points[i]) or _is_on_land(points[i + 1]))
 	if gate_houses:
 		for from_end: bool in [false, true]:
@@ -60,6 +71,7 @@ func _ready() -> void:
 				BuildingParts.add_mesh(self, _sketch)
 	for i: int in range(1, points.size() - 1, pile_gap):
 		_use(parts[floori(float(i) / part_bays)])
+		_bay = i
 		_build_piles(points[i], (points[i + 1] - points[i - 1]).normalized())
 	for part: Array in parts:
 		_add_part(part[0], part[1])
@@ -154,8 +166,8 @@ func _build_bay(a: Vector3, b: Vector3, on_land: bool) -> void:
 	for side: float in [-1.0, 1.0]:
 		_build_side(a, b, turn, side)
 	if roofed:
-		_sketch.box(a + up * HEAD_ROOM, Vector3(width, 0.18, 0.16), TownParts.BEAM * 1.5, turn)
-		_sketch.box(a + up * (HEAD_ROOM + width * 0.2), Vector3(0.12, width * 0.42, 0.12), TownParts.BEAM * 1.5, turn)
+		_sketch.box(a + up * HEAD_ROOM, Vector3(width, 0.18, 0.16), tie_color, turn)
+		_sketch.box(a + up * (HEAD_ROOM + width * 0.2), Vector3(0.12, width * 0.42, 0.12), tie_color, turn)
 
 
 ## The boards people walk on.

@@ -3,10 +3,12 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // The real land from the border of the place to the horizon, true size.
 // The net is flat; the heights come from the pictures of swiss_land.gd.
 #include "include/burning_sky.gdshaderinc"
+uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
 #include "include/ground_color.gdshaderinc"
 #include "include/snow.gdshaderinc"
 #include "include/patterns.gdshaderinc"
 #include "include/rock_surface.gdshaderinc"
+#include "include/glacier.gdshaderinc"
 
 uniform sampler2D middle_heights : repeat_disable, filter_linear;
 uniform sampler2D wide_heights : repeat_disable, filter_linear;
@@ -15,7 +17,6 @@ uniform sampler2D wide_lakes : repeat_disable, filter_linear_mipmap;
 uniform sampler2D near_relief : repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D middle_relief : repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D wide_relief : repeat_disable, filter_linear_mipmap_anisotropic;
-uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
 uniform vec4 middle_frame;     // x and z of its corner, width, depth
 uniform vec4 wide_frame;
 uniform float near_side;
@@ -23,10 +24,16 @@ uniform vec2 pattern_zero;     // keeps patterns on their spot when the zero poi
 // Height in the climate of the game where old snow lies closed: spring, summer, autumn, winter.
 uniform vec4 snow_lines = vec4(395.0, 690.0, 600.0, 330.0);
 uniform float tree_line = 385.0;
+uniform float larches_rule = 0.0;  // 1 = most far woods are larch, as TrueShape.larches
 uniform bool has_cover = false;  // green of middle_lakes: 0 bare, 0.25 cleared, 0.5 by rule, 1 wood
 uniform vec3 alpenglow : source_color = vec3(1.0, 0.36, 0.26);
 // Half the side of the square where shore_water.gd lays real water over the lakes; 0 = nowhere.
 uniform float lakes_dug = 0.0;
+uniform float round_earth = 1.0;
+// Seen from a journey high above: 1 = clearer colours, quiet lakes, shadows of the small clouds.
+uniform float aloft = 0.0;
+const int PUFFS = 11;             // as FlightClouds.MOST
+uniform vec4 puffs[PUFFS];       // x, z, half the side, strength
 instance uniform vec2 net;     // metres between two points, half the side of this net
 global uniform float wetness;
 global uniform float sky_pastel;
@@ -36,10 +43,13 @@ global uniform vec2 wind_travel;
 const float METRES = 65535.0 * 0.25;
 const float SEA_LEVEL = 434.0;              // of y = 0, as in true_shape.gd
 const float DROP = 0.87 / (2.0 * 6371000.0);
+uniform vec2 net_middle = vec2(0.0);        // the nets follow a flier
 uniform float half_place = 512.0;            // half the side of the place itself
 const float SLOPE_RANGE = 3.0;
 const float SEAM = 1500.0;
 const float LAKE_BED = 7.0;
+const float EVERYWHERE = 1000000.0;  // a tile that belongs to no net, see FarLand.sharpen()
+const vec3 PALE_ROCK = vec3(0.255, 0.248, 0.232);
 
 varying vec3 world_pos;
 varying float stands;  // height of the net itself, dug out below lakes
@@ -73,7 +83,7 @@ float smooth_height(vec2 xz) {
 float sea_height(vec2 xz, float cell) {
 	float fine = fine_share(xz);
 	// Rounded only in the finest net, and straight again where the next one begins.
-	float rounded = cell < 10.0 && fine >= 1.0 ? smoothstep(1500.0, 1250.0, max(abs(xz.x), abs(xz.y))) : 0.0;
+	float rounded = cell < 10.0 && fine >= 1.0 ? (net.y > EVERYWHERE ? 1.0 : smoothstep(1500.0, 1250.0, max(abs(xz.x - net_middle.x), abs(xz.y - net_middle.y)))) : 0.0;
 	if (rounded >= 1.0) {
 		return smooth_height(xz);
 	}
@@ -89,16 +99,17 @@ float sea_height(vec2 xz, float cell) {
 }
 
 void vertex() {
-	vec2 xz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	vec2 xz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz - net_middle;
 	// Towards its border each net slides onto the points of the coarser one.
 	float edge = max(abs(xz.x), abs(xz.y));
 	vec2 odd = mod(round(xz / net.x), 2.0) * net.x;
 	xz -= odd * smoothstep(0.80, 0.97, edge / net.y) * step(edge, net.y + 1.0) * sign(xz);
+	xz += net_middle;
 	edge = max(abs(xz.x), abs(xz.y));
 	world_pos = vec3(xz.x, sea_height(xz, net.x) - SEA_LEVEL, xz.y);
 	lit_pos = world_pos;
 	vec2 off = xz - CAMERA_POSITION_WORLD.xz;
-	float y = world_pos.y - dot(off, off) * DROP;
+	float y = world_pos.y - dot(off, off) * DROP * round_earth;
 	stands = world_pos.y;
 	if (edge < lakes_dug) {
 		float dug = smoothstep(0.35, 0.9, textureLod(middle_lakes, (xz - middle_frame.xy) / middle_frame.zw, 0.0).r) * LAKE_BED;
@@ -163,6 +174,26 @@ vec3 fields(vec2 at, float away) {
 	return mix(kind < 0.24 ? grain : (kind < 0.36 ? fallow : hay), mean_color, smoothstep(9000.0, 24000.0, away));
 }
 
+// Patches of some kilometres that never line up: three sizes, turned against each other.
+float large_patches(vec2 land) {
+	vec2 a = mat2(vec2(0.83, 0.56), vec2(-0.56, 0.83)) * land;
+	vec2 b = mat2(vec2(0.34, 0.94), vec2(-0.94, 0.34)) * land;
+	return textureLod(noise_tex, land * 0.000071, 0.0).r * 0.40 + textureLod(noise_tex, a * 0.000127 + 0.31, 0.0).r * 0.35 + textureLod(noise_tex, b * 0.000223 + 0.67, 0.0).r * 0.25;
+}
+
+// Shadow of the small clouds of flight_clouds.gd, 0-1.
+float puff_shade(vec2 xz) {
+	float shade = 0.0;
+	float torn = textureLod(noise_tex, xz * 0.00045, 2.0).r - 0.5;
+	for (int i = 0; i < PUFFS; i++) {
+		if (puffs[i].w > 0.0) {
+			float r = length((xz - puffs[i].xy) / puffs[i].z) + torn * 0.9;
+			shade = max(shade, smoothstep(0.85, 0.30, r) * puffs[i].w);
+		}
+	}
+	return shade;
+}
+
 void fragment() {
 	vec2 xz = world_pos.xz;
 	vec2 land = xz + pattern_zero;
@@ -181,20 +212,50 @@ void fragment() {
 	if (bed) {
 		water = 0.0;
 	}
+	if (aloft > 0.0) {
+		// Rivers are narrower than a pixel up here: found by how much of it is water.
+		float lod = max(log2(seen / 25.0) + 0.7, 1.0);
+		float thin = textureLod(middle_lakes, (xz - middle_frame.xy) / middle_frame.zw, lod).r * exp2(lod);
+		water = max(water, smoothstep(0.45, 1.1, thin) * 0.8 * aloft * step(0.5, fine_share(xz)));
+	}
 	vec3 color = vec3(0.0);
 	vec3 n = vec3(0.0, 1.0, 0.0);
 	float rough = 0.95;
 	float mirror_rough = mix(0.95, 0.70, wetness);  // for the sky in it, see surface_light
 	float shine = 0.25;
 	float open_sky = 1.0;
-	if (water < 1.0) {
+	// The bed of a lake gets its colour at the end: nothing to work out for it.
+	if (water < 1.0 && !bed) {
 		// Shape.
 		vec4 relief = relief_at(xz, dx, dy);
+		// A wall some kilometres away is one great face: only a part of its small hollows shows.
+		float face = smoothstep(0.55, 1.0, length(relief.xy)) * smoothstep(500.0, 1500.0, away);
+		if (face > 0.0) {
+			relief = mix(relief, relief_at(xz, dx + sign(dx) * 48.0, dy + sign(dy) * 48.0), face * 0.65);
+		}
 		n = normalize(vec3(-relief.x, 1.0, -relief.y));
 		float gully = 1.0 - relief.z;
 		float ridge = relief.w;
 		float slope = length(relief.xy);
 		float steep = 1.0 - 1.0 / sqrt(1.0 + slope * slope * 1.2);
+
+		Ice glacier = Ice(0.0, 0.0, 0.0, 0.0);
+		if (has_ice) {
+			vec2 at = (xz - middle_frame.xy) / middle_frame.zw;
+			glacier = ice_at(at);
+			if (glacier.cover > 0.0) {
+				// Ice lies smooth: the plain slope, without the gullies of the land.
+				vec2 cell = 25.0 / middle_frame.zw;
+				vec2 fall = vec2(textureLod(middle_heights, at + vec2(cell.x, 0.0), 0.0).r - textureLod(middle_heights, at - vec2(cell.x, 0.0), 0.0).r,
+						textureLod(middle_heights, at + vec2(0.0, cell.y), 0.0).r - textureLod(middle_heights, at - vec2(0.0, cell.y), 0.0).r) * METRES / 50.0;
+				relief = mix(relief, vec4(fall, 0.5, 0.75), glacier.cover);
+				n = normalize(vec3(-relief.x, 1.0, -relief.y));
+				gully = 1.0 - relief.z;
+				ridge = relief.w;
+				slope = length(relief.xy);
+				steep = 1.0 - 1.0 / sqrt(1.0 + slope * slope * 1.2);
+			}
+		}
 
 		// Noise in four sizes. Large ones are fixed, fine ones grow with distance.
 		float vast = textureLod(noise_tex, land * 0.00062, 2.0).r * 0.55 + textureLod(noise_tex, vec2(land.y, -land.x) * 0.00023 + 0.3, 2.0).r * 0.45;
@@ -216,13 +277,22 @@ void fragment() {
 		float line = (cold - tree_line - (ridge - 0.5) * 50.0) / 130.0;
 		float ragged = (medium - 0.5) * 0.22 + (fine - 0.5) * 0.22;
 		float cut = smoothstep(0.62, 0.85, gully) * smoothstep(0.08, 0.2, steep) * 0.25;
-		float forest = smoothstep(-0.02, 0.06, wood + ragged - cut) * (1.0 - smoothstep(-0.25, 0.10, line - wood * 0.4 + ragged * 1.2));
+		// Seen from a journey the edges far away are soft, else the land is full of spots.
+		float high_up = aloft * smoothstep(5000.0, 22000.0, away);
+		float large = high_up > 0.0 ? large_patches(land) : 0.5;
+		if (high_up > 0.0) {
+			// Woods on hills and slopes, open land in the flat.
+			float far_wood = (large - 0.5) * 2.6 + (vast - 0.5) * 0.35 + mix(-0.26, 0.40, smoothstep(0.06, 0.38, slope)) + (ridge - 0.5) * 0.25;
+			wood = mix(wood, far_wood, high_up);
+			ragged *= 1.0 - 0.6 * high_up;
+		}
+		float forest = smoothstep(mix(-0.02, -0.12, high_up), mix(0.06, 0.20, high_up), wood + ragged - cut) * (1.0 - smoothstep(-0.25, 0.10, line - wood * 0.4 + ragged * 1.2));
 		if (has_cover) {
 			forest = max(forest * smoothstep(-0.42, -0.10, cover + ragged * 0.4), smoothstep(0.1, 0.8, cover));
 			farmed *= smoothstep(-0.6, -0.3, cover);
 		}
 		if (farmed > 0.0 && forest < 1.0) {
-			color = mix(color, fields(land, away), farmed * smoothstep(0.38, 0.56, broad * 0.6 + medium * 0.4) * 0.85);
+			color = mix(color, fields(land, away), farmed * (1.0 - high_up) * smoothstep(0.38, 0.56, broad * 0.6 + medium * 0.4) * 0.85);
 		}
 		float crown_light = 0.0;
 		if (forest > 0.0) {
@@ -239,12 +309,23 @@ void fragment() {
 			// Larches stand near the tree line inside the Alps, not on their northern edge:
 			// fresh green, golden in autumn, bare in winter. As TrueShape.INNER_ALPS.
 			float larch = smoothstep(16000.0, 24000.0, land.y) * smoothstep(0.46, 0.60, medium * 0.5 + broad * 0.5) * smoothstep(tree_line - 130.0, tree_line - 40.0, cold);
+			larch = max(larch * 0.6, larches_rule * smoothstep(0.62, 0.40, medium * 0.5 + broad * 0.5) * 0.92);
 			vec3 larches = by_season(mix(vec3(0.030, 0.058, 0.018), vec3(0.090, 0.140, 0.034), crown_light),
 					mix(vec3(0.022, 0.052, 0.018), vec3(0.070, 0.120, 0.034), crown_light),
 					mix(vec3(0.120, 0.070, 0.016), vec3(0.330, 0.214, 0.040), crown_light),
 					mix(vec3(0.050, 0.038, 0.030), vec3(0.140, 0.108, 0.086), crown_light));
-			needles = mix(needles, larches, larch * 0.6);
+			needles = mix(needles, larches, larch);
 			color = mix(color, mix(needles, leaves, beech), forest);
+		}
+
+		if (aloft > 0.0) {
+			// From here only large patches count: warm meadows and tilled land, dark cool woods.
+			// Up high small patches melt together, else the land looks like camouflage.
+			float patches = smoothstep(0.30, 0.70, mix(broad * 0.6 + vast * 0.25 + medium * 0.15, 0.5 + (0.5 - large) * 2.0 + (vast - 0.5) * 0.4, high_up));
+			float woods = mix(smoothstep(0.10, 0.90, forest), forest, high_up);
+			vec3 open_land = color * mix(vec3(0.98, 1.12, 0.88), mix(vec3(1.42, 1.28, 0.86), vec3(0.94, 0.96, 0.92), season.z + season.w), patches);
+			vec3 wooded = color * vec3(0.50, 0.66, 0.72);
+			color = mix(color, mix(open_land, wooded, clamp(woods, 0.0, 1.0)) * mix(1.0, 0.92 + 0.16 * fine, 0.5), aloft);
 		}
 
 		// Where a slide went over the land: brown and grey earth, heaps of broken rock, trunks and mud.
@@ -261,36 +342,50 @@ void fragment() {
 		}
 
 		// Rock: limestone in tilted layers, dark cracks in the gullies, scree below.
-		float broken = (medium - 0.5) * 0.10 + (fine - 0.5) * 0.10 + (gully - 0.5) * 0.10;
+		// Beds a hundred metres thick run through the whole wall; grass holds on
+		// the soft ones, in long ledges and not in spots.
+		float dip = world_pos.y + dot(land, vec2(0.10, -0.16)) + (vast - 0.5) * 90.0;
+		float thick_beds = smoothstep(0.38, 0.62, textureLod(noise_tex, vec2(dip * 0.0024 + 0.13, dot(land, vec2(0.00021, 0.00027))), log2(max(seen * 0.6, 1.0))).r);
+		float wall = smoothstep(0.20, 0.34, steep);
+		float broken = ((medium - 0.5) * 0.10 + (fine - 0.5) * 0.10) * mix(1.0, 0.35, wall) + (gully - 0.5) * 0.10 + (thick_beds - 0.4) * 0.10 * wall;
 		float high = smoothstep(tree_line - 110.0, tree_line + 60.0, cold);
-		float rocky = smoothstep(0.0, 0.10, steep + broken - mix(0.36, 0.21, high));
+		float rocky = smoothstep(0.0, 0.10, steep + broken - mix(0.33, 0.165, high));
 		// Above the last grass there is only rock, scree and ice.
 		rocky = max(rocky, smoothstep(tree_line + 190.0, tree_line + 330.0, cold + (medium - 0.5) * 160.0));
 		float scree = smoothstep(0.0, 0.08, steep + broken - mix(0.30, 0.16, high)) * smoothstep(0.42, 0.62, gully) * (0.4 + 0.6 * high);
-		color = mix(color, vec3(0.262, 0.255, 0.240) * (0.75 + 0.5 * fine), scree * (1.0 - forest * 0.7));
+		color = mix(color, vec3(0.262, 0.255, 0.240) * (0.75 + 0.5 * fine) * mix(1.0, 0.55, aloft), scree * (1.0 - forest * 0.7));
 		float bands = 0.5;
 		if (rocky > 0.0) {
-			float dip = world_pos.y + dot(land, vec2(0.10, -0.16)) + (vast - 0.5) * 90.0;
 			float beds = exp2(-floor(copies * 0.6));
 			float layers = textureLod(noise_tex, vec2(dip * 0.0060, dot(land, vec2(0.0011, 0.0014))), log2(max(seen * 1.5, 1.0))).r;
 			float thin_layers = textureLod(noise_tex, vec2(dip * 0.034 * beds + 0.4, dot(land, vec2(0.0050, 0.0034))), log2(max(seen * beds * 8.7, 1.0))).r;
 			bands = clamp((layers - 0.5) * 1.7 + (thin_layers - 0.5) * 0.7 + 0.5, 0.0, 1.0);
 			bands = mix(0.5, bands, smoothstep(0.30, 0.62, medium * 0.5 + broad * 0.5));  // never evenly striped
 			vec3 rock = mix(vec3(0.115, 0.122, 0.138), vec3(0.350, 0.342, 0.322), bands);
-			rock *= mix(1.15, 0.52, smoothstep(0.35, 0.85, gully)) * (0.55 + 0.50 * fine + 0.40 * medium);
+			rock *= mix(1.15, mix(0.52, 0.74, face), smoothstep(0.35, 0.85, gully)) * (0.55 + 0.50 * fine + 0.40 * medium);
 			rock = mix(rock, vec3(0.27, 0.215, 0.150), smoothstep(0.58, 0.75, broad) * 0.25);
 			// Close enough to see joints and beds: the painted rock of the near ground.
 			if (rocky > 0.0 && away < 6000.0) {
 				vec3 bend;
 				vec3 painted = rock_surface(world_pos * 0.25, n, 1.0, away, bend);
 				float close = smoothstep(6000.0, 2500.0, away);
-				rock = mix(rock, painted * mix(1.1, 0.6, smoothstep(0.35, 0.85, gully)), close * 0.85);
-				n = normalize(n + bend * 0.5 * close * rocky);
+				// From afar the beds speak, not the spots of the pattern.
+				float calmer = smoothstep(250.0, 1200.0, away);
+				painted = mix(painted, PALE_ROCK * mix(0.55, 1.30, thick_beds * 0.55 + bands * 0.45), calmer * 0.80);
+				rock = mix(rock, painted * mix(1.1, mix(0.6, 0.80, face), smoothstep(0.35, 0.85, gully)), close * 0.85);
+				n = normalize(n + bend * mix(0.5, 0.12, calmer) * close * rocky);
 			}
+			// From above in full light bare limestone looks like snow: greyer, with grass on its ledges.
+			rock = mix(rock, mix(rock * vec3(0.50, 0.52, 0.50), vec3(0.085, 0.105, 0.045), 0.35 * (1.0 - bands)), aloft);
 			color = mix(color, rock, rocky);
 			n = normalize(n + vec3(0.0, (bands - 0.5) * 0.35 * rocky, 0.0));
 		}
 
+		if (glacier.bare > 0.0) {
+			// Where ice lay a hundred years ago nothing grows yet: pale rubble, worn rock.
+			vec3 young = mix(vec3(0.205, 0.196, 0.180), vec3(0.400, 0.385, 0.355), clamp(0.5 + (fine - 0.5) * 1.2 + (medium - 0.5) * 0.9 - (gully - 0.5) * 0.7, 0.0, 1.0));
+			color = mix(color, young, glacier.bare * 0.9);
+		}
 		// Old snow: closed above, tongues in shaded gullies, bands on the ledges.
 		float snow_line = dot(snow_lines, season);
 		float reach_down = cold + (gully - 0.5) * 120.0 + (0.5 - ridge) * 60.0 - n.z * 60.0 + (broad - 0.5) * 70.0 + (medium - 0.5) * 50.0 + (fine - 0.5) * 24.0;
@@ -298,9 +393,16 @@ void fragment() {
 		float ice = smoothstep(780.0, 980.0, cold);
 		float holds = smoothstep(0.42 + 0.16 * ice, 0.27 + 0.10 * ice, steep - (bands - 0.45) * 0.17 - (gully - 0.5) * 0.24 + (ridge - 0.5) * 0.10);
 		float snow = smoothstep(snow_line - 14.0, snow_line + 26.0, reach_down) * holds;
-		snow *= 1.0 - forest * 0.75;
+		snow *= (1.0 - forest * 0.75) * (1.0 - glacier.cover);
 		color = mix(color, mix(vec3(0.42, 0.49, 0.61), vec3(0.61, 0.645, 0.70), smoothstep(0.75, 0.35, gully)) * (0.90 + 0.16 * fine), snow);
-		color *= mix(1.0, 0.62, wetness * (1.0 - snow));
+		if (glacier.cover > 0.0) {
+			float cleft;
+			float dirt;
+			color = mix(color, ice_color(glacier, land, seen, slope, world_pos.y + SEA_LEVEL, cleft, dirt), glacier.cover);
+			// One wall of a crevasse looks down the valley, the other one up.
+			n = normalize(n + vec3(relief.x, 0.0, relief.y) * cleft * 1.4 * glacier.cover);
+		}
+		color *= mix(1.0, 0.62, wetness * (1.0 - max(snow, glacier.cover)));
 
 		// Fresh snow, as on the near ground; trees show dark through it.
 		float spots = broad * 0.35 + medium * 0.35 + fine * 0.30;
@@ -316,14 +418,18 @@ void fragment() {
 	}
 
 	// A lake: a mirror of the sky with streaks of wind, turquoise at the shore.
+	// As rough as its waves together, so the sun draws a broad path.
 	if (water > 0.0) {
 		float streaks = textureLod(noise_tex, land * vec2(0.00042, 0.00011) + wind_travel * 0.00002, 1.0).r;
 		float calm = smoothstep(0.32, 0.68, streaks * 0.8 + textureLod(noise_tex, land * 0.0011, 2.0).r * 0.2);
+		calm = mix(calm, 0.5 + 0.3 * (textureLod(noise_tex, land * 0.00009, 3.0).r - 0.5), aloft);
 		vec3 deep = mix(vec3(0.006, 0.060, 0.115), vec3(0.010, 0.085, 0.140), calm);
+		deep = mix(deep, vec3(0.018, 0.058, 0.070), aloft);
 		color = mix(color, mix(deep, vec3(0.030, 0.190, 0.190), smoothstep(0.92, 0.5, lake) * 0.6), water);
-		rough = mix(rough, mix(0.34, 0.16, calm), water);
-		mirror_rough = mix(mirror_rough, mix(0.34, 0.16, calm), water);
-		shine = mix(shine, 0.32, water);
+		rough = mix(rough, mix(0.44, 0.31, calm), water);
+		mirror_rough = mix(mirror_rough, mix(0.44, 0.31, calm), water);
+		shine = mix(shine, mix(0.32, 0.16, aloft), water);
+		rough = mix(rough, 0.36, water * aloft);
 		open_sky = mix(open_sky, 1.0, water);
 		n = normalize(mix(n, vec3(0.0, 1.0, 0.0), water));
 	}
@@ -333,6 +439,9 @@ void fragment() {
 		// shores: what it lifts out of the lake is foot of the cliff.
 		float over = stands - (sea_height(xz, net.x) - SEA_LEVEL);
 		color = mix(vec3(0.150, 0.140, 0.105), vec3(0.300, 0.275, 0.225) * (0.7 + 0.6 * textureLod(noise_tex, world_pos.xy * 0.02, 0.0).r), smoothstep(-1.5, -0.2, over));
+	}
+	if (aloft > 0.0) {
+		color *= 1.0 - 0.50 * puff_shade(xz) * aloft;
 	}
 	ALBEDO = color;
 	AO = open_sky;

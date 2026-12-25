@@ -7,6 +7,10 @@ extends RefCounted
 const ARRIVAL: float = 45.0
 ## After standing still this long, animals have grown used to the traveller.
 const USED_TO: float = 9.0
+## So long they still run from the place of a noise, seconds.
+const REMEMBERED: float = 5.0
+## A longer picture counts only this much, seconds.
+const LISTENS: float = 0.1
 ## Half the width a wall must have for a cat or a lizard, metres.
 const LEDGE_WIDTH: float = 0.11
 
@@ -22,10 +26,16 @@ var stillness: float = 0.0
 var arrived: bool = true
 
 ## A loud noise that frightens animals: its place, its reach in metres, and
-## until when, in milliseconds.
+## until when on _clock.
 static var _noise_at := Vector3.ZERO
 static var _noise_reach: float = 0.0
-static var _noise_until: int = 0
+static var _noise_until: float = 0.0
+## Seconds in which animals could listen. Not the clock on the wall: on a slow computer a
+## bang would be over before those further away have had their turn.
+static var _clock: float = 10.0
+static var _counted: int = -1
+## A bang: the same for the tame as for the shy.
+static var _is_bang: bool = false
 
 var _world: World3D
 var _view: Array[Plane] = []
@@ -38,6 +48,9 @@ func update(from: Node3D, delta: float) -> bool:
 	var camera: Camera3D = from.get_viewport().get_camera_3d()
 	if camera == null or delta <= 0.0:
 		return false
+	if _counted != Engine.get_process_frames():
+		_counted = Engine.get_process_frames()
+		_clock += minf(delta, LISTENS)
 	_world = from.get_world_3d()
 	if not is_instance_valid(_traveller):
 		_traveller = from.get_tree().get_first_node_in_group(&"player")
@@ -80,16 +93,37 @@ func danger(at: Vector3, shyness: float) -> bool:
 	var reach: float = shyness * lerpf(1.0, 0.35, clampf(stillness / USED_TO, 0.0, 1.0))
 	if person_speed > 3.6:
 		reach *= 1.6
-	if _noise_until > Time.get_ticks_msec() and at.distance_to(_noise_at) < _noise_reach * clampf(shyness / 5.0, 0.3, 1.0):
+	if _noise_until > _clock and at.distance_to(_noise_at) < _noise_reach * (1.0 if _is_bang else clampf(shyness / 5.0, 0.3, 1.0)):
 		return true
 	return at.distance_squared_to(person) < reach * reach
 
 
+## What an animal here runs away from: a noise just now, else the traveller.
+func threat(at: Vector3) -> Vector3:
+	return _noise_at if _noise_until + REMEMBERED > _clock and at.distance_to(_noise_at) < _noise_reach else person
+
+
 ## A whistle, a shot: everything shy within reach takes fright.
 static func make_noise(at: Vector3, reach: float, seconds: float = 0.5) -> void:
+	# One noise at a time is remembered: a cry must not drown a bang.
+	if _is_bang and _noise_until > _clock and reach < _noise_reach:
+		return
 	_noise_at = at
 	_noise_reach = reach
-	_noise_until = Time.get_ticks_msec() + int(seconds * 1000.0)
+	_noise_until = _clock + seconds
+	_is_bang = false
+
+
+## Powder bursts: even cows and goats run away from it, see bang_near.
+static func make_bang(at: Vector3, reach: float, seconds: float = 1.0) -> void:
+	_is_bang = false
+	make_noise(at, reach, seconds)
+	_is_bang = true
+
+
+## Where it banged just now, if it was near; INF = nothing.
+static func bang_near(at: Vector3) -> Vector3:
+	return _noise_at if _is_bang and _noise_until > _clock and at.distance_to(_noise_at) < _noise_reach else Vector3.INF
 
 
 func out_of_view(at: Vector3, radius: float) -> bool:

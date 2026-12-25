@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/flight_test_places.gd" id="1"]
+
+[node name="FlightTestPlaces" type="Node"]
+script = ExtResource("1")
+part = 11

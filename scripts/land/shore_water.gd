@@ -6,11 +6,17 @@ extends MeshInstance3D
 
 const REACH: float = 14000.0          ## the last cells end here
 const STRIP_LENGTH: float = 256.0
+const SHORE_DIP: float = 14.0         ## metres before the first point of a lake where far land dips under
+const LOOK_EVERY: float = 32.0        ## metres between two looks for water in a far cell
 ## Size of the cells and how far out they go; the first ones cover the place itself, whatever its size.
 @export var cells: Array[float] = [4.0, 32.0, 128.0]
 @export var reaches: Array[float] = [512.0, 3072.0, 13952.0]
 @export var overlap: float = 8.0      ## metres of land that are covered too, so no shore is bare
 @export var river_step: float = 4.0   ## metres between two rows of a river
+## A small water falls over steps and rests in between. Rivers this wide are white all through a rapid, metres.
+@export var even_width: float = 13.0
+@export var step_gap: float = 23.0    ## metres from one step to the next, about
+@export var pool_white: float = 0.30  ## white water between two steps, share
 
 var _shape: TrueShape
 var _vertices := PackedVector3Array()
@@ -23,6 +29,10 @@ var _known: Dictionary[Vector3, int] = {}
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_shape = TerrainShape.shared()
 	reaches[0] = TerrainShape.HALF
 	if _shape.shores.has_lake:
@@ -51,6 +61,12 @@ func _ready() -> void:
 	mesh = surface
 	material_override = WaterMaterial.new()
 	(material_override as ShaderMaterial).set_shader_parameter(&"earth_drop", TrueShape.DROP)
+	(material_override as ShaderMaterial).set_shader_parameter(&"true_bed", Vector2(TerrainShape.HALF - TrueShape.RIM, TerrainShape.HALF))
+	var air: Dictionary = _shape.air()
+	(material_override as ShaderMaterial).set_shader_parameter(&"air_share", air.get(&"share", 1.0))
+	(material_override as ShaderMaterial).set_shader_parameter(&"air_thins_over", air.get(&"thins_over", 1000000.0))
+	for id: StringName in _shape.water_look:
+		(material_override as ShaderMaterial).set_shader_parameter(id, _shape.water_look[id])
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var ripples := WaterRipples.new()
 	ripples.material = material_override
@@ -97,12 +113,19 @@ func _level_at(at: Vector2, size: float) -> float:
 	return _shape.shores.lake_level(at.x, at.y) if _shape.shores.lake_distance(at.x, at.y) < overlap + size * 0.5 else -1000.0
 
 
-## Further out: is any point of the cell water?
+## Further out: is there water in the cell or close beside it? The land dips
+## under the shore a little before the first point of the lake.
 func _level_near(middle: Vector2, size: float) -> float:
-	for off: Vector2 in [Vector2.ZERO, Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(-0.5, 0.5), Vector2(0.5, 0.5)]:
-		var at: Vector2 = _shape.to_swiss(middle.x + off.x * size, middle.y + off.y * size)
-		if _shape.land.is_lake(at.x, at.y):
-			return _shape.land.height_at(at.x, at.y) - TrueShape.SEA_LEVEL_OF_ZERO
+	var half: float = size * 0.5 + SHORE_DIP
+	var looks: int = ceili(2.0 * half / LOOK_EVERY)
+	var here: Vector2 = _shape.to_swiss(middle.x, middle.y)
+	if _shape.land.is_lake(here.x, here.y):
+		return _shape.land.lake_level_at(here.x, here.y) - TrueShape.SEA_LEVEL_OF_ZERO
+	for row: int in looks + 1:
+		for column: int in looks + 1:
+			var at: Vector2 = here + (Vector2(column, row) / looks * 2.0 - Vector2.ONE) * half
+			if _shape.land.is_lake(at.x, at.y):
+				return _shape.land.lake_level_at(at.x, at.y) - TrueShape.SEA_LEVEL_OF_ZERO
 	return -1000.0
 
 
@@ -116,6 +139,13 @@ func _vertex(at: Vector2, level: float) -> int:
 		_depths.append(Vector2(5.0, 0.0))
 		_colors.append(_shape.shores.flow_at(at))
 	return _known[id]
+
+
+## Clear water in the pools of a brook, white water where it falls over a step.
+func _whiteness(way: float, width: float) -> float:
+	var turn: float = way / step_gap * TAU
+	var step: float = smoothstep(0.62, 0.94, sin(turn + 1.9 * sin(way * 0.071)) * 0.5 + 0.5)
+	return lerpf(lerpf(pool_white, 1.0, step), 1.0, smoothstep(even_width * 0.7, even_width, width))
 
 
 ## A disc that reaches a little under the shore on all sides.
@@ -165,7 +195,7 @@ func _add_river(river: Rivers) -> void:
 				# Upstream counts up, as in water.gd.
 				_uvs.append(Vector2(-across, -along - t * length))
 				_depths.append(Vector2(deep * (1.0 - absf(side - 2) * 0.5), 0.0))
-				_colors.append(Color(flows.x * 0.5 + 0.5, flows.y * 0.5 + 0.5, 0.0, clampf(smoothstep(0.004, 0.035, fall), 0.0, 1.0)))
+				_colors.append(Color(flows.x * 0.5 + 0.5, flows.y * 0.5 + 0.5, 0.0, clampf(smoothstep(0.004, 0.035, fall) * _whiteness(along + t * length, width), 0.0, 1.0)))
 			if before >= 0:
 				for side: int in 4:
 					var a: int = before + side

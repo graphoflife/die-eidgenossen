@@ -9,6 +9,7 @@ extends Resource
 ## Locks of a trimmed and of a full beard; only men have them.
 @export var beard: ArrayMesh
 @export var long_beard: ArrayMesh
+@export var moustache: ArrayMesh
 @export var skull := PackedVector3Array()
 ## How much wider, higher and deeper than usual this skull is.
 @export var hair_scale := Vector3.ONE

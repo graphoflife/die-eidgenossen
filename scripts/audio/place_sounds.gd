@@ -54,15 +54,21 @@ func _ready() -> void:
 		_spots[&"yards"] = _on_ground(plan.yards)
 		_spots[&"meadows"] = _on_ground(plan.meadows)
 	elif not _shape.sound_places().is_empty():
-		_events = TOWN
 		var places: Dictionary[StringName, Array] = _shape.sound_places()
+		# A town of another time leaves out what it has not.
+		_events = TOWN.filter(func(event: Dictionary) -> bool: return places.has(event.at))
 		for kind: StringName in places:
 			_spots[kind] = _on_ground(places[kind])
-		_murmur = Sounds.player_3d(self, &"murmur", -80.0, 14.0, Sounds.NEAR, true)
-		_murmur.max_distance = 120.0
-		_murmur.play(randf_range(0.0, 25.0))
+		if places.has(&"squares"):
+			_murmur = Sounds.player_3d(self, &"murmur", -80.0, 14.0, Sounds.NEAR, true)
+			_murmur.max_distance = 120.0
+			_murmur.play(randf_range(0.0, 25.0))
+	var ids: Array[StringName] = [&"cart", &"chop"]
 	for event: Dictionary in _events:
+		ids.append(event.id)
 		_waits.append(randf_range(0.2, 1.0) * (event.pause as Vector2).y)
+	if not _events.is_empty():
+		Sounds.prepare(ids)
 
 
 func live(delta: float, ear: Ear) -> void:

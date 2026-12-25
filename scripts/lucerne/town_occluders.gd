@@ -29,11 +29,11 @@ func _init(houses: Array[Dictionary]) -> void:
 
 
 func _enter_tree() -> void:
-	get_viewport().use_occlusion_culling = true
+	Occlusion.begin(self)
 
 
 func _exit_tree() -> void:
-	get_viewport().use_occlusion_culling = false
+	Occlusion.end(self)
 
 
 func _add_house(house: Dictionary) -> void:

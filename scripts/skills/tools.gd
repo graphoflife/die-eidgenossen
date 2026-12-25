@@ -3,23 +3,30 @@ extends RefCounted
 ## Shapes of what the hands hold. Every tool stands along its own y axis, with
 ## the right hand at the origin.
 
-const STEEL := Color(0.62, 0.63, 0.64)
+const STEEL := Color(0.76, 0.69, 0.58)
 const IRON := Color(0.20, 0.19, 0.185)
 const LEATHER := Color(0.16, 0.075, 0.035, 0.0)
 const ASH := Color(0.48, 0.33, 0.17, 0.0)
 
 static var _metals: Dictionary = {}
+## Parts of a place may be built on several cores at once.
+static var _lock := Mutex.new()
 
 
 static func metal(color: Color, roughness: float) -> StandardMaterial3D:
+	_lock.lock()
 	var key: String = "%s %.2f" % [color, roughness]
 	if not _metals.has(key):
 		var paint := StandardMaterial3D.new()
 		paint.albedo_color = color
-		paint.metallic = 0.85
+		# More than this and a blade is as blue as the sky it mirrors.
+		paint.metallic = 0.12
+		paint.metallic_specular = 0.75
 		paint.roughness = roughness
 		_metals[key] = paint
-	return _metals[key]
+	var found: StandardMaterial3D = _metals[key]
+	_lock.unlock()
+	return found
 
 
 static func forget() -> void:
@@ -47,7 +54,7 @@ static func sword(wooden: bool) -> Node3D:
 	# Flat diamond: wide across the edge (local z), thin along x.
 	const LENGTH: float = 0.92
 	var root: float = 0.075
-	for part: Array in [[root, root + LENGTH * 0.86, 0.026, 0.018], [root + LENGTH * 0.86, root + LENGTH, 0.018, 0.002]]:
+	for part: Array in [[root, root + LENGTH * 0.86, 0.032, 0.023], [root + LENGTH * 0.86, root + LENGTH, 0.023, 0.002]]:
 		var a: Array[Vector3] = []
 		var b: Array[Vector3] = []
 		for k: Vector2 in [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]:

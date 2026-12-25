@@ -11,11 +11,12 @@ const GROWN: float = 0.2
 ## From here on it is long.
 const FULL_BEARD: float = 0.65
 const OLD: float = 0.6
-const HATS: Array[int] = [FigureLook.Headwear.FELT_HAT, FigureLook.Headwear.STRAW_HAT, FigureLook.Headwear.CAP, FigureLook.Headwear.CHAPERON]
-const CLOTHS: Array[int] = [FigureLook.Headwear.COIF, FigureLook.Headwear.VEIL, FigureLook.Headwear.KERCHIEF, FigureLook.Headwear.HOOD]
+## What FigureLook.eyes is when nobody changes it.
+const PLAYER_EYES := Color(0.105, 0.150, 0.185)
+const HATS: Array[int] = [FigureLook.Headwear.FELT_HAT, FigureLook.Headwear.STRAW_HAT, FigureLook.Headwear.CAP, FigureLook.Headwear.CHAPERON, FigureLook.Headwear.PEAKED_CAP, FigureLook.Headwear.KNIT_CAP, FigureLook.Headwear.BOWLER, FigureLook.Headwear.LADY_HAT]
+const CLOTHS: Array[int] = [FigureLook.Headwear.COIF, FigureLook.Headwear.VEIL, FigureLook.Headwear.KERCHIEF, FigureLook.Headwear.HOOD, FigureLook.Headwear.HEADSCARF]
 ## No hair shows under these.
 const COVERING: Array[int] = [FigureLook.Headwear.COIF, FigureLook.Headwear.HOOD, FigureLook.Headwear.VEIL]
-const OVER_EARS: Array[StringName] = [&"parted", &"wavy", &"jaw", &"long", &"page"]
 ## Under a hat the hair is flat from here upwards, metres over the eyes.
 const HAT_EDGE: float = 0.048
 ## Room for hair between the skull and a hat or cloth, metres.
@@ -23,6 +24,19 @@ const FLAT: float = 0.004
 
 ## Long hair hangs this far off the back, metres.
 const OFF_THE_BACK: float = 0.022
+
+## Eyes as they are common in Switzerland: blue, grey-blue, grey, green, hazel, light and dark brown.
+const EYES: Array[Color] = [Color(0.115, 0.155, 0.190), Color(0.085, 0.118, 0.158), Color(0.170, 0.185, 0.190), Color(0.075, 0.105, 0.062), Color(0.105, 0.120, 0.070),
+	Color(0.165, 0.105, 0.036), Color(0.140, 0.072, 0.024), Color(0.090, 0.040, 0.016), Color(0.070, 0.033, 0.016)]
+
+## Most people lie near the middle of each OWN shape, nobody beyond 1. Women get
+## less jaw and nose, children less of everything.
+const OWN_WOMAN: Dictionary = {&"own_jaw": 0.6, &"own_nose": 0.6, &"own_nostrils": 0.6}
+const OWN_CHILD: float = 0.5
+
+## Their large iris is calmer than a real one, and never black.
+const PAINTED_EYES := Color(0.62, 0.66, 0.70)
+const EYES_LEAST := Color(0.034, 0.026, 0.020)
 
 static var _made: Dictionary = {}
 static var _lock := Mutex.new()
@@ -32,13 +46,45 @@ static func face(look: FigureLook) -> FigureFace:
 	return FigureParts.face(name_of(look))
 
 
+## People for whom nobody chose a colour of the eyes get their own by their face.
+static func eyes(look: FigureLook) -> Color:
+	if look.face == &"player" or look.eyes != PLAYER_EYES:
+		return look.eyes
+	var tint: Color = EYES[absi(hash("%s %.3f" % [look.face, look.hair.r])) % EYES.size()]
+	return tint * PAINTED_EYES + EYES_LEAST
+
+
+## The small differences of this person from others with the same face: the same
+## look always gives the same person, whatever he wears. Weights of FigureParts.OWN.
+static func own(look: FigureLook) -> Dictionary:
+	var result: Dictionary = {}
+	if look.face == &"player" or look.own_face == 0.0:
+		return result
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%s %s %s %.3f" % [look.face, look.hair.to_html(), look.skin.to_html(), look.height])
+	for what: StringName in FigureParts.OWN:
+		var much: float = rng.randf_range(-0.5, 0.5) + rng.randf_range(-0.5, 0.5)
+		much *= OWN_WOMAN.get(what, 1.0) if look.woman else 1.0
+		result[what] = much * look.own_face * lerpf(1.0, OWN_CHILD, look.childlike)
+	return result
+
+
 static func name_of(look: FigureLook) -> StringName:
+	return StringName(_face_of(look) + "_painted")
+
+
+static func _face_of(look: FigureLook) -> StringName:
 	if look.face == &"player" and look.age > OLD:
 		return &"old_woman" if look.woman else &"old_man"
 	return look.face
 
 
 static func style_of(look: FigureLook) -> StringName:
+	var style: StringName = _style_of(look)
+	return StringName("painted_" + style) if style != &"" else style
+
+
+static func _style_of(look: FigureLook) -> StringName:
 	if look.hair_style != &"":
 		return look.hair_style
 	if look.face == &"player":
@@ -53,7 +99,7 @@ static func style_of(look: FigureLook) -> StringName:
 
 
 static func hides_ears(look: FigureLook) -> bool:
-	return look.headwear in COVERING or style_of(look) in OVER_EARS
+	return look.headwear in COVERING
 
 
 ## Hair as it lies on this head under this headwear, or null.
@@ -98,10 +144,10 @@ static func _lay(on: FigureFace, style: StringName, pressed: int) -> ArrayMesh:
 		var p: Vector3 = skull[where[i * 3]] * w.x + skull[where[i * 3 + 1]] * w.y + skull[where[i * 3 + 2]] * w.z + off[i] * size
 		if pressed > 0:
 			p = _press(p, pressed)
-		if style == &"long" and p.z > 0.0:
+		if style == &"painted_long" and p.z > 0.0:
 			p.z += OFF_THE_BACK * smoothstep(1.52, 1.44, p.y)
 		points[i] = p
-		stuffs[i] = Vector2(BodySketch.Stuff.HAIR, 0.0)
+		stuffs[i] = Vector2(BodySketch.Stuff.HAIR, form.get("layer", 0.0))
 		colors[i] = Color(tones[i].x, tones[i].y, tones[i].z)
 		FigureRig.hold(FigureRig.Part.NECKLINE, p, bones, weights)
 	var arrays: Array = []

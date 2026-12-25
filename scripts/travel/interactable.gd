@@ -13,9 +13,9 @@ var _ready_at: int = 0
 
 func _process(_delta: float) -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Node3D
-	if not enabled or player == null or player.global_position.distance_to(global_position) > radius:
+	if not enabled or Talking.has_button() or player == null or player.global_position.distance_to(global_position) > radius:
 		return
-	Prompt.offer(text)
+	Prompt.offer(text, &"interact", global_position)
 	if Input.is_action_just_pressed(&"interact") and cooled_down():
 		start_cooling()
 		used.emit()

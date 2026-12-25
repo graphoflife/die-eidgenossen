@@ -8,7 +8,10 @@ render_mode world_vertex_coords, cull_disabled, diffuse_burley, specular_schlick
 #include "include/drawn_ground.gdshaderinc"
 
 // UV2.x: 1 = spruce bough, 2 = leafy twig on a house, 3 = simple far spruce,
-// 4 = spray of leaves coloured by the season, 5 = herb, 6 = fruit, else plain.
+// 4 = spray of leaves coloured by the season, 5 = herb, 6 = fruit, 7 = round
+// bunch of leaves that faces the viewer (all corners lie in its middle, CUSTOM0.w
+// = its size), 8 = dark inside of a cloud of leaves, 10 = twig that shows only on
+// a bare tree, else plain.
 // UV2.y: random number of the piece; on wood how rough the bark is, -1 = birch.
 // Vertex colour: rgb = colour, a = how far this part flutters (0 = wood).
 // On sprays instead: r = light in the crown, g = tint, b = random number.
@@ -23,6 +26,8 @@ uniform sampler2D grain_tex : repeat_enable, filter_nearest_mipmap;
 // many lie behind each other.
 uniform sampler2DArray leaf_tex : repeat_disable, filter_linear_mipmap;
 uniform float tree_height = 14.0;
+// 1 = snow lies only on the upper side of the boughs, see plant_style.gd.
+uniform float painted_look = 0.0;
 // Parts closer to the camera than this dissolve, so a tree never blocks the view.
 uniform float dissolve_distance = 1.9;
 // Small plants shrink into the ground at this distance; 0 = never. They also
@@ -31,10 +36,24 @@ uniform float shrink_distance = 0.0;
 // Blossoms are drawn so much larger from afar, or a meadow would lose its colours.
 uniform float grow_with_distance = 0.0;
 global uniform float wetness;
+global uniform vec3 sun_dir;
 
 const float MOST_SWING = 4.0;  // see plant_sketch.gd
 const float MOST_WIND = 260.0;
+const float MOST_CLUMP = 4.0;  // see plant_sketch.gd
 const float MOST_CARE = 45.0;  // single leaves only stir this close, metres
+// Painted crowns only (kinds 7 and 8): the greens that differ from tree to tree,
+// and what a leaf becomes on the sunny and on the shady side of its cloud.
+const vec3 GREENS[3] = { vec3(1.28, 1.12, 0.72), vec3(1.00, 1.04, 0.90), vec3(0.74, 1.00, 1.40) };
+const vec3 SUNNY = vec3(2.20, 1.90, 1.10);
+const vec3 SHADY = vec3(0.82, 1.06, 1.35);
+// Far trees are lighter all round, or they are dark dots on a bright meadow.
+const float FAR_LIGHT = 0.75;
+const float FAR_TURN = 0.45;
+const vec3 AUTUMN_SUNNY = vec3(1.30, 1.22, 1.00);
+const vec3 AUTUMN_SHADY = vec3(0.62, 0.50, 0.62);
+const float BARE = 0.40;  // fewer leaves than this and the twigs show
+const vec3 CLEAN_SNOW = vec3(0.82, 0.82, 0.80);
 
 varying float laden;  // snow on this part
 varying vec3 base_normal;
@@ -111,7 +130,7 @@ void vertex() {
 	}
 
 	// Twigs hold snow on every side that is not turned down.
-	float holds = UV2.x > 0.5 && UV2.x < 4.5 ? -0.45 : 0.05;
+	float holds = (UV2.x > 0.5 && UV2.x < 4.5) || UV2.x > 6.5 && UV2.x < 8.5 ? -0.45 : 0.05;
 	laden = fresh_snow(VERTEX.y) * smoothstep(holds, 0.55, normalize(NORMAL).y);
 	base_normal = NORMAL;
 	local_pos = VERTEX - root;
@@ -121,7 +140,9 @@ void vertex() {
 	through = COLOR.a > 0.02 ? 1.0 : 0.0;
 	second_color = vec3(0.52, 0.27, 0.006);
 	int species = int(INSTANCE_CUSTOM.w + 0.5);
-	if (is_kind(kind, 4.0)) {
+	bool clump = is_kind(kind, 7.0);
+	vec2 corner = sign(fract(UV * 2.0) - 0.5);
+	if (is_kind(kind, 4.0) || clump || is_kind(kind, 8.0)) {
 		// Which autumn colour: by tree, by piece, and the outside turns first.
 		float turned = clamp(luck * 0.80 + COLOR.b * 0.35 + (COLOR.r - 0.5) * 0.35 - 0.05, 0.0, 1.0);
 		vec3 leaf = leaf_color(species, turned);
@@ -136,8 +157,52 @@ void vertex() {
 			second_color = leaf * vec3(1.0, 0.93, 0.94);
 			shade = mix(vec3(0.52, 0.52, 0.60), vec3(1.05), light);
 		}
+		if (!is_kind(kind, 4.0)) {
+			bool blossoms = species >= 5 && species <= 7 && season.x > 0.5 && COLOR.b < 0.86;
+			float green = blossoms ? 0.0 : season.x + season.y;
+			vec3 own_green = mix(vec3(1.0), GREENS[int(fract(luck * 7.3) * 2.99)], green);
+			float by_day = smoothstep(-0.05, 0.10, sun_dir.y);
+			float sunny = smoothstep(-0.25, 0.85, dot(normalize(NORMAL), sun_dir)) * by_day;
+			sunny = max(sunny, FAR_LIGHT * by_day * smoothstep(90.0, 240.0, viewer_away));
+			// In autumn every cloud of a crown has gone a little further or less far.
+			turned = clamp(luck * 0.50 + fract(CUSTOM0.x * 3.7 + luck) * 0.50 + (COLOR.b - 0.5) * 0.18, 0.0, 1.0);
+			leaf = mix(leaf, painted_autumn(species, turned), season.z);
+			second_color = mix(second_color, painted_autumn(species, clamp(turned + 0.22, 0.0, 1.0)), season.z);
+			leaves_left = painted_leaf_share(species, luck);
+			vec3 lit = mix(mix(SHADY, SUNNY, sunny), mix(AUTUMN_SHADY, AUTUMN_SUNNY, sunny), season.z + season.w);
+			shade = mix(vec3(0.50), vec3(1.0), light) * COLOR.g * lit * own_green * (blossoms ? 0.6 : 1.0);
+		}
 		COLOR.rgb = leaf * shade;
 		second_color *= shade;
+		vec3 towards = normalize(viewer - VERTEX);
+		if (clump) {
+			// Nobody sees the far side of a full cloud.
+			if (leaves_left < 0.02) {
+				VERTEX = root;
+			} else if (leaves_left < BARE || dot(normalize(NORMAL), towards) > -0.30) {
+				float size = CUSTOM0.w * MOST_CLUMP * length(MODEL_MATRIX[1].xyz);
+				float roll = CUSTOM0.z * TAU * 5.0;
+				vec3 aside = normalize(cross(abs(towards.y) > 0.98 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0), towards));
+				vec3 above = cross(towards, aside);
+				vec2 spread = mat2(vec2(cos(roll), sin(roll)), vec2(-sin(roll), cos(roll))) * corner;
+				vec3 offset = aside * spread.x + above * spread.y;
+				VERTEX += offset * size * (leaves_left < BARE ? 0.55 : 1.0);  // dry leaves hang in small tufts
+				// Each bunch is a little round itself.
+				base_normal = normalize(normalize(NORMAL) + offset * 0.22);
+			}
+		} else if (is_kind(kind, 8.0) && leaves_left < BARE) {
+			VERTEX = root;
+		}
+		// Against the sun a whole crown far away would be a black dot: it turns a
+		// little towards the light instead.
+		if (painted_look > 0.5 && !clump) {
+			NORMAL = normalize(mix(normalize(NORMAL), sun_dir, FAR_TURN * smoothstep(-0.05, 0.10, sun_dir.y) * smoothstep(90.0, 240.0, viewer_away)));
+			base_normal = NORMAL;
+		}
+	} else if (is_kind(kind, 10.0)) {
+		if (painted_leaf_share(species, luck) > BARE) {
+			VERTEX = root;
+		}
 	} else if (is_kind(kind, 2.0)) {
 		float turned = fract(luck + dot(NORMAL, vec3(3.1, 5.3, 2.7)));
 		float light = max(COLOR.g, 0.03);
@@ -155,6 +220,7 @@ void vertex() {
 	} else if (species == 19 && (is_kind(kind, 1.0) || is_kind(kind, 3.0))) {
 		// The larch is the only conifer that turns gold and drops its needles.
 		float light = clamp(COLOR.g * 5.0, 0.12, 1.3);
+		leaves_left = 1.0 - season.w * painted_look;
 		COLOR.rgb = light * (leaf_color(19, luck) * (1.0 - season.w) + vec3(0.112, 0.082, 0.060) * season.w);
 	} else if (INSTANCE_CUSTOM.w > 2.5 && is_kind(kind, 5.0)) {
 		// Golden when they have just fallen, brown and wet after the winter.
@@ -199,7 +265,22 @@ void fragment() {
 	// the size on screen, so big pieces keep their ragged outline from afar.
 	float far = smoothstep(0.004, 0.036, max(length(dFdx(UV)), length(dFdy(UV))));
 	vec3 glow = vec3(0.70, 0.75, 0.40);
-	if (is_kind(kind, 4.0) || is_kind(kind, 2.0)) {
+	if (is_kind(kind, 8.0)) {
+		shade = 0.45 + 0.45 * texture(noise_tex, UV * vec2(2.0, 1.3)).r;
+		glow = vec3(0.35, 0.40, 0.14);
+	} else if (is_kind(kind, 7.0)) {
+		vec4 bunch = cut_out(UV + stirring * 0.004 * vec2(sin(TIME * 4.3 + UV.y * 40.0 + UV2.y * 40.0), sin(TIME * 3.7 + UV.x * 44.0 + UV2.y * 60.0)), CLUMPS);
+		float here = bunch.x * mix(step(bunch.w, leaves_left), leaves_left, far * step(leaves_left, 0.99));
+		if (here < mix(0.45, 0.40, far)) {
+			discard;
+		} else {
+			paint = mix(paint, second_color, smoothstep(0.35, 0.75, bunch.w));
+			// Leaves are drawn softly, so the cloud reads as one round shape.
+			shade = 0.30 + 1.05 * mix(bunch.y / max(bunch.x, 0.3), 0.66, 0.25 + 0.5 * far);
+			// Thin at its rim, there the light comes through.
+			glow = vec3(1.10, 1.05, 0.42) * (1.0 + 0.9 * smoothstep(0.55, 1.0, length(fract(UV * 2.0) - 0.5) * 2.0));
+		}
+	} else if (is_kind(kind, 4.0) || is_kind(kind, 2.0)) {
 		if (kind < 3.0 && !IN_SHADOW_PASS && edge_on(VERTEX, FRAGCOORD.xy)) {
 			discard;
 		}
@@ -227,7 +308,9 @@ void fragment() {
 		}
 	} else if (is_kind(kind, 1.0) || is_kind(kind, 3.0)) {
 		vec4 twig = cut_out(UV, NEEDLES);
-		if (twig.x < mix(0.34, 0.10, far) && !(kind > 2.5 && UV.y < 0.52)) {
+		// In winter only the thin twigs of the larch are left.
+		float bare = 1.0 - leaves_left;
+		if (twig.x < mix(0.34, 0.10, far) + 0.38 * bare && !(kind > 2.5 && UV.y < 0.52 && bare < 0.5)) {
 			discard;
 		}
 		float calm = kind > 2.5 ? 0.35 : 0.22 * smoothstep(25.0, 80.0, away);
@@ -278,9 +361,20 @@ void fragment() {
 	float white = 0.0;
 	if (laden > 0.01) {
 		float grain = texture(grain_tex, vec2(local_pos.x + local_pos.z, local_pos.y) * 0.13).r;
-		white = smoothstep(grain * 0.8, grain * 0.8 + 0.25, laden * 1.05 - white_from);
+		float lies = laden;
+		if (painted_look > 0.5 && (is_kind(kind, 1.0) || is_kind(kind, 3.0))) {
+			// Deep along the spine, green where the tips hang down, bare from below.
+			vec3 flat_side = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+			vec3 above = VIEW_MATRIX[1].xyz;
+			flat_side *= dot(flat_side, above) < 0.0 ? -1.0 : 1.0;
+			float edge = kind > 2.5 ? UV.y * 1.05 : max(abs(UV.x - 0.5) * 2.4, UV.y * 0.80);
+			lies *= (1.0 - smoothstep(0.52, 0.66, edge + (grain - 0.5) * 0.30)) * smoothstep(-0.02, 0.10, dot(flat_side, VIEW)) * 1.5;
+		} else if (is_kind(kind, 10.0)) {
+			lies = smoothstep(0.25, 0.55, UV.y) * fresh_snow(lit_pos.y) * 1.8;
+		}
+		white = smoothstep(grain * 0.8, grain * 0.8 + 0.25, lies * 1.05 - white_from);
 	}
-	ALBEDO = mix(ALBEDO, SNOW_COLOR, white * 0.92);
+	ALBEDO = mix(ALBEDO, painted_look > 0.5 ? CLEAN_SNOW : SNOW_COLOR, white * 0.92);
 	ROUGHNESS = mix(0.95, 0.6, wetness);
 	SPECULAR = 0.25;
 	// Light that comes through leaves turns warm and green.

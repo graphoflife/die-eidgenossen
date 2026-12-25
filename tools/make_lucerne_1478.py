@@ -12,6 +12,7 @@ the excavation of the Mill Square (Kueng). Read docs/LUCERNE_1478.md first.
 Every reading is [view, column, row]: a pixel of one of the VIEWS of that picture.
 """
 import json
+import math
 import os
 
 ZERO = (665975.0, 211600.0)          # x = 0, z = 0 of the region
@@ -167,7 +168,7 @@ BROOK = [2.2, [[-440, -640], [-392, -520], [-350, -440]] + line("E", (445, 860),
 
 BRIDGES = {
     "kapellbruecke": [[63, 30], [56, 12], [-6, -90], [-52, -156], [-108, -180]],
-    "hofbruecke": [[75, 64], [84, 70]] + line("C", (652, 480), (668, 400), (684, 320), (722, 278), (770, 236), (870, 176), (1000, 96)) + line("D", (240, 560), (380, 465), (492, 398)),
+    "hofbruecke": [[75, 64], [84, 70]] + line("C", (652, 480), (668, 400), (684, 320), (722, 278), (770, 236), (870, 176), (1000, 96)) + line("D", (380, 465), (492, 398)),
     "reussbruecke": [[-263.5, -78], [-250, -143]],
     "spreuerbruecke": [[-374, -3], [-400, -12], [-428, -21], [-436, -48], [-441, -82]],
 }
@@ -224,11 +225,45 @@ def length(points):
     return sum(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5 for a, b in zip(points, points[1:]))
 
 
+# Streets that meet the river end behind the quay, not on its edge: name, number of the first point, points in x and south.
+ENDS = [
+    ("Krongasse", 0, [[-221.3, 134.8]]),
+    ("Reussgasse", -1, [[-258.5, 78.5]]),
+    # Around the corner to the entrance of the chapel bridge, not against its side.
+    ("South of the chapel", 2, [[74.0, -30.0], [80.0, -35.5]]),
+    ("To the Reuss bridge", 0, [[-258.5, 78.5], [-247.0, 77.4], [-238.5, 76.8]]),
+]
+
+
+def keep_ashore(streets):
+    for name, first, points in ENDS:
+        for street in streets:
+            if street[0] == name:
+                first = first % len(street[2])
+                street[2][first:first + len(points)] = points
+    return streets
+
+
+def through_gates(ways, gates):
+    """A road that passes a gate goes through its middle."""
+    for name, middle, _, course in gates:
+        for way in ways:
+            if way[0] != "Hof suburb" or name not in ("Outer Weggistor", "Hof gate"):
+                continue
+            points = way[2]
+            nearest = min(range(len(points)), key=lambda i: math.dist(points[i], place(middle)))
+            inside, outside = every(course)
+            if math.dist(points[max(nearest - 1, 0)], inside) > math.dist(points[max(nearest - 1, 0)], outside):
+                inside, outside = outside, inside
+            points[nearest:nearest + 1] = [inside, place(middle), outside]
+    return ways
+
+
 def main():
     plan = {
         "source": "tools/make_lucerne_1478.py, read from F. X. Schumacher 1792 and M. Martini 1597, see docs/LUCERNE_1478.md",
-        "streets": [[name, half, every(course)] for name, half, course in STREETS],
-        "roads": [[name, half, every(course)] for name, half, course in ROADS],
+        "streets": keep_ashore([[name, half, every(course)] for name, half, course in STREETS]),
+        "roads": through_gates([[name, half, every(course)] for name, half, course in ROADS], GATES),
         "squares": [[name, *place(middle), radius] for name, middle, radius in SQUARES],
         "right_bank": every(RIGHT_BANK), "left_bank": every(LEFT_BANK),
         "ditches": [[half, every(course)] for half, course in DITCHES], "brook": [BROOK[0], every(BROOK[1])], "old_ditch": [OLD_DITCH[0], every(OLD_DITCH[1])],

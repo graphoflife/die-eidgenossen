@@ -18,7 +18,10 @@ const SWELL_LENGTH: float = 1.3
 const ROTBACH_CUT := Vector2(14.0, 62.0)
 
 const RIVER_SPOT := Vector2(-304.0, 108.0)
-const LOOKOUT := Vector2(36.0, 414.0)
+const LOOKOUT := Vector2(126.0, 432.0)
+## From there towards the hamlet, and so many metres.
+const VIEW_DOWN := Vector2(-0.680, -0.733)
+const VIEW_LONG: float = 390.0
 
 ## Metres to the middle of the river: x of the Waldemme for each z, and z of
 ## the Rotbach for each x.
@@ -56,7 +59,9 @@ func woods_at(x: float, z: float, height: float) -> float:
 	# The steep bank in the west and the foot of the cliff are never cleared.
 	var wood: float = maxf(wood_at(x, z, height), smoothstep(-22.0, -40.0, east))
 	# The people of the hamlet have cleared the terrace.
-	var cleared: float = smoothstep(150.0, 215.0, at.distance_to(Vector2(-130, 90)) + patches * 50.0)
+	# Tongues of wood and bays of meadow, large and small.
+	var ragged: float = patches * 62.0 + _groves.get_noise_2d(x * 3.1 + 200.0, z * 3.1) * 34.0
+	var cleared: float = smoothstep(158.0, 206.0, at.distance_to(Vector2(-130, 90)) + ragged)
 	wood *= maxf(cleared, smoothstep(0.0, -20.0, east))
 	# Alders and willows along the water, in groups.
 	var by_water: float = smoothstep(26.0, 14.0, absf(z - _rotbach[clampi(roundi(x + HALF), 0, RES - 1)])) * smoothstep(-0.05, 0.12, patches)
@@ -64,21 +69,39 @@ func woods_at(x: float, z: float, height: float) -> float:
 	# The path goes through a spruce wood before it leaves the valley.
 	var spruces: float = smoothstep(150.0, 205.0, x + patches * 70.0) * smoothstep(30.0, 52.0, z) * smoothstep(330.0, 280.0, z + patches * 60.0) \
 			* smoothstep(-0.42, -0.30, patches)
-	# From the lookout one sees down to the hamlet.
-	var view: float = smoothstep(16.0, 50.0, Geometry2D.get_closest_point_to_segment(at, LOOKOUT, LOOKOUT + Vector2(-150, -150)).distance_to(at))
+	# From the lookout one sees down to the hamlet: a strip that storms and axes have opened, wider further down.
+	var on_strip: float = (at - LOOKOUT).dot(VIEW_DOWN)
+	var beside: float = absf((at - LOOKOUT).cross(VIEW_DOWN))
+	var view: float = smoothstep(16.0, 34.0, at.distance_to(LOOKOUT))
+	if on_strip > 0.0 and on_strip < VIEW_LONG:
+		view = minf(view, smoothstep(12.0 + on_strip * 0.22, 26.0 + on_strip * 0.34, beside))
 	# The path behind the inn ends at open water.
 	view *= smoothstep(16.0, 34.0, at.distance_to(RIVER_SPOT))
 	return clampf(maxf(maxf(wood, by_water), spruces) * view, 0.0, 1.0)
 
 
+## At more than 900 metres spruce and fir stand among the beeches, in groups.
+func leaf_wood_at(x: float, z: float, height: float) -> float:
+	return super(x, z, height) * lerpf(0.22, 1.0, smoothstep(-0.22, 0.26, _groves.get_noise_2d(x * 1.7 - 300.0, z * 1.7)))
+
+
+## Along the river single alders and willows. In the meadows hardly a tree that nobody has planted.
 func lone_tree_chance(x: float, z: float) -> float:
-	return 0.012 if x - _waldemme[clampi(roundi(z + HALF), 0, RES - 1)] < 70.0 else 0.011
+	return 0.012 if x - _waldemme[clampi(roundi(z + HALF), 0, RES - 1)] < 70.0 else 0.0012
+
+
+func planted_trees() -> Array[Array]:
+	return hamlet.trees
+
+
+func has_reeds() -> bool:
+	return false
 
 
 func places() -> Dictionary:
 	var trail: PackedVector2Array = trails.trail
 	return {"Arrival": Vector2(-324, -424), "Rotbach bridge": trails.bridges[0][0] - trails.bridges[0][1] * 12.0 if not trails.bridges.is_empty() else Vector2.ZERO,
-		"Hamlet": Vector2(-206, 40), "Forest path": trail[int(trail.size() * 0.66)], "Gold washer": Vector2(180, 80), "Lookout": Vector2(42, 400), "Way to the pass": trail[-30]}
+		"Hamlet": Vector2(-206, 40), "Forest path": trail[int(trail.size() * 0.66)], "Gold washer": Vector2(180, 80), "Lookout": Vector2(120, 420), "Way to the pass": trail[-30]}
 
 
 func air() -> Dictionary:

@@ -1,0 +1,18 @@
+{"id": "stoos_ridge", "kind": "walk", "name": "Klingenstock – Fronalpstock", "name_de": "Klingenstock – Fronalpstock", "under": "Ridge walk above Stoos, 1935 m to 1922 m", "under_de": "Gratwanderung ob Stoos, 1935 m bis 1922 m",
+ "text": "Along the crest from summit to summit. On one side the Lake of Uri, on the other the plain of Schwyz and the Mythen.",
+ "text_de": "Dem Grat entlang von Gipfel zu Gipfel. Auf der einen Seite der Urnersee, auf der andern der Talkessel von Schwyz und die Mythen.",
+ "middle": [692650, 201950], "region": "stoos_ridge_2025", "year": 2025, "season": "summer", "hour": 14.6, "weather": "clear",
+ "scene": "res://scenes/landscape_walk.tscn", "minutes": 50, "status": 0, "day_minutes": 240,
+ "stops": [
+  {"name": "Klingenstock", "at": [694080, 201450], "turn": 262, "down": 7, "seconds": 14},
+  {"name": "Rot Turm", "at": [693590, 201420], "turn": 215, "down": 6, "seconds": 14},
+  {"name": "Nollen", "at": [692740, 201590], "turn": 335, "down": 9, "seconds": 14},
+  {"name": "Huser Stock", "at": [692210, 201920], "turn": 285, "down": 8, "seconds": 18},
+  {"name": "Furggeli", "at": [691680, 202040], "turn": 215, "down": 4, "seconds": 12},
+  {"name": "Fronalpstock", "at": [691220, 202600], "turn": 305, "down": 10, "seconds": 60}],
+ "moods": [
+  {"name": "Morning", "name_de": "Morgen", "season": "summer", "hour": 7.6, "weather": "clear"},
+  {"name": "Afternoon", "name_de": "Nachmittag", "season": "summer", "hour": 14.6, "weather": "clear"},
+  {"name": "Golden evening", "name_de": "Goldener Abend", "season": "summer", "hour": 18.3, "weather": "clear"},
+  {"name": "After the rain", "name_de": "Nach dem Regen", "season": "summer", "hour": 16.2, "weather": "broken_layers", "wet": true},
+  {"name": "Autumn", "name_de": "Herbst", "season": "autumn", "hour": 15.6, "weather": "clear"}]}

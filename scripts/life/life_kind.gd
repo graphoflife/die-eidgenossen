@@ -35,6 +35,8 @@ var home_heights := PackedVector2Array()
 @export var slow_from: float = 40.0
 ## Kinds whose homes are narrow or rare look at more spots each time.
 @export var searches: int = 1
+## Bites of a sword that an animal of one metre bears.
+@export var bears: float = 2.5
 ## Slow kinds move only every so many frames, even close by.
 @export var every_frames: int = 1
 @export_group("When it is out")
@@ -85,6 +87,7 @@ func add_skin(id: StringName, changes: Dictionary = {}, when: Vector4 = Vector4.
 
 ## Called once all values are set.
 func prepare() -> void:
+	add_to_group(Hit.GROUP)
 	_free = ceili(groups_wanted * maxf(maxf(seasons.x, seasons.y), maxf(seasons.z, seasons.w))) * group_max
 	for i: int in _models.size():
 		var rig: Dictionary = _models[i].rig.duplicate()
@@ -127,6 +130,58 @@ func groups_now() -> float:
 	return groups_wanted * (Season.pick(seasons.x, seasons.y, seasons.z, seasons.w) as float)
 
 
+# --- Being hit ------------------------------------------------------------------
+
+func hit_spots(at: Vector3, reach: float) -> Array[HitSpot]:
+	var spots: Array[HitSpot] = []
+	for animal: Animal in animals:
+		if animal.at.distance_squared_to(at) < (reach + 2.5) * (reach + 2.5) and animal.shown > 0.5:
+			var long: float = length_of(animal)
+			# Small ones are easier to meet than they are large.
+			spots.append(HitSpot.make(self, animal.at, maxf(long * 0.36, 0.16), maxf(long * 0.62, 0.3), animal))
+	return spots
+
+
+func take_hit(hit: Hit) -> StringName:
+	var animal := hit.key as Animal
+	if animal == null:
+		for one: Animal in animals:
+			if animal == null or one.at.distance_squared_to(hit.at) < animal.at.distance_squared_to(hit.at):
+				animal = one
+	if animal == null:
+		return Hit.MISSED
+	if animal.lies:
+		return &"flesh"
+	Surroundings.make_noise(animal.at, 14.0, 0.8)
+	var large: float = clampf(length_of(animal), 0.3, 2.4)
+	animal.hurt += hit.bite(&"flesh") / (large * bears)
+	if animal.hurt >= 1.0 and Hit.can_die:
+		animal.lies = true
+		if large > 0.6 and hit.tool not in Hit.BLUNT:
+			Blood.pool(self, animal.at)
+		animal.fold = 1.0
+		return &"flesh"
+	be_struck(animal, hit)
+	return &"flesh"
+
+
+## It has fallen on its side and stays there until nobody is near any more.
+func _lie(animal: Animal, delta: float) -> void:
+	var share: float = 1.0 - exp(-7.0 * delta)
+	animal.going = 0.0
+	animal.thrust = lerpf(animal.thrust, 0.0, share)
+	animal.lean = lerpf(animal.lean, 0.0, share)
+	animal.sink = 0.0
+	animal.nod = lerpf(animal.nod, 0.0, share)
+	animal.roll = lerpf(animal.roll, 1.45 * (1.0 if animal.luck > 0.5 else -1.0), share)
+	animal.at.y = lerpf(animal.at.y, sense.shape.height_at(animal.at.x, animal.at.z) + length_of(animal) * 0.10, share)
+
+
+## Birds fly off at once; whoever does more says so in its own kind.
+func be_struck(animal: Animal, _hit: Hit) -> void:
+	animal.fright = 0.0
+
+
 func _exit_tree() -> void:
 	# Animals and groups know each other; this lets both go.
 	for group: LifeGroup in groups:
@@ -163,7 +218,10 @@ func live(delta: float) -> void:
 			continue
 		animal.shown = minf(animal.shown + animal.late * 0.5, 1.0)
 		animal.clock += animal.late
-		act(animal, animal.late)
+		if animal.lies:
+			_lie(animal, animal.late)
+		else:
+			act(animal, animal.late)
 		animal.late = 0.0
 		if animal.gone or away > leave:
 			_forget(animal)

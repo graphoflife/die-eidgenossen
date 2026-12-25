@@ -15,10 +15,23 @@ const WIDE_CORNER := Vector2(480037.5, 301962.5)
 const WIDE_STEP: float = 100.0
 ## The fine picture hands over to the wide one within so many metres.
 const SEAM: float = 1500.0
+## Regions outside the middle picture bring a small square of their own, named in
+## their field "fine"; see tools/make_land_squares.py.
+const FINE_FOLDER: String = "res://data/land/squares/"
 const RIVER_SEEN_FROM: float = 18.0   ## width in metres
 const BY_RULE: int = 128              ## ground cover that no patch has changed
 
 static var _shared: SwissLand
+static var _shared_fine: String = ""
+## Being read on another core, see warm_up(): the task, and what it made.
+static var _warming: int = -1
+static var _warm: SwissLand
+
+## The picture every 25 m that is in use, and its first value in the north-west.
+var middle: Image = MIDDLE
+var corner: Vector2 = MIDDLE_CORNER
+## Flow lines and shores of a glacier in the square in use, from tools/make_ice.py; mostly null.
+var ice: Image
 
 ## Heights as 0-1 = 0-65535 steps, and lakes: 1 = water. If has_cover, the
 ## green of middle_lakes is the ground cover, see LandPatches.
@@ -35,35 +48,75 @@ var _middle := PackedByteArray()
 var _wide := PackedByteArray()
 var _middle_lakes := PackedByteArray()
 var _cover := PackedByteArray()
+var _wide_lakes := PackedByteArray()
 
 
 ## After the year has changed.
 static func forget() -> void:
+	_take_warm()
 	_shared = null
 
 
+## An invented place does not need Switzerland, but whoever opens the map there
+## wants it at once: read on another core while the game goes on.
+static func warm_up() -> void:
+	if _shared == null and _warming < 0:
+		_warming = WorkerThreadPool.add_task(func() -> void: _warm = SwissLand.new())
+
+
+static func _take_warm() -> void:
+	if _warming < 0:
+		return
+	Ahead.wait_for(_warming)
+	_warming = -1
+	_shared = _warm
+	_shared_fine = ""
+	_warm = null
+
+
 static func shared() -> SwissLand:
-	if _shared == null:
-		_shared = SwissLand.new()
+	_take_warm()
+	var fine: String = Regions.find(TerrainShape.place).get("fine", "")
+	if _shared == null or fine != _shared_fine:
+		_shared_fine = fine
+		_shared = SwissLand.new(fine)
 	return _shared
 
 
-func _init() -> void:
-	_middle = _heights_of(MIDDLE)
+## The land of a journey is ready already: the next place without a square of its own takes it.
+static func lend(land: SwissLand) -> void:
+	_shared = land
+	_shared_fine = ""
+
+
+## Is this the big map, not the small square of one place?
+func is_big_map() -> bool:
+	return middle == MIDDLE
+
+
+func _init(fine: String = "") -> void:
+	if fine != "":
+		var square: Dictionary = (load(FINE_FOLDER + fine + ".json") as JSON).data
+		middle = load(FINE_FOLDER + String(square.picture))
+		corner = Vector2(square.corner[0], square.corner[1])
+		if square.has("ice"):
+			ice = load(FINE_FOLDER + String(square.ice))
+	_middle = _heights_of(middle)
 	_wide = _heights_of(WIDE)
-	_middle_lakes = _lakes_of(MIDDLE)
+	_middle_lakes = _lakes_of(middle)
 	var wide_marks: PackedByteArray = _lakes_of(WIDE)
 	for patch: Dictionary in LandPatches.valid():
-		if patch.has("cover"):
+		if patch.has("cover") and fine == "":
 			_add_cover(patch)
 		if not patch.has("picture"):
 			continue
 		if patch.over == "wide":
 			LandPatches.lay(patch, _wide, wide_marks, WIDE.get_width(), WIDE_CORNER, WIDE_STEP)
-		else:
-			LandPatches.lay(patch, _middle, _middle_lakes, MIDDLE.get_width(), MIDDLE_CORNER, MIDDLE_STEP)
-	middle_heights = _texture(_middle, MIDDLE.get_size(), Image.FORMAT_R16, false)
+		elif fine == "":
+			LandPatches.lay(patch, _middle, _middle_lakes, middle.get_width(), corner, MIDDLE_STEP)
+	middle_heights = _texture(_middle, middle.get_size(), Image.FORMAT_R16, false)
 	wide_heights = _texture(_wide, WIDE.get_size(), Image.FORMAT_R16, false)
+	_wide_lakes = wide_marks
 	wide_lakes = _texture(wide_marks, WIDE.get_size(), Image.FORMAT_R8, true)
 	# Broad rivers show from afar as a line one point wide.
 	var middle_marks: PackedByteArray = _middle_lakes.duplicate()
@@ -71,23 +124,23 @@ func _init() -> void:
 	for river: Rivers in rivers:
 		if river.width >= RIVER_SEEN_FROM:
 			_mark(middle_marks, river)
-	middle_lakes = _with_cover(middle_marks) if has_cover else _texture(middle_marks, MIDDLE.get_size(), Image.FORMAT_R8, true)
+	middle_lakes = _with_cover(middle_marks) if has_cover else _texture(middle_marks, middle.get_size(), Image.FORMAT_R8, true)
 
 
 func _add_cover(patch: Dictionary) -> void:
 	if not has_cover:
 		has_cover = true
-		_cover.resize(MIDDLE.get_width() * MIDDLE.get_height())
+		_cover.resize(middle.get_width() * middle.get_height())
 		_cover.fill(BY_RULE)
-	LandPatches.lay_cover(patch, _cover, MIDDLE.get_width(), MIDDLE_CORNER, MIDDLE_STEP)
+	LandPatches.lay_cover(patch, _cover, middle.get_width(), corner, MIDDLE_STEP)
 
 
 ## Lakes and cover side by side in one picture, so the shader reads both at
 ## once. 16 million points: shared out among all processor cores.
 func _with_cover(marks: PackedByteArray) -> ImageTexture:
-	var across: int = MIDDLE.get_width()
+	var across: int = middle.get_width()
 	var rows: Array[PackedByteArray] = []
-	rows.resize(MIDDLE.get_height())
+	rows.resize(middle.get_height())
 	var weave: Callable = func(row: int) -> void:
 		var lakes: PackedByteArray = marks.slice(row * across, (row + 1) * across)
 		var cover: PackedByteArray = _cover.slice(row * across, (row + 1) * across)
@@ -101,17 +154,17 @@ func _with_cover(marks: PackedByteArray) -> ImageTexture:
 	var bytes := PackedByteArray()
 	for line: PackedByteArray in rows:
 		bytes.append_array(line)
-	return _texture(bytes, MIDDLE.get_size(), Image.FORMAT_RG8, true)
+	return _texture(bytes, middle.get_size(), Image.FORMAT_RG8, true)
 
 
 ## What a patch says about the ground: -1 = bare, -0.5 = cleared, 0 = by rule, 1 = wood.
 func cover_at(east: float, north: float) -> float:
 	if not has_cover or not has_fine(east, north):
 		return 0.0
-	var column: float = (east - MIDDLE_CORNER.x) / MIDDLE_STEP
-	var row: float = (MIDDLE_CORNER.y - north) / MIDDLE_STEP
-	var i: int = int(row) * MIDDLE.get_width() + int(column)
-	var below: int = i + MIDDLE.get_width()
+	var column: float = (east - corner.x) / MIDDLE_STEP
+	var row: float = (corner.y - north) / MIDDLE_STEP
+	var i: int = int(row) * middle.get_width() + int(column)
+	var below: int = i + middle.get_width()
 	var right: float = column - int(column)
 	return (lerpf(lerpf(_cover[i], _cover[i + 1], right), lerpf(_cover[below], _cover[below + 1], right), row - int(row)) - BY_RULE) / float(BY_RULE)
 
@@ -133,19 +186,19 @@ func _mark(marks: PackedByteArray, river: Rivers) -> void:
 
 
 func _nearest(east: float, north: float) -> int:
-	return roundi((MIDDLE_CORNER.y - north) / MIDDLE_STEP) * MIDDLE.get_width() + roundi((east - MIDDLE_CORNER.x) / MIDDLE_STEP)
+	return roundi((corner.y - north) / MIDDLE_STEP) * middle.get_width() + roundi((east - corner.x) / MIDDLE_STEP)
 
 
 ## Straight lines between the stored heights: quick, for land far away.
 func height_at(east: float, north: float) -> float:
 	var close: bool = has_fine(east, north)
 	var data: PackedByteArray = _middle if close else _wide
-	var corner: Vector2 = MIDDLE_CORNER if close else WIDE_CORNER
+	var from: Vector2 = corner if close else WIDE_CORNER
 	var step: float = MIDDLE_STEP if close else WIDE_STEP
-	var across: int = MIDDLE.get_width() if close else WIDE.get_width()
-	var down: int = MIDDLE.get_height() if close else WIDE.get_height()
-	var column: float = clampf((east - corner.x) / step, 0.0, across - 1.001)
-	var row: float = clampf((corner.y - north) / step, 0.0, down - 1.001)
+	var across: int = middle.get_width() if close else WIDE.get_width()
+	var down: int = middle.get_height() if close else WIDE.get_height()
+	var column: float = clampf((east - from.x) / step, 0.0, across - 1.001)
+	var row: float = clampf((from.y - north) / step, 0.0, down - 1.001)
 	var i: int = (int(row) * across + int(column)) * 2
 	var below: int = i + across * 2
 	var right: float = column - int(column)
@@ -156,9 +209,9 @@ func height_at(east: float, north: float) -> float:
 func smooth_height_at(east: float, north: float) -> float:
 	if not has_fine(east, north):
 		return height_at(east, north)
-	var across: int = MIDDLE.get_width()
-	var column: float = (east - MIDDLE_CORNER.x) / MIDDLE_STEP
-	var row: float = (MIDDLE_CORNER.y - north) / MIDDLE_STEP
+	var across: int = middle.get_width()
+	var column: float = (east - corner.x) / MIDDLE_STEP
+	var row: float = (corner.y - north) / MIDDLE_STEP
 	var right: float = column - int(column)
 	var lines := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 	for k: int in 4:
@@ -173,14 +226,27 @@ func is_lake(east: float, north: float) -> bool:
 	return _middle_lakes[_nearest(east, north)] == 255
 
 
+## Surface of the lake at a point where is_lake() is true. Never blended with the
+## slope beside it, as height_at() does: water lies level up to the rock.
+func lake_level_at(east: float, north: float) -> float:
+	return _middle.decode_u16(_nearest(east, north) * 2) * UNIT
+
+
+## Everywhere in the country, but only to 100 metres. For routes seen from high above.
+func is_lake_roughly(east: float, north: float) -> bool:
+	var column: int = clampi(roundi((east - WIDE_CORNER.x) / WIDE_STEP), 0, WIDE.get_width() - 1)
+	var row: int = clampi(roundi((WIDE_CORNER.y - north) / WIDE_STEP), 0, WIDE.get_height() - 1)
+	return _wide_lakes[row * WIDE.get_width() + column] == 255
+
+
 func has_fine(east: float, north: float) -> bool:
-	var inwards := Vector2(east - MIDDLE_CORNER.x, MIDDLE_CORNER.y - north) / MIDDLE_STEP
-	return inwards.x > 2.0 and inwards.y > 2.0 and inwards.x < MIDDLE.get_width() - 3.0 and inwards.y < MIDDLE.get_height() - 3.0
+	var inwards := Vector2(east - corner.x, corner.y - north) / MIDDLE_STEP
+	return inwards.x > 2.0 and inwards.y > 2.0 and inwards.x < middle.get_width() - 3.0 and inwards.y < middle.get_height() - 3.0
 
 
 ## Where a picture lies seen from a zero point: x and z of its corner, width, depth.
-static func frame(of: Image, corner: Vector2, step: float, zero: Vector2) -> Vector4:
-	return Vector4(corner.x - zero.x - step * 0.5, zero.y - corner.y - step * 0.5, of.get_width() * step, of.get_height() * step)
+static func frame(of: Image, first: Vector2, step: float, zero: Vector2) -> Vector4:
+	return Vector4(first.x - zero.x - step * 0.5, zero.y - first.y - step * 0.5, of.get_width() * step, of.get_height() * step)
 
 
 ## Red and green of a picture are the low and the high byte of one number.

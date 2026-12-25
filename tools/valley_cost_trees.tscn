@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/platform_look.gd" id="1"]
+
+[node name="ValleyCostTrees" type="Node"]
+script = ExtResource("1")
+scene = "res://scenes/valley.tscn"
+tag = "valley_trees"
+looks = Array[Array]([["pass", Vector3(62, 2, -272), Vector3(62, 0, 134), &"summer", 12.0, &"clear", 30.0], ["edge", Vector3(-58, 1.7, -20), Vector3(-118, 9, -80), &"summer", 12.0, &"clear", 62.0], ["wood", Vector3(-132, 1.7, -91), Vector3(-185, 2, -108), &"summer", 12.0, &"clear", 62.0], ["bare", Vector3(-58, 1.7, -20), Vector3(-118, 9, -80), &"winter", 12.0, &"clear", 62.0]])
+cost_at = Array[String](["pass"])
+rounds = 5
+only_switches = Array[String](["Forest"])
+parts = Array[String](["Forest"])

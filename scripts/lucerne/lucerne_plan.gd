@@ -68,6 +68,8 @@ const SITES: Array[Array] = [
 enum Side { COVERED, OPEN, SHOWN }
 
 static var _houses: Array[Dictionary] = []
+## Parts of a place may be built on several cores at once.
+static var _lock := Mutex.new()
 
 
 ## Metres to the nearest quarter of the town or the great church.
@@ -106,11 +108,14 @@ static func house_near(at: Vector2) -> Dictionary:
 ## (0 = the front looks south), floors, seed, arcade (the ground floor is open
 ## towards a square), sides (what lies in front of each side, see Side).
 static func houses() -> Array[Dictionary]:
+	_lock.lock()
 	if _houses.is_empty():
 		_lay_out()
 		_lay_out_waterside()
 		_find_sides()
-	return _houses
+	var found: Array[Dictionary] = _houses
+	_lock.unlock()
+	return found
 
 
 static func corners(at: Vector2, size: Vector2, facing: float) -> PackedVector2Array:

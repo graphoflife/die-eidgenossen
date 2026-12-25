@@ -3,6 +3,8 @@ extends Node3D
 ## Hearth, tables, benches and small things in the inn's room. Origin: middle
 ## of the floor. +z is the door side.
 
+## Light of the hearth.
+var fire_energy: float = 2.5
 var room := Vector3(9.75, 2.35, 8.75)
 
 var _rng := RandomNumberGenerator.new()
@@ -39,6 +41,9 @@ func _build_hearth(at: Vector3) -> void:
 	_sketch.stick(at + Vector3(0, 1.22, 0), at + Vector3(0, 1.42, 0), 0.22, 0.19, 9, iron)
 	BuildingParts.add_box(_body, at + Vector3(0, 0.7, 0), Vector3(2.15, 1.4, 1.85))
 	var fire := HearthFire.new()
+	fire.light_energy = fire_energy
+	fire.light_range = maxf(room.x, 7.0)
+	fire.sway = 1.0 + (fire_energy - 2.5)
 	fire.position = at + Vector3(0, 0.43, 0)
 	add_child(fire)
 
@@ -60,10 +65,9 @@ func _build_table(at: Vector3, turn: float, with_light: bool) -> void:
 		_sketch.stick(spot, spot + Vector3.UP * 0.1, 0.034, 0.045, 7, BuildingParts.shade(BuildingParts.CUT_WOOD * 0.7, _rng))
 	var jug: Vector3 = at + basis_turned * Vector3(0.45, 0.77, 0.05)
 	var clay := Color(0.17, 0.075, 0.04, 0.0)
-	_sketch.stick(jug, jug + Vector3.UP * 0.13, 0.055, 0.085, 8, clay)
-	_sketch.stick(jug + Vector3.UP * 0.13, jug + Vector3.UP * 0.25, 0.085, 0.045, 8, clay)
+	Turned.jug(_sketch, jug, Color(clay * 0.55, 0.35), at.x)
 	var loaf: Vector3 = at + basis_turned * Vector3(-0.5, 0.8, 0.1)
-	_sketch.stick(loaf - Vector3(0.1, 0, 0), loaf + Vector3(0.1, 0.02, 0), 0.075, 0.06, 7, Color(0.16, 0.09, 0.04, 0.0))
+	Turned.draw(_sketch, Transform3D(Basis.IDENTITY, loaf), Turned.LOAF, Color(0.120, 0.062, 0.024, 0.35))
 	if with_light:
 		_add_tallow_light(at + basis_turned * Vector3(0.1, 0.77, -0.02))
 

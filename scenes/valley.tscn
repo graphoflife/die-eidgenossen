@@ -1,0 +1,113 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/valley/valley_meadow.gd" id="meadow"]
+[ext_resource type="PackedScene" path="res://scenes/sky.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2"]
+[ext_resource type="Script" path="res://scripts/world/terrain.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/world/forest.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/world/grass.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/valley/valley_water.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/world/flowers.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/weather/rain.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/ui/debug_panel.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/audio/soundscape.gd" id="10"]
+[ext_resource type="Script" path="res://scripts/weather/snowfall.gd" id="11"]
+[ext_resource type="Script" path="res://scripts/mountain/footprints.gd" id="13"]
+[ext_resource type="Script" path="res://scripts/valley/valley.gd" id="14"]
+[ext_resource type="Script" path="res://scripts/valley/valley_rockfall.gd" id="15"]
+[ext_resource type="Script" path="res://scripts/valley/valley_outlook.gd" id="16"]
+[ext_resource type="Script" path="res://scripts/valley/valley_edges.gd" id="17"]
+[ext_resource type="Script" path="res://scripts/valley/valley_caves.gd" id="caves"]
+[ext_resource type="Script" path="res://scripts/valley/valley_grating.gd" id="grating"]
+[ext_resource type="Script" path="res://scripts/valley/valley_rock.gd" id="rock"]
+[ext_resource type="Script" path="res://scripts/valley/valley_wayside.gd" id="meadows"]
+[ext_resource type="Script" path="res://scripts/valley/valley_hall.gd" id="hall"]
+[ext_resource type="Script" path="res://scripts/valley/valley_niche.gd" id="niche"]
+[ext_resource type="Script" path="res://scripts/kit/town/kit_town.gd" id="18"]
+[ext_resource type="Script" path="res://scripts/lucerne/city_lights.gd" id="19"]
+[ext_resource type="Script" path="res://scripts/world/small_life.gd" id="20"]
+
+[ext_resource type="Script" path="res://scripts/kit/folk/folk_crowd.gd" id="folk"]
+
+[node name="Valley" type="Node3D"]
+script = ExtResource("14")
+arrival = Vector3(-10, 4, 90)
+
+[node name="Sky" parent="." instance=ExtResource("1")]
+
+[node name="World" type="Node3D" parent="."]
+
+[node name="Terrain" type="Node3D" parent="World"]
+script = ExtResource("3")
+
+[node name="Forest" type="Node3D" parent="World"]
+script = ExtResource("4")
+
+[node name="Grass" type="Node3D" parent="World"]
+script = ExtResource("5")
+
+[node name="Water" type="MeshInstance3D" parent="World"]
+script = ExtResource("6")
+
+[node name="Rockfall" type="Node3D" parent="World"]
+script = ExtResource("15")
+
+[node name="Wayside" type="Node3D" parent="World"]
+script = ExtResource("meadows")
+
+[node name="Caves" type="Node3D" parent="World"]
+script = ExtResource("caves")
+
+[node name="Hall" type="Node3D" parent="World"]
+script = ExtResource("hall")
+
+[node name="Niche" type="Node3D" parent="World"]
+script = ExtResource("niche")
+
+[node name="Grating" type="StaticBody3D" parent="World"]
+script = ExtResource("grating")
+
+[node name="Rock" type="Node3D" parent="World"]
+script = ExtResource("rock")
+
+[node name="Meadow" type="Node3D" parent="World"]
+script = ExtResource("meadow")
+
+[node name="Outlook" type="Node3D" parent="World"]
+script = ExtResource("16")
+
+[node name="Town" type="Node3D" parent="World"]
+script = ExtResource("18")
+
+[node name="TownLights" type="Node" parent="World/Town"]
+script = ExtResource("19")
+
+[node name="People" type="Node3D" parent="World"]
+script = ExtResource("folk")
+
+[node name="Flowers" type="Node3D" parent="World"]
+script = ExtResource("7")
+
+[node name="SmallLife" type="Node3D" parent="World"]
+script = ExtResource("20")
+
+[node name="Rain" type="Node3D" parent="."]
+script = ExtResource("8")
+
+[node name="Snowfall" type="Node3D" parent="."]
+script = ExtResource("11")
+
+[node name="Player" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 4)
+
+[node name="Footprints" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("13")
+
+[node name="Soundscape" type="Node3D" parent="."]
+script = ExtResource("10")
+
+[node name="DebugPanel" type="CanvasLayer" parent="."]
+script = ExtResource("9")
+
+[node name="Edges" type="CanvasLayer" parent="."]
+script = ExtResource("17")

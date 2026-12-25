@@ -45,6 +45,10 @@ var _target := Vector4.ZERO
 var _reading: float = 0.0
 
 
+func hints() -> Array:
+	return [[&"use", "hold to swing the axe"], [&"aim", "read the tree"], [&"put_away", "put away"]]
+
+
 func _begin() -> void:
 	_axe = CraftTools.axe()
 	_axe.top_level = true

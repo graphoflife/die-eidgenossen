@@ -28,10 +28,46 @@ var _rows: Array[PackedFloat32Array] = []
 ## On the big map a second, coarser one of these covers the whole view.
 var _is_wide: bool = false
 var _wide: SubViewport
+## Stands in until the map has really been drawn: light everywhere. A fresh picture on
+## the graphics card holds whatever was in that memory before, also infinite values,
+## and one of those in the light makes all land black with white seams.
+var _blank: ImageTexture
+## The map was asked for in this many pictures. After the second one mountains and clouds are in it.
+var _draws: int = 0
+var _asked: bool = false
 var _heights: ImageTexture
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+	var light := Image.create_empty(2, 2, false, Image.FORMAT_RGBAF)
+	light.fill(Color(-0.7, 1.0, 0.0))
+	_blank = ImageTexture.create_from_image(light)
+	RenderingServer.global_shader_parameter_set(_id(), _blank)
+	RenderingServer.global_shader_parameter_set(_id() + "_reach", reach)
+	RenderingServer.frame_post_draw.connect(_count_draws)
+	if _is_wide:
+		return
+	RenderingServer.global_shader_parameter_set(&"mountain_heights", _heights)
+	if _wide == null:
+		RenderingServer.global_shader_parameter_set(&"mountain_shadow_wide_reach", 0.0)
+
+
+func _id() -> String:
+	return "mountain_shadow_wide" if _is_wide else "mountain_shadow"
+
+
+func _count_draws() -> void:
+	if not _asked or _drawn_for == Vector3.ZERO:
+		return
+	_asked = false
+	_draws += 1
+	if _draws >= 2:
+		RenderingServer.frame_post_draw.disconnect(_count_draws)
+		RenderingServer.global_shader_parameter_set(_id(), _cloud_map.get_texture())
+
+
+func build_ahead() -> void:
 	size = Vector2i(map_pixels, map_pixels)
 	disable_3d = true
 	use_hdr_2d = true  # heights need more than 8 bits
@@ -48,14 +84,7 @@ func _ready() -> void:
 	canvas.material = _material
 	add_child(canvas)
 	_add_cloud_map()
-	var id: String = "mountain_shadow_wide" if _is_wide else "mountain_shadow"
-	RenderingServer.global_shader_parameter_set(id, _cloud_map.get_texture())
-	RenderingServer.global_shader_parameter_set(id + "_reach", reach)
-	if _is_wide:
-		return
-	RenderingServer.global_shader_parameter_set(&"mountain_heights", _heights)
-	RenderingServer.global_shader_parameter_set(&"mountain_shadow_wide_reach", 0.0)
-	if TerrainShape.shared().is_true_size():
+	if not _is_wide and TerrainShape.shared().is_true_size():
 		_add_wide_map()
 
 
@@ -91,7 +120,7 @@ func follow_clouds(cover: float, travel: Vector2, towards: Vector3) -> void:
 	if _wide != null:
 		_wide.call(&"follow_clouds", cover, travel, towards)
 	# The two maps are redrawn in different frames.
-	if Engine.get_process_frames() % cloud_frames != (1 if _is_wide else 0):
+	if _draws >= 2 and Engine.get_process_frames() % cloud_frames != (1 if _is_wide else 0):
 		return
 	# Clouds stand about two kilometres up; a very low sun would throw their shadows too far.
 	_cloud_material.set_shader_parameter(&"to_cloud", Vector2(towards.x, towards.z) / maxf(towards.y, 0.25) * 1.7)
@@ -102,6 +131,7 @@ func follow_clouds(cover: float, travel: Vector2, towards: Vector3) -> void:
 	# Under a closed cover the whole land is grey, without single shadows.
 	_cloud_material.set_shader_parameter(&"strength", cloud_strength * smoothstep(0.9, 0.5, cover))
 	_cloud_map.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_asked = true
 
 
 func _add_cloud_map() -> void:
@@ -121,6 +151,19 @@ func _add_cloud_map() -> void:
 	add_child(_cloud_map)
 
 
+## For a journey high above: x = 0, z = 0 becomes another point of the country, and the
+## coarse map covers everything. half = half its side, metres.
+func move_zero(zero: Vector2, half: float) -> void:
+	if _wide == null:
+		return
+	RenderingServer.global_shader_parameter_set(&"mountain_shadow_reach", 1.0)
+	RenderingServer.global_shader_parameter_set(&"mountain_shadow_wide_reach", half)
+	for material: ShaderMaterial in [_wide.get(&"_material"), _wide.get(&"_cloud_material")]:
+		material.set_shader_parameter(&"reach", half)
+	(_wide.get(&"_material") as ShaderMaterial).set_shader_parameter(&"land_frame", SwissLand.frame(SwissLand.WIDE, SwissLand.WIDE_CORNER, SwissLand.WIDE_STEP, zero))
+	_wide.set(&"_drawn_for", Vector3.ZERO)
+
+
 ## The heights of the whole country are on the graphics card already.
 func _stored_heights(material: ShaderMaterial, name_of: String) -> ImageTexture:
 	var shape: TrueShape = TerrainShape.shared()
@@ -130,16 +173,28 @@ func _stored_heights(material: ShaderMaterial, name_of: String) -> ImageTexture:
 
 
 func _make_height_texture() -> ImageTexture:
+	# Calculated land is kept on disk. Measured land is quick to read, and while one flies
+	# it is not the land of the place.
+	var heights: PackedFloat32Array
+	if TerrainShape.shared().is_true_size():
+		heights = _compute_heights()
+	else:
+		var store: LandStore = LandStore.open(["mountain shadow", TerrainShape.place, WorldTime.year, reach, height_pixels])
+		heights = store.recall(&"heights", _compute_heights)
+		store.close()
+	return ImageTexture.create_from_image(Image.create_from_data(
+			height_pixels, height_pixels, false, Image.FORMAT_RF, heights.to_byte_array()))
+
+
+func _compute_heights() -> PackedFloat32Array:
 	_rows.resize(height_pixels)
-	TerrainShape.shared()
 	var task: int = WorkerThreadPool.add_group_task(_compute_row, height_pixels)
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	var heights := PackedFloat32Array()
 	for row: PackedFloat32Array in _rows:
 		heights.append_array(row)
 	_rows.clear()
-	return ImageTexture.create_from_image(Image.create_from_data(
-			height_pixels, height_pixels, false, Image.FORMAT_RF, heights.to_byte_array()))
+	return heights
 
 
 func _compute_row(row: int) -> void:

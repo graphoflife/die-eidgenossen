@@ -1,0 +1,887 @@
+{
+	"name": "The closed road",
+	"name_de": "Die verschlossene Strasse",
+	"text": "The road is gone, and everybody is very friendly.",
+	"text_de": "Die Strasse ist weg, und alle sind sehr freundlich.",
+	"minutes": 15,
+	"quiet": true,
+	"vehicles": false,
+	"street": {"evening": "indoors"},
+	"begins": {
+		"place": "valley",
+		"year": 1478,
+		"season": "summer",
+		"hour": 11.5,
+		"weather": "clear",
+		"at": "start",
+		"towards": "innkeeper"
+	},
+	"points": {
+		"start": ["inn_out", -1.2, 0.8],
+		"innkeeper": ["inn_out", 0.9, 0.2],
+		"carpenter": ["east_road_end", -1, -2.4],
+		"carpenter_looks": ["east_road_end", -7, -0.5],
+		"cut": ["gorge_way_end", 0.6, 0],
+		"stump": ["spruce", -3.8, -20],
+		"over": ["far_side", -1, -20],
+		"in_the_gorge": ["spruce", 8, -20],
+		"up_the_gorge": ["spruce", 8, -40],
+		"post": ["far_side", 0, 0],
+		"outwards": ["powder_store", 60, 0],
+		"kegs": ["powder_store", 33.4, 0.3],
+		"kegs_look": ["powder_store", 20, 0.3],
+		"rack": ["powder_store", 30.2, -2.1],
+		"rack_looks": ["powder_store", 30.2, 4],
+		"drift": ["bridge", -0.9, 9],
+		"planks": ["far_path_start", 9, -3.2],
+		"planks_along": ["far_path_start", 20, 0],
+		"home": ["east_road_end", 1, 0],
+		"rock_front": ["rock_face", 2.6, 0],
+		"bell": ["far_path_start", 5.4, 4.2],
+		"bell_side": ["far_path_start", 5.0, 0],
+		"soup": ["rock_face", 117, -0.6],
+		"holes": ["niche", -2.0, 0],
+		"light_1": ["rock_face", 146, -4.4],
+		"light_2": ["rock_face", 149, -2.4],
+		"light_3": ["rock_face", 153, -4.0],
+		"light_4": ["rock_face", 156, -2.0],
+		"coming_1": ["rock_face", 46, 3],
+		"coming_2": ["rock_face", 47.5, 5],
+		"coming_3": ["rock_face", 49, 3.4],
+		"coming_4": ["rock_face", 50, 5.6],
+		"coming_5": ["rock_face", 40, 4],
+		"row_1": ["rock_face", 13, -2.6],
+		"row_2": ["rock_face", 13.5, -0.9],
+		"row_3": ["rock_face", 13.5, 0.9],
+		"row_4": ["rock_face", 13, 2.6],
+		"back_1": ["rock_face", 17, -3.6],
+		"back_2": ["rock_face", 18.5, -1.4],
+		"back_3": ["rock_face", 18.5, 1.8],
+		"back_4": ["rock_face", 17, 4.0],
+		"old_place": ["rock_face", 10, 4.4],
+		"old_goes": ["rock_face", 4.6, 1.5],
+		"inside_1": ["rock_through", 3.2, -0.7],
+		"inside_2": ["rock_through", 2.2, 0.6],
+		"inside_3": ["rock_through", 0.8, -0.5],
+		"out_1": ["rock_face", 3.4, -1.4],
+		"out_2": ["rock_face", 3.0, 0.2],
+		"out_3": ["rock_face", 1.4, -0.6],
+		"road_1": ["rock_through", -9, 2.4],
+		"road_2": ["rock_through", -10, -1.8],
+		"view": ["road_out", 6, 0.5],
+		"cloth_first": ["rock_through", -24, 4.6],
+		"cloth_last": ["road_out", 2, 5.5],
+		"door_side": ["empty_house_door", 1.6, -2.2]
+	},
+	"cast": {
+		"innkeeper": {
+			"kind": "wife",
+			"at": "innkeeper",
+			"towards": "start",
+			"seed": 37,
+			"ruddy": 1.4,
+			"lantern": true,
+			"moves": [
+				{
+					"on": "struck",
+					"at": "coming_1",
+					"towards": "rock_face",
+					"from": "light_1"
+				},
+				{
+					"on": "first_layer",
+					"at": "row_1",
+					"towards": "rock_face",
+					"from": "coming_1"
+				},
+				{
+					"on": "stood_aside",
+					"at": "back_1",
+					"towards": "rock_face"
+				},
+				{
+					"on": "morning",
+					"at": "door_side",
+					"towards": "empty_house_out"
+				}
+			]
+		},
+		"carpenter": {
+			"kind": "craftsman",
+			"at": "carpenter",
+			"towards": "carpenter_looks",
+			"seed": 12,
+			"moves": [
+				{
+					"on": "struck",
+					"at": "coming_4",
+					"towards": "rock_face",
+					"from": "light_4"
+				},
+				{
+					"on": "first_layer",
+					"at": "row_4",
+					"towards": "rock_face",
+					"from": "coming_4"
+				},
+				{
+					"on": "stood_aside",
+					"at": "back_4",
+					"towards": "rock_face"
+				}
+			]
+		},
+		"miller": {
+			"kind": "merchant",
+			"at": "coming_2",
+			"towards": "rock_face",
+			"seed": 5,
+			"lantern": true,
+			"on": "struck",
+			"from": "light_2",
+			"moves": [
+				{
+					"on": "first_layer",
+					"at": "row_2",
+					"towards": "rock_face",
+					"from": "coming_2"
+				},
+				{
+					"on": "stood_aside",
+					"at": "back_2",
+					"towards": "rock_face"
+				},
+				{
+					"on": "through",
+					"at": "road_1",
+					"towards": "rock_through"
+				}
+			]
+		},
+		"smith": {
+			"kind": "craftsman",
+			"at": "coming_3",
+			"towards": "rock_face",
+			"seed": 8,
+			"lantern": true,
+			"on": "struck",
+			"from": "light_3",
+			"moves": [
+				{
+					"on": "first_layer",
+					"at": "row_3",
+					"towards": "rock_face",
+					"from": "coming_3"
+				},
+				{
+					"on": "stood_aside",
+					"at": "back_3",
+					"towards": "rock_face"
+				},
+				{
+					"on": "through",
+					"at": "road_2",
+					"towards": "rock_through"
+				}
+			]
+		},
+		"old_woman": {
+			"kind": "wife",
+			"at": "old_place",
+			"towards": "rock_face",
+			"seed": 18,
+			"lantern": true,
+			"on": "hole",
+			"from": "coming_5",
+			"moves": [
+				{
+					"on": "stood_aside",
+					"at": "old_goes",
+					"towards": "rock_face"
+				}
+			]
+		},
+		"first_out": {
+			"kind": "craftsman",
+			"at": "inside_1",
+			"towards": "rock_face",
+			"seed": 21,
+			"on": "evening",
+			"moves": [
+				{
+					"on": "stood_aside",
+					"at": "out_1",
+					"towards": "row_2"
+				}
+			]
+		},
+		"second_out": {
+			"kind": "maid",
+			"at": "inside_2",
+			"towards": "rock_face",
+			"seed": 22,
+			"lantern": true,
+			"on": "evening",
+			"moves": [
+				{
+					"on": "stood_aside",
+					"at": "out_2",
+					"towards": "row_2"
+				}
+			]
+		},
+		"third_out": {
+			"kind": "elder",
+			"at": "inside_3",
+			"towards": "road_out",
+			"seed": 23,
+			"on": "evening",
+			"moves": [
+				{
+					"on": "stood_aside",
+					"at": "out_3",
+					"towards": "row_2"
+				}
+			]
+		}
+	},
+	"things": {
+		"spruce": {
+			"kind": "tree",
+			"at": "stump",
+			"towards": "over",
+			"high": 27,
+			"blows": 3,
+			"sets": ["spruce_falls"],
+			"sets_down": ["spruce_down"]
+		},
+		"birds": {
+			"kind": "birds",
+			"at": "in_the_gorge",
+			"along": "up_the_gorge",
+			"on": "spruce_down",
+			"after": 0.35,
+			"count": 240,
+			"depth": 12
+		},
+		"bridge": {
+			"kind": "cut_bridge",
+			"at": "gorge_way_end",
+			"towards": "far_path_start",
+			"left": 1.2,
+			"pier": 2.8,
+			"sets_laid": ["plank_near", "plank_far"],
+			"cut": "sawn"
+		},
+		"bell": {
+			"kind": "bell",
+			"at": "bell",
+			"towards": "bell_side",
+			"offer": "Ring the bell",
+			"offer_de": "Läuten",
+			"sets": ["bell_rang"]
+		},
+		"soup": {
+			"kind": "bowl",
+			"at": "soup",
+			"on": "evening"
+		},
+		"table": {
+			"kind": "table",
+			"at": "empty_house_door",
+			"places": 1,
+			"on": "laid_for_one"
+		},
+		"post": {
+			"kind": "post",
+			"at": "post",
+			"towards": "outwards",
+			"high": 3.4
+		},
+		"planks": {
+			"kind": "planks",
+			"at": "planks",
+			"towards": "planks_along",
+			"count": 2,
+			"used": ["plank_near", "plank_far"]
+		},
+		"kegs": {
+			"kind": "kegs",
+			"at": "kegs",
+			"towards": "kegs_look",
+			"count": 8,
+			"open": true
+		},
+		"rack": {
+			"kind": "rack",
+			"at": "rack",
+			"towards": "rack_looks",
+			"places": 6,
+			"left": 1
+		},
+		"drift": {
+			"kind": "log",
+			"at": "drift",
+			"sets": ["rode_the_log"]
+		},
+		"rock": {
+			"kind": "valley_rock",
+			"at": "rock_face",
+			"on": "evening",
+			"sets_struck": ["struck"],
+			"sets": ["first_layer", "hole", "open"],
+			"shut": "shut"
+		},
+		"knocking": {
+			"kind": "knocking",
+			"at": "rock_front",
+			"towards": "row_2",
+			"from_hour": 20.7,
+			"until_hour": 4.5,
+			"off": ["open", "shut"]
+		},
+		"hand": {
+			"kind": "hand",
+			"at": "rock_face",
+			"on": "hole",
+			"off": "open"
+		},
+		"cloths": {
+			"kind": "cloths",
+			"at": "cloth_first",
+			"towards": "cloth_last",
+			"count": 6,
+			"other": 4
+		}
+	},
+	"first": ["morning", "carpenter", "look_cut", "bell_answered", "soup", "lights", "look_spruce", "over_there", "look_kegs", "look_rack", "look_holes", "both_seen", "after_dark", "the_other_side", "lanterns", "may_leave", "gap", "nobody_left", "gap_alone", "door", "way_through", "nobody_inside"],
+	"steps": {
+		"morning": {
+			"do": "talk",
+			"to": "innkeeper",
+			"dead": "nothing",
+			"lines": [
+				{
+					"id": "morning_1",
+					"speaker": "innkeeper",
+					"gsw": "So. Au scho wach. S esch bald Mettag.",
+					"de": "So. Auch schon wach. Es ist bald Mittag.",
+					"en": "Well. Awake at last. It's nearly noon.",
+					"feeling": "glad",
+					"audio": null,
+					"reviewed": false
+				},
+				{
+					"id": "morning_2",
+					"speaker": "innkeeper",
+					"gsw": "D Strooss? Abe cho, hött z Nacht. De Bärg hed halt sini Luune.",
+					"de": "Die Strasse? Heruntergekommen, heute Nacht. Der Berg hat eben seine Launen.",
+					"en": "The road? Came down in the night. The mountain has its moods.",
+					"feeling": "worried",
+					"audio": null,
+					"reviewed": false
+				},
+				{
+					"id": "morning_3",
+					"speaker": "innkeeper",
+					"gsw": "Do goht jetz niemer meh use. Wotsch Soppe?",
+					"de": "Hier geht jetzt niemand mehr hinaus. Willst du Suppe?",
+					"en": "Nobody gets out of here now. Do you want soup?",
+					"feeling": "glad",
+					"audio": null,
+					"reviewed": false,
+					"answers": [
+						{
+							"sign": "nod",
+							"de": "Nicken",
+							"en": "Nod",
+							"goes": "nothing",
+							"reply": {
+								"id": "morning_nod",
+								"speaker": "innkeeper",
+								"gsw": "Gärn. S goht ufs Huus. Solang d do besch. ... Ond du besch jetz lang do.",
+								"de": "Gern. Es geht aufs Haus. Solange du da bist. ... Und du bist jetzt lange da.",
+								"en": "With pleasure. It's on the house. As long as you're here. ... And you'll be here a while.",
+								"feeling": "glad",
+								"audio": null,
+								"reviewed": false
+							}
+						},
+						{
+							"sign": "point",
+							"de": "Zum Pfahl drüben zeigen",
+							"en": "Point at the post over there",
+							"goes": "nothing",
+							"reply": {
+								"id": "morning_point",
+								"speaker": "innkeeper",
+								"gsw": "Det äne? Det esch nüt. ... No meh Soppe?",
+								"de": "Dort drüben? Dort ist nichts. ... Noch mehr Suppe?",
+								"en": "Over there? There's nothing there. ... More soup?",
+								"feeling": "doubtful",
+								"audio": null,
+								"reviewed": false
+							}
+						},
+						{
+							"sign": "shrug",
+							"de": "Mit den Schultern zucken",
+							"en": "Shrug",
+							"goes": "nothing",
+							"reply": {
+								"id": "morning_shrug",
+								"speaker": "innkeeper",
+								"gsw": "Genau. So hani s au gmacht.",
+								"de": "Genau. So habe ich es auch gemacht.",
+								"en": "Exactly. That's what I did, too.",
+								"feeling": "calm",
+								"audio": null,
+								"reviewed": false
+							}
+						}
+					]
+				}
+			]
+		},
+		"carpenter": {
+			"do": "talk",
+			"to": "carpenter",
+			"dead": "nothing",
+			"done": "nothing",
+			"sets": ["worms"],
+			"lines": [
+				{
+					"id": "carpenter_1",
+					"speaker": "carpenter",
+					"gsw": "D Brogg? Die esch fuul gsi. Wörm.",
+					"de": "Die Brücke? Die war faul. Würmer.",
+					"en": "The bridge? Rotten. Worms.",
+					"feeling": "calm",
+					"audio": null,
+					"reviewed": false
+				},
+				{
+					"id": "carpenter_2",
+					"speaker": "carpenter",
+					"gsw": "Es nöis Sägi? I? Nei. ... Die esch vom Nochber.",
+					"de": "Eine neue Säge? Ich? Nein. ... Die gehört dem Nachbarn.",
+					"en": "A new saw? Me? No. ... It's my neighbour's.",
+					"feeling": "worried",
+					"audio": null,
+					"reviewed": false
+				}
+			]
+		},
+		"look_cut": {
+			"do": "look",
+			"at": "cut",
+			"above": 0.2,
+			"near": 2.8,
+			"offer": "Look at the beams",
+			"offer_de": "Die Balken ansehen",
+			"words": "Smooth, and still pale.",
+			"words_de": "Glatt, und noch hell.",
+			"sets": ["bridge_was_sawn"],
+			"done": "carpenter_again"
+		},
+		"carpenter_again": {
+			"do": "talk",
+			"to": "carpenter",
+			"dead": "nothing",
+			"done": "nothing",
+			"lines": [
+				{
+					"id": "carpenter_3",
+					"speaker": "carpenter",
+					"gsw": "Glatt? ... Jo. Das send ordligi Wörm.",
+					"de": "Glatt? ... Ja. Das sind ordentliche Würmer.",
+					"en": "Smooth? ... Yes. They're tidy worms.",
+					"feeling": "afraid",
+					"audio": null,
+					"reviewed": false
+				}
+			]
+		},
+		"look_spruce": {
+			"do": "look",
+			"at": "stump",
+			"above": 1.0,
+			"near": 2.4,
+			"unless": "spruce_falls",
+			"offer": "Look at the trunk",
+			"offer_de": "Den Stamm ansehen",
+			"words": "Someone began to fell it, towards the other side. And stopped.",
+			"words_de": "Jemand hat angefangen, sie hinüber zu fällen. Und hat aufgehört.",
+			"done": "nothing"
+		},
+		"over_there": {
+			"do": "arrive",
+			"to": "over",
+			"near": 4.0,
+			"sets": ["was_across"],
+			"done": "nothing"
+		},
+		"look_kegs": {
+			"do": "look",
+			"at": "kegs",
+			"above": 0.6,
+			"near": 2.6,
+			"offer": "Look into the kegs",
+			"offer_de": "In die Fässer sehen",
+			"words": "Powder kegs. Eight of them, and swept clean.",
+			"words_de": "Pulverfässer. Acht, und sauber ausgewischt.",
+			"sets": ["kegs_empty"],
+			"done": "nothing"
+		},
+		"look_rack": {
+			"do": "look",
+			"at": "rack",
+			"above": 1.2,
+			"near": 2.6,
+			"offer": "Look at the pegs",
+			"offer_de": "Die Haken ansehen",
+			"words": "Rock drills. Room for six. One still hangs here.",
+			"words_de": "Steinbohrer. Platz für sechs. Einer hängt noch.",
+			"sets": ["drills_gone"],
+			"done": "nothing"
+		},
+		"look_holes": {
+			"do": "look",
+			"at": "holes",
+			"above": 1.5,
+			"near": 2.4,
+			"offer": "Look into the niche",
+			"offer_de": "In die Nische sehen",
+			"words": "Five round holes, as deep as an arm.",
+			"words_de": "Fünf runde Löcher, so tief wie ein Arm.",
+			"done": "nothing"
+		},
+		"both_seen": {
+			"do": "wait",
+			"facts": ["kegs_empty", "drills_gone"],
+			"done": "way_home"
+		},
+		"way_home": {
+			"do": "arrive",
+			"to": "home",
+			"near": 7.0,
+			"done": "evening",
+			"words": "Eight empty kegs, five missing drills. And the mountain came down by itself.",
+			"words_de": "Acht leere Fässer, fünf fehlende Bohrer. Und der Berg kam von selbst."
+		},
+		"evening": {
+			"do": "pass",
+			"hour": 21.3,
+			"seconds": 16,
+			"sets": ["evening"],
+			"words": "Quiet. And over by the rock, somebody is knocking.",
+			"words_de": "Still. Und drüben beim Felsen klopft jemand.",
+			"done": "nothing"
+		},
+		"after_dark": {
+			"do": "wait",
+			"facts": ["evening"],
+			"done": "listen"
+		},
+		"listen": {
+			"do": "look",
+			"at": "rock_front",
+			"above": 0.6,
+			"near": 3.2,
+			"unless": "first_layer",
+			"offer": "Put an ear to the stones",
+			"offer_de": "Das Ohr an die Steine legen",
+			"words": "Three strokes. A pause. Two. In between lie loose stones, work for a pickaxe.",
+			"words_de": "Drei Schläge. Eine Pause. Zwei. Dazwischen liegen lose Steine, Arbeit für einen Pickel.",
+			"done": "nothing"
+		},
+		"the_other_side": {
+			"do": "wait",
+			"facts": ["evening"],
+			"done": "behind"
+		},
+		"behind": {
+			"do": "arrive",
+			"to": "rock_through",
+			"near": 4.0,
+			"unless": "open",
+			"words": "Three people, grey up to their hair. They look at you as if you were the mountain.",
+			"words_de": "Drei Leute, grau bis ins Haar. Sie sehen dich an, als wärst du der Berg.",
+			"done": "nothing"
+		},
+		"bell_answered": {
+			"do": "wait",
+			"facts": ["bell_rang"],
+			"words": "The echo comes back. And then, from where the road was, five strokes.",
+			"words_de": "Das Echo kommt zurück. Und dann, von dort, wo die Strasse war, fünf Schläge.",
+			"done": "nothing"
+		},
+		"soup": {
+			"do": "wait",
+			"facts": ["evening"],
+			"done": "look_soup"
+		},
+		"look_soup": {
+			"do": "look",
+			"at": "soup",
+			"above": 0.3,
+			"near": 2.2,
+			"offer": "Look into the bowl",
+			"offer_de": "In die Schüssel sehen",
+			"words": "Soup, still warm. It trembles with every stroke. Nobody carried it any further.",
+			"words_de": "Suppe, noch warm. Bei jedem Schlag zittert sie. Weiter hat sie niemand getragen.",
+			"done": "nothing"
+		},
+		"lights": {
+			"do": "wait",
+			"facts": ["struck"],
+			"words": "Down by the houses, lanterns. They have heard you.",
+			"words_de": "Hinten bei den Häusern Laternen. Sie haben dich gehört.",
+			"done": "nothing"
+		},
+		"lanterns": {
+			"do": "wait",
+			"facts": ["first_layer"],
+			"done": "bar_the_way"
+		},
+		"bar_the_way": {
+			"do": "bar",
+			"who": {
+				"innkeeper": "fist",
+				"miller": "spear",
+				"smith": "cudgel",
+				"carpenter": "axe"
+			},
+			"at": "rock_front",
+			"near": 14,
+			"until": "hole",
+			"done": "nothing",
+			"gone": "nothing",
+			"lines": [
+				{
+					"id": "bar_1",
+					"speaker": "innkeeper",
+					"gsw": "Do besch du. D Soppe werd chalt.",
+					"de": "Da bist du. Die Suppe wird kalt.",
+					"en": "There you are. The soup's getting cold.",
+					"feeling": "worried",
+					"audio": null,
+					"reviewed": false
+				},
+				{
+					"id": "bar_2",
+					"speaker": "miller",
+					"gsw": "Zwölf Hüser send s. I ha grad nomol zellt.",
+					"de": "Zwölf Häuser sind es. Ich habe gerade nochmals gezählt.",
+					"en": "There are twelve houses. I've just counted them again.",
+					"feeling": "angry",
+					"audio": null,
+					"reviewed": false
+				},
+				{
+					"id": "bar_3",
+					"speaker": "carpenter",
+					"gsw": "Du weisch ned, was d do usegrabsch.",
+					"de": "Du weisst nicht, was du da ausgräbst.",
+					"en": "You don't know what you're digging out.",
+					"feeling": "afraid",
+					"audio": null,
+					"reviewed": false
+				},
+				{
+					"id": "bar_4",
+					"speaker": "smith",
+					"gsw": "D Bohrer hani gschmedet. Meh säg i ned.",
+					"de": "Die Bohrer habe ich geschmiedet. Mehr sage ich nicht.",
+					"en": "I forged the drills. I'll say no more.",
+					"feeling": "sad",
+					"audio": null,
+					"reviewed": false
+				},
+				{
+					"id": "bar_5",
+					"speaker": "miller",
+					"gsw": "Leg s ab, ond mer händ nüt gseh.",
+					"de": "Leg es ab, und wir haben nichts gesehen.",
+					"en": "Put it down, and we've seen nothing.",
+					"feeling": "worried",
+					"audio": null,
+					"reviewed": false
+				},
+				{
+					"id": "bar_6",
+					"speaker": "innkeeper",
+					"gsw": "Mer wänd jo au ned.",
+					"de": "Wir wollen ja auch nicht.",
+					"en": "We don't want to, either.",
+					"feeling": "sad",
+					"audio": null,
+					"reviewed": false
+				}
+			],
+			"last": {
+				"id": "bar_last",
+				"speaker": "innkeeper",
+				"gsw": "Chom. S hed no Soppe.",
+				"de": "Komm. Es hat noch Suppe.",
+				"en": "Come. There's soup left.",
+				"feeling": "tired",
+				"audio": null,
+				"reviewed": false
+			}
+		},
+		"may_leave": {
+			"do": "wait",
+			"facts": ["first_layer"],
+			"done": "turn_back"
+		},
+		"turn_back": {
+			"do": "arrive",
+			"to": "inn_out",
+			"near": 12,
+			"unless": ["all_dead", "open"],
+			"done": "closed"
+		},
+		"gap": {
+			"do": "wait",
+			"facts": ["hole"],
+			"words": "A gap, as wide as a hand. Behind it somebody coughs.",
+			"words_de": "Ein Spalt, so breit wie eine Hand. Dahinter hustet jemand.",
+			"done": "stones_back"
+		},
+		"stones_back": {
+			"do": "look",
+			"at": "rock_front",
+			"above": 0.6,
+			"near": 3.2,
+			"unless": ["all_dead", "open"],
+			"offer": "Put the stones back",
+			"offer_de": "Die Steine zurücklegen",
+			"words": "They fit.",
+			"words_de": "Sie passen.",
+			"sets": ["shut"],
+			"done": "closed"
+		},
+		"nobody_left": {
+			"do": "wait",
+			"facts": ["innkeeper_dead", "carpenter_dead", "miller_dead", "smith_dead"],
+			"sets": ["all_dead"],
+			"done": "turn_back_alone"
+		},
+		"turn_back_alone": {
+			"do": "arrive",
+			"to": "inn_out",
+			"near": 12,
+			"unless": "open",
+			"done": "alone"
+		},
+		"gap_alone": {
+			"do": "wait",
+			"facts": ["all_dead", "hole"],
+			"done": "stones_back_alone"
+		},
+		"stones_back_alone": {
+			"do": "look",
+			"at": "rock_front",
+			"above": 0.6,
+			"near": 3.2,
+			"unless": "open",
+			"offer": "Put the stones back",
+			"offer_de": "Die Steine zurücklegen",
+			"words": "They fit.",
+			"words_de": "Sie passen.",
+			"sets": ["shut"],
+			"done": "alone"
+		},
+		"door": {
+			"do": "wait",
+			"facts": ["open"],
+			"words": "The hole is as large as a door now, and you are standing in it.",
+			"words_de": "Das Loch ist jetzt so gross wie eine Tür, und du stehst darin.",
+			"done": "step_aside"
+		},
+		"step_aside": {
+			"do": "arrive",
+			"to": "rock_through",
+			"away": true,
+			"near": 16.5,
+			"sets": ["stood_aside"],
+			"done": "they_come"
+		},
+		"they_come": {
+			"do": "pass",
+			"seconds": 15,
+			"words": "Three. Not five.",
+			"words_de": "Drei. Nicht fünf.",
+			"done": "opened"
+		},
+		"way_through": {
+			"do": "wait",
+			"facts": ["open"],
+			"done": "go_through"
+		},
+		"go_through": {
+			"do": "arrive",
+			"to": "rock_through",
+			"near": 2.6,
+			"unless": "stood_aside",
+			"done": "gone_through"
+		},
+		"nobody_inside": {
+			"do": "wait",
+			"facts": ["open", "first_out_dead", "second_out_dead", "third_out_dead"],
+			"done": "nobody"
+		}
+	},
+	"ends": {
+		"opened": {
+			"text": "Three of the five plates have been used. Everyone who was at the rock is grey with dust,\nand everyone coughs. You too.",
+			"text_de": "Drei der fünf Teller sind gebraucht. Alle, die am Felsen waren, sind grau vom Staub,\nund alle husten. Du auch.",
+			"again": true,
+			"later": {
+				"hour": 6.4,
+				"at": "empty_house_out",
+				"towards": "empty_house_door",
+				"sets": ["morning"]
+			}
+		},
+		"closed": {
+			"text": "The knocking went on until morning. The soup is on the house.\nSo is the house: the table is laid for one.",
+			"text_de": "Das Klopfen dauerte bis zum Morgen. Die Suppe geht aufs Haus.\nDas Haus auch: Der Tisch ist für einen gedeckt.",
+			"again": true,
+			"later": {
+				"hour": 6.4,
+				"at": "empty_house_out",
+				"towards": "empty_house_door",
+				"sets": ["shut", "laid_for_one", "morning"]
+			}
+		},
+		"alone": {
+			"text": "The knocking went on until morning. Nobody else was there to hear it.",
+			"text_de": "Das Klopfen dauerte bis zum Morgen. Sonst war niemand mehr da, der es hörte.",
+			"again": true,
+			"later": {
+				"hour": 6.4,
+				"at": "empty_house_out",
+				"towards": "empty_house_door",
+				"sets": ["shut", "morning"]
+			}
+		},
+		"gone_through": {
+			"text": "Black cloths along the road, and on one pole somebody's washing.\nBack there the hole stays open, and people gather on both sides of it. You do not see who goes first.",
+			"text_de": "Schwarze Tücher an der Strasse, und an einer Stange hängt jemandes Wäsche.\nDort hinten bleibt das Loch offen, und auf beiden Seiten sammeln sich Leute. Du siehst nicht, wer zuerst geht.",
+			"again": true,
+			"later": {
+				"hour": 4.7,
+				"at": "view",
+				"towards": "rock_through",
+				"sets": ["through"]
+			}
+		},
+		"nobody": {
+			"text": "The hole is open. Nobody comes out, and nobody goes in.",
+			"text_de": "Das Loch ist offen. Niemand kommt heraus, und niemand geht hinein.",
+			"again": true
+		}
+	}
+}

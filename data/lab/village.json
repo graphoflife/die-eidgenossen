@@ -1,0 +1,25 @@
+{
+"about": "Recipe of the village on the platform of the lab, see scripts/lab/platforms/village_shape.gd for the names of places. After a change open tools/make_lab_village.tscn and press F6: it writes village_places.json. All words: docs/BUILDING_KIT.md, Houses.",
+"all": {"century": 15, "region": "hills", "mood": "warm", "wealth": 0.5, "age": 0.5, "density": 0.25},
+"square": {"near": "well", "radius": 6.0},
+"keep_in_sight": [],
+"ways": {"street": 1.5, "lane": 1.1, "field_way": 1.1},
+"houses": [
+	{"name": "inn", "kind": "inn", "roof": "tiles", "near": "inn", "at": "square", "size": 0.0, "wealth": 0.45, "build": "timber", "paint": "ochre"},
+	{"name": "chapel", "kind": "chapel", "near": "chapel", "yard": 2.2},
+	{"name": "smithy", "kind": "smithy", "roof": "shingles", "near": "smithy", "at": "way", "size": 0.2, "age": 0.6, "build": "logs"},
+	{"name": "farm", "kind": "farm", "roof": "shingles", "near": "farm", "at": "way", "size": 0.2, "wealth": 0.6, "mood": "bold"},
+	{"name": "weaver", "kind": "house", "roof": "tiles", "near": "upper", "at": "way", "size": 0.2, "wealth": 0.6, "region": "lowland", "build": "stone", "paint": "blue"},
+	{"name": "widow", "kind": "house", "roof": "weighted", "near": "lane", "at": "way", "size": 0.0, "wealth": 0.2, "age": 0.85, "build": "logs"}
+],
+"things": [
+	{"kind": "trough", "away": 3.8},
+	{"kind": "smithy", "by": "smithy"},
+	{"kind": "wood", "by": "inn"},
+	{"kind": "wood", "by": "widow"},
+	{"kind": "garden", "by": "weaver", "size": [4.0, 3.4]},
+	{"kind": "garden", "by": "farm", "size": [4.4, 3.6]},
+	{"kind": "hay", "by": "farm"},
+	{"kind": "washing", "by": "widow"}
+]
+}

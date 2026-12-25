@@ -6,10 +6,11 @@ extends MeshInstance3D
 ## Where the mountain roughly stands, x and z in metres of each place. From the
 ## Pilatus itself one sees the Stanserhorn wear it.
 const MOUNTAINS: Dictionary = {
-	&"lucerne": Vector2(-995, 1730),
 	&"rigi": Vector2(-18425, 9400),
 	&"pilatus": Vector2(7589, 4800),
-	&"entlebuch": Vector2(167, -945),
+	# The Brienzer Rothorn, at the end of the valley.
+	&"entlebuch_1478": Vector2(1739, 9227),
+	&"ranft_1478": Vector2(-2400, -11570),
 }
 ## The highest point within this many metres is taken, in true size.
 @export var search: float = 300.0

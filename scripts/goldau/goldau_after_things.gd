@@ -21,6 +21,10 @@ const SALVAGE: Array[Vector3] = [Vector3(-45, -40, 40), Vector3(97, 24, -60)]
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_place_of_the_dead()
 	_huts()
 	_lean_to()

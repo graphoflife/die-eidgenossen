@@ -1,0 +1,5 @@
+{"when": {"place": ["goldau_1807"], "year": [1806, 1830]},
+ "lines": [
+  {"id": "dark_g_thieves", "speaker": "digger", "when": {"trade": "digger"}, "gsw": "Es send au anderi do gsi go grabe. Die hend niemer gsuecht. Die hend Gäld gsuecht.", "de": "Es waren auch andere hier zum Graben. Die haben niemanden gesucht. Die haben Geld gesucht.", "en": "Others came to dig as well. They weren't looking for anyone. They were looking for money.", "feeling": "angry", "audio": null, "reviewed": false},
+  {"id": "dark_g_voice", "speaker": "digger", "when": {"trade": "digger"}, "gsw": "De erscht Tag hemmer no eine ghört. De zwöit au no. De dritt nömme.", "de": "Am ersten Tag haben wir noch jemanden gehört. Am zweiten auch. Am dritten nicht mehr.", "en": "The first day we could still hear someone. The second as well. Not the third.", "feeling": "sad", "audio": null, "reviewed": false}
+]}

@@ -1,0 +1,55 @@
+{
+	"name": "Against the clock",
+	"name_de": "Gegen die Uhr",
+	"text": "One slope, eleven gates, one clock. The ice on the steep part is not on your side. Miss a gate and the time does not count.",
+	"text_de": "Ein Hang, elf Tore, eine Uhr. Das Eis im Steilen ist nicht auf deiner Seite. Wer ein Tor auslässt, hat keine Zeit.",
+	"minutes": 2,
+	"begins": {
+		"place": "dev",
+		"year": 2026,
+		"season": "winter",
+		"hour": 10.5,
+		"weather": "clear"
+	},
+	"points": {
+		"top": [-368, -472]
+	},
+	"courses": {
+		"slope": {
+			"line": [[-368.0, -474], [-368.1, -454], [-366.9, -434], [-361.4, -414], [-354.8, -394], [-353.0, -374], [-355.1, -354], [-360.0, -334], [-366.6, -314], [-373.5, -294], [-379.2, -274], [-382.5, -254], [-382.7, -234], [-379.7, -214], [-374.1, -194], [-367.3, -174], [-360.6, -154], [-355.5, -134], [-353.1, -114], [-353.9, -94], [-360.4, -74], [-366.9, -54], [-368.0, -34], [-368.0, -14], [-368.0, 6]],
+			"start": 14.0,
+			"finish": 436.0,
+			"gate_width": 4.2,
+			"gates": [[50.4, -3.5], [89.9, 5], [130.3, -4.5], [170.0, 2], [205.6, 5], [243.9, -1], [276.5, -5], [301.7, 0], [355.8, -5], [387.9, 3.5], [419.4, 0]]
+		}
+	},
+	"first": "ride",
+	"steps": {
+		"ride": {
+			"do": "race",
+			"course": "slope",
+			"by": "race_skis",
+			"from": "top",
+			"done": "home",
+			"missed": "left_out",
+			"given_up": "stopped"
+		}
+	},
+	"ends": {
+		"home": {
+			"text": "The clock is satisfied. You need not be.",
+			"text_de": "Die Uhr ist zufrieden. Du musst es nicht sein.",
+			"again": true
+		},
+		"left_out": {
+			"text": "Fast. But the gates are not there for decoration.",
+			"text_de": "Schnell. Aber die Tore stehen nicht zur Zierde da.",
+			"again": true
+		},
+		"stopped": {
+			"text": "The slope is still there.",
+			"text_de": "Der Hang steht noch da.",
+			"again": true
+		}
+	}
+}

@@ -1,0 +1,53 @@
+{
+ "id": "aletsch_2025",
+ "name": "Moosfluh above the Aletsch glacier", "name_de": "Moosfluh am Aletsch",
+ "middle": [646900, 138500],
+ "fine": "aletsch",
+ "from": 1950,
+ "status": 2,
+ "shape": "res://scripts/benches/bench_shape.gd",
+ "scene": "res://scenes/aletsch_2025.tscn",
+ "words": "Up to the Moosfluh,\nand below lies the largest ice of the Alps",
+ "words_de": "Hinauf zur Moosfluh,\nunten liegt das grösste Eis der Alpen",
+ "notes": "Heights are measured; the edge of the ice is worked out from them and taken in a little, as it shrinks every year (tools/make_ice.py). The bench stands where OpenStreetMap has it (docs/BENCHES.md); how it looks, stones, sign and path are guessed. The cable car station, the bar and the boards behind the bench are left out.",
+ "landmarks": [
+  {"id": "bench", "en": "The bench", "de": "Beim Bänkli", "at": [646862, 138502], "turn": 12},
+  {"id": "ridge", "en": "On the ridge", "de": "Auf dem Grat", "at": [647240, 138740], "turn": 350}],
+ "bench": {
+  "points": "square",
+  "at": [646863, 138505],
+  "turn": 12,
+  "tree_line": 2230,
+  "summer_snow": 3000,
+  "larches": 0.45,
+  "turf_holds": 0.12,
+  "lime": 0.1,
+  "grazed": {"ahead": 3, "radius": 14, "share": 0.6},
+  "seat": {"style": "planks", "wide": 1.8, "color": "grey"},
+  "paths": [
+   {
+    "half": 1.0,
+    "tread": 0.2,
+    "open": true,
+    "points": [[512, -306], [440, -264], [350, -216], [260, -186], [200, -160], [150, -122], [100, -62], [50, -14], [0, 8], [-34, 10], [-80, 50], [-130, 92], [-200, 132], [-280, 176], [-360, 226], [-440, 264], [-512, 292]]
+   }],
+  "lanes": [{"points": [[-34, 10], [-36, 2], [-36.6, -2]], "tread": -0.2}],
+  "lone": [0, 0],
+  "signs": [{"point": [-28, 12.5], "name": "Moosfluh 2333 m", "arms": [["Bettmeralp", 120], ["Hohfluh", 236], ["Riederfurka", 236]]}],
+  "boulders": [[[-31.5, -6.5], [1.6, 0.9, 1.2]], [[-44, -10], [2.2, 1.1, 1.7]], [[-41, -17], [1.2, 0.7, 1.0]], [[-27, -15], [2.8, 1.4, 2.0]], [[-20, -4], [1.4, 0.8, 1.1]], [[-58, -6], [2.6, 1.5, 2.0]], [[-12, -26], [2.0, 1.1, 1.5]], [[-50, -32], [3.0, 1.7, 2.3]], [[8, -14], [1.7, 1.0, 1.4]], [[-66, 14], [1.3, 0.8, 1.0]], [[30, 6], [2.1, 1.2, 1.6]]],
+  "rubble": [[[-34, -14], 14, 45, 0.6], [[-14, -10], 22, 60, 0.9], [[-60, -10], 24, 60, 0.9]],
+  "things": [{"kind": "plate", "point": [-46, 4], "facing": 192}],
+  "bells": [],
+  "sounds": [
+   {"id": "waterfall", "bearing": 350, "db": -34, "loop": true, "pitch": 0.7},
+   {"id": "far_rockfall", "bearing": 330, "db": -20, "pause": [70, 260], "seasons": [1, 1, 0.8, 0.2]},
+   {"id": "far_rockfall", "bearing": 10, "db": -24, "pause": [120, 400], "seasons": [1, 1, 0.8, 0.2]},
+   {"id": "life_marmot", "bearing": 60, "db": -16, "pause": [70, 240], "hours": [7, 19], "seasons": [0.5, 1, 0.4, 0]}],
+  "peaks": [
+   ["Geisshorn", 320, 13, 3740, 5.5],
+   ["Rothorn", 350, 11, 3271, 4.4],
+   ["Grosses Wannenhorn", 20, 7.5, 3906, 11.3],
+   ["Eggishorn", 42, 6.5, 2926, 5.3],
+   ["Bettmerhorn", 50, 9, 2857, 3.2]]
+ }
+}

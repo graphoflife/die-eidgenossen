@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/flight_look.gd" id="1"]
+
+[node name="FlightLook" type="Node"]
+script = ExtResource("1")
+ways = Array[StringName]([&"lucerne_1478", &"entlebuch_1478"])
+pictures = false
+limit = 400.0

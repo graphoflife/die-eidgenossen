@@ -4,12 +4,14 @@ extends Node3D
 ## the world is like, and lets them live. Who they are: scripts/life/life_cast.gd.
 
 ## Share of the animals on each graphics level.
-const SHARES: Dictionary = {&"low": 0.5, &"medium": 0.8, &"high": 1.0}
+const SHARES: Dictionary = {&"low": 0.5, &"medium": 0.8, &"high": 1.0, &"very_high": 1.0}
 
 ## Longer frames are lived in several steps, so nobody runs past a burrow or
 ## through a wall when the picture stutters. Seconds.
 @export var longest_step: float = 0.05
-@export var most_steps: int = 10
+## In a frame longer than this many steps the animals simply do less: living
+## through all of it would make the next frame long as well.
+@export var most_steps: int = 3
 @export var mayflies: int = 70
 @export var moths: int = 7
 
@@ -31,12 +33,16 @@ static func share() -> float:
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	add_child(_marks)
 	_tracks.sense = sense
 	add_child(_tracks)
 	add_child(sounds)
 	add_child(_singers)
-	Season.changed.connect(_on_season_changed)
+	Ahead.listen(Season.changed, _on_season_changed)
 	_singers.sense = sense
 	_singers.sounds = sounds
 	_flowers = FlowerSpots.new(get_node_or_null("../Flowers"))
@@ -50,14 +56,27 @@ func _ready() -> void:
 		kind.marks = _marks
 		add_child(kind)
 		kind.prepare()
+	Sounds.prepare(_voices())
 	_add_swarm({where = InsectSwarm.Where.WATER, count = mayflies})
 	_traces.name = &"Traces"
 	_traces.sense = sense
 	add_child(_traces)
-	_traces.prepare(get_node_or_null("../Forest"))
+	_traces.prepare()
 	_traces.places.eaves = _perches.eaves()
 	# Dusk moths need warm light; the hamlet and the town have it.
 	_add_swarm({where = InsectSwarm.Where.WINDOW, count = moths, insect_size = 0.013, color = Color(0.62, 0.52, 0.38), box = Vector3(0.6, 0.6, 0.6), from_hour = 18.9, until_hour = 4.5})
+
+
+## Everything that may be heard in this place.
+func _voices() -> Array[StringName]:
+	var ids: Array[StringName] = [&"life_flutter", &"life_plop", &"life_frog", &"life_gull", &"life_raven"]
+	for kind: LifeKind in kinds.values():
+		var voice: Variant = kind.get(&"voice")
+		if voice != null and voice != &"":
+			ids.append("life_" + voice)
+	for singer: Dictionary in TreeSingers.SINGERS:
+		ids.append("life_" + singer.id)
+	return ids
 
 
 func _add_swarm(values: Dictionary) -> void:
@@ -75,6 +94,7 @@ func _on_season_changed(_id: StringName) -> void:
 
 func _exit_tree() -> void:
 	LifeCast.forget()
+	Sounds.forget_prepared()
 	TreeWood.forget()
 
 

@@ -84,11 +84,13 @@ func _ground(house: Dictionary, w: float, d: float, lean: float) -> void:
 	for side: int in range(1, 4):
 		var wide: float = w if side == 1 else d
 		var out: float = (d if side == 1 else w) * 0.5
+		if house.arcade and side > 1:
+			_open_side(side, w, d, out)
+			continue
 		var floor_wall := TownGroundFloor.new(_wall(side, w, d), _style, wide)
 		floor_wall.ground = [Vector2.ZERO, Vector2(ground[2], ground[3]), Vector2(ground[3], ground[0]), Vector2(ground[1], ground[2])][side]
 		floor_wall.beside = true
-		floor_wall.closed = house.arcade and side > 1
-		match sides[side] if not floor_wall.closed or sides[side] == COVERED else LucernePlan.Side.OPEN:
+		match sides[side]:
 			COVERED:
 				_brush.gloom(0.3, 0.5, 0.0, 3.0)
 				_wall(side, w, d).sheet(-wide * 0.5, -2.6, wide * 0.5, _style.ground_high, out, _style.ground)
@@ -96,6 +98,20 @@ func _ground(house: Dictionary, w: float, d: float, lean: float) -> void:
 				floor_wall.draw_front(out, 0.0, true)
 			_:
 				floor_wall.draw_plain(out)
+
+
+## Beside an arcade the wall ends at the shop fronts: one walks on under the next
+## house. A beam carries the floor above. The collision is open here too.
+func _open_side(side: int, w: float, d: float, out: float) -> void:
+	const BEAM_LOW: float = 2.42
+	# The street lies to the right on the left side, and the other way round.
+	var way: float = 1.0 if side == 2 else -1.0
+	var back: float = -way * d * 0.5
+	var shops: float = way * (d * 0.5 - ARCADE_DEPTH)
+	var wall: HouseBrush = _wall(side, w, d)
+	wall.gloom(0.1, 0.3, 0.0, 3.0)
+	wall.sheet(minf(back, shops), -2.6, maxf(back, shops), _style.ground_high, out, _style.ground)
+	wall.slab(Vector3(shops + way * ARCADE_DEPTH * 0.5, (BEAM_LOW + _style.ground_high) * 0.5, out - 0.12), Vector3(ARCADE_DEPTH, _style.ground_high - BEAM_LOW, 0.24), _style.beam)
 
 
 ## Back and sides of an upper floor. The front leans out, so the sides grow.

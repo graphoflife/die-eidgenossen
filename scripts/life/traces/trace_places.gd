@@ -29,9 +29,10 @@ enum Print {ROE, FOX, BIRD, CATTLE, DUCK, SOLE, TRODDEN, SPLASH}
 @export var sheet_webs: float = 0.55
 
 var sense: Surroundings
-var forest: Node
 var eaves: Array[Transform3D] = []
 
+var _makers: Array[StringName] = [&"_molehills", &"_ant_hill", &"_den", &"_marmot_den", &"_deer_trail", &"_feathers", &"_antler", &"_bones", &"_shells",
+		&"_pasture", &"_shore", &"_wheel_web", &"_sheet_webs", &"_below_eaves", &"_in_trees"]
 var _shape: TerrainShape = TerrainShape.shared()
 var _town: bool = _shape.is_town()
 var _rng := RandomNumberGenerator.new()
@@ -41,15 +42,23 @@ var _into: Dictionary = {}
 
 ## Fills one cell: name of the trace > list of [Transform3D, custom, colour].
 func fill(cell: Vector2i, into: Dictionary) -> void:
+	for i: int in _makers.size():
+		fill_part(cell, i, into)
+
+
+func parts() -> int:
+	return _makers.size()
+
+
+## One kind of trace only, so that a cell can be spread over several frames.
+func fill_part(cell: Vector2i, part: int, into: Dictionary) -> void:
 	_into = into
 	_corner = Vector2(cell) * CELL
 	if not sense.is_inside_land(_corner.x + CELL * 0.5, _corner.y + CELL * 0.5):
 		return
 	# Each kind has its own dice: more of one never moves another.
-	var makers: Array[Callable] = [_molehills, _ant_hill, _den, _marmot_den, _deer_trail, _feathers, _antler, _bones, _shells, _pasture, _shore, _wheel_web, _sheet_webs, _below_eaves, _in_trees]
-	for i: int in makers.size():
-		_rng.seed = hash([cell, i, PLACEMENT_SEED, _town])
-		makers[i].call()
+	_rng.seed = hash([cell, part, PLACEMENT_SEED, _town])
+	call(_makers[part])
 
 
 # --- Helpers -------------------------------------------------------------------
@@ -376,7 +385,7 @@ func _below_eaves() -> void:
 
 
 func _in_trees() -> void:
-	var trees: Array[Array] = TreeWood.in_area(forest, Rect2(_corner, Vector2.ONE * CELL))
+	var trees: Array[Array] = TreeWood.in_area(Rect2(_corner, Vector2.ONE * CELL))
 	if trees.is_empty():
 		return
 	if _dice(nests):

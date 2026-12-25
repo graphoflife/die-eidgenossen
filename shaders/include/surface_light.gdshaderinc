@@ -5,6 +5,13 @@
 // and normal, and that first time no pattern is looked up for them.
 #include "sun_light.gdshaderinc"
 
+// With #define ROOFED_SURFACE fragment() also sets open_air: 0 in a closed room, where
+// neither meadow nor sky lights the shade.
+#ifdef ROOFED_SURFACE
+varying float open_air;
+const float ROOM_FILL = 0.10;
+#endif
+
 #ifdef FINE_SURFACE
 varying vec3 fine_normal;
 varying float fine_rough;
@@ -40,13 +47,17 @@ void light() {
 	float rim = 1.0 - clamp(dot(facet, VIEW), 0.0, 1.0);
 	DIFFUSE_LIGHT += incoming * against * rim * rim * rim * 0.45 / PI;
 	if (LIGHT_IS_DIRECTIONAL) {
+		float open_share = 1.0;
+#ifdef ROOFED_SURFACE
+		open_share = mix(ROOM_FILL, 1.0, open_air);
+#endif
 		// Shaded sides: warm light from the sunny ground below, blue from above.
 		float up = dot(facet, VIEW_MATRIX[1].xyz) * 0.5 + 0.5;
 		float high = clamp(dot(LIGHT, VIEW_MATRIX[1].xyz) * 1.6, 0.0, 1.0);
-		DIFFUSE_LIGHT += LIGHT_COLOR * unblocked * (GROUND_BOUNCE * (1.0 - up) * high + SKY_FILL * up) / PI;
+		DIFFUSE_LIGHT += LIGHT_COLOR * open_share * unblocked * (GROUND_BOUNCE * (1.0 - up) * high + SKY_FILL * up) / PI;
 		// Moonlight is too weak for this, so nights stay dark.
 		float daylight = clamp(LIGHT_COLOR.r / PI - 0.5, 0.0, 1.0);
-		DIFFUSE_LIGHT += LIGHT_COLOR * (1.0 - ATTENUATION * unblocked) * daylight * mix(SHADE_FILL_BELOW, SHADE_FILL_ABOVE, up) / PI;
+		DIFFUSE_LIGHT += LIGHT_COLOR * open_share * (1.0 - ATTENUATION * unblocked) * daylight * mix(SHADE_FILL_BELOW, SHADE_FILL_ABOVE, up) / PI;
 	}
 	vec3 halfway = normalize(VIEW + LIGHT);
 	float a = max(rough_here * rough_here, 0.003);

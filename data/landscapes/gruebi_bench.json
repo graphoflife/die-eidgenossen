@@ -1,0 +1,26 @@
+{
+ "id": "gruebi_bench",
+ "kind": "bench",
+ "name": "Gruebi Tannen",
+ "name_de": "Gruebi Tannen",
+ "under": "797 m, above Sisikon",
+ "under_de": "797 m, ob Sisikon",
+ "text": "The Rütli is two kilometres away and exactly hidden behind the meadow. The farmhouse next door has been here since 1609 and never mentioned it.",
+ "text_de": "Das Rütli ist zwei Kilometer entfernt und liegt genau hinter der Wiese. Das Bauernhaus nebenan steht seit 1609 da und hat nie etwas gesagt.",
+ "middle": [689985, 201795],
+ "region": "gruebi_2025",
+ "year": 2025,
+ "season": "spring",
+ "hour": 16.2,
+ "weather": "clear",
+ "scene": "res://scenes/landscape_bench.tscn",
+ "minutes": 5,
+ "status": 1,
+ "look": {"turn": 205, "down": 5, "back": 3.6, "aside": 0.8},
+ "moods": [
+  {"name": "May afternoon", "name_de": "Nachmittag im Mai", "season": "spring", "hour": 16.2, "weather": "clear"},
+  {"name": "Morning", "name_de": "Morgen", "season": "summer", "hour": 8.0, "weather": "clear"},
+  {"name": "First of August", "name_de": "Erster August", "season": "summer", "hour": 20.0, "weather": "clear", "look": {"turn": 250, "down": 4, "back": 3.6, "aside": -0.8}},
+  {"name": "Föhn", "name_de": "Föhn", "season": "autumn", "hour": 14.0, "weather": "foehn"},
+  {"name": "Winter", "name_de": "Winter", "season": "winter", "hour": 14.5, "weather": "clear"}]
+}

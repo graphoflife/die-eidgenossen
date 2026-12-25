@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/walk_frames.gd" id="1"]
+
+[node name="WalkFrames" type="Node"]
+script = ExtResource("1")
+place = &"goldau_1478"
+quality = &"high"
+settle_seconds = 1.0

@@ -24,6 +24,11 @@ class Lie:
 @export var scared: float = 0.35
 @export var legend_chance: float = 0.035
 
+## Up to this width, metres, running water has the fish of a brook.
+const BROOK_WIDEST: float = 15.0
+## A cast that lands so near the bank still counts as in the river.
+const BANK: float = 2.0
+
 var lies: Array[Lie] = []
 var water: Vector3
 
@@ -66,10 +71,12 @@ func _ready() -> void:
 ## Lake or pond, river, brook: which fish can be here at all?
 static func water_at(at: Vector3) -> Vector3:
 	var shape: TerrainShape = TerrainShape.shared()
-	if shape is EntlebuchShape:
-		return Vector3(1, 0, 0) if (shape as EntlebuchShape).lake_ratio(at.x, at.z) < 1.1 else Vector3(0, 0, 1)
 	if shape is LucerneShape:
 		return Vector3(1, 0, 0) if at.x > -90.0 else Vector3(0, 1, 0)
+	if shape is TrueShape and not shape.is_still_water(at.x, at.z):
+		var river: Vector4 = (shape as TrueShape).shores.river_at(at.x, at.z)
+		if river.x < BANK:
+			return Vector3(0, 1, 0) if river.w * 2.0 > BROOK_WIDEST else Vector3(0, 0, 1)
 	return Vector3(1, 0, 0)
 
 

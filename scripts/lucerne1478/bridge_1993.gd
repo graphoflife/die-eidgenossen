@@ -7,6 +7,6 @@ func _ready() -> void:
 	var body := StaticBody3D.new()
 	add_child(body)
 	var sketch := MeshSketch.new()
-	WaterTower.build(sketch, body, Plan1478.site("wasserturm"), 7.5)
+	WaterTower.build(sketch, body, Plan1478.site("wasserturm"))
 	BuildingParts.add_mesh(self, sketch)
 	add_child(ChapelBridge.new())

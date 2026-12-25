@@ -45,7 +45,7 @@ func act(animal: Animal, delta: float) -> void:
 	animal.gone = animal.leaving and sense.hidden(animal.at)
 	if sense.danger(animal.at, shyness) or animal.left <= 0.0:
 		animal.left = randf_range(6.0, 30.0)
-		var away: Vector3 = animal.at - sense.person
+		var away: Vector3 = animal.at - sense.threat(animal.at)
 		away.y = 0.0
 		for i: int in 6:
 			var goal: Vector3 = animal.at + away.normalized().rotated(Vector3.UP, randf_range(-1.2, 1.2)) * randf_range(0.5, 1.3)

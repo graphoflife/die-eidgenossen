@@ -153,13 +153,31 @@ func _test_heavy() -> void:
 		await _wait(0.8)
 	_check("a held cut waits and lands twice as hard", waits and before - _yard.master.me.hits_left == 2, "%d hits, waited %s, last seen %.2f m away, %s" % [before - _yard.master.me.hits_left, waits, _yard.master.global_position.distance_to(_player.global_position), FightMind.Act.keys()[_yard.master.mind.act]])
 	await _wait(0.8)
-	before = _yard.master.me.hits_left
+	# He neither strikes nor guards now: a hit of his would take the guard down for a moment.
 	_yard.master.global_position = _player.global_position + Vector3(0, 0, -1.7)
-	await _tap(&"use")
-	await _wait(0.12)
+	_yard.master.me.play.break_off(0.0)
+	_yard.master.set_physics_process(false)
+	_yard.master.set_process(false)
+	before = _yard.master.me.hits_left
+	await get_tree().process_frame
+	Input.action_press(&"use")
+	await _wait(0.35)
 	Input.action_press(&"aim")
-	await _wait(0.6)
-	_check("a cut can be broken off into a guard", _yard.master.me.hits_left == before and skill.play.parrying, "")
+	await _wait(0.2)
+	Input.action_release(&"use")
+	await _wait(0.4)
+	_check("a raised cut can be broken off into a guard", _yard.master.me.hits_left == before and skill.play.parrying, "")
+	_release()
+	await _wait(0.5)
+	# A press right after a timer would be missed.
+	await get_tree().process_frame
+	Input.action_press(&"use")
+	await _wait(0.1)
+	Input.action_release(&"use")
+	await _wait(0.8)
+	_check("without the guard the same cut lands", _yard.master.me.hits_left < before, "")
+	_yard.master.set_physics_process(true)
+	_yard.master.set_process(true)
 	_release()
 	_player.put_away()
 	await _peace()

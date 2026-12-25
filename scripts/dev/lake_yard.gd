@@ -4,6 +4,7 @@ extends Node3D
 
 const JETTY := Vector2(194.0, 60.0)
 const JETTY_LONG: float = 16.0
+const BERTH := Vector3(JETTY.x + 4.5, LakeBay.LEVEL, JETTY.y + 3.2)
 
 var ground: PracticeGround
 var bed := LakeBed.new()
@@ -19,11 +20,21 @@ func _ready() -> void:
 	add_child(bed)
 	_build_jetty()
 	_moor()
-	ground.add_station(&"diving", JETTY + Vector2(-8.0, -4.5), -90.0, "Diving", "Hear what lies down there", func() -> void: Lesson.remark("dive_station", 10.0))
+	ground.add_station(&"diving", JETTY + Vector2(-8.0, -4.5), -90.0, "Diving", "How it works", HowTo.show.bind(&"swimming"))
+
+
+## The ship at the jetty, and everything lost on the bed again.
+func make_ready() -> void:
+	ship.velocity = Vector3.ZERO
+	ship.moored = true
+	ship.sail.wanted = 0.0
+	ship.position = BERTH
+	ship.rotation = Vector3(0, -PI * 0.5, 0)
+	bed.lose_again()
 
 
 func _moor() -> void:
-	ship.position = Vector3(JETTY.x + 4.5, LakeBay.LEVEL, JETTY.y + 3.2)
+	ship.position = BERTH
 	ship.rotation.y = -PI * 0.5
 	add_child(ship)
 	var small := RowingBoat.new()

@@ -9,6 +9,8 @@ uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
 uniform sampler2D hand_paint : source_color, repeat_disable, filter_linear_mipmap;
 const vec3 HAND_AVERAGE = vec3(0.673, 0.344, 0.223);
 instance uniform float snowed : instance_index(0) = 0.0;
+// Dirt, 0-1, see Figure.soil().
+instance uniform float dirt : instance_index(4) = 0.0;
 global uniform float wetness;
 varying vec3 lit_pos;
 varying vec3 up_normal;
@@ -80,6 +82,14 @@ void fragment() {
 		color = kind == 0 ? seam(color, UV, near) : color;
 		float limp = kind == 8 ? 0.6 : 1.0;
 		n = bumped(n, VERTEX, UV, gathers + noise_slope(noise_tex, UV, vec2(2.6, 1.5), 0.010 * limp) + noise_slope(noise_tex, UV, vec2(9.0, 6.0), 0.0045 * near));
+		if (kind == 12) {
+			// Knitted: ribs that run down, small loops across from close.
+			float rib = fract(UV.x / 0.0072) - 0.5;
+			float seen = smoothstep(0.55, 0.20, fwidth(UV.x / 0.0072));
+			float loops = sin(UV.y * 1150.0 + sign(rib) * 1.2) * near * smoothstep(2.2, 0.8, fwidth(UV.y * 1150.0));
+			color *= 1.0 + seen * (0.16 - 0.62 * abs(rib) * abs(rib) * 2.0) + 0.10 * loops;
+			n = bumped(n, VERTEX, UV, vec2(-rib * 1.1 * seen, 0.0));
+		}
 		if (kind == 9) {
 			float tuft = texture(noise_tex, UV * vec2(24.0, 11.0)).r;
 			color *= 0.45 + 1.15 * tuft;
@@ -93,6 +103,9 @@ void fragment() {
 			BACKLIGHT = color * 0.22;
 		}
 		rough = mix(0.95, 0.62, soaked);
+	}
+	if (dirt > 0.0) {
+		soiled(color, UV, dirt, noise_tex);
 	}
 	float lying = snowed * smoothstep(0.35, 0.75, up_normal.y + (texture(noise_tex, UV * 3.0).r - 0.5) * 0.8);
 	lying *= in_room(lit_pos) || kind == 2 || kind == 10 || !FRONT_FACING ? 0.0 : 1.0;

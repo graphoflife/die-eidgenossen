@@ -1,0 +1,25 @@
+{
+ "id": "oeschinensee_bench",
+ "kind": "bench",
+ "name": "Oeschinensee",
+ "name_de": "Oeschinensee",
+ "under": "1757 m, above Kandersteg",
+ "under_de": "1757 m, ob Kandersteg",
+ "text": "Millions have liked this bench. It seats three. The lake below has no visible way out, and after a while you understand it.",
+ "text_de": "Millionen haben dieses Bänkli gelikt. Platz hat es für drei. Der See hat keinen sichtbaren Abfluss, und nach einer Weile versteht man ihn.",
+ "middle": [622499, 150493],
+ "region": "oeschinensee_2025",
+ "year": 2025,
+ "season": "summer",
+ "hour": 12.5,
+ "weather": "clear",
+ "scene": "res://scenes/landscape_bench.tscn",
+ "minutes": 5,
+ "status": 1,
+ "look": {"turn": 205, "down": 6, "back": 3.6, "aside": 0.8},
+ "moods": [
+  {"name": "Midday", "name_de": "Mittag", "season": "summer", "hour": 12.5, "weather": "clear"},
+  {"name": "Late light", "name_de": "Spätes Licht", "season": "summer", "hour": 17.8, "weather": "fair", "look": {"turn": 226, "down": 6, "back": 3.6, "aside": -0.8}},
+  {"name": "Rain drawing off", "name_de": "Abziehender Regen", "season": "summer", "hour": 15.0, "weather": "broken_layers", "wet": true},
+  {"name": "Morning", "name_de": "Morgen", "season": "summer", "hour": 9.6, "weather": "clear"}]
+}

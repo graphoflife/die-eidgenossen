@@ -193,7 +193,7 @@ func hear_shot(from: Vector3) -> void:
 
 # --- A hit -------------------------------------------------------------------------
 
-func take_hit(clean: bool) -> void:
+func take_shot(clean: bool) -> void:
 	var animal: Animal = body.animal
 	if animal == null or struck != null:
 		return
@@ -264,3 +264,16 @@ func _fall(animal: Animal, delta: float) -> void:
 func take_away() -> void:
 	if struck != null:
 		struck.gone = true
+
+
+# --- Any other blow, see Hit ------------------------------------------------------
+
+## For arrows it has a body of its own, which knows where the heart is.
+func hit_spots(at: Vector3, reach: float) -> Array[HitSpot]:
+	return super(at, reach).filter(func(spot: HitSpot) -> bool: return body == null or spot.key != body.animal)
+
+
+func take_hit(hit_by: Hit) -> StringName:
+	if hit_by.missile == null:
+		take_shot(true)
+	return &"flesh"

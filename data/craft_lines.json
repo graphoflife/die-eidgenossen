@@ -281,189 +281,18 @@
  {
   "id": "rock_intro_1",
   "speaker": "quarrywoman",
-  "gsw": "Wer nor druf hout, macht Lärm. Lueg zerscht, wo n er sälber usenand wott.",
-  "de": "Wer nur draufhaut, macht Lärm. Schau zuerst, wo er selber auseinander will.",
-  "en": "Hitting makes noise. First look where it wants to come apart.",
+  "gsw": "Hau druf, bes er verspringt. Mänge het öppis Schöns im Buuch.",
+  "de": "Schlag drauf, bis er zerspringt. Mancher hat etwas Schönes im Bauch.",
+  "en": "Hit it until it bursts. Some of them carry something pretty in the belly.",
   "audio": null,
   "reviewed": false
  },
  {
-  "id": "rock_intro_2",
-  "speaker": "quarrywoman",
-  "gsw": "En Schrond, wo quer dor d Lage lauft, esch nor Huut. Dä, wo dore gohd, esch dine.",
-  "de": "Ein Riss, der quer durch die Lagen läuft, ist nur Haut. Der, der durchgeht, ist deiner.",
-  "en": "A crack across the layers is only skin. The one that goes through is yours.",
-  "audio": null,
-  "reviewed": false
- },
- {
-  "id": "rock_intro_3",
-  "speaker": "quarrywoman",
-  "gsw": "Drü Löcher, drü Chiil. Ond alli glich tüüf.",
-  "de": "Drei Löcher, drei Keile. Und alle gleich tief.",
-  "en": "Three holes, three wedges. And all to the same depth.",
-  "audio": null,
-  "reviewed": false
- },
- {
-  "id": "rock_intro_4",
-  "speaker": "quarrywoman",
-  "gsw": "Ond lueg ufe! Was obe loos esch, chond abe. Emmer.",
-  "de": "Und schau nach oben! Was oben lose ist, kommt herunter. Immer.",
-  "en": "And look up! Whatever is loose up there comes down. Always.",
-  "audio": null,
-  "reviewed": false
- },
- {
-  "id": "rock_read_1",
-  "speaker": "quarrywoman",
-  "gsw": "Nöcher. Chlopf dra ond los.",
-  "de": "Näher. Klopf daran und hör hin.",
-  "en": "Closer. Knock on it and listen.",
-  "audio": null,
-  "reviewed": false
- },
- {
-  "id": "rock_good_1",
-  "speaker": "quarrywoman",
-  "gsw": "Hesch ghört? So tönt e Stei, wo nogid.",
-  "de": "Gehört? So tönt ein Stein, der nachgibt.",
-  "en": "Hear that? That is the sound of a stone giving in.",
-  "audio": null,
-  "reviewed": false
- },
- {
-  "id": "rock_wrong_1",
-  "speaker": "quarrywoman",
-  "gsw": "Do brichsch nor de Pickel. Ond d Zähn.",
-  "de": "Da brichst du nur den Pickel. Und die Zähne.",
-  "en": "There you only break the pick. And your teeth.",
-  "audio": null,
-  "reviewed": false
- },
- {
-  "id": "rock_loose_1",
-  "speaker": "quarrywoman",
-  "gsw": "Obacht, vo obe!",
-  "de": "Achtung, von oben!",
-  "en": "Look out, above!",
-  "audio": null,
-  "reviewed": false
- },
- {
-  "id": "rock_toes_1",
-  "speaker": "quarrywoman",
-  "gsw": "Besch no ganz? Jetz weisch, was obe heisst.",
-  "de": "Bist du noch ganz? Jetzt weisst du, was oben heisst.",
-  "en": "Still in one piece? Now you know what above means.",
-  "audio": null,
-  "reviewed": false
- },
- {
-  "id": "rock_wedges_1",
-  "speaker": "quarrywoman",
-  "gsw": "Drü schöni Löcher. Jetz d Chiil ine.",
-  "de": "Drei schöne Löcher. Jetzt die Keile hinein.",
-  "en": "Three nice holes. Now put the wedges in.",
-  "audio": null,
-  "reviewed": false
- },
- {
-  "id": "rock_evenly_1",
-  "speaker": "quarrywoman",
-  "gsw": "Schön der Reihe noh. Wenn eine voruus wott, gumpet er use.",
-  "de": "Schön der Reihe nach. Wenn einer voraus will, springt er heraus.",
-  "en": "One after the other. If one runs ahead, it jumps out.",
-  "audio": null,
-  "reviewed": false
- },
- {
-  "id": "rock_even_1",
-  "speaker": "quarrywoman",
-  "gsw": "Do hesch s. Eine elei hebt ned. Das esch bi de Lüüt gliich.",
-  "de": "Da hast du es. Einer allein hält nicht. Das ist bei den Leuten gleich.",
-  "en": "There. One alone does not hold. Same as with people.",
-  "audio": null,
-  "reviewed": false
- },
- {
-  "id": "rock_cracks_1",
-  "speaker": "quarrywoman",
-  "gsw": "Los! Er redt. Zrogg!",
-  "de": "Hör! Er redet. Zurück!",
-  "en": "Listen! It is talking. Back!",
-  "audio": null,
-  "reviewed": false
- },
- {
-  "id": "rock_open_1",
-  "speaker": "quarrywoman",
-  "gsw": "Do inne esch no niemer gsi. Lueg s wiisse Band aa.",
-  "de": "Da drin ist noch niemand gewesen. Schau dir das weisse Band an.",
-  "en": "Nobody has ever been in there. Look at the white band.",
-  "audio": null,
-  "reviewed": false
- },
- {
-  "id": "rock_full_1",
-  "speaker": "quarrywoman",
-  "gsw": "Voll. Gang mit em Ohr em Band noh.",
-  "de": "Voll. Geh mit dem Ohr dem Band nach.",
-  "en": "Solid. Follow the band with your ear.",
-  "audio": null,
-  "reviewed": false
- },
- {
-  "id": "rock_hollow_1",
-  "speaker": "quarrywoman",
-  "gsw": "Hohl! Do hockt öppis dehinder.",
-  "de": "Hohl! Da sitzt etwas dahinter.",
-  "en": "Hollow! Something sits behind it.",
-  "audio": null,
-  "reviewed": false
- },
- {
-  "id": "rock_crystals_1",
-  "speaker": "quarrywoman",
-  "gsw": "Heiligi Barbara. Strahle! Jetz ganz sachte, nor aatüpfle.",
-  "de": "Heilige Barbara. Strahlen! Jetzt ganz sachte, nur antippen.",
-  "en": "Saint Barbara. Crystals! Now very gently, only tap them.",
-  "audio": null,
-  "reviewed": false
- },
- {
-  "id": "rock_broken_1",
-  "speaker": "quarrywoman",
-  "gsw": "Das esch jetz tüürs Salz.",
-  "de": "Das ist jetzt teures Salz.",
-  "en": "That is now expensive salt.",
-  "audio": null,
-  "reviewed": false
- },
- {
-  "id": "rock_fine_1",
-  "speaker": "quarrywoman",
-  "gsw": "Ganz, ond klar wie s Märzewasser. De Händler vo Mailand zahlt der es Chueli.",
-  "de": "Ganz, und klar wie das Wasser im März. Der Händler aus Mailand zahlt dir eine Kuh.",
-  "en": "Whole, and clear as water in March. The dealer from Milan will pay you a cow.",
-  "audio": null,
-  "reviewed": false
- },
- {
-  "id": "rock_some_1",
-  "speaker": "quarrywoman",
-  "gsw": "Es langed för nes guets Paar Schue. S nöchscht Mol liechter.",
-  "de": "Es reicht für ein gutes Paar Schuhe. Das nächste Mal leichter.",
-  "en": "Enough for a good pair of shoes. Lighter next time.",
-  "audio": null,
-  "reviewed": false
- },
- {
-  "id": "rock_none_1",
-  "speaker": "quarrywoman",
-  "gsw": "Ewig gwachse, ond du hesch es Vaterunser brucht.",
-  "de": "Ewig gewachsen, und du hast ein Vaterunser lang gebraucht.",
-  "en": "It grew for ages, and you needed one Our Father.",
+  "id": "fell_easy_1",
+  "speaker": "woodcutter",
+  "gsw": "Do hesch d Axt. Hau, bes er gheit. Er gheit vo der wäg, ned uf di.",
+  "de": "Da hast du die Axt. Schlag, bis er fällt. Er fällt von dir weg, nicht auf dich.",
+  "en": "Here is the axe. Hit until it falls. It falls away from you, not on you.",
   "audio": null,
   "reviewed": false
  },
@@ -473,24 +302,6 @@
   "gsw": "Rächti Hand a Gort, linggi is Hosebei. Ond losloh tuet kene.",
   "de": "Rechte Hand an den Gurt, linke ans Hosenbein. Und loslassen tut keiner.",
   "en": "Right hand on the belt, left on the leg of the breeches. And nobody lets go.",
-  "audio": null,
-  "reviewed": false
- },
- {
-  "id": "swing_intro_2",
-  "speaker": "wrestler",
-  "gsw": "Ned rupfe. I be schwärer als du. Wart, bes i sälber gang, ond de hilfsch mer.",
-  "de": "Nicht reissen. Ich bin schwerer als du. Warte, bis ich selber gehe, und dann hilfst du mir.",
-  "en": "No jerking. I am heavier than you. Wait until I move by myself, then help me along.",
-  "audio": null,
-  "reviewed": false
- },
- {
-  "id": "swing_intro_3",
-  "speaker": "wrestler",
-  "gsw": "Wenn i schnuufe wie ne Muni, chond s vo mer. De gägehalte.",
-  "de": "Wenn ich schnaufe wie ein Stier, kommt es von mir. Dann dagegenhalten.",
-  "en": "When I snort like a bull, it comes from me. Then lean against it.",
   "audio": null,
   "reviewed": false
  },
@@ -518,15 +329,6 @@
   "gsw": "Z früeh. I be jo no gar ned onderwägs.",
   "de": "Zu früh. Ich bin ja noch gar nicht unterwegs.",
   "en": "Too early. I am not even on my way yet.",
-  "audio": null,
-  "reviewed": false
- },
- {
-  "id": "swing_wrong_1",
-  "speaker": "wrestler",
-  "gsw": "Falschi Siite. Aber schön gschnuufet.",
-  "de": "Falsche Seite. Aber schön geschnauft.",
-  "en": "Wrong side. But nicely puffed.",
   "audio": null,
   "reviewed": false
  },

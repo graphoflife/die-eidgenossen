@@ -1,4 +1,5 @@
-{"id": "lucerne_1993", "name": "Lucerne, the chapel bridge in 1993", "middle": [665975, 211600], "size": 1280, "from": 1993, "to": 1993, "status": 1,
+{"id": "lucerne_1993", "name": "Lucerne, the chapel bridge in 1993", "name_de": "Luzern, die Kapellbrücke 1993", "middle": [665975, 211600], "size": 1280, "from": 1993, "to": 1993, "status": 1,
  "shape": "res://scripts/lucerne1478/lucerne_1478_shape.gd", "scene": "res://scenes/lucerne_1993.tscn",
  "words": "August 1993",
+ "words_de": "August 1993",
  "notes": "Only the bridge and the water tower. The city is not modelled: night, smoke and fog lie over its place. The fire of 18 August 1993, about two thirds burnt, both ends and the tower saved: docs/STORIES.md. The cause was never found and is not shown."}

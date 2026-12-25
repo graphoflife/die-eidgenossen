@@ -1,7 +1,7 @@
 class_name Portrait
 extends RefCounted
 ## Finds a face in the running game for tools/capture.gd: puts the camera in
-## front of the player ("person": -1) or of the n-th nearest person (0, 1, ...).
+## front of the player ("person": -1) or of the n-th nearest person (0, 1, ...). "women": only grown women count.
 
 const EYES_FROM_HEAD := Vector3(0.0, 0.10, 0.0)
 
@@ -11,7 +11,7 @@ static func aim(camera: Camera3D, shot: Dictionary, main: Node) -> void:
 	var people: Array[Figure] = []
 	for one: Node in main.find_children("*", "Skeleton3D", true, false):
 		var figure := one.get_parent() as Figure
-		if figure != null and figure.is_visible_in_tree() and not player.is_ancestor_of(figure):
+		if figure != null and figure.is_visible_in_tree() and not player.is_ancestor_of(figure) and (not shot.has("women") or (figure.look.woman and figure.look.childlike < 0.5)):
 			people.append(figure)
 	people.sort_custom(func(a: Figure, b: Figure) -> bool: return a.global_position.distance_squared_to(player.global_position) < b.global_position.distance_squared_to(player.global_position))
 	var who: Figure = null

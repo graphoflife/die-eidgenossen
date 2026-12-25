@@ -4,6 +4,8 @@ extends LogHouse
 ## light, and no rain or fog inside. The front must face in steps of 90 degrees.
 
 var room_height: float = 2.35
+## Solid ground below the floor boards; thin where another room lies below.
+var floor_thick: float = 1.23
 ## Share of the daylight outside that brightens the room everywhere.
 var daylight_share: float = 0.42
 ## What the fire throws back from walls and ceiling, day and night.
@@ -22,6 +24,10 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	super()
 	_build_shell()
 	_add_door()
@@ -68,7 +74,7 @@ func _build_shell() -> void:
 	BuildingParts.add_mesh(self, sketch)
 	var above: float = maxf(wall_height - room_height, 0.6)
 	var body := StaticBody3D.new()
-	BuildingParts.add_box(body, Vector3(0, base_height - 0.6, 0), Vector3(size.x, 1.26, size.y))
+	BuildingParts.add_box(body, Vector3(0, base_height + 0.03 - floor_thick * 0.5, 0), Vector3(size.x, floor_thick, size.y))
 	BuildingParts.add_box(body, Vector3(0, base_height + room_height + above * 0.5, 0), Vector3(size.x, above, size.y))
 	add_child(body)
 

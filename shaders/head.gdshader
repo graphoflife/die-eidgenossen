@@ -4,7 +4,7 @@ shader_type spatial;
 // lips, alpha = light in hollows. UV2.x = BodySketch.Stuff,
 // plus up to 0.4 on an ear; UV2.y on skin =
 // layer of the picture, -1 = inside of the mouth, -2 = teeth. UV of an eye:
-// distance from the pupil, 1 = half the ball. See tools/make_faces.py.
+// distance from the pupil, 0.87 = edge of the iris. See tools/make_faces.py.
 render_mode cull_disabled;  // looks into the mouth and behind hidden ears
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
 uniform sampler2DArray skins : source_color, repeat_disable, filter_linear_mipmap_anisotropic;
@@ -14,6 +14,10 @@ instance uniform vec3 eye_color : instance_index(2) = vec3(0.15, 0.19, 0.15);
 // x = age, y = shaved beard, over 1 = grown, z = freckles, below 0 = shaved crown, w = how red nose
 // and cheeks are, below 0: ears lie hidden under hair or cloth.
 instance uniform vec4 traits : instance_index(3) = vec4(0.3, 0.5, 0.3, 1.0);
+// Turn of the eyes to the left and up, radians; how far the lids are closed; how wide the pupils are.
+// Dirt, 0-1, see Figure.soil().
+instance uniform float dirt : instance_index(4) = 0.0;
+instance uniform vec4 gaze : instance_index(7) = vec4(0.0, 0.0, 0.12, 0.3);
 global uniform float wetness;
 // Average colour of the pictures (AVERAGE in tools/people/pictures.py), linear.
 const vec3 AVERAGE = vec3(0.552, 0.305, 0.202);
@@ -21,6 +25,15 @@ const vec3 AVERAGE = vec3(0.552, 0.305, 0.202);
 const vec2 PICTURE_SIZE = vec2(0.52, 0.76);
 // Depth of wrinkles and pores: metres for the whole range of light.
 const float RELIEF = 0.0009;
+// How deep the iris lies behind the dome, 1 = 6.8 mm.
+const float IRIS_DEPTH = 0.26;
+// Radius of the ball, and 1 on its picture, metres.
+const float EYE_RADIUS = 0.0159;
+const float EYE_UNIT = 0.0068;
+// The iris of a painted head is larger by so much.
+const float PAINTED_IRIS = 1.14;
+// How far behind the face its shadow begins, metres.
+const float SHADOW_BACK = 0.16;
 varying vec3 lit_pos;
 varying flat float stuff;
 varying flat float layer;
@@ -39,6 +52,8 @@ void vertex() {
 		// Only a slim core throws a shadow, on the ground and the shoulders: the
 		// shadow map is too coarse for a face, hollows are dark in COLOR.
 		VERTEX.xz = mix(vec2(0.0, 0.012), VERTEX.xz, 0.62);
+		// And that core stands further from the light, so that it never reaches its own face as dots.
+		VERTEX -= normalize((inverse(MODELVIEW_MATRIX) * vec4(0.0, 0.0, 1.0, 0.0)).xyz) * SHADOW_BACK;
 	}
 }
 
@@ -46,27 +61,41 @@ float grey(vec3 c) {
 	return dot(c, vec3(0.35, 0.50, 0.15));
 }
 
-vec3 eyeball(vec2 place, float right) {
-	const float IRIS = 0.80;
+// place: on the ball, 0 = pupil. deep: the same behind the clear dome, where the
+// iris lies. corner: how pink the corner at the nose is.
+vec3 eyeball(vec2 place, vec2 deep, float right, float near, float corner) {
+	const float IRIS = 0.87;
 	float r = length(place);
-	float q = r / IRIS;
-	vec3 white = vec3(0.44, 0.405, 0.375);
-	// Pink corners and fine veins.
-	float nose = place.x * (right > 0.5 ? -1.0 : 1.0);
-	white = mix(white, vec3(0.52, 0.27, 0.21), smoothstep(1.05, 1.75, nose) * 0.8 + smoothstep(1.3, 1.9, r) * 0.25);
+	float q = length(deep) / IRIS;
+	vec3 white = vec3(0.47, 0.435, 0.400);
+	// Pink corners and, very near, fine veins.
+	white = mix(white, vec3(0.50, 0.25, 0.20), corner * 0.8 + smoothstep(1.8, 2.6, r) * 0.15);
 	float vein = texture(noise_tex, vec2(atan(place.y, place.x) * 1.1, r * 0.17)).r;
-	white = mix(white, vec3(0.52, 0.24, 0.19), smoothstep(0.60, 0.72, vein) * smoothstep(0.9, 1.7, r) * 0.35);
-	float around = atan(place.y, place.x);
-	float ray = texture(noise_tex, vec2(around * 1.9, q * 0.10)).r * 0.6 + texture(noise_tex, vec2(around * 4.7, q * 0.22 + 0.4)).r * 0.4;
-	vec3 iris = eye_color * (0.34 + 0.75 * smoothstep(0.30, 0.70, ray));
-	iris = mix(iris, eye_color * vec3(1.3, 0.95, 0.55), smoothstep(0.66, 0.38, q) * 0.5);  // warm around the pupil
-	iris *= mix(1.0, 0.20, smoothstep(0.76, 1.0, q));  // dark ring
-	// Light falls through the clear dome onto the lower half.
-	iris *= 1.0 - 0.6 * place.y / IRIS;
-	iris = mix(iris, vec3(0.004), smoothstep(0.46, 0.39, q));
-	vec3 color = mix(iris, white, smoothstep(0.92, 1.06, q));
-	// The upper lid and its lashes throw a shadow.
-	return color * mix(0.32, 1.0, smoothstep(0.72, 0.10, place.y)) * mix(0.80, 1.0, smoothstep(-0.95, -0.60, place.y));
+	white = mix(white, vec3(0.52, 0.26, 0.21), smoothstep(0.62, 0.74, vein) * smoothstep(1.2, 2.2, r) * 0.22 * near);
+	float around = atan(deep.y, deep.x);
+	float ray = texture(noise_tex, vec2(around * 1.9, q * 0.10)).r * 0.6 + texture(noise_tex, vec2(around * 4.7 + q * 0.3, q * 0.45 + 0.4)).r * 0.4;
+	vec3 iris = eye_color * (0.52 + 0.42 * smoothstep(0.25, 0.75, ray) * near);
+	iris = mix(iris, eye_color * vec3(1.25, 0.95, 0.65), smoothstep(0.72, 0.40, q) * 0.4);  // warm around the pupil
+	// Light from above falls through the dome onto the lower half.
+	iris *= 1.0 - 0.75 * deep.y / IRIS;
+	iris *= mix(1.0, 0.30, smoothstep(0.70, 1.0, q));  // soft dark ring
+	float pupil = 0.33 + 0.12 * gaze.w;
+	iris = mix(iris, vec3(0.003), smoothstep(pupil + 0.05, pupil - 0.03, q));
+	return mix(iris, white, smoothstep(0.90, 1.10, length(place) / IRIS));
+}
+
+// OPENING: COLOR of an eye = height above and below the pupil in cm, half width
+// in 2 cm, middle to the outside in cm + 0.5. Returns distance to the upper and
+// lower lid and the place between the corners (-1 to 1); 1 = UNIT metres. place: on the eye without its turn.
+vec3 between_lids(vec2 place, float right, vec4 open) {
+	const float UNIT = EYE_UNIT;
+	vec2 there = place;
+	there.x *= right > 0.5 ? 1.0 : -1.0;
+	float across = clamp((there.x * UNIT - (open.a - 0.5) * 0.01) / (open.b * 0.02), -1.0, 1.0);
+	float arch = 1.0 - across * across;
+	float below = (-open.g * 0.01 / UNIT - 0.04) * arch - 0.13;
+	float above = mix(open.r * 0.01 / UNIT * arch, below, clamp(gaze.z, 0.0, 1.0));
+	return vec3(above - there.y, there.y - below, across);
 }
 
 void fragment() {
@@ -79,19 +108,71 @@ void fragment() {
 	AO = COLOR.a;
 	AO_LIGHT_AFFECT = 0.45;
 	if (kind == 4) {
-		color = eyeball(UV, layer);
-		// The sky in the wet eye: a small bright window that is always there.
-		vec3 mirrored = reflect(-VIEW, n);
-		float window = smoothstep(0.950, 0.978, dot(mirrored, normalize(vec3(-0.38, 0.55, 0.74))));
-		color = mix(color, vec3(1.0), window * 0.8);
-		ROUGHNESS = 0.10;
+		// Painted heads (layer 2 and 3): the ball stays, only the iris wanders.
+		bool still = layer > 1.5;
+		float right = still ? layer - 2.0 : layer;
+		vec2 place = still ? (UV - vec2(-gaze.x, gaze.y) * EYE_RADIUS / EYE_UNIT) / PAINTED_IRIS : UV;
+		float to_nose = UV.x * (right > 0.5 ? -1.0 : 1.0);
+		// The iris lies behind the clear dome: looked at from the side it shifts.
+		vec3 across = cross(dFdy(VERTEX), n);
+		vec3 down = cross(n, dFdx(VERTEX));
+		vec3 to_right = across * dFdx(UV.x) + down * dFdy(UV.x);
+		vec3 to_top = across * dFdx(UV.y) + down * dFdy(UV.y);
+		float size = max(max(dot(to_right, to_right), dot(to_top, to_top)), 1e-20);
+		vec2 aside = vec2(dot(VIEW, to_right), dot(VIEW, to_top)) * inversesqrt(size);
+		vec2 deep = place - aside * IRIS_DEPTH / max(dot(VIEW, n), 0.45) * near;
+		color = eyeball(place, deep, right, near, still ? 0.6 * smoothstep(1.95, 2.35, to_nose) : smoothstep(1.55, 2.10, to_nose));
+		vec3 lids = between_lids(still ? UV : UV + vec2(-gaze.x, gaze.y) * EYE_RADIUS / EYE_UNIT, right, COLOR);
+		float shade = mix(0.30, 1.0, smoothstep(-0.05, 0.62, lids.x)) * mix(0.72, 1.0, smoothstep(0.0, 0.22, lids.y));
+		shade *= 1.0 - 0.32 * lids.z * lids.z;
+		// The lashes: a dark line that also far away draws the eye.
+		shade *= mix(0.45, 1.0, smoothstep(0.02, 0.16, lids.x));
+		color *= shade;
+		// Tears stand on the edge of the lower lid.
+		color += vec3(0.16) * near * smoothstep(0.10, 0.05, lids.y) * smoothstep(-0.03, 0.02, lids.y) * (1.0 - lids.z * lids.z);
+		// light() needs to know how much of a highlight the lid leaves.
+		strand_way = vec3(smoothstep(0.04, 0.16, lids.x), 0.0, 0.0);
+		// From the side a painted eye would only mirror the sky.
+		ROUGHNESS = still ? mix(0.55, 0.10, smoothstep(0.35, 0.80, dot(VIEW, n))) : 0.10;
 		SPECULAR = 0.45;
+		AO = 1.0;
 		AO_LIGHT_AFFECT = 0.0;
 	} else if (layer < -0.5) {
-		color = layer < -1.5 ? vec3(0.34, 0.29, 0.22) : vec3(0.07, 0.015, 0.012);
+		color = layer < -1.5 ? vec3(0.50, 0.42, 0.33) : vec3(0.27, 0.085, 0.070);
 		color *= layer < -1.5 ? 0.75 : 0.45;
-		ROUGHNESS = 0.3;
-		SPECULAR = 0.2;
+		ROUGHNESS = 0.6;  // no blue sky in the shade of the mouth
+		SPECULAR = 0.05;
+		AO_LIGHT_AFFECT = 0.8;
+	} else if (layer > 8.0) {
+		strand_way.x = 1.0;  // light() paints it softer
+		// Painted head: even skin. COLOR.b = warmth of cheeks, nose and ears, UV = place on the lips.
+		color = skin_color * vec3(1.16, 1.18, 1.20);
+		color = mix(color, color * vec3(1.05, 0.72, 0.66), COLOR.b * clamp(abs(traits.w), 0.0, 1.5) * 0.36);
+		// A fine change of colour and a few freckles; UV in cm on the face.
+		vec2 cm = UV * vec2(1.7, 0.6);
+		color *= mix(vec3(0.97, 0.99, 1.0), vec3(1.03, 0.98, 0.95), texture(noise_tex, cm * 0.11).r);
+		color *= mix(vec3(1.0), vec3(0.84, 0.72, 0.62), smoothstep(0.66, 0.78, texture(noise_tex, cm * 1.7).r) * COLOR.b * near * clamp(0.25 + traits.z, 0.0, 0.8));
+		color = mix(color, mix(color * vec3(0.62, 0.66, 0.72), hair_color, 0.2), smoothstep(0.05, 0.9, COLOR.g) * min(traits.y, 1.0) * 0.42);
+		float x = min(abs(UV.x), 1.0);
+		float edge = UV.y > 0.0 ? pow(1.0 - pow(x, 1.7), 0.9) - 0.20 * exp(-x * x * 60.0) : pow(1.0 - x * x, 0.75);
+		float lip = smoothstep(0.10, -0.10, abs(UV.y) - edge) * step(abs(UV.x), 1.0);
+		color = mix(color, color * vec3(0.90, 0.50, 0.50) * (UV.y > 0.0 ? 0.88 : 1.0), lip * (0.55 + 0.25 * step(traits.y, 0.05)));
+		// One calm line between the lips.
+		color *= mix(vec3(1.0), vec3(0.46, 0.36, 0.36), smoothstep(0.16, 0.02, abs(UV.y)) * smoothstep(1.06, 0.92, abs(UV.x)));
+		// Old skin is paler.
+		color = mix(color, vec3(grey(color)) * vec3(1.32, 0.92, 0.72), 0.38 * smoothstep(0.5, 1.0, traits.x));
+		// Soft warm shade below nose and jaw.
+		color *= mix(vec3(0.82, 0.73, 0.69), vec3(1.0), smoothstep(0.30, 0.85, COLOR.a));
+		float under_hair = smoothstep(0.32, 0.81, COLOR.r);
+		under_hair *= traits.z < 0.0 ? 1.0 - 0.85 * smoothstep(0.92, 0.98, COLOR.r) : 1.0;  // a friar's crown is shaved
+		color = mix(color, hair_color * 0.55, under_hair);
+		BACKLIGHT = mix(vec3(0.060, 0.018, 0.010) * (1.0 + 2.0 * COLOR.b), hair_color * 0.1, under_hair);
+		ROUGHNESS = mix(mix(0.66, 0.50, lip), 0.40, soaked);
+		SPECULAR = mix(mix(0.10, 0.30, lip), 0.02, under_hair);
+		if (dirt > 0.0) {
+			soiled(color, UV * vec2(0.020, 0.0066), dirt, noise_tex);
+		}
+		AO = mix(1.0, COLOR.a, 0.6);
 	} else {
 		vec3 photo = texture(skins, vec3(UV, layer)).rgb / AVERAGE;
 		float light_here = grey(photo);
@@ -106,7 +187,7 @@ void fragment() {
 		// Old skin is paler than in the picture.
 		color = mix(color, vec3(grey(color)) * vec3(1.35, 0.90, 0.68), 0.45 * smoothstep(0.5, 1.0, age));
 		// Lips: only a little more colour than nature gives.
-		color = mix(color, color * vec3(1.0, 0.80, 0.80), COLOR.b * 0.6);
+		color = mix(color, color * vec3(1.0, 0.84, 0.83), smoothstep(0.1, 1.0, COLOR.b) * 0.45);
 		// A shaved beard looks blue-grey through the skin; a grown one hides it.
 		float hairs = texture(noise_tex, UV * vec2(167.0, 233.0)).r;
 		float grown = traits.y > 1.0 ? smoothstep(0.04, 0.55, COLOR.g + (hairs - 0.5) * 0.9 * COLOR.g) * 0.85 : COLOR.g * traits.y * mix(0.8, 0.66 + 0.28 * smoothstep(0.35, 0.65, hairs), near);
@@ -114,11 +195,11 @@ void fragment() {
 		grown *= 1.0 - smoothstep(0.1, 0.5, COLOR.b);
 		color = mix(color, shadow, clamp(grown, 0.0, 0.95));
 		// Under the hair the skin has its colour, so that no gap shines through.
-		float cap = smoothstep(0.08, 0.62, COLOR.r + (hairs - 0.5) * 0.40) * 0.92;
+		float cap = smoothstep(0.02, 0.80, COLOR.r + (hairs - 0.5) * 0.34) * 0.92;
 		if (traits.z < 0.0) {
 			cap *= 1.0 - 0.85 * smoothstep(0.72, 0.86, COLOR.r);  // a friar's crown is shaved
 		}
-		color = mix(color, hair_color * vec3(0.80, 0.90, 1.0) * (0.12 + 0.30 * light_here + 0.25 * (hairs - 0.5)), cap);
+		color = mix(color, hair_color * vec3(0.80, 0.90, 1.0) * (0.26 + 0.34 * light_here + 0.25 * (hairs - 0.5)), cap);
 		// Creases and pores, from the light and dark of the picture.
 		const vec2 STEP = vec2(2.2 / 960.0, 2.2 / 1376.0);
 		if (near > 0.0) {
@@ -127,7 +208,9 @@ void fragment() {
 			n = bumped(n, VERTEX, UV * PICTURE_SIZE, slope * near * (1.0 - cap));
 		}
 		BACKLIGHT = mix(vec3(0.046, 0.013, 0.008), hair_color * 0.1, cap);
-		ROUGHNESS = mix(0.52, 0.34, max(COLOR.b * 0.9, soaked));
+		// Forehead, nose and lower lip shine a little more than the cheeks.
+		float oily = smoothstep(0.075, 0.030, abs(UV.y - 0.5)) * smoothstep(0.30, 0.36, UV.x) * smoothstep(0.545, 0.515, UV.x);
+		ROUGHNESS = mix(0.56 - 0.09 * oily * near, 0.40, max(COLOR.b * 0.9, soaked));
 		ROUGHNESS = mix(ROUGHNESS, 0.8, max(cap, traits.y > 1.0 ? grown : 0.0));
 		SPECULAR = mix(0.28, 0.01, max(cap, traits.y > 1.0 ? grown : 0.0));
 	}
@@ -137,6 +220,7 @@ void fragment() {
 		BACKLIGHT = vec3(0.0);
 	}
 	ALBEDO = color;
+	EMISSION = in_room(lit_pos) ? color * ROOM_FILL * (kind == 4 ? 0.5 : 1.0) : vec3(0.0);
 	NORMAL = FRONT_FACING ? n : -n;
 	// Last, or its neighbours would lack their slopes.
 	if (traits.w < 0.0 && ear > 0.20) {

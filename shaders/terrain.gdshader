@@ -4,6 +4,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 #include "include/snow.gdshaderinc"
 #include "include/patterns.gdshaderinc"
 #include "include/rock_surface.gdshaderinc"
+#include "include/rain_rings.gdshaderinc"
 
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
 uniform sampler2D grain_tex : repeat_enable, filter_nearest_mipmap;
@@ -11,12 +12,17 @@ uniform sampler2D height_tex : repeat_disable, filter_nearest;
 uniform sampler2D height_smooth_tex : repeat_disable, filter_linear;  // the same heights, for reading between the points
 uniform sampler2D forest_tex : repeat_disable, filter_linear;
 uniform sampler2D water_tex : repeat_disable, filter_linear;
+// 1 on lids over passages: at their edges the picture of the heights drops away on purpose and must not look like a wall.
+uniform float is_lid = 0.0;
 uniform sampler2D trodden_tex : repeat_disable, filter_linear;  // 1 on lanes, 0 from 6 m away
 uniform sampler2D bank_tex : repeat_disable, filter_linear;  // 1 where people dug or heaped up earth
+uniform float turf_holds = 0.0;  // see terrain_shape.gd
+uniform float painted_look = 0.0;  // 1 = soft edge of the paths, faint roots, see plant_style.gd
 uniform float skirt_depth = 8.0;
 uniform float ways_built = 1.0;  // 0 = trails that feet and hoofs alone have made
 global uniform float wetness;
 global uniform float rain_amount;
+const float RINGS_TO = 13.0;  // metres from the eye up to which rings of drops are drawn
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -26,6 +32,7 @@ varying vec3 lit_pos;
 
 // Side of the land: its heights have one point per metre, and one more at the end.
 #define LAND_SIZE float(textureSize(height_tex, 0).x - 1)
+#include "include/tended.gdshaderinc"
 
 // Metres from bare ground: 0 in the wheel tracks and on foot paths.
 float lane_distance(vec2 xz) {
@@ -75,7 +82,10 @@ void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX.x, 0.0, VERTEX.z, 1.0)).xyz;
 	ivec2 at = ivec2(round(world_pos.xz + LAND_SIZE * 0.5));
 	float height = stored_height(at);
-	if (UV.y > 0.0) {
+	if (IN_SHADOW_PASS) {
+		// The shadow comes from a coarse net, which must never rise above the fine one.
+		height = min(height, min(min(stored_height(at + ivec2(2, 0)), stored_height(at - ivec2(2, 0))), min(stored_height(at + ivec2(0, 2)), stored_height(at - ivec2(0, 2)))));
+	} else if (UV.y > 0.0) {
 		// Before a coarser net takes over, points it lacks slide onto its lines, so nobody sees the change.
 		float slide = smoothstep(0.80, 0.97, distance(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) / UV.y);
 		int gap = int(UV.x + 0.5);
@@ -129,6 +139,18 @@ void fragment() {
 				textureLod(height_smooth_tex, uv - vec2(0.0, STEP), 0.0).r - textureLod(height_smooth_tex, uv + vec2(0.0, STEP), 0.0).r);
 		n = normalize(mix(n, normalize(slope), wide_net));
 	}
+	// Below and above a ledge the slope jumps within one metre from flat to upright. Drawn between the two,
+	// half the wall would be meadow or rubble, in teeth: there the triangle itself says how steep it is.
+	vec3 face = normalize(cross(dFdx(world_pos), dFdy(world_pos)));
+	face *= face.y < 0.0 ? -1.0 : 1.0;
+	// Which side a pattern is painted from: close by the triangle itself, or steps between two heights smear it.
+	vec3 painted_from = normalize(mix(face, n, max(wide_net, smoothstep(50.0, 90.0, away))));
+	vec2 grows = textureLod(forest_tex, xz / LAND_SIZE + 0.5, 0.0).rg;
+	float turned_down = smoothstep(0.08, 0.25, n.y - face.y) * smoothstep(0.45, 0.32, face.y);
+	// On bare rock steps the level part ends where its triangles end; elsewhere turf rounds the edge off.
+	float turned_up = smoothstep(0.08, 0.25, face.y - n.y) * max(is_lid, smoothstep(0.5, 0.9, grows.g) * smoothstep(0.80, 0.92, face.y) * (1.0 - wide_net));
+	float rounded = n.y;
+	n = normalize(mix(n, face, mix(max(turned_down, turned_up), turned_up, is_lid)));
 
 	// Painted detail near the camera; from afar only colour counts.
 	float near = 1.0 - smoothstep(40.0, 95.0, away);
@@ -140,7 +162,6 @@ void fragment() {
 	float street = trodden.g;
 	// Nothing of the soil shows between closely laid paving.
 	bool paved = street > 0.95;
-	vec2 grows = textureLod(forest_tex, xz / LAND_SIZE + 0.5, 0.0).rg;
 	float forest = grows.r;
 	float dug = textureLod(bank_tex, grid_uv(xz), 0.0).r;
 	float under = textureLod(water_tex, grid_uv(xz), 0.0).r - world_pos.y;
@@ -148,7 +169,7 @@ void fragment() {
 
 	// Bare earth where it gets steep. Grass holds on steep meadows, thin and
 	// torn between the bare spots.
-	float steep = 1.0 - n.y;
+	float steep = max(1.0 - n.y - turf_holds, 0.0);
 	float broken = (grain_big - 0.5) * 0.08 + (soft - 0.5) * 0.14 + (grain - 0.5) * 0.10;
 	float bare = smoothstep(0.21, 0.30, steep + broken - 0.04 - (0.5 - turf.x) * 0.12) * 0.85;
 	// Worn places in the turf, mostly near lanes and under trees.
@@ -169,7 +190,8 @@ void fragment() {
 	relief *= 0.5 * near;
 
 	// Meadow with clover, moss and dry spots in several sizes.
-	vec3 color = meadow_color(xz, world_pos.y, noise_tex) * (0.80 + 0.4 * grain) * mix(1.0, 0.22 + 1.62 * turf.y, near);
+	vec4 farmed = tended_at(xz);
+	vec3 color = tended_color(meadow_color(xz, world_pos.y, noise_tex), farmed) * mix(1.0, 0.50 + 0.85 * furrow_at(xz, farmed.a), farmed.b * near) * (0.80 + 0.4 * grain) * mix(1.0, 0.22 + 1.62 * turf.y, near);
 	float spots = texture(noise_tex, xz * 0.057 + 0.31).r;
 	color *= mix(vec3(0.70, 0.92, 0.72), vec3(1.22, 1.08, 0.92), smoothstep(0.30, 0.70, spots * 0.6 + grain * 0.4));
 
@@ -182,8 +204,8 @@ void fragment() {
 		if (close > 0.0 && leafy > 0.3 && steep < 0.3) {
 			vec3 roots = roots_at(xz);
 			roots *= close * smoothstep(0.46, 0.60, soft + (grain - 0.5) * 0.3);
-			floor_color = mix(floor_color, vec3(0.125, 0.092, 0.064) * (0.6 + 0.8 * grain), roots.x * 0.85);
-			clod_relief.xz += roots.yz * 0.55;
+			floor_color = mix(floor_color, vec3(0.125, 0.092, 0.064) * (0.6 + 0.8 * grain), roots.x * mix(0.85, 0.30, painted_look));
+			clod_relief.xz += roots.yz * mix(0.55, 0.20, painted_look);
 		}
 		color = mix(color, floor_color, leafy);
 		relief = mix(relief, clod_relief, leafy);
@@ -204,7 +226,7 @@ void fragment() {
 	}
 	if (scree > 0.01) {
 		vec3 tilt = vec3(0.0);
-		vec4 stones = near > 0.0 ? slope_pattern(world_pos, n, 0.33, GRAVEL, soft, tilt) : vec4(0.45, 0.5, 0.0, 0.0);
+		vec4 stones = near > 0.0 ? slope_pattern(world_pos, painted_from, 0.33, GRAVEL, soft, tilt) : vec4(0.45, 0.5, 0.0, 0.0);
 		float lies = smoothstep(0.62, 0.38, 1.0 - stones.x + (1.0 - scree) * 0.75 - 0.25);
 		color = mix(color, mix(mix(vec3(0.215, 0.205, 0.178), vec3(0.232, 0.200, 0.160), raw), vec3(0.090, 0.105, 0.042), smoothstep(0.42, 0.62, spots) * 0.7 * (1.0 - raw)) * mix(0.8, 0.10 + 1.5 * stones.y, near) * (0.55 + 0.8 * grain), lies);
 		if (raw > 0.0 && near > 0.0) {
@@ -225,9 +247,9 @@ void fragment() {
 	}
 	if (rocky > 0.0) {
 		vec3 rock_bend;
-		vec3 rock = rock_surface(world_pos, n, 1.0, away, rock_bend);
+		vec3 rock = rock_surface(world_pos, painted_from, 1.0, away, rock_bend);
 		// Grass and moss hold on wherever the rock leaves a ledge.
-		float ledge = smoothstep(0.46, 0.62, soft * 0.4 + grain * 0.6 + rock_bend.y * 0.5 - (steep - 0.4) * 0.4);
+		float ledge = smoothstep(0.46, 0.62, soft * 0.4 + grain * 0.6 + rock_bend.y * 0.5 - (max(1.0 - rounded - turf_holds, 0.0) - 0.4) * 0.4);
 		rock = mix(rock, meadow_color(xz, world_pos.y, noise_tex) * (0.4 + 1.3 * turf.y), ledge * 0.75 * (1.0 - raw));
 		color = mix(color, rock, rocky);
 		relief = mix(relief, rock_bend, rocky);
@@ -235,16 +257,18 @@ void fragment() {
 	float snow = old_snow(xz, world_pos.y, noise_tex) * smoothstep(0.62, 0.78, n.y) * (1.0 - forest * 0.6);
 	color = mix(color, vec3(0.60, 0.63, 0.67) * (0.88 + 0.24 * grain), snow);
 
+	// Nobody treads on a wall: beside a ledge the lane would run down it in streaks.
+	to_lane += 6.0 * smoothstep(0.72, 0.52, n.y);
 	// Trodden lanes and yards. Their border frays into the grass.
 	float uneven = texture(noise_tex, xz * 0.09).r;
-	float lane = 1.0 - smoothstep(0.45, 1.45, to_lane + ((uneven - 0.5) * 2.4 + (spots - 0.5) * 1.6 + (grain - 0.5) * 1.2) * (1.0 - street) + (0.5 - turf.x) * 1.3);
+	float lane = 1.0 - smoothstep(mix(0.45, 0.25, painted_look), mix(1.45, 1.85, painted_look), to_lane + ((uneven - 0.5) * 2.4 + (spots - 0.5) * 1.6 + (grain - 0.5) * 1.2) * (1.0 - street) + (0.5 - turf.x) * 1.3);
 	// Where puddles can stand on it, without the frayed border.
 	float lane_bed = 1.0 - smoothstep(0.45, 1.45, to_lane + ((uneven - 0.5) * 2.4 + (grain - 0.5) * 1.2) * (1.0 - street));
 	if (lane > 0.0) {
 		// Packed earth: dark and damp where wheels and feet go, pale and dry
 		// beside it, with gravel washed out here and there.
 		float worn = smoothstep(0.55, 0.05, to_lane);
-		vec3 dirt = mix(vec3(0.100, 0.066, 0.039), vec3(0.310, 0.228, 0.142), clods.y * 1.2);
+		vec3 dirt = mix(mix(vec3(0.100, 0.066, 0.039), vec3(0.098, 0.074, 0.050), painted_look), mix(vec3(0.310, 0.228, 0.142), vec3(0.272, 0.222, 0.156), painted_look), clods.y * 1.2);
 		dirt *= mix(vec3(1.10, 1.02, 0.92), vec3(0.88, 0.92, 0.95), smoothstep(0.38, 0.62, soft)) * (0.72 + 0.56 * grain);
 		dirt *= mix(1.12, 0.72, worn * smoothstep(0.30, 0.55, uneven));
 		vec3 lane_relief = clod_relief * 0.9;
@@ -283,7 +307,10 @@ void fragment() {
 	}
 
 	// River bed and lake shore: gravel, wet at the edge, darker mud further down.
-	float shore = smoothstep(-0.55, -0.10, under + (grain_big - 0.5) * 0.35 + (grain - 0.5) * 0.45);
+	// None lies on an upright wall, where its grain would hang down in teeth.
+	// Asked of the rounded ground: the single triangles would each decide for themselves.
+	float upright = smoothstep(0.80, 0.58, normalize(world_normal).y);
+	float shore = smoothstep(-0.55, -0.10, under + (grain_big - 0.5) * 0.35 + (grain - 0.5) * 0.45) * (1.0 - upright);
 	if (shore > 0.0) {
 		vec4 pebbles = near > 0.0 ? varied_pattern(xz * 0.42, GRAVEL, grain) : vec4(0.5, 0.5, 0.0, 0.0);
 		vec3 gravel = mix(vec3(0.070, 0.064, 0.050), vec3(0.46, 0.435, 0.375), mix(0.42, pebbles.y, near)) * (0.8 + 0.4 * grain);
@@ -293,9 +320,24 @@ void fragment() {
 		relief = mix(relief, vec3(pebbles.z, 0.0, pebbles.w) * 0.8 * near, shore);
 	}
 
+	// There the waves keep a band of rock dark and slippery, with a pale line of lime above it.
+	float soaked = 0.0;
+	if (upright > 0.0 && under > -1.2) {
+		float along = (xz.x + xz.y) * 0.11;
+		float up_to = 0.24 + 0.34 * textureLod(noise_tex, vec2(along, along * 0.37), 0.0).r;
+		float blur = 0.035 + fwidth(under);
+		soaked = smoothstep(-up_to - blur, -up_to + blur, under) * upright;
+		float lime = smoothstep(-up_to - 0.22, -up_to - 0.04, under) * (1.0 - soaked) * upright;
+		color *= 1.0 + 0.16 * lime;
+		// Algae grow just above and below the water.
+		vec3 dark_rock = color * mix(vec3(0.42, 0.42, 0.40), vec3(0.24, 0.30, 0.19), smoothstep(-up_to * 0.75, 0.10, under));
+		dark_rock = mix(dark_rock, vec3(0.045, 0.050, 0.036) * (0.4 + 1.2 * grain), 0.55);
+		color = mix(color, dark_rock, soaked);
+	}
+
 	// Wet ground is darker and shinier; water gathers in flat hollows.
 	float hollow = smoothstep(0.47, 0.34, soft + (grain_big - 0.5) * 0.12) * smoothstep(0.975, 0.995, n.y);
-	hollow = max(hollow, lane_bed * smoothstep(0.44, 0.34, textureLod(noise_tex, xz * 0.047 + 0.6, 0.0).r) * smoothstep(0.90, 0.995, n.y));
+	hollow = max(hollow, lane_bed * smoothstep(0.49, 0.41, textureLod(noise_tex, xz * 0.047 + 0.6, 0.0).r) * smoothstep(0.90, 0.995, n.y));
 	float puddle = smoothstep(0.55, 1.0, wetness) * hollow * (1.0 - forest * 0.7) * step(under, -0.3);
 	color *= mix(1.0, 0.56, wetness);
 	color = mix(color, vec3(0.030, 0.028, 0.022), puddle * 0.75);
@@ -322,17 +364,25 @@ void fragment() {
 	}
 
 	vec3 bump = mix(relief, drift + relief * 0.15 * (1.0 + lane), white) * (1.0 - puddle);
-	float ripple = textureLod(noise_tex, xz * 0.35 + vec2(TIME * 0.31, -TIME * 0.27), 0.0).r - 0.5;
-	bump.xz += vec2(ripple, -ripple) * puddle * rain_amount * 0.12;
+	// Falling drops: fine rings in the puddles, a short tremble on stone that is only wet.
+	vec2 rings = vec2(0.0);
+	float film = max(puddle, lane * 0.30 * smoothstep(0.5, 1.0, wetness) * (1.0 - white));
+	float to_eye = distance(world_pos, CAMERA_POSITION_WORLD);
+	if (rain_amount > 0.01 && film > 0.02 && to_eye < RINGS_TO) {
+		rings = (rain_rings(xz, 4.3) + rain_rings(xz.yx + 4.7, 6.1)) * min(rain_amount * 1.4, 1.0) * smoothstep(RINGS_TO, RINGS_TO * 0.4, to_eye) * film;
+	}
+	bump.xz += rings * 0.35;
 	vec3 shaded = normalize(n + bump);
 	shaded = mix(shaded, vec3(0.0, 1.0, 0.0), puddle * 0.8);
 
 	// The sky is mirrored in puddles and in the waves of the snow; the fine relief is only for the sun.
-	vec3 mirror_bump = drift * white * (1.0 - puddle) + vec3(ripple, 0.0, -ripple) * puddle * rain_amount * 0.12;
+	vec3 mirror_bump = drift * white * (1.0 - puddle) + vec3(rings.x, 0.0, rings.y) * 0.45;
 	ALBEDO = color;
-	fine_rough = mix(mix(0.97, 0.62, max(wetness * (1.0 - white), white * 0.55)), 0.08, puddle);
+	// Trodden earth and paving hold a film of water and shine; grass and moss do not.
+	fine_rough = mix(mix(0.97, mix(0.62, 0.34, lane * wetness * (1.0 - white)), max(wetness * (1.0 - white), white * 0.55)), 0.08, puddle);
+	fine_rough = mix(fine_rough, 0.36, soaked);
 	fine_normal = (VIEW_MATRIX * vec4(shaded, 0.0)).xyz;
 	ROUGHNESS = fine_rough;
-	SPECULAR = mix(0.25, 0.5, max(wetness, white));
-	NORMAL = normalize((VIEW_MATRIX * vec4(mix(normalize(n + mirror_bump), vec3(0.0, 1.0, 0.0), puddle * 0.8), 0.0)).xyz);
+	SPECULAR = mix(0.25, 0.5, max(max(wetness, white), soaked));
+	NORMAL = normalize((VIEW_MATRIX * vec4(mix(normalize(n + mirror_bump), vec3(0.0, 1.0, 0.0), puddle * 0.8) + vec3(rings.x, 0.0, rings.y) * 0.45 * puddle, 0.0)).xyz);
 }

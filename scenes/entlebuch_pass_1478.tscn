@@ -19,10 +19,14 @@
 [ext_resource type="Script" path="res://scripts/hamlet/hamlet.gd" id="18"]
 [ext_resource type="Script" path="res://scripts/hamlet/hamlet_folk.gd" id="19"]
 [ext_resource type="Script" path="res://scripts/entlebuch/finds.gd" id="20"]
+[ext_resource type="Script" path="res://scripts/travel/signs.gd" id="21"]
 
 [node name="EntlebuchPass1478" type="Node3D"]
 script = ExtResource("17")
 arrival = Vector3(-440, 74, -90)
+arrivals = Dictionary[StringName, Vector3]({
+&"ranft_1478": Vector3(464, 118, 90)
+})
 
 [node name="Sky" parent="." instance=ExtResource("1")]
 
@@ -68,6 +72,9 @@ script = ExtResource("20")
 spring = Vector2(31, 128)
 boundary_stone = Vector2(334, 90)
 stone_men = Array[Vector2]([Vector2(214, 131), Vector2(273, 129), Vector2(352, 58), Vector2(414, 70)])
+
+[node name="Signs" type="Node3D" parent="World"]
+script = ExtResource("21")
 
 [node name="Rain" type="Node3D" parent="."]
 script = ExtResource("8")

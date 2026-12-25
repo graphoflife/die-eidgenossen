@@ -37,7 +37,7 @@ func _ready() -> void:
 	for player: AudioStreamPlayer in [_low, _gap]:
 		player.volume_linear = 0.0
 		player.play(randf_range(0.0, 15.0))
-	_noise = NoiseTextures.soft().get_image()
+	_noise = NoiseTextures.soft_image()
 
 
 func live(delta: float, ear: Ear) -> void:

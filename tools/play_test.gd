@@ -10,10 +10,10 @@ var _failures: int = 0
 func _ready() -> void:
 	for folder: String in [Cards.MISSIONS, Cards.LANDSCAPES]:
 		for card: Dictionary in Cards.all(folder):
-			var missing: Array = NEEDED.filter(func(field: String) -> bool: return not card.has(field))
+			var missing: Array = NEEDED.filter(func(field: String) -> bool: return not card.has(field) and not (field == "middle" and card.has("package")))
 			_check("card %s is complete" % card.id, missing.is_empty(), str(missing))
 			_check("card %s names things that exist" % card.id, (card.get("scene", "") == "" or ResourceLoader.exists(card.scene)) \
-					and (not card.has("region") or not Regions.find(StringName(card.region)).is_empty()), "")
+					and (not card.has("region") or Journey.scene_of(StringName(card.region)) != ""), "")
 	get_parent().remove_child.call_deferred(self)
 	await get_tree().process_frame
 	_play.call_deferred(Engine.get_main_loop() as SceneTree)

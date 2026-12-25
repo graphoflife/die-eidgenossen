@@ -50,6 +50,7 @@ func _ready() -> void:
 		look.tall_boots = false
 		look.stoop = minf(look.stoop, 0.3)
 		person.look = look
+		person.trade = [&"boatman", &"elder", &"carrier"][i]
 		person.seat_height = SEATS[i].z
 		person.from_hour = FROM_HOUR
 		person.until_hour = UNTIL_HOUR

@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/platform_look.gd" id="1"]
+
+[node name="ValleyCost" type="Node"]
+script = ExtResource("1")
+scene = "res://scenes/valley.tscn"
+tag = "valley"
+looks = Array[Array]([["road", Vector3(0, 1.7, 3), Vector3(-300, 2, 20), &"summer", 9.5, &"clear", 62.0]])
+cost_at = Array[String](["road"])
+rounds = 5
+only_switches = Array[String](["Forest", "Grass", "Flowers", "High instead of very high"])
+parts = Array[String](["Forest", "Grass", "Flowers", "Terrain", "Water", "Rockfall", "Outlook"])

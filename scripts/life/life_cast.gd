@@ -17,7 +17,7 @@ static func make(shape: TerrainShape, perches: Perches, flowers: FlowerSpots) ->
 	_shape = shape
 	_town = shape.is_town()
 	_perches = perches
-	_noise = NoiseTextures.soft().get_image()
+	_noise = NoiseTextures.soft_image()
 	var makers: Dictionary = {
 		&"butterflies": _butterflies.bind(flowers), &"bees": _bees.bind(flowers), &"ladybirds": _ladybirds.bind(flowers), &"grasshoppers": _grasshoppers, &"dragonflies": _dragonflies,
 		&"sparrows": _sparrows, &"wagtail": _wagtail, &"grey_wagtail": _grey_wagtail, &"dipper": _dipper, &"blackbird": _blackbird, &"robin": _robin, &"tits": _tits, &"jays": _jays, &"starlings": _starlings,
@@ -89,7 +89,7 @@ static func _meadow(x: float, z: float, y: float) -> bool:
 
 
 static func _near_houses(x: float, z: float, _y: float) -> bool:
-	if not _dry(x, z):
+	if not _dry(x, z) or not _shape.has_farm_life(x, z):
 		return false
 	if _town:
 		return _shape.is_paved(x, z) or (_shape.building_distance(x, z) <= 0.0 and _shape.trodden_distance(x, z) < 1.0)
@@ -143,7 +143,7 @@ static func _pasture(x: float, z: float, y: float) -> bool:
 	if _shape.sea_height(y) > ALP_FROM and _meadow(x, z, y):
 		return _shape.normal_at(x, z).y > 0.92 and _shape.trodden_distance(x, z) > 1.4 and not _shape.is_wet(x, z, 0.6)
 	var away: float = _shape.building_distance(x, z)
-	if _shape.hamlet != null and not _shape.hamlet.is_lived_in():
+	if _shape.hamlet != null and not _shape.hamlet.is_lived_in() or not _shape.has_farm_life(x, z):
 		return false
 	return _dry(x, z) and not _shape.is_wet(x, z, 0.6) and away > 5.0 and away < 42.0 and _shape.forest_at(x, z, y) < 0.10 and _shape.normal_at(x, z).y > 0.93 and _shape.trodden_distance(x, z) > 1.4
 

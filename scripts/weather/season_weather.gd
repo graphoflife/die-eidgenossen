@@ -22,6 +22,8 @@ const STATES: Dictionary = {
 		fog_density = 0.032, fog_top = 700.0},
 	&"valley_fog": {cloud_cover = 0.18, wind_speed = 1.0, haze_density = 0.00042,
 		fog_density = 0.017, fog_top = 44.0},
+	# Only where a place asks for it: one sees a dozen steps.
+	&"thick_fog": {cloud_cover = 0.75, wind_speed = 0.5, haze_density = 0.00045, fog_density = 0.135, fog_top = 75.0},
 	# "Schaefchenwolken" on a calm day.
 	&"fleecy_rows": {cloud_cover = 0.09, wind_speed = 2.4, haze_density = 0.00016, fleece = 1.0},
 	# A thin veil before bad weather.
@@ -38,13 +40,13 @@ const STATES: Dictionary = {
 ## °C in the valley, before the daily curve. Winter days stay near zero, so
 ## that nobody freezes in the hamlet.
 const TEMPERATURES: Dictionary = {
-	&"spring": {clear = 10.0, fair = 9.5, overcast = 7.0, rain = 4.0, thunderstorm = 7.0, snowfall = 0.0, blizzard = -1.0, valley_fog = 4.0,
+	&"spring": {clear = 10.0, fair = 9.5, overcast = 7.0, rain = 4.0, thunderstorm = 7.0, snowfall = 0.0, blizzard = -1.0, valley_fog = 4.0, thick_fog = 4.0,
 		fleecy_rows = 10.0, sun_halo = 9.0, broken_layers = 8.5, foehn = 16.0, mountain_hat = 10.0, high_fog = 5.0, storm_towers = 14.0, after_storm = 9.0},
-	&"summer": {clear = 20.0, fair = 19.0, overcast = 15.0, rain = 12.0, thunderstorm = 14.0, snowfall = 0.0, blizzard = -1.0, valley_fog = 11.0,
+	&"summer": {clear = 20.0, fair = 19.0, overcast = 15.0, rain = 12.0, thunderstorm = 14.0, snowfall = 0.0, blizzard = -1.0, valley_fog = 11.0, thick_fog = 11.0,
 		fleecy_rows = 20.0, sun_halo = 19.0, broken_layers = 17.0, foehn = 25.0, mountain_hat = 20.0, high_fog = 13.0, storm_towers = 24.0, after_storm = 16.0},
-	&"autumn": {clear = 10.0, fair = 9.5, overcast = 7.0, rain = 5.0, thunderstorm = 7.0, snowfall = 0.0, blizzard = -1.0, valley_fog = 5.0,
+	&"autumn": {clear = 10.0, fair = 9.5, overcast = 7.0, rain = 5.0, thunderstorm = 7.0, snowfall = 0.0, blizzard = -1.0, valley_fog = 5.0, thick_fog = 5.0,
 		fleecy_rows = 10.0, sun_halo = 9.0, broken_layers = 8.0, foehn = 16.0, mountain_hat = 10.0, high_fog = 5.0, storm_towers = 14.0, after_storm = 9.0},
-	&"winter": {clear = -0.5, fair = -0.5, overcast = -1.5, rain = 2.5, thunderstorm = 3.0, snowfall = -2.5, blizzard = -4.0, valley_fog = -2.5,
+	&"winter": {clear = -0.5, fair = -0.5, overcast = -1.5, rain = 2.5, thunderstorm = 3.0, snowfall = -2.5, blizzard = -4.0, valley_fog = -2.5, thick_fog = -2.5,
 		fleecy_rows = -0.5, sun_halo = -0.5, broken_layers = -1.0, foehn = 6.0, mountain_hat = -0.5, high_fog = -1.5, storm_towers = 2.0, after_storm = 1.0},
 }
 ## What may follow each weather when it changes by itself; named twice = twice as likely.
@@ -54,25 +56,25 @@ const NEXT: Dictionary = {
 		fleecy_rows = [&"clear", &"fair", &"fair", &"sun_halo"], sun_halo = [&"overcast", &"clear", &"broken_layers"], broken_layers = [&"fair", &"clear", &"overcast"],
 		foehn = [&"foehn", &"clear", &"overcast"], mountain_hat = [&"clear", &"fair"], high_fog = [&"clear"], storm_towers = [&"thunderstorm", &"fair"], after_storm = [&"clear", &"fair"],
 		overcast = [&"rain", &"broken_layers", &"clear"], rain = [&"fair", &"clear", &"broken_layers", &"thunderstorm"],
-		thunderstorm = [&"after_storm", &"clear"], snowfall = [&"fair", &"clear"], blizzard = [&"snowfall"], valley_fog = [&"clear", &"fleecy_rows"]},
+		thunderstorm = [&"after_storm", &"clear"], snowfall = [&"fair", &"clear"], blizzard = [&"snowfall"], valley_fog = [&"clear", &"fleecy_rows"], thick_fog = [&"clear", &"fleecy_rows"]},
 	&"summer": {
 		clear = [&"fair", &"fair", &"fleecy_rows", &"mountain_hat"], fair = [&"clear", &"clear", &"fleecy_rows", &"storm_towers", &"storm_towers", &"broken_layers"],
 		fleecy_rows = [&"clear", &"fair", &"storm_towers"], sun_halo = [&"overcast", &"clear"], broken_layers = [&"fair", &"clear", &"overcast"],
 		foehn = [&"clear", &"overcast"], mountain_hat = [&"clear", &"fair", &"sun_halo"], high_fog = [&"clear"], storm_towers = [&"thunderstorm", &"thunderstorm", &"fair"], after_storm = [&"clear", &"fair"],
 		overcast = [&"thunderstorm", &"rain", &"broken_layers"], rain = [&"fair", &"clear", &"broken_layers"],
-		thunderstorm = [&"after_storm", &"after_storm", &"clear", &"rain"], snowfall = [&"fair"], blizzard = [&"snowfall"], valley_fog = [&"clear"]},
+		thunderstorm = [&"after_storm", &"after_storm", &"clear", &"rain"], snowfall = [&"fair"], blizzard = [&"snowfall"], valley_fog = [&"clear"], thick_fog = [&"clear"]},
 	&"autumn": {
 		clear = [&"fair", &"fleecy_rows", &"foehn", &"high_fog", &"mountain_hat", &"valley_fog"], fair = [&"clear", &"clear", &"fleecy_rows", &"broken_layers", &"sun_halo", &"valley_fog"],
 		fleecy_rows = [&"clear", &"fair", &"sun_halo"], sun_halo = [&"overcast", &"foehn", &"clear"], broken_layers = [&"fair", &"clear", &"overcast"],
 		foehn = [&"foehn", &"clear", &"overcast"], mountain_hat = [&"clear", &"fair"], high_fog = [&"clear", &"clear", &"fleecy_rows"], storm_towers = [&"thunderstorm"], after_storm = [&"clear", &"fair"],
 		overcast = [&"rain", &"broken_layers", &"clear"], rain = [&"fair", &"broken_layers", &"valley_fog", &"high_fog"],
-		thunderstorm = [&"after_storm", &"rain"], snowfall = [&"fair", &"clear"], blizzard = [&"snowfall"], valley_fog = [&"clear", &"fleecy_rows"]},
+		thunderstorm = [&"after_storm", &"rain"], snowfall = [&"fair", &"clear"], blizzard = [&"snowfall"], valley_fog = [&"clear", &"fleecy_rows"], thick_fog = [&"clear", &"fleecy_rows"]},
 	&"winter": {
 		clear = [&"fair", &"fleecy_rows", &"high_fog", &"foehn", &"mountain_hat", &"valley_fog"], fair = [&"clear", &"clear", &"fleecy_rows", &"broken_layers", &"sun_halo"],
 		fleecy_rows = [&"clear", &"fair", &"sun_halo"], sun_halo = [&"overcast", &"foehn", &"clear"], broken_layers = [&"fair", &"clear", &"overcast"],
 		foehn = [&"clear", &"overcast"], mountain_hat = [&"clear", &"fair"], high_fog = [&"clear", &"clear", &"broken_layers"], storm_towers = [&"thunderstorm"], after_storm = [&"clear"],
 		overcast = [&"snowfall", &"snowfall", &"broken_layers"], rain = [&"snowfall", &"fair"],
-		thunderstorm = [&"snowfall"], snowfall = [&"clear", &"fair", &"broken_layers"], blizzard = [&"snowfall", &"clear"], valley_fog = [&"clear", &"fleecy_rows"]},
+		thunderstorm = [&"snowfall"], snowfall = [&"clear", &"fair", &"broken_layers"], blizzard = [&"snowfall", &"clear"], valley_fog = [&"clear", &"fleecy_rows"], thick_fog = [&"clear", &"fleecy_rows"]},
 }
 ## Laid over the table of the season high on the mountain, where it is quicker to turn.
 const NEXT_MOUNTAIN: Dictionary = {
@@ -84,6 +86,9 @@ const NEXT_MOUNTAIN_SUMMER: Dictionary = {
 const LYING_SNOW: Dictionary = {
 	&"spring": [9000.0, 9001.0, 0.0], &"summer": [9000.0, 9001.0, 0.0],
 	&"autumn": [385.0, 500.0, 0.0], &"winter": [0.0, 90.0, 0.80]}
+## The heights above are for the usual day of the season. On each earlier day of
+## autumn the snow begins this much higher: golden larches stand on bare ground.
+const AUTUMN_SNOW_PER_DAY: float = 20.0
 
 
 static func states(season: StringName) -> Dictionary:
@@ -111,4 +116,6 @@ static func comes_at(id: StringName, april_hour: float) -> bool:
 ## 0 = bare, 1 = everything white, at this height all season long.
 static func lying_snow(season: StringName, height: float) -> float:
 	var line: Array = LYING_SNOW[season]
+	if season == &"autumn" and season == Season.current:
+		height -= maxf((Season.DAYS[season] as Vector3i).y - Season.day, 0.0) * AUTUMN_SNOW_PER_DAY
 	return lerpf(line[2], 1.0, smoothstep(line[0], line[1], height))

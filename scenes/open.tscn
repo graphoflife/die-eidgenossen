@@ -17,6 +17,8 @@
 [ext_resource type="Script" path="res://scripts/travel/open_place.gd" id="17"]
 [ext_resource type="Script" path="res://scripts/mountain/trail_marks.gd" id="18"]
 [ext_resource type="Script" path="res://scripts/travel/road_signs.gd" id="19"]
+[ext_resource type="Script" path="res://scripts/hamlet/hamlet.gd" id="40"]
+[ext_resource type="Script" path="res://scripts/hamlet/hamlet_folk.gd" id="41"]
 
 [node name="OpenLand" type="Node3D"]
 script = ExtResource("17")
@@ -46,6 +48,13 @@ script = ExtResource("15")
 
 [node name="SmallLife" type="Node3D" parent="World"]
 script = ExtResource("16")
+
+[node name="Hamlet" type="Node3D" parent="World"]
+script = ExtResource("40")
+
+[node name="Folk" type="Node3D" parent="World"]
+script = ExtResource("41")
+count = 2
 
 [node name="TrailMarks" type="Node3D" parent="World"]
 script = ExtResource("18")

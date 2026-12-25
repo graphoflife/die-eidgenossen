@@ -3,6 +3,8 @@ extends Node3D
 ## Something the player does with both hands. player.take_up(skill) starts it,
 ## the put_away key ends it. While the body rolls, climbs or swims, it waits.
 
+const HINT_SECONDS: float = 7.0
+
 var player: Player
 var figure: Figure
 var motion: FigureMotion
@@ -13,7 +15,7 @@ var influence: Influence
 
 func begin(who: Player) -> void:
 	# After the body's physics and before the figure moves, or its pose is lost.
-	process_priority = -1
+	process_priority = -2
 	player = who
 	figure = player.get_node("Body")
 	motion = figure.motion
@@ -25,6 +27,8 @@ func begin(who: Player) -> void:
 	hud = SkillHud.new()
 	add_child(hud)
 	_begin()
+	if not hints().is_empty():
+		Prompt.hints(hints(), HINT_SECONDS)
 
 
 func end() -> void:
@@ -32,8 +36,15 @@ func end() -> void:
 	motion.grips = []
 	motion.grip_weight = Vector2.ZERO
 	motion.twist = 0.0
+	motion.twist_hips = 0.15
 	motion.sword_drawn = false
 	queue_free()
+
+
+## What the hands can do, for Prompt.hints(): shown once at the start and in
+## the pause menu. Actions by name, never letters.
+func hints() -> Array:
+	return []
 
 
 ## Jumping and climbing would drop what the hands hold.
@@ -62,6 +73,10 @@ func _process(delta: float) -> void:
 
 
 # --- What each skill fills in --------------------------------------------------
+
+## 2 = both hands, 1 = the right one: the left may go on holding something.
+func hands_needed() -> int:
+	return 2
 
 func _begin() -> void:
 	pass

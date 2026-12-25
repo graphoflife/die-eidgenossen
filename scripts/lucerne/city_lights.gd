@@ -13,4 +13,7 @@ func _process(_delta: float) -> void:
 	var evening: float = smoothstep(lit_from - early, lit_from - early + 0.8, hour) * (1.0 - smoothstep(lit_until, lit_until + 1.2, hour))
 	var morning: float = smoothstep(4.6, 5.2, hour) * (1.0 - smoothstep(6.0, 6.8, hour)) * 0.6
 	var late: float = 0.12 * (1.0 - smoothstep(5.0, 6.0, hour) + smoothstep(21.6, 22.8, hour))
-	BuildingParts.material().set_shader_parameter(&"window_light", brightness * maxf(maxf(evening, morning), late))
+	var light: float = brightness * maxf(maxf(evening, morning), late)
+	BuildingParts.material().set_shader_parameter(&"window_light", light)
+	if ModernParts.in_use():
+		ModernParts.material().set_shader_parameter(&"window_light", light)

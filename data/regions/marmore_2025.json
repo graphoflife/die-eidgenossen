@@ -1,0 +1,60 @@
+{
+ "id": "marmore_2025",
+ "name": "Marmorè above Sils", "name_de": "Marmorè ob Sils",
+ "middle": [779300, 143600],
+ "fine": "engadin",
+ "from": 1950,
+ "status": 2,
+ "shape": "res://scripts/benches/bench_shape.gd",
+ "scene": "res://scenes/marmore_2025.tscn",
+ "words": "Up from Sils to the edge of the valley:\non one side the lake, on the other the Val Fex",
+ "words_de": "Von Sils hinauf an den Rand des Tals:\nauf der einen Seite der See, auf der anderen das Val Fex",
+ "notes": "Heights and shores are measured. The place of the bench comes from the tourist office of the Engadin (docs/BENCHES.md); how it looks, trees, stones and path are guessed.",
+ "landmarks": [
+  {"id": "bench", "en": "The bench", "de": "Beim Bänkli", "at": [779257, 143601], "turn": 270},
+  {"id": "edge", "en": "Above the Val Fex", "de": "Über dem Val Fex", "at": [779400, 143470], "turn": 190}],
+ "bench": {
+  "points": "square",
+  "at": [779254, 143600],
+  "turn": 262,
+  "tree_line": 2270,
+  "summer_snow": 3050,
+  "larches": 1.0,
+  "turf_holds": 0.12,
+  "lime": 0.2,
+  "grazed": {"ahead": 6, "radius": 46, "share": 0.7},
+  "seat": {"style": "planks", "wide": 2.6, "color": "honey"},
+  "paths": [
+   {
+    "half": 0.95,
+    "tread": 0.16,
+    "points": [[512, 44], [440, 34], [360, 30], [280, 6], [200, -14], [140, -30], [80, -32], [20, -22], [-20, -10], [-42.5, -2], [-36, -24], [-22, -60], [-6, -110], [4, -160], [20, -210], [40, -260], [74, -306], [130, -318], [170, -330], [120, -342], [66, -351], [24, -361], [8, -378], [38, -398], [86, -416], [116, -444], [78, -474], [74, -512]]
+   }],
+  "meadow": [[-150, -90], [-60, -200], [60, -330], [260, -340], [512, -300], [512, 240], [260, 200], [60, 130], [-60, 90], [-140, 40]],
+  "edge": 40,
+  "lone": [0.0006, 0.008],
+  "trees": [
+   ["larch", [-104, 44], 0.62],
+   ["larch", [-128, -34], 0.8],
+   ["young", [-92, -66], 0.5],
+   ["larch", [-116, -88], 0.9],
+   ["larch", [-70, 96], 0.7],
+   ["larch", [66, -176], 0.75],
+   ["young", [-150, 8], 0.6]],
+  "signs": [{"point": [-37.5, -8.5], "name": "Marmorè 2199 m", "arms": [["Furtschellas", 95], ["Sils Maria", 5]]}],
+  "boulders": [[[-50, -9], [1.5, 0.8, 1.1]], [[-54, 6], [2.4, 1.2, 1.8]], [[-39, 9], [1.1, 0.6, 0.9]], [[-62, -20], [2.0, 1.1, 1.6]], [[-30, 22], [2.8, 1.5, 2.1]], [[-10, 12], [1.7, 1.0, 1.3]], [[10, -52], [3.0, 1.8, 2.4]], [[-66, 20], [1.8, 0.9, 1.4]]],
+  "bells": [[120, -60], [60, 60], [200, 30]],
+  "sounds": [
+   {"id": "cowbell", "bearing": 170, "db": -27, "pause": [4, 16], "hours": [5, 20], "seasons": [0.2, 1, 0.7, 0]},
+   {"id": "brook", "bearing": 180, "db": -33, "loop": true},
+   {"id": "life_marmot", "bearing": 100, "db": -16, "pause": [60, 220], "hours": [7, 19], "seasons": [0.5, 1, 0.4, 0]}],
+  "places": {"Above the Val Fex": [100, 130]},
+  "peaks": [
+   ["Piz Tremoggia", 151, 8, 3441, 8.5],
+   ["Piz Fora", 171, 7, 3364, 8.8],
+   ["Piz da la Margna", 215, 10, 3159, 5.2],
+   ["Piz Lagrev", 307, 12, 3170, 5.2],
+   ["Piz Julier", 352, 8, 3380, 8]],
+  "water": [[250, 310]]
+ }
+}

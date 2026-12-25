@@ -22,7 +22,7 @@ func use(to: int) -> void:
 	changed.emit(year)
 
 
-## Is something with these limits there in the current year? Both years count.
+## Is something with these limits there in this year? Both years count.
 ## Leave a limit out if there is none: {"from": 1807} = since 1807.
-func holds(limits: Dictionary) -> bool:
-	return year >= int(limits.get("from", -10000)) and year <= int(limits.get("to", 10000))
+func holds(limits: Dictionary, in_year: int = year) -> bool:
+	return in_year >= int(limits.get("from", -10000)) and in_year <= int(limits.get("to", 10000))

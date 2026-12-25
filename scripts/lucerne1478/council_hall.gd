@@ -19,6 +19,10 @@ var _roof: Array = []
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	add_to_group(&"roofs")
 	var shape: TerrainShape = TerrainShape.shared()
 	var at: Vector2 = Plan1478.square("Weinmarkt") + offset
@@ -53,6 +57,8 @@ func _ready() -> void:
 			if i == 1 and x > 0.0:
 				continue
 			var bench: Vector3 = place * Vector3(x * (half.x - 0.75), 0.82, (i / 3.0 - 0.5) * (size.y - 3.6))
+			if _in_a_street(Vector2(bench.x, bench.z)):
+				continue
 			site.near.box(bench - site.origin, Vector3(0.75, 0.12, 2.1), site.shade(PLANKS * 1.3, 0.12), place.basis)
 			for z: float in [-0.85, 0.85]:
 				site.near.box(bench + place.basis * Vector3(0, -0.42, z) - site.origin, Vector3(0.6, 0.8, 0.1), HEAVY, place.basis)
@@ -70,6 +76,17 @@ func _ready() -> void:
 		add_child(instance)
 	for i: int in site.box_places.size():
 		BuildingParts.add_box(body, site.box_places[i].origin, site.box_sizes[i], site.box_places[i].basis)
+
+
+## Three streets run through under the hall; no bench may bar them.
+func _in_a_street(at: Vector2) -> bool:
+	const BENCH: float = 1.1
+	for street: Array in Plan1478.streets():
+		var way: PackedVector2Array = GradedWay.round_off(street[2])
+		for i: int in way.size() - 1:
+			if at.distance_to(Geometry2D.get_closest_point_to_segment(at, way[i], way[i + 1])) < BENCH + float(street[1]) * 0.55 + 0.36:
+				return true
+	return false
 
 
 ## For the rain, see rain.gd: dry between the posts.

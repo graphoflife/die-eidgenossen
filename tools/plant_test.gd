@@ -1,13 +1,13 @@
 extends Node
 ## Open tools/plant_test_mountains.tscn or plant_test_valleys.tscn and press F6. Does every plant keep to its height,
-## ground and season? Looks at Pilatus, Rigi, a valley, a lake shore and the old
-## places. Prints what grows where. Also works with --headless.
+## ground and season? Looks at Pilatus, Rigi, a valley, a lake shore and the
+## Entlebuch. Prints what grows where. Also works with --headless.
 
 ## Swiss coordinates of the open places: meadows near Stans, shore of Lake Sempach.
 @export var valley := Vector2(671500, 201000)
 @export var shore := Vector2(656700, 221500)
 ## Two scenes share the work, so they can run at the same time.
-@export var places: Array[String] = ["pilatus", "rigi", "valley", "shore", "entlebuch", "lucerne"]
+@export var places: Array[String] = ["pilatus", "rigi", "valley", "shore", "entlebuch_1478", "entlebuch_pass_1478"]
 ## Every so many cells of each kind are planted.
 @export var every_flower_cell: int = 23
 @export var every_bush_cell: int = 11
@@ -20,8 +20,8 @@ const EXPECTED: Dictionary = {
 	"rigi": [["globeflower", "crocus", "soldanella", "gentian_koch", "bilberry", "spruce", "maple"], ["edelweiss", "alpine_poppy", "oak", "larch", "water_lily", "meadow_sage"]],
 	"valley": [["dandelion", "buttercup", "cuckooflower", "beech", "ash"], ["edelweiss", "crocus", "gentian_koch", "alpine_rose_rusty", "alpine_rose_hairy", "mountain_pine", "larch", "soldanella"]],
 	"shore": [["marsh_marigold", "water_lily", "willow", "alder"], ["edelweiss", "crocus", "gentian_koch", "alpine_rose_rusty", "mountain_pine", "larch"]],
-	"entlebuch": [["dandelion", "marsh_marigold", "beech", "spruce"], ["edelweiss", "larch"]],
-	"lucerne": [["dandelion", "beech"], ["edelweiss", "alpine_poppy", "gentian_koch", "larch", "mountain_pine"]],
+	"entlebuch_1478": [["dandelion", "marsh_marigold", "beech", "spruce"], ["edelweiss", "larch"]],
+	"entlebuch_pass_1478": [["crocus", "soldanella", "spruce"], ["oak", "water_lily"]],
 }
 
 var _failures: int = 0

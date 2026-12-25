@@ -89,12 +89,15 @@ func most_stamina() -> float:
 
 
 func _swims() -> bool:
-	return (_player as Player).moves.kind == Moves.Kind.SWIM or (_player as Player).other_way is Diving
+	var way: OtherWay = (_player as Player).other_way
+	return (_player as Player).moves.kind == Moves.Kind.SWIM or way != null and way.in_water()
 
 
 ## Water takes the warmth away much faster than air: a winter lake in a minute
 ## and a half, a summer lake hardly.
 func _water_chill(at: Vector3) -> float:
+	if Levels.of(Swimmer.LEVEL) == Levels.Kind.PLAYFUL:
+		return 0.0
 	var shape: TerrainShape = TerrainShape.shared()
 	if at.y + 0.9 > shape.water_level_at(at.x, at.z) or shape.water_depth_at(at.x, at.z) < 0.9:
 		return 0.0

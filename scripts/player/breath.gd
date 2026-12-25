@@ -9,6 +9,9 @@ extends Node3D
 
 @export var survival: Survival
 
+## 0-1: somebody stands and listens, see Listening.
+var hush: float = 0.0
+
 var _wait: float = 2.0
 ## Half of a breath: air goes in, then out with the puff.
 var _inhaled: bool = false
@@ -91,6 +94,6 @@ func _process(delta: float) -> void:
 func _blow(id: StringName, loud: float, strain: float) -> void:
 	if loud > 0.02:
 		_sound.stream = Sounds.pick(id)
-		_sound.volume_linear = loudest * loud
+		_sound.volume_linear = loudest * loud * (1.0 - 0.8 * hush)
 		_sound.pitch_scale = randf_range(0.92, 1.08) * lerpf(0.95, 1.12, strain)
 		_sound.play()

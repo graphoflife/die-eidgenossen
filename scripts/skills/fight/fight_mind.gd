@@ -116,7 +116,10 @@ func _watch(delta: float, far: float, ahead: Vector3) -> void:
 		for k: int in 4:
 			_habits[k] = lerpf(_habits[k], 1.0 if k == foe.play.side else 0.0, 0.30)
 	_seen_for += delta
-	if _answered or _seen_for < NOTICES or act == Act.CUT or act == Act.SHOW and _time > 0.12:
+	var notices: float = NOTICES
+	if foe.play.style != null:
+		notices *= 1.0 - 0.45 * minf(foe.play.style.quickness, 1.0)
+	if _answered or _seen_for < notices or act == Act.CUT or act == Act.SHOW and _time > 0.12:
 		return
 	_answered = true
 	if far > foe.weapon().reach + 0.35:
@@ -246,6 +249,9 @@ func _guard(far: float, ahead: Vector3) -> Vector3:
 	var soon: bool = foe.play.time > foe.play.weapon.light.x * 0.8 or _time > 0.3
 	if _guard_at == 0.0 or soon:
 		me.play.guard(_side)
+		if _guard_at == 0.0 and foe.play.style != null and foe.play.style.quickness > 0.0:
+			# Against quick cuts every guard would be a fresh one: only the wanted ones throw back.
+			me.play.parried_for = maxf(me.play.parried_for, me.weapon().parry_seconds + 0.01)
 	if not falls or _time > PATIENCE:
 		if _time > 0.22:
 			me.play.parrying = false

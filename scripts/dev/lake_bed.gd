@@ -26,8 +26,14 @@ func _ready() -> void:
 	_grow_weed()
 	_lay_stones()
 	_sink_boat()
+	lose_again()
+
+
+## What has been taken lies there once more.
+func lose_again() -> void:
 	for lost: Array in LOST:
-		_lose(lost[0], lost[1], lost[2])
+		if not things.has(lost[0]):
+			_lose(lost[0], lost[1], lost[2])
 
 
 func _spot() -> Vector2:
@@ -175,8 +181,8 @@ func _lose(what: StringName, at: Vector2, words: String) -> void:
 
 func _take(what: StringName, spot: Interactable, words: String) -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Player
-	if player.other_way is Diving:
-		(player.other_way as Diving).take(what)
+	if player.other_way != null and player.other_way.has_method(&"take"):
+		player.other_way.call(&"take", what)
 	SkillSounds.play(self, &"anvil_1", spot.global_position, -26.0, 1.9, 0.5)
 	MudCloud.rise(self, spot.global_position)
 	Prompt.tell(words, 5.0)

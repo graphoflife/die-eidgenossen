@@ -38,7 +38,8 @@ var _river: AudioStreamPlayer3D
 
 
 func _ready() -> void:
-	AudioServer.set_bus_volume_linear(0, master_volume)
+	Options.usual_volume = master_volume
+	Options.apply_volume()
 	AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(Sounds.STEPS), step_volume)
 	_acoustics.indoor_cutoff_hz = indoor_cutoff_hz
 	_acoustics.indoor_drop_db = indoor_drop_db

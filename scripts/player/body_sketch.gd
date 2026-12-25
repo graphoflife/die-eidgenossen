@@ -5,7 +5,7 @@ extends RefCounted
 ## several people can be drawn at the same time in threads.
 
 ## What a surface is made of; shaders/figure.gdshader reads it from UV2.x.
-enum Stuff {CLOTH, LEATHER, SKIN, HAIR, EYE, METAL, SLASHED, WICKER, LINEN, FUR, HAND, FELT}
+enum Stuff {CLOTH, LEATHER, SKIN, HAIR, EYE, METAL, SLASHED, WICKER, LINEN, FUR, HAND, FELT, KNIT}
 
 
 ## One cross-section of a round shape.

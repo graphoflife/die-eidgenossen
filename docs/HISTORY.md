@@ -17,9 +17,11 @@ HLS = Historisches Lexikon der Schweiz. Articles read on 2026-12-22.
 | 4 March 1477: envoys stop them after they reach Payerne and Lausanne. Geneva pays 8000 of 24,000 Gulden at once and gives hostages for the rest; 2 Gulden for each participant. | HLS 008887 |
 | Peter Amstalden, a leading figure in the Entlebuch, demands direct information and seats for Entlebuchers in Lucerne's councils and is refused. HLS gives no date for the demand. | HLS 017167 |
 | He then plans a surprise attack on Lucerne for the autumn fair of 1478, encouraged by Hans Künegger and Ammann Heinrich Bürgler of Obwalden, who offer him refuge and compensation if it fails. | HLS 017167 |
-| 24 August 1478: Amstalden is arrested in Lucerne, then convicted and executed. HLS gives no date or method for the execution. | HLS 017167 |
+| About 24 August 1478: Amstalden is arrested in Lucerne. 13 November torture, 14 November sentence, 24 November beheaded. The attack was meant for 2 October; he admits an attack only under torture. | HLS 017167 (arrest); trial records, SSRQ LU II/3 nos. 63-64, see AFTER_BURGUNDY.md |
+| January and February 1478: Lucerne pays messengers to Niklaus von Flüe, the first proof that a government asks him. | nvf.ch, Q 013 (account book) |
+| March 1478: the Geneva money is shared out. 4 April 1478: Bern swears the league of cities for ever. | Walder 1983, see AFTER_BURGUNDY.md |
 | The affair as a whole is dated 1477-1478. | HLS 009805 |
-| 22 December 1481: Stanser Verkommnis. | HLS 009805 |
+| 22 December 1481: Stanser Verkommnis. Loot by number of men, land by canton; no assemblies without leave, no stirring up of others' subjects. Niklaus von Flüe had a share but was not there; that he stopped a civil war is a legend. | HLS 009805 (date); Walder 1983 and State Archive Nidwalden, see AFTER_BURGUNDY.md |
 | Prealps: dwelling and barn stood apart, usually log-built. Alpine log building changed little from the late 12th to the 19th century. Houses were turned with the gable to the front and had galleries along the eaves ("Tätschhaus"). | HLS 010998 |
 | Country kitchens had no chimney; it was added late, in the 17th century, in poor areas in the 19th. | HLS 010998 |
 | Medieval hearths were on the ground or slightly raised, in a corner or against a wall of the living room, with a kettle on a chain; smoke left through openings in the ceiling, later through a hood. | HLS 016235 |
@@ -49,7 +51,10 @@ HLS = Historisches Lexikon der Schweiz. Articles read on 2026-12-22.
 | "Strahl" is an old word for rock crystal; looking for it was a side income of mountain farmers, and Milan's cutters preferred Swiss crystals. The oldest surviving traces of crystal hunters date from 1719. | Natural History Museum Bern, brochure |
 | Wrestling contests appear in official sources from the 15th century; bans and rules follow in the 16th. | Swiss National Museum blog |
 
-Read on 2026-12-22 by a research helper, not yet checked a second time: the last nineteen rows.
+| Lucerne, Schweizerhofquai: the lake was filled in step by step from 1838; the chestnut avenue was planted between 1860 and 1870. More on the promenade about 1950: LUCERNE_1950.md. | City of Lucerne, report of 2009 |
+| The trams of Lucerne ran from 1899 to 11 November 1961; the branch along the lake to the Halde was closed in 1930. | de.wikipedia, Strassenbahn Luzern |
+
+Read on 2026-12-22 by a research helper, not yet checked a second time: the nineteen rows before the two on Lucerne's quay and trams (those were read on 2026-12-23).
 
 Sources:
 - History of forest saws: https://www.waldwissen.net/de/lernen-und-vermitteln/forstgeschichte/die-geschichte-der-motorsaege
@@ -86,16 +91,19 @@ Goldau and the rockslide of 1806: see GOLDAU.md. The Ruetli, and why nobody swea
 - Splitting rock with wedges along a crack; crystal hunting in 1478 (older finds and vessels exist, no written source of the time read). The word "Strahler" is only known from the 16th century, so nobody is called that.
 - April snow on the Glaubenberg while it rains in the valley.
 - The Julian calendar was in use, 9 days behind today's. Mid-April 1478 has the sun of about 24 April today (our calculation).
+- **The horn sledge in 1478.** Sledges as such are far older, but no source was found that dates the sledge with horns to the 15th century. The technique is taken from later reports: runners bent up into horns, the driver sits between them, steers and brakes with the feet, hay lies in tied bundles (German Wikipedia, "Hornschlitten"; Salzburgerland magazine on Maria Alm in the 1930s; both read on 2026-12-23).
+- Round serving tray and small wine jugs (trial yard "Tray and crowd"): not looked up in a source yet.
+- Lantern with thin horn panes and a candle, simple clay jug (trial yard "Two hands"): not looked up in a source yet.
 
 ## Invented
 - The rules, the ring of shavings and the brushing off in the wrestling; they follow today's Schwingen.
 - The player character, the hamlet and everyone in it, the cup, the letter and all three quests.
 - The secret page in the cup and every name on it; the eight remarks that give the plot away.
 - The compressed 1 x 1 km geography, including the small lake in the valley, the brook and the exact course of the path.
+- The sledge way with its jumps, and the farmer who counts bundles at the shed.
 
 ## Not yet verified
 - Two-man saws: one general text says they were fairly common in Europe from the middle of the 15th century, against the Swiss article above. The game uses only the axe.
-- The month of Amstalden's execution (November 1478 seen only in a search result).
 - Legends of the Pilatus lake and the dragon stone: found only in later accounts, none written before 1500.
 - Schultheissen around 1478 (Feer, Hasfurter, von Hertenstein): articles seen only in search results.
 - The state and use of the Glaubenberg route in the 15th century.
@@ -103,6 +111,7 @@ Goldau and the rockslide of 1806: see GOLDAU.md. The Ruetli, and why nobody swea
 - "Hat der Pilatus einen Hut ...": how old the saying is. One web search on 22 December 2026 found no old source, only modern collections of weather rules. Do not call it a saying of 1478 in a dialogue.
 
 Lucerne in true size has its own list with sources: [LUCERNE_1478.md](LUCERNE_1478.md).
+- Decorated sledges of citizens burnt with other luxuries at Nuremberg in 1452: seen only in the search result of a book on sledges (Heidelberg University Library), the page itself was not read.
 
 ## Lucerne in the game (checked against no further source unless stated)
 - **Plausible, unverified in detail:** covered bridges without paintings (the painted panels came later), mills on the Reuss, tile and shingle roofs side by side, stone ground floors under timber upper floors, two pointed towers on the old church above the lake, covered bridge from the town to that church, fountains and market stalls; trade signs with tools, bull's-eye glass, arcades, shop shutters used as counters, washing lines over the streets. In the hamlet: kitchen gardens with wattle fences, straw beehives, the inn's balcony, the chapel porch.
@@ -131,3 +140,19 @@ Read on 2026-12-22 by a research helper, not yet checked a second time.
 | Handörgeli | from about 1885 | The first Schwyzerörgeli by Robert Iten of Pfäffikon SZ in the 1880s, after the quieter one from Langnau ([Schwyzerörgeli](https://en.wikipedia.org/wiki/Schwyzer%C3%B6rgeli)). The exact year differs from source to source. Never in 1478. |
 | "L'homme armé" | documented song, plausible here | Known from song books and Masses of the 1460s and 1470s, some written near the court of Burgundy ([L'homme armé](https://en.wikipedia.org/wiki/L%27homme_arm%C3%A9)). That a Swiss piper brought it home is invented. |
 | "Evening call", all the players, the ring dance for a coin | invented | |
+
+## Clothes in Glarus, winter 1892/93 (looked up on 2026-12-23, read only, not checked a second time)
+Code: `scripts/glarus/glarus_people.gd`, `scripts/player/figure_clothes_1890.gd`. Some sources were seen only as search summaries; that is said each time.
+| Thing | Judgement | What we read |
+|---|---|---|
+| Jakober made about 70 pairs of skis that winter for 20 francs; first ski club, race and ski factory 1893 | documented | [SRF](https://www.srf.ch/news/125-jahre-skiclub-glarus-glarus-ist-die-wiege-des-schweizer-skisports). It says nothing about clothes. |
+| Pragel, January 1893: skis against "Schneereifen und Fassdauben" | documented | [HLS 026210](https://hls-dhs-dss.ch/de/articles/026210/). Nothing about clothes or women. |
+| Early skiers wore everyday clothes: knitted sweaters, sturdy trousers, leather shoes; women wool skirts | documented in outline | [Swiss Sports History, Geschichte der Skimode](https://sportshistory.ch/site/assets/files/4343/cz25_kw_04_-_geschichte_der_skimode.pdf), only the search summary seen. No year and no place for each piece. |
+| Women on skis in long wool skirts, cardigans and hats; trousers only after the First World War | documented in outline, not for Glarus | [Blick, after the Swiss National Museum](https://www.blick.ch/life/mode/so-hat-sich-die-skimode-in-den-letzten-100-jahren-veraendert-id18239913.html) and [Emory University](https://scholarblogs.emory.edu/historyofskiing/2023/04/30/liberating-women-and-their-legs-female-ski-fashions-shift-to-pants-in-the-early-20th-century), only search summaries seen. |
+| A woman on skis in Glarus in 1893 | **invented** | No source found. `Kind.SKIING_WOMAN` appears only when a story asks for her. |
+| Shirt, waistcoat, rolled sleeves and apron of the cabinetmaker; peaked cap; braces | plausible | No source for Glarus found. |
+| Jacket, knickerbockers, long stockings, gaiters, felt hat of the club's gentlemen; forester; farmers | plausible | No source for Glarus found. Photographs in the ski museum at Näfels should settle it; nobody has looked yet. |
+| Headscarf, shawl, apron, knitted jacket; townswoman with fitted coat, fur collar and small hat; children | plausible | No source for Glarus found. |
+| Moustaches on two men out of three, blue apron, all colours | invented | |
+| Policeman, postman | not made | No source for their uniform of 1893 found. |
+| The apprentice, his face and his clothes | invented | |

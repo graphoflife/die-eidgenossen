@@ -1,0 +1,45 @@
+{
+ "id": "maeris_2025",
+ "name": "Märis above Vitznau", "name_de": "Märis ob Vitznau",
+ "middle": [680000, 205800],
+ "from": 1950,
+ "status": 2,
+ "shape": "res://scripts/benches/bench_shape.gd",
+ "scene": "res://scenes/maeris_2025.tscn",
+ "words": "Up through the meadows above Vitznau,\nto a bench on the border of two cantons",
+ "words_de": "Durch die Wiesen ob Vitznau hinauf,\nzu einer Bank auf der Grenze zweier Kantone",
+ "notes": "Heights are measured. That a bench stands here at about 915 m, on the border of Lucerne and Schwyz, is documented; how bench, fences, barn and forest edge look is guessed. See docs/LANDSCAPES.md.",
+ "landmarks": [
+  {"id": "bench", "en": "The bench", "de": "Beim Bänkli", "at": [680142, 205895], "turn": 232},
+  {"id": "barn", "en": "Hay barn", "de": "Heugaden", "at": [680166, 206232], "turn": 190}],
+ "bench": {
+  "points": "square",
+  "at": [680140, 205892.8],
+  "turn": 232,
+  "turf_holds": 0.1,
+  "grazed": {"ahead": 3, "radius": 26, "share": 0.62},
+  "arrival": [150, -250, 190],
+  "seat": {"style": "alp"},
+  "paths": [
+   {"points": [[170, -508], [144, -488], [112, -468], [90, -446], [80, -418], [86, -392], [110, -364], [140, -340], [158, -314], [162, -284], [152, -250], [142, -216], [138, -180], [138, -148], [140, -118], [142.6, -96.8], [151, -78], [168, -62], [192, -52], [228, -49], [264, -48], [298, -40], [328, -24], [350, -4], [364, 24], [384, 52], [398, 84], [400, 126], [402, 170], [416, 200], [434, 228], [424, 244], [386, 236], [360, 250], [354, 290], [330, 316], [304, 346], [294, 384], [300, 430], [304, 470], [300, 508]]}],
+  "meadow": [[60, -460], [126, -474], [206, -452], [222, -400], [206, -366], [236, -316], [206, -262], [186, -212], [180, -160], [196, -116], [240, -92], [300, -84], [356, -46], [404, 20], [420, 90], [350, 112], [270, 74], [210, 90], [130, 128], [40, 110], [-70, 96], [-150, 20], [-150, -90], [-60, -170], [10, -250], [30, -350]],
+  "edge": 16,
+  "woods": [[[150, -420], [430, -420], [430, 0], [150, 0]]],
+  "loose": {"bearing": 90, "from": 30, "to": 60, "edge": 46, "reach": 42, "trees": 0.16},
+  "lone": [0.0004, 0.006],
+  "trees": [["maple", [157.5, -90.5], 1.18], ["maple", [28, -132], 1.1], ["maple", [44, 34], 1.05], ["spruce", [174, -196], 1.1], ["cherry", [212, -298], 1.2], ["maple", [190, -113], 0.85], ["spruce", [199, -96], 0.62], ["young", [203, -91], 0.42], ["young", [186, -121], 0.36], ["spruce", [181, -139], 0.8], ["young", [177, -146], 0.5], ["beech", [219, -80], 0.7], ["young", [228, -74], 0.45], ["young", [212, -86], 0.3], ["spruce", [243, -72], 0.75], ["young", [174, -166], 0.4]],
+  "houses": [
+   {"id": "hay_barn", "point": [178, -426], "size": [6.4, 5.6], "facing": 250, "look": "hay_barn", "seed": 915}],
+  "lanes": [
+   {"points": [[112, -468], [138, -446], [168, -430]]}],
+  "fences": [
+   {"points": [[96, -330], [122, -290], [120, -240], [112, -190], [108, -140], [112, -96], [126, -62], [156, -36], [200, -26], [262, -24], [312, -8]]},
+   {"points": [[186, -276], [172, -232], [166, -180], [170, -136], [186, -104], [222, -84], [268, -78]]}],
+  "signs": [
+   {"point": [147.5, -101], "name": "Märis 915 m", "arms": [["Wissifluh", 350], ["Rängg", 160], ["Gersau", 160]]}],
+  "bells": [[60, -160], [150, 10], [60, -260]],
+  "sounds": [
+   {"id": "chapel_bell", "bearing": 335, "db": -30, "pause": [240, 420], "hours": [6, 21], "row": 9, "beat": 2.1}],
+  "places": {"From Wissifluh": [112, -468], "Hay barn": [166, -432], "Down to Rängg": [384, 52]}
+ }
+}

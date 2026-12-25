@@ -21,10 +21,39 @@ const CEILING_DB: float = -1.0
 static var _paths: Dictionary = {}
 static var _counts: Dictionary = {}
 static var _last: Dictionary = {}
+## Paths being loaded in the background, and path > sound that stays ready.
+static var _asked: Dictionary[String, bool] = {}
+static var _held: Dictionary[String, AudioStream] = {}
+## Parts of a place may be built on several cores at once.
+static var _lock := Mutex.new()
+
+
+## Loads all versions of these sounds in the background and keeps them: the
+## first reading from the disk may stop the picture for 20 ms.
+static func prepare(ids: Array[StringName]) -> void:
+	for id: StringName in ids:
+		for i: int in variants(id):
+			var path: String = _path("%s_%d" % [id, i + 1])
+			if not _held.has(path) and not _asked.has(path) and ResourceLoader.load_threaded_request(path) == OK:
+				_asked[path] = true
+
+
+static func forget_prepared() -> void:
+	for path: String in _asked:
+		ResourceLoader.load_threaded_get(path)
+	_asked.clear()
+	_held.clear()
+
+
+static func _open(path: String) -> AudioStream:
+	if _asked.has(path):
+		_asked.erase(path)
+		_held[path] = ResourceLoader.load_threaded_get(path)
+	return _held[path] if _held.has(path) else load(path)
 
 
 static func load_sound(id: StringName, looped: bool = false) -> AudioStream:
-	var stream: AudioStream = load(_path(id))
+	var stream: AudioStream = _open(_path(id))
 	if not looped:
 		return stream
 	if stream is AudioStreamWAV:
@@ -40,15 +69,19 @@ static func load_sound(id: StringName, looped: bool = false) -> AudioStream:
 ## One of id_1, id_2 and so on, never the same twice in a row. All existing
 ## versions are used; the number older callers give is not needed any more.
 static func pick(id: StringName, _count: int = 0) -> AudioStream:
+	_lock.lock()
 	var many: int = variants(id)
 	var now: int = randi_range(1, many)
 	if many > 1 and now == _last.get(id, 0):
 		now = now % many + 1
 	_last[id] = now
-	return load_sound("%s_%d" % [id, now])
+	var found: AudioStream = load_sound("%s_%d" % [id, now])
+	_lock.unlock()
+	return found
 
 
 static func variants(id: StringName) -> int:
+	_lock.lock()
 	if not _counts.has(id):
 		# Recorded and calculated versions of one sound are not mixed.
 		var recorded: bool = _find(RECORDED, id + "_1") != ""
@@ -56,7 +89,9 @@ static func variants(id: StringName) -> int:
 		while _find(RECORDED if recorded else FOLDER, "%s_%d" % [id, many + 1]) != "":
 			many += 1
 		_counts[id] = many
-	return _counts[id]
+	var found: int = _counts[id]
+	_lock.unlock()
+	return found
 
 
 static func player(parent: Node, id: StringName, bus: StringName, looped: bool = false) -> AudioStreamPlayer:
@@ -119,10 +154,13 @@ static func _echo(size: float, damping: float, pause_ms: float) -> AudioEffectRe
 
 
 static func _path(id: StringName) -> String:
+	_lock.lock()
 	if not _paths.has(id):
 		var recorded: String = _find(RECORDED, id)
 		_paths[id] = recorded if recorded != "" else FOLDER + id + ".wav"
-	return _paths[id]
+	var found: String = _paths[id]
+	_lock.unlock()
+	return found
 
 
 static func _find(folder: String, id: String) -> String:

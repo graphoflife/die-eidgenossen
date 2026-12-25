@@ -1,13 +1,31 @@
 class_name Riding
 extends OtherWay
-## The player in the saddle. Forward: walk, then trot; with run: canter, then
-## gallop. Back: rein in, step back. Left, right: reins. Jump: over what lies
-## ahead. Use: stroke its neck. Interact: get off.
+## The player in the saddle. Playful and middle: the horse goes where the stick
+## points, run: gallop, jump: jump, interact: on and off, also while it moves.
+## Real: forward: walk, then trot; with run: canter, then gallop. Back: rein in.
+## Left, right: reins. Jump: over what lies ahead. Use: stroke its neck.
 
 @export var mount_seconds: float = 1.45
 @export var camera_far: float = 1.5
 @export var camera_high: float = 0.80
 @export var gallop_view: float = 9.0
+@export_group("Playful")
+@export var quick_mount: float = 0.42
+@export var canter: float = 8.0
+## With a weapon the camera stands so much further back, or the horse would be cut off.
+@export var armed_far: float = 1.6
+@export var trot: float = 3.8
+## How far the upper body can turn to aim, radians.
+@export var turns_to_aim: float = 1.9
+
+## Tools that work from the saddle, by the name of their class.
+const FROM_SADDLE: Array[StringName] = [&"Wielding", &"Archery"]
+
+## Half of the neck with its mane, metres.
+const BESIDE_NECK: float = 0.20
+const REIN_PIECES: int = 8
+const REIN_SAG: float = 0.05
+const LEATHER := Color(0.17, 0.075, 0.032)
 
 enum State {MOUNTING, RIDING, LEAVING}
 
@@ -26,6 +44,8 @@ var _reins: Array[Node3D] = []
 var _seat := Vector3.ZERO
 var _from := Vector3.ZERO
 var _pat: float = 0.0
+var _aims: float = 0.0
+var _armed_for: float = 10.0
 
 
 func _init(animal: Horse) -> void:
@@ -41,10 +61,14 @@ func _begin() -> void:
 	(player.get_node("Shape") as CollisionShape3D).disabled = true
 	rig.call("ignore", horse)
 	horse.ridden = true
-	horse.wish = 0.0
+	horse.rider = player
+	if horse.light:
+		mount_seconds = quick_mount
+	else:
+		horse.wish = 0.0
 	horse.rein = 0.0
 	horse.happened.connect(_on_happened)
-	for i: int in 2:
+	for i: int in 2 * REIN_PIECES:
 		_reins.append(_make_rein())
 	_hips.set_to(Vector3.ZERO)
 	_trunk.set_to(Vector3.ZERO)
@@ -53,6 +77,7 @@ func _begin() -> void:
 
 func _end() -> void:
 	horse.ridden = false
+	horse.rider = null
 	horse.wish = 0.0
 	horse.rein = 0.0
 	horse.hauling = false
@@ -62,17 +87,30 @@ func _end() -> void:
 	figure.rotation = Vector3(0, figure.rotation.y, 0)
 
 
+## Sword, axe and bow work from the saddle; nobody rides with both hands in a brawl on the real level.
+func lets_use(skill: Skill) -> bool:
+	return horse.light and state != State.LEAVING and (skill.get_script() as Script).get_global_name() in FROM_SADDLE
+
+
 func _advance(delta: float) -> void:
 	_time += delta
+	_armed_for = 0.0 if player.skill != null else _armed_for + delta
 	match state:
 		State.MOUNTING:
+			if horse.light:
+				_ask_light()
 			_climb(clampf(_time / mount_seconds, 0.0, 1.0))
 			if _time >= mount_seconds:
 				state = State.RIDING
 				_time = 0.0
 				did.emit(&"mounted")
 		State.RIDING:
-			_ask(delta)
+			if horse.light:
+				_ask_light()
+				_react(delta)
+			else:
+				_ask(delta)
+				_react(delta)
 			_sit(delta)
 		State.LEAVING:
 			horse.wish = 0.0
@@ -83,7 +121,7 @@ func _advance(delta: float) -> void:
 	player.velocity = horse.velocity
 	_hold_reins()
 	var fast: float = smoothstep(4.0, 10.5, horse.speed)
-	rig.set("extra_distance", lerpf(float(rig.get("extra_distance")), camera_far + 0.4 * fast, 1.0 - exp(-2.0 * delta)))
+	rig.set("extra_distance", lerpf(float(rig.get("extra_distance")), camera_far + 0.4 * fast + (armed_far if player.skill != null else 0.0), 1.0 - exp(-2.0 * delta)))
 	rig.set("lower", lerpf(float(rig.get("lower")), -camera_high + 0.15 * fast, 1.0 - exp(-2.0 * delta)))
 	rig.set("rush", gallop_view * fast)
 	if horse.speed > 0.8:
@@ -123,7 +161,35 @@ func _ask(delta: float) -> void:
 	horse.rein = -order.x
 	if Input.is_action_just_pressed(&"jump"):
 		horse.ask_jump()
-	if Input.is_action_just_pressed(&"use") and _pat <= 0.0:
+
+
+## Where the stick points, as on foot.
+func _ask_light() -> void:
+	var push: Vector2 = stick()
+	var much: float = minf(push.length(), 1.0)
+	horse.hauling = false
+	if much < 0.15:
+		horse.wish = 0.0
+		horse.rein = 0.0
+	else:
+		var off: float = angle_difference(horse.rotation.y, float(rig.get("yaw")) - atan2(push.x, push.y))
+		if absf(off) > 2.2 and horse.speed > 3.0:
+			# Back: stop first, then turn round.
+			horse.hauling = true
+			horse.wish = 0.0
+			horse.rein = signf(off) * 0.5
+		else:
+			var pace: float = trot if much < 0.65 else canter
+			if Input.is_action_pressed(&"run"):
+				pace = horse.fastest
+			horse.wish = pace * lerpf(1.0, 0.35, smoothstep(0.5, 1.9, absf(off)))
+			horse.rein = clampf(off * 2.4, -1.0, 1.0)
+	if Input.is_action_just_pressed(&"jump"):
+		horse.ask_jump()
+
+
+func _react(delta: float) -> void:
+	if Input.is_action_just_pressed(&"use") and _pat <= 0.0 and player.skill == null:
 		_pat = 1.1
 		horse.stroke()
 	_pat = maxf(_pat - delta, 0.0)
@@ -132,11 +198,16 @@ func _ask(delta: float) -> void:
 		HorseGait.Kind.GALLOP: did.emit(&"galloped")
 	if horse.hauling and absf(horse.speed) < 0.3 and _time > 3.0:
 		did.emit(&"stopped")
-	if Input.is_action_just_pressed(&"interact") and _time > 0.6:
+	var off: bool = Input.is_action_just_pressed(&"interact") and not Talking.has_button()
+	off = off or Input.is_action_just_pressed(&"put_away") and _armed_for > 0.3
+	if off and _time > (0.15 if horse.light else 0.6):
 		_leave()
 
 
 func _leave() -> void:
+	if horse.light:
+		_hop_off()
+		return
 	if absf(horse.speed) > 0.9 or horse.flying:
 		Prompt.tell("Stop first")
 		return
@@ -152,14 +223,32 @@ func _leave() -> void:
 	Prompt.tell("No room to get off here")
 
 
+## At any speed, to the free side; into the water, or behind the horse if there is no side.
+func _hop_off() -> void:
+	for side: float in [_side, -_side]:
+		for z: float in [0.1, 0.9, -0.8, 1.7]:
+			var spot: Vector3 = horse.global_transform * Vector3(side * 1.0, 0.0, z)
+			if horse.swimming or can_stand(spot, 1.1, 2.4, horse):
+				_side = side
+				_from = Vector3(side * 1.0, 0.0, z)
+				state = State.LEAVING
+				_time = 0.0
+				return
+	_from = Vector3(0.0, 0.0, 2.0)
+	state = State.LEAVING
+	_time = 0.0
+
+
 func _step_off() -> void:
 	var spot: Vector3 = horse.global_transform * _from
-	var hit: Dictionary = ground_under(spot, 0.9, 1.0)
+	var hit: Dictionary = ground_under(spot, 1.2, 2.5) if horse.light else ground_under(spot, 0.9, 1.0)
+	var going: Vector3 = level(horse.velocity) * 0.5 if horse.light else Vector3.ZERO
 	did.emit(&"dismounted")
 	player.on_foot()
 	player.global_position = (hit.position if not hit.is_empty() else spot) + Vector3.UP * 0.05
-	player.velocity = Vector3.ZERO
-	rig.call("snap")
+	player.velocity = going
+	if not horse.light:
+		rig.call("snap")
 
 
 func _on_happened(what: StringName) -> void:
@@ -178,7 +267,12 @@ func _place(turn: float) -> Transform3D:
 
 ## In the saddle: the hips swing with the back, the trunk follows a little later.
 func _sit(delta: float) -> void:
-	var into: Transform3D = _place(0.0)
+	# Whoever aims turns the whole upper body to where the camera looks.
+	var aims: float = 0.0
+	if player.skill != null and not is_nan(player.facing):
+		aims = clampf(angle_difference(horse.global_rotation.y, player.facing), -turns_to_aim, turns_to_aim)
+	_aims = lerp_angle(_aims, aims, 1.0 - exp(-12.0 * delta))
+	var into: Transform3D = _place(_aims)
 	var body: HorseBody = horse.body
 	var beat: float = body.phase * TAU
 	var kind: HorseGait.Kind = body.gait.kind
@@ -194,26 +288,28 @@ func _sit(delta: float) -> void:
 			up = 0.018 * sin(beat + 0.4)
 			ahead = -0.045 * sin(beat + 1.4)
 		HorseGait.Kind.GALLOP:
-			up = 0.085 + 0.016 * sin(beat)
-			ahead = -0.10
+			up = 0.040 + 0.014 * sin(beat)
+			ahead = -0.05
 	if horse.flying:
-		up = 0.13
-		ahead = -0.12
+		up = 0.075
+		ahead = -0.09
 	_seat = _hips.follow(Vector3(0, up, ahead), delta)
 	var hips: Vector3 = into * (HorseBody.SEAT + Vector3(0, 0.105, 0.0) + _seat)
 	var pitch: float = horse.body.rotation.x
-	var bend: float = 0.05 + 0.50 * fast + (0.12 if kind == HorseGait.Kind.TROT else 0.0) + (0.45 if horse.flying else 0.0) + clampf(pitch, 0.0, 0.5) * 0.8 - 0.20 * float(horse.hauling) * smoothstep(0.5, 4.0, horse.speed)
+	var bend: float = minf(0.05 + 0.36 * fast + (0.10 if kind == HorseGait.Kind.TROT else 0.0) + (0.20 if horse.flying else 0.0) + clampf(pitch, 0.0, 0.5) * 0.6, 0.68) - 0.20 * float(horse.hauling) * smoothstep(0.5, 4.0, horse.speed)
 	var trunk: Vector3 = _trunk.follow(Vector3(bend, clampf(horse.turning * horse.speed * 0.018, -0.2, 0.2), clampf(horse.turning * 0.25, -0.35, 0.35)), delta)
 	_pose.hips = hips
-	_pose.turn = Quaternion(Vector3.BACK, trunk.y + horse.body.rotation.z * 0.5) * Quaternion(Vector3.RIGHT, -trunk.x * 0.55)
-	_pose.curl = rad_to_deg(trunk.x) * 0.55 + 5.0
-	_pose.twist = trunk.z * 0.6
+	_pose.turn = Quaternion(Vector3.UP, -_aims * 0.7) * Quaternion(Vector3.BACK, trunk.y + horse.body.rotation.z * 0.5) * Quaternion(Vector3.RIGHT, -trunk.x * 0.75)
+	# A straight back that leans from the hips.
+	_pose.curl = rad_to_deg(trunk.x) * 0.25 + 3.0
+	_pose.twist = trunk.z * 0.6 + _aims * 0.7
 	_pose.look = trunk.z
 	_pose.head = -rad_to_deg(trunk.x) * 0.85 - 2.0
 	for i: int in 2:
 		var side: float = -1.0 if i == 0 else 1.0
-		_foot(i, into * (HorseBody.STIRRUP * Vector3(side, 1, 1) + Vector3(0, 0.0, 0.05 * fast)), side)
-	motion.grip_weight = Vector2.ONE if _pat <= 0.0 else Vector2(1.0, 0.0)
+		_foot(i, into * (HorseBody.STIRRUP * Vector3(side, 1, 1)), side)
+	if player.skill == null:
+		motion.grip_weight = Vector2.ONE if _pat <= 0.0 else Vector2(1.0, 0.0)
 	if _pat > 0.0:
 		_pose.hands[1] = into * (Vector3(0.13, 1.50, -0.62) + Vector3(0, 0.02, 0.09) * sin(_pat * 12.0))
 		_pose.elbows[1] = Vector3(0.7, -0.5, 0.4)
@@ -221,7 +317,7 @@ func _sit(delta: float) -> void:
 
 
 func _foot(i: int, tread: Vector3, side: float) -> void:
-	_pose.ankles[i] = tread + Vector3(0, 0.105, 0.075)
+	_pose.ankles[i] = tread + Vector3(0, 0.135, 0.045)
 	_pose.tilts[i] = 0.16
 	_pose.yaws[i] = -side * 0.22
 	_pose.toes[i] = 0.0
@@ -268,17 +364,36 @@ static func _way(t: float, points: Array[Vector3]) -> Vector3:
 
 func _make_rein() -> Node3D:
 	var rein := Node3D.new()
-	var line := MeshSketch.new()
-	var color: Color = HorseBody.REIN
-	color.a = 0.0
-	line.box(Vector3(0, 0.5, 0), Vector3(0.004, 1.0, 0.016), color)
+	var strap := BoxMesh.new()
+	strap.size = Vector3(0.004, 1.02, 0.012)
+	var leather := StandardMaterial3D.new()
+	leather.albedo_color = LEATHER
+	leather.roughness = 0.6
+	strap.material = leather
 	var part := MeshInstance3D.new()
-	part.mesh = line.commit()
-	part.material_override = BuildingParts.material()
+	part.mesh = strap
+	part.position.y = 0.5
 	rein.add_child(part)
 	rein.top_level = true
 	add_child(rein)
 	return rein
+
+
+## Beside the neck, not through the mane, with a slight sag.
+func _lay_rein(which: int, side: float, hand: Vector3, bit: Vector3) -> void:
+	var into: Transform3D = horse.body.global_transform
+	var neck: Vector3 = into.affine_inverse() * hand.lerp(bit, 0.45)
+	neck.x = side * maxf(absf(neck.x), BESIDE_NECK)
+	neck = into * neck
+	var before: Vector3 = hand
+	for k: int in REIN_PIECES:
+		var t: float = (k + 1.0) / REIN_PIECES
+		# A bow that goes through the point beside the neck in its middle.
+		var bend: Vector3 = neck * 2.0 - (hand + bit) * 0.5
+		var at: Vector3 = hand.lerp(bend, t).lerp(bend.lerp(bit, t), t) + Vector3.DOWN * REIN_SAG * sin(PI * t)
+		var way: Vector3 = at - before
+		_reins[which * REIN_PIECES + k].global_transform = Transform3D(Basis(Quaternion(Vector3.UP, way.normalized())).scaled_local(Vector3(1, way.length(), 1)), before)
+		before = at
 
 
 ## The hands give way with the head; the reins run from the bit into the fists.
@@ -287,15 +402,21 @@ func _hold_reins() -> void:
 	var saddle: Transform3D = horse.saddle()
 	var pulled: float = 0.13 * float(horse.hauling and state == State.RIDING)
 	var grips: Array[Transform3D] = []
+	var armed: bool = player.skill != null
+	# Whoever leans forward gives the rein along the neck.
+	var gives: float = clampf(_pose.curl / 13.0, 0.0, 1.0) if state == State.RIDING else 0.0
 	for i: int in 2:
 		var side: float = -1.0 if i == 0 else 1.0
 		var bit: Vector3 = horse.body.global_transform * horse.body.on_head(HorseBody.BIT * Vector3(side, 1, 1))
-		var hand: Vector3 = saddle * (Vector3(side * 0.085, 1.74, -0.44) + Vector3(0, _seat.y * 0.6, _seat.z * 0.5 + pulled))
+		var hand: Vector3 = saddle * (Vector3(side * 0.10, 1.74 + 0.05 * gives, -0.44 - 0.22 * gives) + Vector3(0, _seat.y * 0.6, _seat.z * 0.5 + pulled))
 		# Opens the rein on the side it turns to.
 		hand += saddle.basis.x * (0.09 * maxf(-side * signf(horse.turning) * minf(absf(horse.turning), 1.0), 0.0) * side)
 		var way: Vector3 = into.basis * (hand - bit).normalized()
 		var axis: Vector3 = (Vector3.UP + way * 0.45).normalized()
 		grips.append(Skill.pointing(into * hand, axis, Vector3.FORWARD))
-		var rein: Vector3 = bit - hand
-		_reins[i].global_transform = Transform3D(Basis(Quaternion(Vector3.UP, rein.normalized())).scaled_local(Vector3(1, rein.length(), 1)), hand)
-	motion.grips = grips
+		if armed:
+			# Both reins in the left hand.
+			hand = saddle * Vector3(-0.05, 1.72, -0.40)
+		_lay_rein(i, side, hand, bit)
+	if not armed:
+		motion.grips = grips

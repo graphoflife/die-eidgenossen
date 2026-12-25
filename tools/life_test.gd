@@ -7,6 +7,8 @@ extends Node
 
 ## Which part to run.
 @export_enum("places", "seasons") var part: String = "places"
+## Where. life_test_pass and life_test_lucerne do the other places.
+@export var places: Array[StringName] = [&"entlebuch_1478"]
 
 const TIME_SCALE: float = 5.0
 ## On a busy computer time runs slower instead, so that no frame is longer
@@ -14,31 +16,35 @@ const TIME_SCALE: float = 5.0
 const LONGEST_FRAME: float = 0.1
 ## Kinds that must be near these spots on a fine morning.
 const HOMES: Dictionary = {
-	&"entlebuch": [
-		[Vector2(-262, 84), 10.0, [&"butterflies", &"bees", &"kites", &"trout"]],
-		[Vector2(-214, 40), 9.0, [&"sparrows", &"hens", &"cat", &"blackbird"]],
-		[Vector2(-292, -92), 9.0, [&"ducks", &"family", &"coots", &"frogs", &"minnows", &"swallows", &"wagtail", &"heron"]],
-		[Vector2(400, -40), 10.0, [&"marmots", &"choughs", &"choughs_in_the_air"]],
-		[Vector2(-150, -120), 7.5, [&"hare"]],
+	&"entlebuch_1478": [
+		[Vector2(-296, 100), 10.0, [&"butterflies", &"bees", &"kites"]],
+		[Vector2(-203, 60), 9.0, [&"sparrows", &"hens", &"cat", &"blackbird"]],
+		[Vector2(-312, 88), 9.0, [&"minnows", &"swallows", &"wagtail", &"dipper", &"trout"]],
+		[Vector2(190, 160), 7.5, [&"hare"]],
 	],
-	&"lucerne": [
-		[Vector2(-124, -84), 11.0, [&"sparrows", &"pigeons", &"cat"]],
-		[Vector2(62, -72), 9.0, [&"ducks", &"coots", &"swallows"]],
+	&"entlebuch_pass_1478": [
+		[Vector2(330, 84), 10.0, [&"marmots", &"choughs", &"choughs_in_the_air"]],
+	],
+	&"lucerne_1478": [
+		[Vector2(-101, 7), 11.0, [&"sparrows", &"pigeons", &"cat"]],
+		[Vector2(66, 72), 9.0, [&"ducks", &"coots", &"swallows"]],
+		[Vector2(450, 200), 9.0, [&"frogs", &"family"]],
+		[Vector2(450, 200), 12.0, [&"heron"]],
 	],
 }
 ## Place, season, hour, spot, who must come, who must not be there at all.
 const YEAR: Array = [
-	[&"entlebuch", &"spring", 10.0, Vector2(-214, 40), [&"cows", &"goats", &"dog", &"sparrows"], [&"grasshoppers", &"starlings", &"jays", &"ravens", &"fox"]],
-	[&"entlebuch", &"summer", 12.0, Vector2(-292, -92), [&"dragonflies", &"swallows", &"butterflies"], [&"starlings", &"ravens", &"fox"]],
-	[&"entlebuch", &"summer", 13.0, Vector2(-214, 40), [&"grasshoppers", &"cows", &"butterflies"], [&"starlings", &"bats", &"hedgehog"]],
-	[&"entlebuch", &"summer", 21.0, Vector2(-214, 40), [&"bats", &"hedgehog"], [&"butterflies", &"cows", &"lizards", &"hens"]],
-	[&"entlebuch", &"autumn", 16.5, Vector2(-262, 84), [&"starlings", &"starlings_in_the_air"], [&"swallows", &"mud_swallows", &"stork", &"family", &"bats"]],
-	[&"entlebuch", &"autumn", 11.0, Vector2(-150, -120), [&"squirrels", &"jays"], [&"swallows", &"stork", &"fox"]],
-	[&"entlebuch", &"winter", 11.0, Vector2(-214, 40), [&"robin", &"tits", &"ravens", &"sparrows"], [&"butterflies", &"bees", &"dragonflies", &"grasshoppers", &"ladybirds", &"frogs", &"lizards", &"swallows", &"stork", &"snails", &"cows"]],
-	[&"entlebuch", &"winter", 17.0, Vector2(-150, -120), [&"fox"], [&"bats", &"hedgehog", &"frogs"]],
-	[&"entlebuch", &"winter", 10.0, Vector2(400, -40), [], [&"marmots"]],
-	[&"lucerne", &"summer", 10.0, Vector2(62, -72), [&"geese", &"ducks", &"swallows"], [&"starlings", &"ravens"]],
-	[&"lucerne", &"winter", 11.0, Vector2(-124, -84), [&"pigeons", &"sparrows"], [&"swallows", &"butterflies", &"lizards"]],
+	[&"entlebuch_1478", &"spring", 10.0, Vector2(-203, 60), [&"cows", &"goats", &"dog", &"sparrows"], [&"grasshoppers", &"starlings", &"jays", &"ravens", &"fox"]],
+	[&"entlebuch_1478", &"summer", 12.0, Vector2(-312, 88), [&"dragonflies", &"swallows", &"butterflies"], [&"starlings", &"ravens", &"fox"]],
+	[&"entlebuch_1478", &"summer", 13.0, Vector2(-203, 60), [&"grasshoppers", &"cows", &"butterflies"], [&"starlings", &"bats", &"hedgehog"]],
+	[&"entlebuch_1478", &"summer", 21.0, Vector2(-203, 60), [&"bats", &"hedgehog"], [&"butterflies", &"cows", &"lizards", &"hens"]],
+	[&"entlebuch_1478", &"autumn", 11.0, Vector2(190, 160), [&"squirrels", &"jays"], [&"swallows", &"stork", &"fox"]],
+	[&"entlebuch_1478", &"winter", 11.0, Vector2(-203, 60), [&"robin", &"tits", &"ravens", &"sparrows"], [&"butterflies", &"bees", &"dragonflies", &"grasshoppers", &"ladybirds", &"frogs", &"lizards", &"swallows", &"stork", &"snails", &"cows"]],
+	[&"entlebuch_1478", &"winter", 17.0, Vector2(-120, 60), [&"fox"], [&"bats", &"hedgehog", &"frogs"]],
+	[&"entlebuch_pass_1478", &"winter", 10.0, Vector2(330, 84), [&"choughs"], [&"marmots"]],
+	[&"lucerne_1478", &"summer", 10.0, Vector2(66, 72), [&"geese", &"ducks", &"swallows"], [&"starlings", &"ravens"]],
+	[&"lucerne_1478", &"autumn", 16.5, Vector2(-500, 300), [&"starlings", &"starlings_in_the_air"], [&"swallows", &"mud_swallows", &"stork", &"family", &"bats"]],
+	[&"lucerne_1478", &"winter", 11.0, Vector2(-101, 7), [&"pigeons", &"sparrows"], [&"swallows", &"butterflies", &"lizards"]],
 ]
 ## Nobody is faster than this, metres per second.
 const FASTEST: float = 19.0
@@ -71,15 +77,18 @@ func _ready() -> void:
 	Engine.max_physics_steps_per_frame = 40
 	if part == "seasons":
 		await _test_year()
-	for place: StringName in HOMES if part == "places" else []:
+	for place: StringName in places if part == "places" else []:
 		await _open(place)
 		await _test_homes(place)
 		await _test_quiet_watching(place)
-		if place == &"entlebuch":
-			await _test_flock()
-			await _test_frog()
-			await _test_marmots()
-			await _test_snails()
+		match place:
+			&"entlebuch_1478":
+				await _test_flock()
+				await _test_snails()
+			&"entlebuch_pass_1478":
+				await _test_marmots()
+			&"lucerne_1478":
+				await _test_frog()
 		await _test_traces(place)
 		await _test_storm()
 		await _close()
@@ -121,13 +130,13 @@ func _test_homes(place: StringName) -> void:
 		for i: int in 24:
 			missing.clear()
 			for id: StringName in home[2]:
-				if _kind(id).animals.is_empty():
+				if _number(id) == 0:
 					missing.append(id)
 			if missing.is_empty():
 				break
 			await _wait(1.0)
 		for id: StringName in home[2]:
-			counts.append("%s %d" % [id, _kind(id).animals.size()])
+			counts.append("%s %d" % [id, _number(id)])
 		_check("%s %s has its animals" % [place, home[0]], missing.is_empty(), ", ".join(counts))
 
 
@@ -147,7 +156,7 @@ func _test_year() -> void:
 		var missing: Array[StringName] = []
 		var strangers: Dictionary = {}
 		for i: int in 40:
-			missing.assign(entry[4].filter(func(id: StringName) -> bool: return _kind(id).animals.is_empty()))
+			missing.assign(entry[4].filter(func(id: StringName) -> bool: return _number(id) == 0))
 			for id: StringName in entry[5]:
 				if _life.kinds.has(id) and not _kind(id).animals.is_empty():
 					strangers[id] = _kind(id).animals.size()
@@ -163,6 +172,20 @@ func _test_year() -> void:
 		_check("%s, %s, %.1f h: the right animals" % [entry[0], entry[1], entry[2]], missing.is_empty() and strangers.is_empty(),
 				"missing %s, wrong %s; there: %s" % [missing, strangers, ", ".join(there)])
 	await _close()
+
+
+## Cattle, goats and dogs stand on the slope with all four feet, whichever way they look.
+func _test_upright() -> void:
+	var most: float = 0.0
+	var count: int = 0
+	for id: StringName in _life.kinds:
+		if not _kind(id) is Herd:
+			continue
+		for animal: Animal in _kind(id).animals:
+			var ground: Vector3 = _life.sense.shape.normal_at(animal.at.x, animal.at.z)
+			most = maxf(most, rad_to_deg(Basis.from_euler(Vector3(animal.pitch, animal.yaw, animal.roll)).y.angle_to(ground)))
+			count += 1
+	_check("animals stand upright on their slope", most < 12.0, "%d of the farm, at most %.1f degrees off" % [count, most])
 
 
 ## Stands and turns for a while; nothing may appear, sink or cross a wall.
@@ -181,6 +204,7 @@ func _test_quiet_watching(place: StringName) -> void:
 		_watching = false
 	_check("nothing appears in plain sight", _popped.is_empty(), str(_popped))
 	_check("nothing is under the ground", _under.is_empty(), str(_under))
+	_test_upright()
 	_check("nothing passes through walls", _through.is_empty(), str(_through))
 	_check("nobody stands inside another", _inside.is_empty(), str(_inside))
 	_check("nothing jumps from one spot to another", _jumped.is_empty(), str(_jumped))
@@ -217,7 +241,7 @@ func _process(delta: float) -> void:
 			var low: bool = animal.at.y < sense.shape.compute_height(animal.at.x, animal.at.z) + 25.0
 			if before != null and low and animal.at.distance_to(before) > 0.02 and not id in [&"minnows", &"trout", &"frogs"]:
 				# Other animals are no walls: whether two overlap is checked by itself.
-				if not sense.is_open(before + Vector3.UP * 0.2, animal.at + Vector3.UP * 0.2) and not _is_animal_between(before + Vector3.UP * 0.2, animal.at + Vector3.UP * 0.2):
+				if not sense.is_open(before + Vector3.UP * 0.2, animal.at + Vector3.UP * 0.2) and not _is_animal_between(before + Vector3.UP * 0.2, animal.at + Vector3.UP * 0.2) and not _is_own_trunk(id, animal, before + Vector3.UP * 0.2, animal.at + Vector3.UP * 0.2):
 					_through[id] = _what_is_between(before + Vector3.UP * 0.2, animal.at + Vector3.UP * 0.2, animal, delta)
 			if before != null and animal.at.distance_to(before) > FASTEST * time + 0.05:
 				_jumped[id] = "%.2f m in %.2f s, state %d" % [animal.at.distance_to(before), time, animal.state]
@@ -248,6 +272,15 @@ func _is_animal_between(from: Vector3, to: Vector3) -> bool:
 	return not hit.is_empty() and hit.collider is AnimatableBody3D and hit.collider.get_parent() is LifeKind
 
 
+## Every trunk has the same invisible post, but bark of its own thickness: whoever
+## climbs on the bark is now inside the post, now outside. Other trunks count.
+func _is_own_trunk(id: StringName, animal: Animal, from: Vector3, to: Vector3) -> bool:
+	if not _kind(id) is TrunkClimbers:
+		return false
+	var hit: Dictionary = _life.sense.hit(from, to)
+	return not hit.is_empty() and hit.collider == null and Vector2(hit.position.x - animal.home.x, hit.position.z - animal.home.z).length() < TreeKinds.TRUNK_RADIUS + 0.05
+
+
 func _what_is_between(from: Vector3, to: Vector3, animal: Animal, delta: float) -> String:
 	var hit: Dictionary = _player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to))
 	var what: String = str(_main.get_path_to(hit.collider)) if hit else "nothing"
@@ -256,7 +289,7 @@ func _what_is_between(from: Vector3, to: Vector3, animal: Animal, delta: float) 
 
 func _test_flock() -> void:
 	DayClock.set_hours(10.0)
-	await _place(Vector2(-214, 40))
+	await _place(Vector2(-203, 60))
 	await _wait(2.0)
 	var bird: Animal = await _wait_for(&"sparrows", GroundBirds.LOOK)
 	if bird == null:
@@ -304,12 +337,12 @@ func _test_traces(place: StringName) -> void:
 		if id != &"spring" and all.has(&"antler") or id != &"autumn" and all.has(&"webs") or id == &"winter" and all.has(&"cow_pat"):
 			wrong[id] = "out of season"
 	Season.use(before)
-	_check("traces lie where they belong", wrong.is_empty() and many.get(&"molehill", 0) > 20, "%s; slowest cell %.1f ms; %s" % [place, slowest / 1000.0, wrong if not wrong.is_empty() else many])
+	_check("traces lie where they belong", wrong.is_empty() and many.get(&"marmot_den" if place == &"entlebuch_pass_1478" else &"molehill", 0) > 20, "%s; slowest cell %.1f ms; %s" % [place, slowest / 1000.0, wrong if not wrong.is_empty() else many])
 
 
 func _test_frog() -> void:
 	DayClock.set_hours(9.0)
-	await _place(Vector2(-292, -92))
+	await _place(Vector2(450, 200))
 	var frog: Animal = await _wait_for(&"frogs", Frogs.SIT)
 	if frog == null:
 		_check("a frog jumps into the water", false, "no frog")
@@ -322,7 +355,7 @@ func _test_frog() -> void:
 
 func _test_marmots() -> void:
 	DayClock.set_hours(10.0)
-	await _place(Vector2(400, -40))
+	await _place(Vector2(330, 84))
 	var marmot: Animal = await _wait_for(&"marmots", ShyBeasts.FEED)
 	if marmot == null:
 		_check("marmots run into their burrow", false, "no marmot; %.0f around, traveller at %s, %.1f m above the ground" % [_kind(&"marmots").animals.size(), _player.global_position, _player.global_position.y - TerrainShape.shared().height_at(_player.global_position.x, _player.global_position.z)])
@@ -339,9 +372,14 @@ func _test_marmots() -> void:
 
 
 func _test_snails() -> void:
+	# Below 2.5 degrees they stay in, and a spring morning with rain is colder up here.
+	DayClock.set_hours(15.0)
 	Weather.jump_to(&"rain")
-	await _place(Vector2(-214, 40))
-	await _wait(8.0)
+	await _place(Vector2(-203, 60))
+	for i: int in 30:
+		await _wait(1.0)
+		if not _kind(&"snails").animals.is_empty():
+			break
 	_check("snails come out in the rain", not _kind(&"snails").animals.is_empty(), "%d" % _kind(&"snails").animals.size())
 	Weather.jump_to(&"clear")
 	await _wait(1.0)
@@ -368,6 +406,11 @@ func _count(ids: Array[StringName]) -> int:
 		if _life.kinds.has(id):
 			sum += _kind(id).animals.size()
 	return sum
+
+
+## How many are there now; none if this place does not know them at all.
+func _number(id: StringName) -> int:
+	return _kind(id).animals.size() if _life.kinds.has(id) else 0
 
 
 func _kind(id: StringName) -> LifeKind:

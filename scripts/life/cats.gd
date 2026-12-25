@@ -90,8 +90,12 @@ func _pose(animal: Animal, share: float) -> void:
 func act(animal: Animal, delta: float) -> void:
 	animal.left -= delta
 	var close: bool = sense.danger(animal.at, 7.0)
-	if animal.state != STROLL and animal.state != JUMP and (sense.danger(animal.at, shyness) or (close and sense.person_speed > 3.6)):
+	if (animal.state != STROLL or animal.going < 1.0) and animal.state != JUMP and (sense.danger(animal.at, shyness) or (close and sense.person_speed > 3.6)):
 		_go(animal)
+	var bang: Vector3 = Surroundings.bang_near(animal.at)
+	if animal.state == STROLL and bang != Vector3.INF and (animal.goal - animal.at).dot(bang - animal.at) > 0.0:
+		# On its way there already: turn round.
+		_bolt(animal, bang)
 	_pose(animal, 1.0 - exp(-4.5 * delta))
 	if animal.state != STROLL and animal.state != WASH:
 		animal.going = move_toward(animal.going, 0.0, delta * 3.0)
@@ -136,6 +140,22 @@ func _way_down(from: Vector3) -> Vector3:
 	return NOWHERE
 
 
+## Away from a bang: to a doorstep behind its back, else simply where the way is free.
+func _bolt(animal: Animal, bang: Vector3) -> void:
+	var away: Vector3 = ((animal.at - bang) * Vector3(1, 0, 1)).normalized()
+	var spots: Array[Vector3] = _doorsteps(animal.at, 26.0).filter(func(spot: Vector3) -> bool: return (spot - animal.at).normalized().dot(away) > 0.2)
+	for i: int in 16:
+		var way: Vector3 = away.rotated(Vector3.UP, ceilf(i * 0.5) * 0.2 * (1.0 if i % 2 == 0 else -1.0)) * (7.0 if i < 8 else 3.5)
+		spots.append(sense.on_ground(animal.at.x + way.x, animal.at.z + way.z))
+	for spot: Vector3 in spots:
+		if spot.distance_to(animal.at) > 3.0 and sense.is_inside_land(spot.x, spot.z) and sense.water_depth(spot.x, spot.z) <= 0.0 and sense.is_way_open(animal.at, spot, 0.12, 0.10, 0.28):
+			animal.goal = spot
+			animal.state = STROLL
+			animal.left = 60.0
+			animal.going = maxf(animal.going, 1.0)
+			return
+
+
 ## Down from the wall, or to another doorstep with a free way.
 func _go(animal: Animal) -> void:
 	animal.look = 0.0
@@ -150,6 +170,10 @@ func _go(animal: Animal) -> void:
 			animal.left = 5.0
 		return
 	animal.left = randf_range(6.0, 15.0)
+	var bang: Vector3 = Surroundings.bang_near(animal.at)
+	if bang != Vector3.INF:
+		_bolt(animal, bang)
+		return
 	var spots: Array[Vector3] = _doorsteps(animal.at, 26.0)
 	spots.shuffle()
 	for spot: Vector3 in spots:

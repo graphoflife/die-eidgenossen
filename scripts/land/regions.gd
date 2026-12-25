@@ -12,6 +12,7 @@ extends RefCounted
 ##   shape    script of the land, a TrueShape
 ##   scene    the place itself
 ##   words    shown while one travels there
+##   name_de, words_de   the same in German, see Words
 ##   notes    what is documented, what is guessed
 ##
 ## Where no version is valid in the current year, the land is filled in by rules
@@ -21,21 +22,24 @@ const FOLDER: String = "res://data/regions/"
 const STATUS: Array[String] = ["filled in", "sketched", "built", "finished"]
 
 static var _all: Array[Dictionary] = []
+static var _lock := Mutex.new()
 
 
 static func all() -> Array[Dictionary]:
+	_lock.lock()
 	if _all.is_empty():
 		for file: String in ResourceLoader.list_directory(FOLDER):
 			if file.ends_with(".json"):
 				var region: Dictionary = (load(FOLDER + file) as JSON).data
 				region.middle = Vector2(region.middle[0], region.middle[1])
 				_all.append(region)
+	_lock.unlock()
 	return _all
 
 
 ## Those that exist in the current year.
 static func valid() -> Array[Dictionary]:
-	return all().filter(WorldTime.holds)
+	return all().filter(func(region: Dictionary) -> bool: return WorldTime.holds(region))
 
 
 static func side_of(region: Dictionary) -> float:
@@ -52,10 +56,12 @@ static func find(id: StringName) -> Dictionary:
 
 ## The region of the current year whose square holds this point, at least so
 ## many metres inside; empty = open land.
-static func at(point: Vector2, inside: float = 0.0) -> Dictionary:
+static func at(point: Vector2, inside: float = 0.0, year: int = WorldTime.year) -> Dictionary:
 	var best: Dictionary = {}
 	var nearest: float = -inside
-	for region: Dictionary in valid():
+	for region: Dictionary in all():
+		if not WorldTime.holds(region, year):
+			continue
 		var off: Vector2 = (point - (region.middle as Vector2)).abs()
 		var out: float = maxf(off.x, off.y) - side_of(region) * 0.5
 		if out <= nearest:

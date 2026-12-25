@@ -3,6 +3,8 @@ extends Node
 ## by itself, at the right season and hour, that it blends without a jump, and
 ## that high fog lies between valley and summit. Also works with --headless.
 
+## Weather that only comes where a place asks for it.
+const ON_CALL: Array[StringName] = [&"thick_fog"]
 const BLEND: float = 1.0
 ## A field may change by at most this share of its way in one frame.
 const LARGEST_JUMP: float = 0.25
@@ -12,7 +14,7 @@ var _failures: int = 0
 
 
 func _ready() -> void:
-	var main: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	var main: Node = (load("res://scenes/entlebuch_1478.tscn") as PackedScene).instantiate()
 	add_child(main)
 	Weather.auto_change = false
 	DayClock.running = false
@@ -59,7 +61,7 @@ func _test_reach() -> void:
 				for try: int in 60:
 					open.append(SeasonWeather.next(season, id, on_mountain, 15.0))
 		by_season[season] = seen
-	var never: Array = SeasonWeather.STATES.keys().filter(func(id: StringName) -> bool: return not seen_ever.has(id))
+	var never: Array = SeasonWeather.STATES.keys().filter(func(id: StringName) -> bool: return not seen_ever.has(id) and id not in ON_CALL)
 	_check("every weather comes by itself", never.is_empty(), "never: %s" % [never])
 	_check("high fog belongs to autumn and winter", by_season.autumn.has(&"high_fog") and by_season.winter.has(&"high_fog")
 			and not by_season.summer.has(&"high_fog") and not by_season.spring.has(&"high_fog"), "")
@@ -92,12 +94,9 @@ func _test_panel(main: Node) -> void:
 
 func _test_high_fog() -> void:
 	Weather.jump_to(&"high_fog")
-	_check("high fog closes the sky of the valley", Weather.below_deck(10.0) > 0.99 and Weather.below_deck(330.0) < 0.01,
-			"%.2f in the valley, %.2f on the pass" % [Weather.below_deck(10.0), Weather.below_deck(330.0)])
-	var share: float = Weather.climate_share
-	Weather.climate_share = TrueShape.CLIMATE_SHARE
+	_check("high fog closes the sky over Lake Lucerne, the pass stands above it", Weather.below_deck(10.0) > 0.99 and Weather.below_deck(1164.0) < 0.01,
+			"%.2f at the lake, %.2f on the pass" % [Weather.below_deck(10.0), Weather.below_deck(1164.0)])
 	_check("Rigi and Pilatus stand above it", Weather.below_deck(434.0 * 0.5) > 0.99 and Weather.below_deck(1360.0) < 0.01, "upper edge at %d m" % int(Weather.deck_top / Weather.climate_share))
-	Weather.climate_share = share
 
 
 func _test_hat(main: Node) -> void:

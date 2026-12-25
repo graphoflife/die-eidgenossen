@@ -486,27 +486,43 @@ def flutter(rng):
 VOWELS = ((730, 1150, 2450), (430, 2000, 2600), (290, 2250, 3000), (460, 830, 2400), (320, 750, 2250), (620, 1700, 2450), (500, 1450, 2450))
 
 
+def phrase(x, at, rng, pitch, tract):
+    """One breath of speech added to x from second `at` on: melody and rhythm, no words.
+    Returns where it ends."""
+    seconds = len(x) / RATE
+    count = rng.randint(3, 11)
+    mood = pick(rng, 0.9, 1.2)
+    for i in range(count):
+        long = pick(rng, 0.10, 0.20) * (1.6 if i == count - 1 else 1.0)
+        if at + long > seconds - 0.05:
+            break
+        a, b = rng.choice(VOWELS), rng.choice(VOWELS)
+        f = pitch * mood * (1.12 - 0.25 * i / count) * pick(rng, 0.94, 1.12)
+        tracks = tuple(((a[k] * tract, a[k] * tract, b[k] * tract), 90 + 40 * k, (1.0, 0.45, 0.2)[k]) for k in range(3))
+        add(x, int(at * RATE), throat(rng, long, [f, f * pick(rng, 0.95, 1.1), f * 0.95], tracks, ((0, 0), (0.18, 1), (0.7, 0.8), (1, 0)), 0.012, 0.05, 0.08, 1700), pick(rng, 0.5, 1))
+        if rng.random() < 0.45:
+            hush = band(noise(0.06, rng), pick(rng, 2300, 5200), 0.8)
+            add(x, int((at - 0.03) * RATE), times(hush, envelope(len(hush), [(0, 0), (0.03, 1), (0.06, 0)])), 0.05)
+        at += long + rng.choice((0.0, 0.01, 0.04, 0.07))
+    return at
+
+
 def talk(rng, seconds, pitch, tract):
     """Somebody speaks far away: the melody and rhythm of speech, no words."""
     x = silence(seconds)
     at = pick(rng, 0.0, 2.0)
     while at < seconds - 1.0:
-        count = rng.randint(3, 11)
-        mood = pick(rng, 0.9, 1.2)
-        for i in range(count):
-            long = pick(rng, 0.10, 0.20) * (1.6 if i == count - 1 else 1.0)
-            if at + long > seconds - 0.05:
-                break
-            a, b = rng.choice(VOWELS), rng.choice(VOWELS)
-            f = pitch * mood * (1.12 - 0.25 * i / count) * pick(rng, 0.94, 1.12)
-            tracks = tuple(((a[k] * tract, a[k] * tract, b[k] * tract), 90 + 40 * k, (1.0, 0.45, 0.2)[k]) for k in range(3))
-            add(x, int(at * RATE), throat(rng, long, [f, f * pick(rng, 0.95, 1.1), f * 0.95], tracks, ((0, 0), (0.18, 1), (0.7, 0.8), (1, 0)), 0.012, 0.05, 0.08, 1700), pick(rng, 0.5, 1))
-            if rng.random() < 0.45:
-                hush = band(noise(0.06, rng), pick(rng, 2300, 5200), 0.8)
-                add(x, int((at - 0.03) * RATE), times(hush, envelope(len(hush), [(0, 0), (0.03, 1), (0.06, 0)])), 0.05)
-            at += long + rng.choice((0.0, 0.01, 0.04, 0.07))
-        at += pick(rng, 0.3, 2.6)
+        at = phrase(x, at, rng, pitch, tract) + pick(rng, 0.3, 2.6)
     return x
+
+
+def speech(rng, woman):
+    """Somebody says a sentence close by, soft and rounded: a tone of voice, no words."""
+    x, at = silence(3.4), 0.05
+    pitch, tract = (205, 1.15) if woman else (118, 1.0)
+    while at < 1.3:
+        at = phrase(x, at, rng, pitch, tract) + pick(rng, 0.12, 0.25)
+    return peak(fade_ends(low(cut_silence(x), 2600, 0.6), 0.004, 0.06), 0.5)
 
 
 def murmur(rng):
@@ -531,6 +547,21 @@ def breath(rng, going_in):
     shape = ((0, 0), (s * 0.55, 1), (s * 0.85, 0.7), (s, 0)) if going_in else ((0, 0), (s * 0.16, 1), (s * 0.45, 0.55), (s, 0))
     x = times(times(formants(noise(s, rng), tracks), envelope(n, shape)), wander(n, 14, rng, 0.75, 1.0))
     return peak(low(x, 5200), 0.36)
+
+
+def cough(rng):
+    """Two or three bursts of air, each with a short hoarse voice behind it."""
+    x = silence(1.5)
+    at, base = 0.02, pick(rng, 125, 210)
+    for i in range(rng.randrange(2, 4)):
+        s, loud = pick(rng, 0.17, 0.27), pick(rng, 0.65, 1.0)
+        n = int(s * RATE)
+        tracks = (((720, 600, 480), 200, 1.0), ((1500, 1300, 1100), 300, 0.7), ((2900, 2500), 700, 0.35))
+        air = times(formants(noise(s, rng), tracks), envelope(n, ((0, 0), (s * 0.05, 1), (s * 0.35, 0.45), (s, 0))))
+        voiced = throat(rng, s, (base * 1.25, base, base * 0.8), tracks, ((0, 0), (0.12, 1), (0.5, 0.5), (1, 0)), 0.06, 0.5, 0.3)
+        add(x, int(at * RATE), mix(peak(air, 0.7), peak(voiced, 0.5)), loud)
+        at += s + pick(rng, 0.06, 0.16)
+    return peak(low(x, 5200), 0.6)
 
 
 def lips(rng):

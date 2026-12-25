@@ -36,6 +36,11 @@ func use(id: StringName) -> void:
 	changed.emit(id)
 
 
+## Another day of the same season, counted from 1 January; keeps to its first and last day.
+func set_day(number: int) -> void:
+	day = clampi(number, (DAYS[current] as Vector3i).x, (DAYS[current] as Vector3i).z)
+
+
 ## Switch and remember it for the next start.
 func choose(id: StringName) -> void:
 	use(id)
@@ -66,7 +71,7 @@ func date_text() -> String:
 	while left >= LENGTHS[month]:
 		left -= LENGTHS[month]
 		month += 1
-	return "%d %s" % [left + 1, MONTHS[month]]
+	return ("%d. %s" if Words.is_swiss() else "%d %s") % [left + 1, tr(MONTHS[month])]
 
 
 ## Picks one of four values, in the order of the year.

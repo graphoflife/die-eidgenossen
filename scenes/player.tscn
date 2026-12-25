@@ -15,6 +15,10 @@
 [ext_resource type="Script" path="res://scripts/walking/grass_hand.gd" id="12"]
 [ext_resource type="Script" path="res://scripts/walking/loose_stones.gd" id="13"]
 [ext_resource type="Script" path="res://scripts/walking/whistling.gd" id="14"]
+[ext_resource type="Script" path="res://scripts/hands/two_hands.gd" id="15"]
+[ext_resource type="Script" path="res://scripts/listening/listening.gd" id="16"]
+
+[ext_resource type="Script" path="res://scripts/talk/talking.gd" id="17"]
 
 [sub_resource type="CapsuleShape3D" id="shape"]
 radius = 0.32
@@ -67,6 +71,15 @@ script = ExtResource("13")
 
 [node name="Whistling" type="Node3D" parent="."]
 script = ExtResource("14")
+
+[node name="Hands" type="Node" parent="."]
+script = ExtResource("15")
+
+[node name="Listening" type="Node" parent="."]
+script = ExtResource("16")
+
+[node name="Talking" type="Node" parent="."]
+script = ExtResource("17")
 
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("2")

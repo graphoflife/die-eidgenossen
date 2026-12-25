@@ -4,8 +4,8 @@ extends Node
 
 ## kind | x | z | season | hour | distance, metres | degrees from its front | eye height, metres | seconds to wait
 ## and, if wanted: | lick, getup, look (at the viewer), mob (crows chase it), sit (on a post) or boat (followed by gulls)
-@export var meets: PackedStringArray = ["cows|-214|40|spring|10|5|60|1.6|4"]
-@export var place: StringName = &"entlebuch"
+@export var meets: PackedStringArray = ["cows|-203|60|spring|10|5|60|1.6|4"]
+@export var place: StringName = &"entlebuch_1478"
 @export var save_to: String = "user://life_meet.png"
 @export var columns: int = 2
 @export var cell := Vector2i(960, 540)

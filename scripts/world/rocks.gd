@@ -23,10 +23,53 @@ var _material := ShaderMaterial.new()
 var _bodies: Dictionary = {}
 var _places: Dictionary = {}
 var _customs: Dictionary = {}
+## Solid rocks by the picture they are in, for LyingRocks.
+var _solid: Dictionary[Vector4i, Array] = {}
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+	add_to_group(Hit.GROUP)
+
+
+## Any solid rock can be hit, see scripts/hits/hit.gd.
+func hit_spots(at: Vector3, reach: float) -> Array[HitSpot]:
+	var spots: Array[HitSpot] = []
+	# Whoever looks around so far aims, and nobody aims at rocks by themselves.
+	if reach > 10.0:
+		return spots
+	for one: LyingRocks.One in LyingRocks.around(at, reach):
+		var high: float = RockShapes.half_height(one.rock.kind) * one.radius()
+		var spot: HitSpot = HitSpot.make(self, one.foot() - Vector3.UP * high, one.radius() * 0.9, high * 2.0, one)
+		spot.living = false
+		spots.append(spot)
+	return spots
+
+
+func take_hit(hit: Hit) -> StringName:
+	if hit.tool == &"hoof":
+		return Hit.MISSED
+	if hit.missile != null or not hit.key is LyingRocks.One or hit.bite(&"stone") <= 0.0:
+		return &"stone"
+	var struck := StruckRock.new(hit.key)
+	add_child(struck)
+	return struck.take_hit(hit)
+
+
+## Rocks that were burst on an earlier visit are gone.
+func _clear_burst() -> void:
+	var gone: Dictionary[Vector3i, bool] = LandTraces.here().burst
+	if gone.is_empty():
+		return
+	for row: Array in _solid.values():
+		for one: LyingRocks.One in row:
+			if gone.has(LandTraces.spot(one.foot())):
+				LyingRocks.take(one)
+
+
+func build_ahead() -> void:
 	_rng.seed = 41
+	LyingRocks.forget()
 	_material.shader = preload("res://shaders/boulder.gdshader")
 	_material.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
 	_material.set_shader_parameter(&"pattern_tex", Patterns.stack())
@@ -35,24 +78,35 @@ func _ready() -> void:
 	_material.set_shader_parameter(&"land_size", TerrainShape.SIZE)
 	for rock: RockField.Rock in RockField.shared().rocks:
 		var detail: int = 2 if rock.radius > boulder_from else (1 if rock.radius > stone_from else 0)
-		_add(rock.kind, rock.number, detail, rock.place, Color(0.72 + 0.5 * fposmod(rock.luck * 7.0, 1.0), rock.moss, rock.luck, rock.lichen))
+		var custom := Color(0.72 + 0.5 * fposmod(rock.luck * 7.0, 1.0), rock.moss, rock.luck, rock.lichen)
+		var key: Vector4i = _add(rock.kind, rock.number, detail, rock.place, custom)
 		if rock.radius > solid_from:
-			_make_solid(rock)
+			var one := LyingRocks.One.new()
+			one.rock = rock
+			one.custom = custom
+			one.index = (_places[key] as Array).size() - 1
+			_make_solid(one)
+			if not _solid.has(key):
+				_solid[key] = []
+			_solid[key].append(one)
 	# In the tree only when complete, or every shape would be counted again.
 	for body: StaticBody3D in _bodies.values():
 		add_child(body)
 	_line_paths()
 	_build()
+	_clear_burst()
 
 
 ## The body has the true shape, so one can climb the flat ones. Stones in the
 ## water are balls with a node of their own: water.gd paints wakes behind them.
-func _make_solid(rock: RockField.Rock) -> void:
+func _make_solid(one: LyingRocks.One) -> void:
+	var rock: RockField.Rock = one.rock
 	var at: Vector3 = rock.place.origin
 	var key := Vector2i(floori(at.x / pebble_cell), floori(at.z / pebble_cell))
 	if not _bodies.has(key):
 		_bodies[key] = StaticBody3D.new()
 	var body: StaticBody3D = _bodies[key]
+	one.body = body
 	if _shape.is_wet(at.x, at.z, 0.5):
 		var ball := SphereShape3D.new()
 		ball.radius = rock.radius * 0.85
@@ -60,12 +114,14 @@ func _make_solid(rock: RockField.Rock) -> void:
 		node.shape = ball
 		node.position = at
 		body.add_child(node)
+		one.ball = node
 		return
 	var form := ConvexPolygonShape3D.new()
 	form.points = Transform3D(rock.place.basis, Vector3.ZERO) * RockShapes.hull(rock.kind, rock.number)
 	var holder: int = body.create_shape_owner(body)
 	body.shape_owner_set_transform(holder, Transform3D(Basis.IDENTITY, at))
 	body.shape_owner_add_shape(holder, form)
+	one.holder = holder
 
 
 ## Stones that feet and wheels have pushed aside, and more in the banks.
@@ -89,7 +145,8 @@ func _line_paths() -> void:
 						Color(_rng.randf_range(0.75, 1.2), _rng.randf_range(0.0, 0.35), _rng.randf(), _rng.randf_range(0.0, 0.5)))
 
 
-func _add(kind: int, number: int, detail: int, place: Transform3D, custom: Color) -> void:
+## Returns the picture it will be in.
+func _add(kind: int, number: int, detail: int, place: Transform3D, custom: Color) -> Vector4i:
 	# Pebbles need fewer shapes, which saves draw calls.
 	if detail == 0:
 		number = 0
@@ -103,6 +160,7 @@ func _add(kind: int, number: int, detail: int, place: Transform3D, custom: Color
 		_customs[key] = [] as Array[Color]
 	(_places[key] as Array[Transform3D]).append(place)
 	(_customs[key] as Array[Color]).append(custom)
+	return key
 
 
 func _build() -> void:
@@ -118,5 +176,14 @@ func _build() -> void:
 		if key.w == 2:
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		add_child(instance)
+		if _solid.has(key):
+			var drawn := LyingRocks.Drawn.new()
+			drawn.picture = instance.multimesh
+			drawn.places = _places[key]
+			drawn.customs = _customs[key]
+			drawn.origin = origin
+			for one: LyingRocks.One in _solid[key]:
+				one.drawn = drawn
+				LyingRocks.keep(one)
 	_places.clear()
 	_customs.clear()

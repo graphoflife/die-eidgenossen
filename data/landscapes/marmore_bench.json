@@ -1,0 +1,26 @@
+{
+ "id": "marmore_bench",
+ "kind": "bench",
+ "name": "Marmorè",
+ "name_de": "Marmorè",
+ "under": "2200 m, above Sils in the Engadin",
+ "under_de": "2200 m, ob Sils im Engadin",
+ "text": "On the right the lake, on the left the Val Fex. Nietzsche is said to have loved no place as much, and he was not easy to please.",
+ "text_de": "Rechts der See, links das Val Fex. Nietzsche soll keinen Ort so geliebt haben, und er war nicht leicht zufriedenzustellen.",
+ "middle": [779254, 143600],
+ "region": "marmore_2025",
+ "year": 2025,
+ "season": "autumn",
+ "day": 283,
+ "hour": 14.0,
+ "weather": "clear",
+ "scene": "res://scenes/landscape_bench.tscn",
+ "minutes": 5,
+ "status": 1,
+ "look": {"turn": 258, "down": 6, "back": 3.6, "aside": 0.9},
+ "moods": [
+  {"name": "Golden larches", "name_de": "Goldene Lärchen", "season": "autumn", "day": 283, "hour": 14.0, "weather": "clear", "wind": 1.2},
+  {"name": "Val Fex", "name_de": "Val Fex", "season": "autumn", "day": 283, "hour": 13.0, "weather": "clear", "look": {"turn": 190, "down": 6, "back": 3.6, "aside": -0.9}},
+  {"name": "Morning", "name_de": "Morgen", "season": "summer", "day": 191, "hour": 7.7, "weather": "clear", "wind": 0.2},
+  {"name": "Midday", "name_de": "Mittag", "season": "summer", "day": 191, "hour": 11.7, "weather": "fair", "wind": 6.0}]
+}

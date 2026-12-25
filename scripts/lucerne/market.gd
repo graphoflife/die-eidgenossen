@@ -30,6 +30,10 @@ var _body := StaticBody3D.new()
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_rng.seed = 24
 	add_child(_body)
 	for stall: Vector3 in stalls:
@@ -104,7 +108,9 @@ func _build_stall(foot: Vector3, turn: Basis) -> void:
 		_sketch.stick(top, top - Vector3.UP * 0.22, 0.008, 0.008, 3, BuildingParts.DARK)
 		StreetProps.pot(_sketch, top - Vector3.UP * 0.42, _rng, 0.95)
 	for i: int in _rng.randi_range(1, 3):
-		StreetProps.barrel(_sketch, place * Transform3D(Basis.IDENTITY, Vector3(1.9 + i * 0.1, 0, -0.6 + i * 0.7)), _rng)
+		var barrel: Transform3D = place * Transform3D(Basis.IDENTITY, Vector3(1.9 + i * 0.1, 0, -0.6 + i * 0.7))
+		StreetProps.barrel(_sketch, barrel, _rng)
+		BuildingParts.add_box(_body, barrel * Vector3(0, 0.4, 0), Vector3(0.52, 0.9, 0.52), turn)
 	StreetProps.basket(_sketch, place * Transform3D(Basis.IDENTITY, Vector3(-0.9, 0, 0.85)), _rng)
 	StreetProps.basket(_sketch, place * Transform3D(Basis.IDENTITY, Vector3(-0.2, 0, 0.92)), _rng)
 

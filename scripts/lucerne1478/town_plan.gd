@@ -22,6 +22,8 @@ static var _rings: Array[PackedVector2Array] = []
 static var _walls := PackedFloat32Array()
 static var _side: int = 0
 static var _no_works: bool = false
+## Parts of a place may be built on several cores at once.
+static var _lock := Mutex.new()
 
 
 static func points(list: Array) -> PackedVector2Array:
@@ -48,12 +50,15 @@ static func site(name: String) -> Vector2:
 ## [name, half width, course] of each street; `roads` outside the town.
 static func streets(roads: bool = false) -> Array[Array]:
 	var key: String = "roads" if roads else "streets"
+	_lock.lock()
 	if not _lines.has(key):
 		var found: Array[Array] = []
 		for one: Array in PLAN.data[key]:
 			found.append([one[0], float(one[1]), points(one[2])])
 		_lines[key] = found
-	return _lines[key] as Array[Array]
+	var known: Array[Array] = _lines[key]
+	_lock.unlock()
+	return known
 
 
 static func street(name: String) -> PackedVector2Array:
@@ -80,12 +85,15 @@ static func square(name: String) -> Vector2:
 
 ## As in LucernePlan.houses().
 static func houses() -> Array[Dictionary]:
+	_lock.lock()
 	if _houses.is_empty():
 		for h: Array in HOUSES.data.houses:
 			var sides: Array[int] = [int(h[8]), int(h[9]), int(h[10]), int(h[11])]
 			_houses.append({at = Vector2(h[0], h[1]), size = Vector2(h[2], h[3]), facing = float(h[4]), floors = int(h[5]), seed = int(h[6]), arcade = int(h[7]) == 1, sides = sides, old = true})
 		_houses.append_array(_public_houses())
-	return _houses
+	var found: Array[Dictionary] = _houses
+	_lock.unlock()
+	return found
 
 
 ## The trade house of the council, the hospital and the inn at the bridge: of stone, larger than the rest.
@@ -113,6 +121,7 @@ static func farms() -> Array[Array]:
 
 ## The two halves of the town inside their walls and the court around the great church.
 static func rings() -> Array[PackedVector2Array]:
+	_lock.lock()
 	if _rings.is_empty():
 		# The old ditch from west to east, then along the lake and back down the river.
 		var big: PackedVector2Array = points(PLAN.data.old_ditch[1])
@@ -128,7 +137,9 @@ static func rings() -> Array[PackedVector2Array]:
 		wall.reverse()
 		small.append_array(wall)
 		_rings = [big, small]
-	return _rings
+	var found: Array[PackedVector2Array] = _rings
+	_lock.unlock()
+	return found
 
 
 ## Metres to the town inside its walls, 0 within.
@@ -144,8 +155,12 @@ static func town_distance(at: Vector2) -> float:
 
 ## Metres to the nearest wall of a house or church, 0 inside, FAR if none is near.
 static func wall_distance(x: float, z: float) -> float:
+	# Asked for very often, and filled before the threads start: see lucerne_1478_shape.gd.
 	if _walls.is_empty():
-		_find_walls()
+		_lock.lock()
+		if _walls.is_empty():
+			_find_walls()
+		_lock.unlock()
 	var column: int = clampi(int(x / CELL + _side * 0.5), 0, _side - 1)
 	var row: int = clampi(int(z / CELL + _side * 0.5), 0, _side - 1)
 	return _walls[row * _side + column]
@@ -173,9 +188,6 @@ static func large_buildings() -> Array[Array]:
 
 static func _find_walls() -> void:
 	_side = int(1280.0 / CELL)
-	var found := PackedFloat32Array()
-	found.resize(_side * _side)
-	found.fill(FAR)
 	var blocks: Array[Array] = large_buildings()
 	for farm: Array in farms():
 		blocks.append([farm[1], Vector2(farm[3], farm[4]), deg_to_rad(farm[2])])
@@ -184,19 +196,4 @@ static func _find_walls() -> void:
 			blocks.append([work.at, (work.half as Vector2) * 2.0, work.facing])
 	for house: Dictionary in houses():
 		blocks.append([house.at, house.size, house.facing])
-	for block: Array in blocks:
-		var middle: Vector2 = block[0]
-		var half: Vector2 = (block[1] as Vector2) * 0.5
-		var across := Vector2(cos(block[2]), -sin(block[2]))
-		var out := Vector2(sin(block[2]), cos(block[2]))
-		var reach: float = half.length() + REACH
-		for row: int in range(maxi(int((middle.y - reach) / CELL + _side * 0.5), 0), mini(int((middle.y + reach) / CELL + _side * 0.5) + 1, _side)):
-			for column: int in range(maxi(int((middle.x - reach) / CELL + _side * 0.5), 0), mini(int((middle.x + reach) / CELL + _side * 0.5) + 1, _side)):
-				var away := Vector2((column + 0.5 - _side * 0.5) * CELL, (row + 0.5 - _side * 0.5) * CELL) - middle
-				var dx: float = maxf(absf(away.dot(across)) - half.x, 0.0)
-				var dz: float = maxf(absf(away.dot(out)) - half.y, 0.0)
-				var distance: float = sqrt(dx * dx + dz * dz)
-				var i: int = row * _side + column
-				if distance < REACH and distance < found[i]:
-					found[i] = distance
-	_walls = found
+	_walls = WallGrid.measure(blocks, _side, CELL, FAR, REACH)

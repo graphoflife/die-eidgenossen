@@ -6,6 +6,8 @@ extends RefCounted
 enum Part { DOOR, SHOP, WINDOW, GATE }
 
 ## Door, shop, window, gate.
+## So deep in the wall hangs the leaf of a door.
+const LEAF_DEEP: float = 0.26
 const WIDTHS: Array[float] = [1.12, 1.95, 0.62, 2.25]
 const CLOTHS: Array[Color] = [Color(0.52, 0.085, 0.040, 0.35), Color(0.62, 0.36, 0.09, 0.35), Color(0.070, 0.190, 0.200, 0.35), Color(0.60, 0.52, 0.36, 0.35), Color(0.16, 0.22, 0.07, 0.35)]
 
@@ -14,10 +16,12 @@ var style: HouseStyle
 var width: float
 ## Ground at the left and right end of this side, over the street.
 var ground := Vector2.ZERO
-## No doors or windows, because the walk under an arcade lies behind this wall.
-var closed: bool = false
 ## Not the main front: rooms behind the shop windows are shallow.
 var beside: bool = false
+## The holes in this wall, known after drawing it.
+var found_holes: Array[WallHole] = []
+## How deep doors and windows of the front lie in the wall.
+var thick: float = 0.30
 var _high: float
 
 
@@ -44,8 +48,9 @@ func draw_front(z: float, lean: float, narrow_street: bool) -> void:
 		holes.append(_hole(part, x))
 		x += WIDTHS[part] * 0.5
 	gaps.append(Vector2(x, x + gap))
+	found_holes = holes
 	brush.gloom(0.0, 0.70 if lean > 0.0 else 0.25, _high * 0.5, _high)
-	brush.wall(-width * 0.5, width * 0.5, -2.6, _high, z, holes, 0.30, style.ground, style.stone * Color(1.15, 1.15, 1.15, 1.0))
+	brush.wall(-width * 0.5, width * 0.5, -2.6, _high, z, holes, thick, style.ground, style.stone * Color(1.15, 1.15, 1.15, 1.0))
 	_plinth(holes, z, true)
 	_corners(z)
 	for i: int in parts.size():
@@ -68,7 +73,7 @@ func draw_front(z: float, lean: float, narrow_street: bool) -> void:
 func draw_plain(z: float) -> void:
 	var holes: Array[WallHole] = []
 	brush.gloom(0.0, 0.3, _high * 0.5, _high)
-	if width > 4.0 and not closed:
+	if width > 4.0:
 		holes.append(_hole(Part.WINDOW, brush.rng.randf_range(-0.3, 0.3) * width))
 	_plinth(holes, z, false)
 	brush.wall(-width * 0.5, width * 0.5, -2.6, _high, z, holes, 0.22, style.ground, style.stone)
@@ -162,26 +167,33 @@ static func quoins(on: HouseBrush, wide: float, from: float, to: float, z: float
 
 func _door(hole: WallHole, z: float, gate: bool) -> void:
 	var stone: Color = style.stone * Color(1.08, 1.06, 1.0, 1.0)
-	var leaf: Color = brush.shade(style.boards * (0.75 if gate else 0.9), 0.2) if brush.chance(0.6) else style.shutter * 0.75
-	leaf.a = 0.0
-	var boards: int = roundi(hole.w / 0.26)
-	var deep: float = z - 0.26
-	for i: int in boards:
-		brush.slab(Vector3(hole.x + ((i + 0.5) / boards - 0.5) * hole.w, hole.y + hole.h * 0.5, deep), Vector3(hole.w / boards - 0.012, hole.h, 0.07), brush.shade(leaf, 0.14))
-	# The dark house behind the gaps between the boards.
-	brush.sheet(hole.left(), hole.y, hole.right(), hole.top(), deep - 0.02, BuildingParts.DARK * 0.6)
-	# Iron straps, a ring to pull, the threshold.
-	for up: float in [0.24, 0.66]:
-		brush.trim(Vector3(hole.x - hole.w * 0.06, hole.y + hole.h * up, deep + 0.045), Vector3(hole.w * 0.80, 0.075, 0.03), BuildingParts.DARK)
-	brush.trim(Vector3(hole.x + hole.w * 0.36, hole.y + 1.02, deep + 0.06), Vector3(0.10, 0.16, 0.05), BuildingParts.DARK * 1.6)
-	if gate:
-		brush.trim(Vector3(hole.x, hole.y + hole.h * 0.5, deep + 0.05), Vector3(0.10, hole.h, 0.05), leaf * 0.6)
+	_draw_leaf(hole, z - LEAF_DEEP, gate)
+	_behind_door(hole, z, gate)
 	brush.stone_frame(hole, z, stone, 0.30 if gate else 0.24)
 	if not gate:
 		brush.slab(Vector3(hole.x, -0.06, z + 0.18), Vector3(hole.w + 0.7, 0.34, 0.62), brush.shade(stone, 0.1))
 		brush.slab(Vector3(hole.x, -0.16, z + 0.52), Vector3(hole.w + 0.9, 0.36, 0.50), brush.shade(stone, 0.1))
 	if brush.chance(0.45):
 		_lantern(Vector3(hole.x + hole.w * 0.5 + 0.48, 2.05, z))
+
+
+func _draw_leaf(hole: WallHole, deep: float, gate: bool) -> void:
+	var leaf: Color = brush.shade(style.boards * (0.75 if gate else 0.9), 0.2) if brush.chance(0.6) else style.shutter * 0.75
+	leaf.a = 0.0
+	var boards: int = roundi(hole.w / 0.26)
+	for i: int in boards:
+		brush.slab(Vector3(hole.x + ((i + 0.5) / boards - 0.5) * hole.w, hole.y + hole.h * 0.5, deep), Vector3(hole.w / boards - 0.012, hole.h, 0.07), brush.shade(leaf, 0.14))
+	# Iron straps, a ring to pull, the threshold.
+	for up: float in [0.24, 0.66]:
+		brush.trim(Vector3(hole.x - hole.w * 0.06, hole.y + hole.h * up, deep + 0.045), Vector3(hole.w * 0.80, 0.075, 0.03), BuildingParts.DARK)
+	brush.trim(Vector3(hole.x + hole.w * 0.36, hole.y + 1.02, deep + 0.06), Vector3(0.10, 0.16, 0.05), BuildingParts.DARK * 1.6)
+	if gate:
+		brush.trim(Vector3(hole.x, hole.y + hole.h * 0.5, deep + 0.05), Vector3(0.10, hole.h, 0.05), leaf * 0.6)
+
+
+## The dark house behind the gaps between the boards.
+func _behind_door(hole: WallHole, z: float, _gate: bool) -> void:
+	brush.sheet(hole.left(), hole.y, hole.right(), hole.top(), z - LEAF_DEEP - 0.02, BuildingParts.DARK * 0.6)
 
 
 func _lantern(p: Vector3) -> void:
@@ -222,6 +234,7 @@ func _shop(hole: WallHole, z: float) -> void:
 	if hole.rise <= 0.0:
 		brush.slab(Vector3(hole.x, top + 0.07, z + 0.04), Vector3(hole.w + 0.36, 0.18, 0.20), brush.shade(style.beam))
 	var counter: float = z + 0.22
+	brush.solid(Vector3(hole.x, hole.y - 0.02, counter - 0.05), Vector3(hole.w + 0.12, 0.08, 0.72))
 	brush.block(Vector3(hole.x, hole.y - 0.02, counter - 0.05), Vector3(hole.w + 0.12, 0.08, 0.72), brush.shade(style.boards * 1.15))
 	for side: float in [-0.7, 0.7]:
 		brush.bracket(Vector3(hole.x + side, hole.y - 0.06, z + 0.04), 0.42, 0.45, 0.09, style.beam)
@@ -271,21 +284,28 @@ func _small_window(hole: WallHole, z: float) -> void:
 func _put_something(space: Vector2, z: float, narrow: bool) -> void:
 	var wide: float = space.y - space.x
 	var x: float = (space.x + space.y) * 0.5
-	var place: Transform3D = brush.at * Transform3D(Basis(Vector3.UP, brush.rng.randf_range(-0.12, 0.12)), Vector3(x, 0, z + 0.42))
+	var stands := Transform3D(Basis(Vector3.UP, brush.rng.randf_range(-0.12, 0.12)), Vector3(x, 0, z + 0.42))
+	var place: Transform3D = brush.at * stands
 	match brush.rng.randi() % 8:
 		0:
 			StreetProps.barrel(brush.near, place, brush.rng)
+			brush.solid(Vector3(0, 0.45, 0), Vector3(0.60, 0.90, 0.60), stands)
 			if wide > 1.4:
 				StreetProps.barrel(brush.near, place * Transform3D(Basis.IDENTITY, Vector3(0.62, 0, 0.05)), brush.rng, 0.8)
+				brush.solid(Vector3(0.62, 0.36, 0.05), Vector3(0.48, 0.72, 0.48), stands)
 		1:
 			StreetProps.crate(brush.near, place, brush.rng)
+			brush.solid(Vector3(0, 0.27, 0), Vector3(0.74, 0.54, 0.56), stands)
 			StreetProps.basket(brush.near, place * Transform3D(Basis.IDENTITY, Vector3(0.05, 0.5, 0)), brush.rng)
 		2:
 			StreetProps.bench(brush.near, place, minf(wide - 0.1, 1.7), brush.rng)
+			brush.seat(stands, minf(wide - 0.1, 1.7))
 		3:
 			StreetProps.firewood(brush.near, place * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.10)), brush.rng, minf(wide - 0.1, 2.2))
+			brush.solid(Vector3(0, 0.42, -0.10), Vector3(minf(wide - 0.1, 2.2), 0.85, 0.42), stands)
 		4:
 			StreetProps.sacks(brush.near, place, brush.rng)
+			brush.solid(Vector3(0, 0.25, 0), Vector3(0.70, 0.50, 0.50), stands)
 		5:
 			StreetProps.ladder(brush.near, brush.at * Vector3(x, 0, z + 0.75), brush.at * Vector3(x + 0.25, _high - 0.05, z + 0.12), brush.at.basis.x)
 		6:
@@ -293,6 +313,7 @@ func _put_something(space: Vector2, z: float, narrow: bool) -> void:
 				StreetProps.basket(brush.near, place, brush.rng)
 			else:
 				StreetProps.handcart(brush.near, place * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0, 0, 0.30)), brush.rng)
+				brush.solid(Vector3(0, 0.45, 0.30), Vector3(1.5, 0.9, 1.0), stands)
 		_:
 			_tub(Vector3(x, 0, z + 0.36))
 
@@ -300,6 +321,7 @@ func _put_something(space: Vector2, z: float, narrow: bool) -> void:
 ## Half a barrel with a bush in it.
 func _tub(p: Vector3) -> void:
 	brush.near.stick(brush.at * p, brush.at * (p + Vector3.UP * 0.42), 0.24, 0.30, 9, brush.shade(style.boards * 0.8))
+	brush.solid(p + Vector3.UP * 0.21, Vector3(0.54, 0.42, 0.54))
 	for i: int in 13:
 		var out := Vector3(brush.rng.randf_range(-1, 1), brush.rng.randf_range(0.2, 1.2), brush.rng.randf_range(-0.6, 1))
 		brush.leaves(p + Vector3.UP * 0.55 + out * 0.20, out, brush.rng.randf_range(0.30, 0.48), TownFacade.HERB)
@@ -336,9 +358,6 @@ func draw_arcade(z: float, deep: float) -> void:
 	brush.gloom(0.35, 0.7, 0.0, _high)
 	var inside: HouseBrush = brush.seen_from(Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO))
 	inside.wall(-width * 0.5, width * 0.5, -2.6, _high, -z + 0.55, holes, 0.0, style.ground, stone)
-	for side: float in [-1.0, 1.0]:
-		var x: float = side * (width * 0.5 - 0.02)
-		brush.face(brush.base, Vector3(x, -2.6, z - 0.5), Vector3(x, _high, z - 0.5), Vector3(x, _high, z - deep), Vector3(x, -2.6, z - deep), Vector3(-side, 0, 0), style.ground)
 	brush.face(brush.base, Vector3(-width * 0.5, _high, z), Vector3(width * 0.5, _high, z), Vector3(width * 0.5, _high, z - deep), Vector3(-width * 0.5, _high, z - deep), Vector3.DOWN, style.boards * 0.7)
 	var beams: int = int(width / 0.9)
 	for i: int in beams:

@@ -7,7 +7,7 @@ extends Node3D
 ## metres, on the standing horse. HorsePlan draws them there.
 const SEAT := Vector3(0.0, 1.475, -0.085)
 const STIRRUP := Vector3(0.355, 0.735, -0.165)
-const BIT := Vector3(0.062, 1.375, -1.385)
+const BIT := Vector3(0.062, 1.405, -1.230)
 const REIN := Color(0.060, 0.030, 0.016)
 
 var gait := HorseGait.new()
@@ -107,5 +107,6 @@ func on_head(at: Vector3) -> Vector3:
 	var skull := Vector3(0, (_model.rig[&"skull_joint"] as Vector2).x, (_model.rig[&"skull_joint"] as Vector2).y)
 	var neck := Vector3(0, (_model.rig[&"neck_joint"] as Vector2).x, (_model.rig[&"neck_joint"] as Vector2).y)
 	at = Basis(Vector3.UP, _look * 0.72) * (Basis(Vector3.RIGHT, -_lean - _nod * (1.0 - bends)) * (at - skull)) + skull
+	at.z -= (_model.rig.get(&"neck_stretch", 0.0) as float) * clampf(_nod, 0.0, 1.0)
 	at = Basis(Vector3.UP, _look * 0.28) * (Basis(Vector3.RIGHT, -_nod * bends) * (at - neck)) + neck
 	return back() * at

@@ -286,16 +286,54 @@ func _test_echo_wall() -> void:
 	# The last answers from before have to die away.
 	await _wait(4.0)
 	var own: float = await _level(0.3)
-	_ear.clear_buffer()
-	_key(6, true)
-	await _wait(0.12)
-	_key(6, false)
-	await _wait(1.0)
-	var sound: PackedVector2Array = _ear.get_buffer(_ear.get_frames_available())
-	var starts: Array[float] = _starts(sound, playing.instrument.hz[6])
 	var wish: float = echoes[0].delay
-	_check("the echo comes back in time", starts.size() >= 2 and starts.any(func(start: float) -> bool: return absf(start - starts[0] - wish) < (0.10 if _rough else 0.03)),
-			"should be %.3f s, starts at %s, noise %.4f" % [wish, starts, own])
+	# Mixed in blocks of up to 93 ms, one note alone says too little: the middle of five.
+	var after: Array[float] = []
+	for i: int in 5:
+		var starts: Array[float] = await _hear_answer(playing.instrument.hz[6])
+		after.append(starts[1] - starts[0] if starts.size() >= 2 else INF)
+		await _wait(1.0)
+	after.sort()
+	_check("the echo comes back in time", absf(after[2] - wish) < (0.10 if _rough else 0.03),
+			"should be %.3f s, five notes: %s, noise %.4f" % [wish, after, own])
+
+
+## Plays one note and listens until it has come back. The answer is sent by the
+## clock of the game, the sound runs by the real one: with --fixed-fps or on a busy
+## computer these are not the same. So every piece of sound is dated by the clock
+## of the game when it was heard, and the game never hurries ahead of the sound.
+func _hear_answer(hz: float) -> Array[float]:
+	const LONGEST: float = 3.0
+	var sound := PackedVector2Array()
+	var heard: Array[Vector2] = [Vector2.ZERO]  # seconds of sound, seconds of the game
+	var rate: float = AudioServer.get_mix_rate()
+	_ear.clear_buffer()
+	var clock: float = 0.0
+	var starts: Array[float] = []
+	_key(6, true)
+	while clock < LONGEST and starts.size() < 2:
+		var began: int = Time.get_ticks_usec()
+		await get_tree().process_frame
+		var step: float = get_process_delta_time()
+		clock += step
+		OS.delay_usec(maxi(int(step * 1.0e6) - (Time.get_ticks_usec() - began), 0))
+		if clock > 0.12:
+			_key(6, false)
+		var ready_now: int = _ear.get_frames_available()
+		if ready_now > 0:
+			sound.append_array(_ear.get_buffer(ready_now))
+			heard.append(Vector2(sound.size() / rate, clock))
+		# Long enough to be sure of the beginning that was found.
+		if clock > 1.12 and sound.size() > 4000:
+			starts = _starts(sound, hz)
+	return Array(starts.map(func(start: float) -> float: return _clock_at(heard, start)), TYPE_FLOAT, &"", null)
+
+
+func _clock_at(heard: Array[Vector2], second: float) -> float:
+	for i: int in range(1, heard.size()):
+		if heard[i].x >= second:
+			return remap(second, heard[i - 1].x, heard[i].x, heard[i - 1].y, heard[i].y)
+	return heard[-1].y
 
 
 func _level(seconds: float) -> float:

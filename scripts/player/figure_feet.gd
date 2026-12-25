@@ -96,6 +96,8 @@ var aside: float = 0.0
 
 var _rng := RandomNumberGenerator.new()
 var _first: bool = true
+## No leg is so long: the body has been put somewhere else, metres.
+const OUT_OF_REACH: float = 3.0
 var _delta: float = 0.0
 
 
@@ -130,7 +132,7 @@ func advance(delta: float) -> void:
 		phase = fposmod(phase + TAU * speed / (2.0 * step) * delta, TAU)
 	for i: int in 2:
 		feet[i].share = fposmod(phase / TAU + _offset(i), 1.0)
-	if _first:
+	if _first or feet.any(func(foot: Foot) -> bool: return foot.mode == Mode.PLANTED and foot.spot.distance_to(place.origin) > OUT_OF_REACH):
 		_first = false
 		stand_still()
 

@@ -1,4 +1,5 @@
-{"id": "pilatus", "name": "Pilatus", "middle": [661075, 202850], "status": 2,
+{"id": "pilatus", "name": "Pilatus", "name_de": "Pilatus", "middle": [661075, 202850], "status": 2,
  "shape": "res://scripts/pilatus/pilatus_shape.gd", "scene": "res://scenes/pilatus.tscn",
  "words": "Before daybreak, past the last alps.\nThe council forbids it. Nobody asked the council.",
+ "words_de": "Vor Tagesanbruch, an den letzten Alpen vorbei.\nDer Rat verbietet es. Den Rat hat niemand gefragt",
  "notes": "The same in every year. The herders' hut stands for all of them."}

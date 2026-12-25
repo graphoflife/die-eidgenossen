@@ -23,6 +23,10 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_lay_out()
 	super()
 	# All at once: they are few, and a bare field shows every one that is missing.

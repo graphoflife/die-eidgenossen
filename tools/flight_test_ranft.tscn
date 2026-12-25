@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/flight_test.gd" id="1"]
+
+[node name="FlightTest" type="Node"]
+script = ExtResource("1")
+from = &"lucerne_1478"
+ways = Array[StringName]([&"ranft_1478", &"lucerne_1478"])
+by_sign = true
+landmark = false

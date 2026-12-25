@@ -12,6 +12,8 @@ extends Node3D
 @export var skirt_depth: float = 8.0
 ## A piece of land that rises less than this throws no shadow worth drawing, metres.
 @export var flat_until: float = 6.0
+## Shadows of the land are drawn up to this distance, a little more than the sun's shadows reach.
+@export var shadow_reach: float = 260.0
 
 const GROUND_SHADER: Shader = preload("res://shaders/terrain.gdshader")
 
@@ -20,16 +22,25 @@ var _material: ShaderMaterial
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_shape = TerrainShape.shared()
 	_material = _make_material()
 	_build_chunks()
 	if _shape.is_true_size():
 		add_child(FarLand.new())
-	else:
+	elif not _shape.stands_alone():
 		add_child(Backdrop.new())
 	_build_collision()
 	if _shape.ways_are_built:
 		add_child(WayWorks.new())
+
+
+## For pieces of ground that lie over a hole, see ValleyCaves.
+func ground_material() -> ShaderMaterial:
+	return _material
 
 
 func _make_material() -> ShaderMaterial:
@@ -43,8 +54,14 @@ func _make_material() -> ShaderMaterial:
 	material.set_shader_parameter(&"forest_tex", _shape.forest_texture)
 	material.set_shader_parameter(&"water_tex", _shape.water_texture)
 	material.set_shader_parameter(&"trodden_tex", _shape.trodden_texture)
+	material.set_shader_parameter(&"tended_tex", _shape.tended_texture)
+	if _shape.tended_texture != null:
+		material.set_shader_parameter(&"tended_along", _shape.hamlet.mosaic.along)
+	material.set_shader_parameter(&"tended", 0.0 if _shape.tended_texture == null else 1.0)
 	material.set_shader_parameter(&"bank_tex", _shape.bank_texture)
 	material.set_shader_parameter(&"skirt_depth", skirt_depth)
+	material.set_shader_parameter(&"turf_holds", _shape.turf_holds)
+	material.set_shader_parameter(&"painted_look", 1.0 if PlantStyle.painted() else 0.0)
 	material.set_shader_parameter(&"ways_built", 1.0 if _shape.ways_are_built else 0.0)
 	return material
 
@@ -67,11 +84,20 @@ func _build_chunks() -> void:
 				chunk.material_override = _material
 				chunk.position = middle
 				chunk.custom_aabb = AABB(Vector3(-size, -tall, -size) * 0.5, Vector3(size, tall, size))
-				if span.y - span.x < flat_until:
-					chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				chunk.visibility_range_begin = 0.0 if level == 0 else reaches[level - 1]
 				chunk.visibility_range_end = reaches[level] if level < reaches.size() else 0.0
 				add_child(chunk)
+			if span.y - span.x >= flat_until:
+				# Hills throw soft long shadows: the coarsest net is enough for them.
+				var shade := MeshInstance3D.new()
+				shade.mesh = nets[-1]
+				shade.material_override = _material
+				shade.position = middle
+				shade.custom_aabb = AABB(Vector3(-size, -tall, -size) * 0.5, Vector3(size, tall, size))
+				shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+				shade.visibility_range_end = shadow_reach
+				add_child(shade)
 
 
 func _lowest_and_highest(column: int, row: int) -> Vector2:
@@ -129,7 +155,7 @@ func _build_collision() -> void:
 	var collision := CollisionShape3D.new()
 	collision.shape = height_map
 	body.add_child(collision)
-	for side: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+	for side: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK] if not _shape.stands_alone() else []:
 		var wall := CollisionShape3D.new()
 		var plane := WorldBoundaryShape3D.new()
 		plane.plane = Plane(-side, -(TerrainShape.HALF - 12.0))

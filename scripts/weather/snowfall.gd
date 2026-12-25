@@ -12,6 +12,10 @@ var _fallen := Vector3.ZERO
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_material.shader = preload("res://shaders/snow_flakes.gdshader")
 	_material.render_priority = 21
 	var rng := RandomNumberGenerator.new()

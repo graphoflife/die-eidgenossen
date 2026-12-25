@@ -62,7 +62,7 @@ void vertex() {
 	VERTEX.y = ground - 0.03 + up * (1.0 - 0.35 * tip * min(dot(push, push), 1.0));
 	vec3 base = crop_color(kind, INSTANCE_CUSTOM.y);
 	blade_color = base * mix(0.38, mix(1.0, 1.5, INSTANCE_CUSTOM.z), UV.y);
-	blade_color = mix(blade_color, vec3(0.60, 0.40, 0.13) * (0.7 + 0.6 * INSTANCE_CUSTOM.y), ear * 0.7);
+	blade_color = mix(blade_color, vec3(0.60, 0.40, 0.13) * mix(vec3(1.0), DEEP_GOLD, painted_look) * (0.7 + 0.6 * INSTANCE_CUSTOM.y), ear * 0.7);
 	// Poppies and cornflowers among the grain, blue flax.
 	float bloom = step(0.86, UV.y) * season.y;
 	if (grain && INSTANCE_CUSTOM.z > 0.965) {

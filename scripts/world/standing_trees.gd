@@ -23,14 +23,14 @@ class One:
 class Cell:
 	var kinds: Dictionary = {}
 	var customs: Dictionary = {}
-	## [MultiMesh, the places in it].
+	## [MultiMesh, the places in it, their colours, its middle].
 	var drawn: Array[Array] = []
 	var body: RID
 	var trunks := PackedVector3Array()
 
 
 ## Too thin to be felled: they are not looked for.
-const NOT_FOR_THE_AXE: Array[String] = ["young"]
+const NOT_FOR_THE_AXE: Array[String] = ["young", "hazel"]
 const NOWHERE := Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
 
 static var _cells: Dictionary[Vector2i, Cell] = {}
@@ -45,6 +45,18 @@ static func forget() -> void:
 	_allowed.clear()
 
 
+## A tree that no forest has planted, in the world's metres: for a yard, a
+## square, a gap to be crossed. Give it to StruckTree.new() and add that.
+static func single(kind: String, foot: Vector3, high: float, turn: float = 0.0) -> One:
+	var tree := One.new()
+	tree.kind = kind
+	tree.place = Transform3D(Basis.IDENTITY, foot)
+	var size: float = high / tree.height()
+	tree.place = Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size), foot)
+	tree.custom = Color(1.0, 1.0, 0.5, TreeKinds.KINDS[kind][1])
+	return tree
+
+
 ## All trees of one cell of the forest.
 static func keep(key: Vector2i, size: float, kinds: Dictionary) -> void:
 	_cell_size = size
@@ -55,8 +67,8 @@ static func keep_customs(key: Vector2i, kind: String, customs: Array[Color]) -> 
 	_cell(key).customs[kind] = customs
 
 
-static func keep_drawn(key: Vector2i, instance: MultiMeshInstance3D, places: Array[Transform3D]) -> void:
-	_cell(key).drawn.append([instance.multimesh, places])
+static func keep_drawn(key: Vector2i, instance: MultiMeshInstance3D, places: Array[Transform3D], customs: Array[Color]) -> void:
+	_cell(key).drawn.append([instance.multimesh, places, customs, instance.position])
 
 
 ## feet: in the order of the shapes in the body.
@@ -67,20 +79,6 @@ static func keep_body(key: Vector2i, body: RID, feet: PackedVector3Array) -> voi
 
 static func allow(middle: Vector2, radius: float) -> void:
 	_allowed.append(Vector3(middle.x, middle.y, radius))
-	_warm(middle, radius)
-
-
-## Reading back from the graphics card stops the picture for a moment. Here
-## that happens while the place is built, not at the first blow of the axe.
-static func _warm(middle: Vector2, radius: float) -> void:
-	for tree: One in around(Vector3(middle.x, 0, middle.y), radius):
-		TreeKinds.near_arrays(tree.kind)
-	for key: Vector2i in _cells:
-		var near: Vector2 = middle.clamp(Vector2(key) * _cell_size, Vector2(key + Vector2i.ONE) * _cell_size)
-		if near.distance_to(middle) > radius:
-			continue
-		for entry: Array in _cells[key].drawn:
-			(entry[0] as MultiMesh).get_instance_transform(0)
 
 
 static func may_fell(at: Vector3) -> bool:
@@ -90,8 +88,8 @@ static func may_fell(at: Vector3) -> bool:
 	return false
 
 
-## All full-grown trees around a point.
-static func around(at: Vector3, reach: float) -> Array[One]:
+## All full-grown trees around a point. young: small ones as well.
+static func around(at: Vector3, reach: float, young: bool = false) -> Array[One]:
 	var found: Array[One] = []
 	var from := Vector2i(((Vector2(at.x, at.z) - Vector2.ONE * reach) / _cell_size).floor())
 	var to := Vector2i(((Vector2(at.x, at.z) + Vector2.ONE * reach) / _cell_size).floor())
@@ -101,7 +99,7 @@ static func around(at: Vector3, reach: float) -> Array[One]:
 			if cell == null:
 				continue
 			for kind: String in cell.kinds:
-				if kind in NOT_FOR_THE_AXE:
+				if not young and kind in NOT_FOR_THE_AXE:
 					continue
 				var places: Array[Transform3D] = cell.kinds[kind]
 				for i: int in places.size():
@@ -113,6 +111,33 @@ static func around(at: Vector3, reach: float) -> Array[One]:
 					tree.place = places[i]
 					tree.custom = cell.customs[kind][i] if cell.customs.has(kind) else Color(1, 1, 0.5, TreeKinds.KINDS[kind][1])
 					found.append(tree)
+	return found
+
+
+## Every tree with its foot in a square, young ones too: [kind, place] each.
+static func in_area(area: Rect2) -> Array[Array]:
+	var found: Array[Array] = []
+	var from := Vector2i((area.position / _cell_size).floor())
+	var to := Vector2i((area.end / _cell_size).floor())
+	for z: int in range(from.y, to.y + 1):
+		for x: int in range(from.x, to.x + 1):
+			var cell: Cell = _cells.get(Vector2i(x, z))
+			if cell == null:
+				continue
+			for kind: String in cell.kinds:
+				for place: Transform3D in cell.kinds[kind]:
+					if area.has_point(Vector2(place.origin.x, place.origin.z)) and place.basis.x != Vector3.ZERO:
+						found.append([kind, place])
+	return found
+
+
+## The kinds that grow in this place.
+static func all_kinds() -> Array[String]:
+	var found: Array[String] = []
+	for cell: Cell in _cells.values():
+		for kind: String in cell.kinds:
+			if not found.has(kind):
+				found.append(kind)
 	return found
 
 
@@ -134,7 +159,9 @@ static func take(tree: One) -> void:
 		var places: Array[Transform3D] = entry[1]
 		for i: int in places.size():
 			if places[i].origin == foot:
-				(entry[0] as MultiMesh).set_instance_transform(i, NOWHERE)
+				places[i] = Transform3D(NOWHERE.basis, foot)
+				# All numbers anew: changing one would read them back from the graphics card, and the picture stops.
+				(entry[0] as MultiMesh).buffer = Planting.numbers(places, entry[2], entry[3])
 	for i: int in cell.trunks.size():
 		if cell.trunks[i] == foot and cell.body.is_valid():
 			PhysicsServer3D.body_set_shape_disabled(cell.body, i, true)

@@ -69,7 +69,12 @@ func _build_rings(has_relief: bool) -> void:
 	var count: int = _halves.size()
 	_rings.resize(count)
 	_ring_normals.resize(count)
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(_compute_ring, count))
+	# Kept on disk like the land itself: every start asks for the same mountains.
+	var store: LandStore = LandStore.open(["backdrop", TerrainShape.place, WorldTime.year, TerrainShape.SIZE, _halves.size()])
+	var points: PackedVector3Array = store.recall(&"rings", _compute_rings)
+	store.close()
+	for ring: int in count:
+		_rings[ring] = points.slice(ring * (RING_POINTS + 1), (ring + 1) * (RING_POINTS + 1))
 	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(_compute_ring_normals, smooth))
 	var upwards := PackedVector3Array()
 	upwards.resize(RING_POINTS + 1)
@@ -109,6 +114,14 @@ func _grid_indices(columns: int, rows: int) -> PackedInt32Array:
 			var a: int = iz * columns + ix
 			indices.append_array([a, a + 1, a + columns, a + 1, a + columns + 1, a + columns])
 	return indices
+
+
+func _compute_rings() -> PackedVector3Array:
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(_compute_ring, _halves.size()))
+	var points := PackedVector3Array()
+	for ring: PackedVector3Array in _rings:
+		points.append_array(ring)
+	return points
 
 
 func _compute_ring(ring: int) -> void:

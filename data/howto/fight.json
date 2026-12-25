@@ -1,0 +1,84 @@
+[
+ {
+  "id": "fight",
+  "boards": ["straw", "brawl_one", "brawl_guard", "brawl_free", "brawl_heavy"],
+  "group": "fight",
+  "order": 10,
+  "title": "Fighting",
+  "title_de": "Kämpfen",
+  "text": "Hit whatever you like. Step aside at the last moment: everything slows down, and your next blows count twice.",
+  "text_de": "Schlag, was du willst. Spring im letzten Moment zur Seite: Alles wird langsam, und deine nächsten Hiebe zählen doppelt.",
+  "buttons": [
+   [
+    [
+     "use"
+    ],
+    "strike, hold for a strong blow",
+    "schlagen, halten für einen starken Hieb"
+   ],
+   [
+    [
+     "aim"
+    ],
+    "guard and look at one",
+    "decken und einen anschauen"
+   ],
+   [
+    [
+     "aim",
+     "jump"
+    ],
+    "step aside",
+    "zur Seite springen"
+   ],
+   [
+    [
+     "put_away"
+    ],
+    "draw, put away",
+    "ziehen, weglegen"
+   ]
+  ],
+  "pictures": ["res://assets/howto/fight_1.webp", "res://assets/howto/fight_2.webp", "res://assets/howto/fight_3.webp", "res://assets/howto/fight_4.webp", "res://assets/howto/fight_5.webp", "res://assets/howto/fight_6.webp", "res://assets/howto/fight_7.webp", "res://assets/howto/fight_8.webp"],
+  "per_second": 3,
+  "level": "fighting",
+  "reviewed": false
+ },
+ {
+  "id": "bow",
+  "boards": ["crossbow", "bow_steady", "bow_quick", "bow_strong"],
+  "group": "fight",
+  "order": 20,
+  "title": "Bow and crossbow",
+  "title_de": "Bogen und Armbrust",
+  "text": "Hold, put the dot on the target, let go. Aim in a jump and time slows down.",
+  "text_de": "Halten, den Punkt aufs Ziel legen, loslassen. Wer im Sprung zielt, hat mehr Zeit.",
+  "buttons": [
+   [
+    [
+     "use"
+    ],
+    "hold to draw, let go to loose",
+    "halten zum Spannen, loslassen zum Schiessen"
+   ],
+   [
+    [
+     "aim"
+    ],
+    "aim",
+    "zielen"
+   ],
+   [
+    [
+     "put_away"
+    ],
+    "draw, put away",
+    "ziehen, weglegen"
+   ]
+  ],
+  "pictures": ["res://assets/howto/bow_1.webp", "res://assets/howto/bow_2.webp", "res://assets/howto/bow_3.webp", "res://assets/howto/bow_4.webp", "res://assets/howto/bow_5.webp", "res://assets/howto/bow_6.webp", "res://assets/howto/bow_7.webp", "res://assets/howto/bow_8.webp"],
+  "per_second": 3,
+  "level": "archery",
+  "reviewed": false
+ }
+]

@@ -40,6 +40,18 @@ func build() -> void:
 			_hood()
 		FigureLook.Headwear.CHAPERON:
 			_chaperon()
+		FigureLook.Headwear.PEAKED_CAP:
+			_low_cap()
+			_peak()
+		FigureLook.Headwear.KNIT_CAP:
+			_knit_cap()
+		FigureLook.Headwear.BOWLER:
+			_felt_hat(0.040, 0.112, 0.0)
+		FigureLook.Headwear.LADY_HAT:
+			_felt_hat(0.052, 0.075, 0.25)
+			_bow()
+		FigureLook.Headwear.HEADSCARF:
+			_headscarf()
 
 
 ## Half width, depth behind and depth in front at this height above the eyes.
@@ -202,11 +214,11 @@ func _veil() -> void:
 	sketch.part = FigureRig.Part.NECKLINE
 	sketch.fold_count = 8
 	sketch.creases = func(p: Vector3, a: float, _t: float) -> float: return 0.0030 * sin(p.y * 210.0 + cos(a) * 5.0) * smoothstep(1.57, 1.54, p.y)
-	sketch.loft([BodySketch.ring(1.425, 0.125, 0.100, 0.110, linen * 0.85, 0.006, 0.0, 0.008), BodySketch.ring(1.465, 0.096, 0.080, 0.094, linen * 0.95, 0.005, 0.0, 0.010), BodySketch.ring(1.510, 0.070, 0.068, 0.074, linen, 0.002, 0.0, 0.008),
+	sketch.loft([BodySketch.ring(1.450, 0.088, 0.034, 0.080, linen * 0.85, 0.006, 0.0, 0.008), BodySketch.ring(1.474, 0.090, 0.066, 0.090, linen * 0.95, 0.005, 0.0, 0.010), BodySketch.ring(1.510, 0.070, 0.068, 0.074, linen, 0.002, 0.0, 0.008),
 			BodySketch.ring(1.548, 0.066, 0.080, 0.074, linen, 0.0, 0.0, -0.006), BodySketch.ring(1.558, 0.068, 0.092, 0.080, linen, 0.0, 0.0, -0.004), BodySketch.ring(1.570, 0.070, 0.090, 0.084, linen, 0.0, 0.0, -0.002)], 36, BodySketch.Stuff.LINEN, false, 2)
 	sketch.creases = Callable()
 	sketch.part = FigureRig.HEAD
-	_shell(Vector3(0.062, -0.030, -0.040), 0.0145, linen, 0.0010, BodySketch.Stuff.LINEN)
+	_shell(Vector3(0.045, -0.030, -0.040), 0.0145, linen, 0.0010, BodySketch.Stuff.LINEN)
 	_fall(linen, -0.028, 0.155, 1.95, 0.0150)
 
 
@@ -284,3 +296,67 @@ func _chaperon() -> void:
 	sketch.loft(crown, 24, BodySketch.Stuff.CLOTH, false, 2)
 	sketch.rope([Vector3(-0.075, 1.775, 0.03), Vector3(-0.128, 1.755, 0.045), Vector3(-0.142, 1.65, 0.050), Vector3(-0.140, 1.53, 0.048), Vector3(-0.150, 1.42, 0.045)], [0.026, 0.040, 0.046, 0.044, 0.034], 14, BodySketch.Stuff.CLOTH, c * 0.95, 0.35, 3)
 	sketch.creases = Callable()
+
+
+## Low cloth cap: a stiff band, a soft flat top that hangs a little over it.
+func _low_cap() -> void:
+	sketch.part = FigureRig.HAT
+	var rings: Array[BodySketch.Ring] = []
+	for p: Vector3 in [Vector3(0.000, 0.078, 0.5), Vector3(-0.002, 0.0885, 0.8), Vector3(0.026, 0.0880, 0.95), Vector3(0.031, 0.0905, 0.8), Vector3(0.046, 0.1010, 1.05), Vector3(0.060, 0.0960, 1.1), Vector3(0.072, 0.0720, 1.05), Vector3(0.078, 0.036, 1.0), Vector3(0.079, 0.001, 1.0)]:
+		rings.append(BodySketch.Ring.new(Vector3(0, 1.733 + p.x, 0.003 + p.x * 0.10), p.y, p.y * 1.24, p.y * 1.27, look.hat_color * p.z, 0.0, Basis(Vector3.RIGHT, 0.05)))
+	sketch.creases = func(_p: Vector3, a: float, t: float) -> float: return 0.0022 * sin(a * 5.0 + t * 6.0) * smoothstep(0.35, 0.6, t)
+	sketch.loft(rings, 36, BodySketch.Stuff.CLOTH, false, 2)
+	sketch.creases = Callable()
+
+
+## Shiny leather over the eyes.
+func _peak() -> void:
+	sketch.part = FigureRig.HAT
+	var rows: Array[PackedVector3Array] = []
+	var tints: Array[PackedColorArray] = []
+	var columns: int = sketch.sides(26)
+	for p: Vector3 in [Vector3(-0.004, 0.0, 0.5), Vector3(0.026, -0.006, 1.0), Vector3(0.050, -0.016, 1.0), Vector3(0.050, -0.012, 1.3), Vector3(0.026, -0.001, 1.2), Vector3(-0.004, 0.006, 1.0)]:
+		var row := PackedVector3Array()
+		var shades := PackedColorArray()
+		for i: int in columns + 1:
+			var a: float = lerpf(-1.05, 1.05, float(i) / columns)
+			var out: float = p.x * sqrt(maxf(cos(a * 1.45), 0.0))
+			row.append(Vector3(-sin(a) * (0.093 + out * 0.5), 1.732 + p.y * cos(a) - 0.004 * cos(a), -cos(a) * (0.114 + out)))
+			shades.append(Color(0.030, 0.026, 0.024) * p.z)
+		rows.append(row)
+		tints.append(shades)
+	sketch.surface(rows, tints, BodySketch.Stuff.LEATHER, false)
+
+
+## Knitted wool cap with a turned-up edge and a small tuft.
+func _knit_cap() -> void:
+	var c: Color = look.hat_color
+	_shell(Vector3(0.056, 0.030, 0.008), 0.0150, c, 0.0012, BodySketch.Stuff.KNIT)
+	sketch.part = FigureRig.HEAD
+	var band: Array[BodySketch.Ring] = []
+	for p: Vector3 in [Vector3(0.022, 0.012, 0.6), Vector3(0.022, 0.0200, 1.0), Vector3(0.046, 0.0215, 1.0), Vector3(0.070, 0.0200, 1.0), Vector3(0.072, 0.012, 0.6)]:
+		var size: Vector3 = _outline(p.x)
+		band.append(BodySketch.Ring.new(Vector3(0, EYES + p.x - 0.004, 0.002), size.x + p.y, size.z + p.y, size.y + p.y, look.trim_color * p.z, 0.0, Basis(Vector3.RIGHT, 0.17)))
+	sketch.loft(band, 40, BodySketch.Stuff.KNIT, false, 2)
+	sketch.ball(Vector3(0, EYES + CROWN + 0.022, 0.006), Vector3(0.019, 0.017, 0.019), 10, BodySketch.Stuff.FUR, look.trim_color)
+
+
+## Ribbon and bow at the left of a small hat.
+func _bow() -> void:
+	sketch.part = FigureRig.HAT
+	var at := Vector3(-0.080, 1.768, -0.052)
+	for way: Vector3 in [Vector3(0.010, 0.040, -0.026), Vector3(-0.014, 0.034, 0.026), Vector3(-0.008, 0.012, -0.036)]:
+		sketch.rope([at, at + way * 0.6 + Vector3(-0.012, 0.0, 0.0), at + way], [0.006, 0.017, 0.012], 8, BodySketch.Stuff.LINEN, look.trim_color, 0.35, 2)
+	sketch.ball(at, Vector3(0.009, 0.010, 0.010), 8, BodySketch.Stuff.LINEN, look.trim_color * 0.8)
+
+
+## Wool cloth over the head, tied under the chin, a corner falls on the back.
+func _headscarf() -> void:
+	var c: Color = look.hat_color
+	sketch.part = FigureRig.HEAD
+	_shell(Vector3(0.066, -0.098, -0.098), 0.0145, c, 0.0016, BodySketch.Stuff.CLOTH)
+	for side: float in [-1.0, 1.0]:
+		sketch.rope([Vector3(side * 0.075, EYES - 0.070, -0.010), Vector3(side * 0.066, EYES - 0.104, -0.026), Vector3(side * 0.034, EYES - 0.131, -0.056), Vector3(0, EYES - 0.137, -0.066)], [0.016, 0.018, 0.014, 0.010], 8, BodySketch.Stuff.CLOTH, c, 0.4, 3)
+		sketch.rope([Vector3(0, EYES - 0.137, -0.070), Vector3(side * 0.022, EYES - 0.158, -0.080), Vector3(side * 0.032, EYES - 0.190, -0.084)], [0.009, 0.015, 0.005], 8, BodySketch.Stuff.CLOTH, c * 0.95, 0.3, 2)
+	sketch.ball(Vector3(0, EYES - 0.137, -0.070), Vector3(0.012, 0.010, 0.009), 8, BodySketch.Stuff.CLOTH, c * 0.9)
+	_fall(c, -0.090, 0.110, 1.7, 0.0145)

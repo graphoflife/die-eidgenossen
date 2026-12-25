@@ -20,6 +20,7 @@
 [ext_resource type="Script" path="res://scripts/hamlet/hamlet_folk.gd" id="19"]
 [ext_resource type="Script" path="res://scripts/entlebuch/finds.gd" id="20"]
 [ext_resource type="Script" path="res://scripts/travel/signpost.gd" id="21"]
+[ext_resource type="Script" path="res://scripts/hamlet/hedgerows.gd" id="22"]
 
 [node name="Entlebuch1478" type="Node3D"]
 script = ExtResource("17")
@@ -35,6 +36,7 @@ script = ExtResource("3")
 [node name="Forest" type="Node3D" parent="World"]
 script = ExtResource("4")
 outer_spacing = 12.0
+orchard_share = 0.0
 
 [node name="Grass" type="Node3D" parent="World"]
 script = ExtResource("5")
@@ -54,6 +56,9 @@ script = ExtResource("16")
 [node name="Hamlet" type="Node3D" parent="World"]
 script = ExtResource("18")
 
+[node name="Hedgerows" type="Node3D" parent="World"]
+script = ExtResource("22")
+
 [node name="TrailMarks" type="Node3D" parent="World"]
 script = ExtResource("12")
 cross_places = Array[float]([0.16, 0.72])
@@ -67,7 +72,7 @@ count = 9
 script = ExtResource("20")
 gold_washer = Vector2(192, 58)
 logs = Vector2(-322, 84)
-lookout = Vector2(36, 414)
+lookout = Vector2(126, 432)
 lookout_turn = 220.0
 
 [node name="Signpost" type="Node3D" parent="World"]
@@ -85,7 +90,7 @@ script = ExtResource("8")
 script = ExtResource("11")
 
 [node name="Player" parent="." instance=ExtResource("2")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -323.3, 0, -424)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -206, 0, 74)
 
 [node name="Footprints" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("13")

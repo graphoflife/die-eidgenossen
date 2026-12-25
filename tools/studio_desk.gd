@@ -6,9 +6,11 @@ extends Node
 ## is drawn, so an open studio costs no graphics time.
 
 ## Seconds without a request until the game closes by itself.
-const PATIENCE: float = 180.0
+const PATIENCE: float = 90.0
 ## It also closes when less memory than this is free, in gigabytes.
 const MEMORY_LEFT: float = 6.0
+## After so many seconds of drawing others get a turn between two pictures.
+const SHARE_AFTER: float = 25.0
 const IDLE_FPS: int = 8
 
 var _folder: String
@@ -47,7 +49,13 @@ func _serve() -> void:
 	DirAccess.remove_absolute(_folder + "/request.json")
 	get_parent().set("season", StringName(String(request.get("season", "spring"))))
 	await GpuTurn.take(self)
+	var since: int = Time.get_ticks_msec()
 	for shot: Variant in request.shots:
+		if Time.get_ticks_msec() - since > SHARE_AFTER * 1000.0:
+			GpuTurn.give_back()
+			await get_tree().create_timer(0.3).timeout
+			await GpuTurn.take(self)
+			since = Time.get_ticks_msec()
 		await _take.call(shot)
 	GpuTurn.give_back()
 	FileAccess.open(_folder + "/done", FileAccess.WRITE).store_string("done")

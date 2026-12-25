@@ -27,7 +27,6 @@ NATURAL_LAKES = (434.0, 413.0, 469.0, 504.0, 463.0, 449.0, 724.0, 564.0, 558.0, 
 # and whether lakes keep their level (then blue = 255 marks them).
 PLACES = (
     ("lucerne", 666000, 211600, (434.0, 413.0), CUTS, False),     # Lake Lucerne, Lake Zug
-    ("entlebuch", 645650, 189700, (), CUTS, False),               # the valley south of Fluehli
     ("pilatus", 661075, 202850, NATURAL_LAKES, FAR_CUTS, True),   # Tomlishorn, the highest top
 )
 ONLY = ()                     # names of places to cut; empty = all

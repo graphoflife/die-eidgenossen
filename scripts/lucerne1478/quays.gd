@@ -1,93 +1,111 @@
 extends Node3D
 ## Walls of stone where the town meets the water: along the Reuss and the lake,
-## and both sides of the brook of Kriens.
+## and both sides of the brook of Kriens. Made of the building kit, see
+## docs/BUILDING_KIT.md; here stands only where and how high.
 
-@export var piece: float = 4.0
-@export var thick: float = 0.7
+@export var piece: float = 1.6
 @export var over_street: float = 0.12
-@export var reach: float = 620.0
-## Every so many metres stones of another kind: a pillar, rings for boats, steps.
+## Nowhere lower than this over the water.
+@export var over_water: float = 0.55
 @export var bridge_side: float = 3.8
 @export var bridge_room: float = 0.7
-@export var pillar_gap: float = 13.0
+## Stairs down to the water every so many metres.
+@export var stairs_gap: float = 62.0
 
-const PART: float = 160.0              ## the walls are cut into meshes of about this length
+const PART: int = 40                   ## so many pieces share a mesh
+const STREET_FROM: float = 2.9         ## behind the wall, where the street is measured
+const OUTSIDE: float = 5.5             ## metres from the town where the walls end
 
 var _shape: Lucerne1478Shape = TerrainShape.shared()
 var _bridges: Array[PackedVector2Array] = []
-var _rng := RandomNumberGenerator.new()
-var _body := StaticBody3D.new()
 
 
 func _ready() -> void:
-	_rng.seed = 1190
-	add_child(_body)
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	for called: String in Plan1478.PLAN.data.bridges:
 		_bridges.append(Plan1478.bridge(called))
 	for bank: String in ["right_bank", "left_bank"]:
-		_line(Plan1478.line(bank), 0.0)
-	var brook: PackedVector2Array = Plan1478.points(Plan1478.PLAN.data.brook[1])
-	var half: float = float(Plan1478.PLAN.data.brook[0]) + 0.25
+		_build(Plan1478.line(bank), false)
+	var brook: Array = Plan1478.PLAN.data.brook
 	for side: float in [-1.0, 1.0]:
-		var edge := PackedVector2Array()
-		var course: PackedVector2Array = GradedWay.even_steps(brook, 4.0)
-		for i: int in course.size():
-			var along: Vector2 = (course[mini(i + 1, course.size() - 1)] - course[maxi(i - 1, 0)]).normalized()
-			edge.append(course[i] + along.orthogonal() * side * half)
-		_line(edge, 1.0)
+		_build(KitLine.beside(Plan1478.points(brook[1]), side * (float(brook[0]) + 0.2)), true)
 
 
-## A wall along a line, only within the town. `low` = 1: a mere edge of stone.
-func _line(line: PackedVector2Array, low: float) -> void:
-	var course: PackedVector2Array = GradedWay.even_steps(line, piece, true)
-	var sketch := MeshSketch.new()
-	var walked: float = 0.0
-	var origin := Vector3.INF
-	for i: int in course.size() - 1:
-		var a: Vector2 = course[i]
-		var b: Vector2 = course[i + 1]
-		var middle: Vector2 = (a + b) * 0.5
-		if maxf(absf(middle.x), absf(middle.y)) > TerrainShape.HALF or _shape.town_distance(middle.x, middle.y) > 5.5 or a.distance_to(b) < 0.05:
+func _build(course: PackedVector2Array, brook: bool) -> void:
+	var line := KitLine.new(course, piece, false)
+	if _lies_left(line):
+		course.reverse()
+		line = KitLine.new(course, piece, false)
+	var wall := KitWall.new()
+	wall.line = line
+	wall.paving = 1.0 if brook else 2.4
+	wall.thick = 0.5 if brook else 0.75
+	wall.pillar_gap = 0.0 if brook else 13.0
+	var count: int = line.size()
+	var water := PackedFloat32Array()
+	var back: float = wall.thick + wall.paving
+	for i: int in count:
+		var out: Vector3 = line.at(i, -0.6)
+		water.append(_shape.water_level_at(out.x, out.z))
+	line.level_over(func(i: int) -> float:
+		var street: Vector3 = line.at(i, back)
+		return maxf(_shape.height_at(street.x, street.z) + over_street, water[i] + over_water) if _is_town(line.points[i]) else -INF)
+	line.even_out(5.0, 0.12)
+	wall.wet_to = water[count >> 1] + 0.45 if brook else 0.45
+	wall.prepare()
+	for i: int in count:
+		var out: Vector3 = line.at(i, -1.2)
+		var street: Vector3 = line.at(i, back)
+		wall.foot.append(minf(_shape.height_at(out.x, out.z), water[i]) - 0.6)
+		wall.behind.append(_shape.height_at(street.x, street.z) + 0.012)
+	for i: int in count - 1:
+		var middle: Vector2 = (line.points[i] + line.points[i + 1]) * 0.5
+		wall.left_out.append(int(not _is_town(middle) or (brook and _shape.lake_distance(middle.x, middle.y) < 0.4)))
+		wall.lowered.append(bridge_room if not brook and _is_under_bridge(middle) else 0.0)
+	for from: int in range(0, count - 1, PART):
+		var to: int = mini(from + PART, count - 1)
+		var middle: Vector2 = line.points[(from + to) >> 1]
+		var part := KitPiece.new(Vector3(middle.x, 0.0, middle.y))
+		wall.draw(part, from, to)
+		if not brook:
+			_add_stairs(wall, part, from, to)
+		if not part.is_empty():
+			for node: Node3D in part.nodes():
+				add_child(node)
+
+
+## Only where the wall runs straight and free water lies in front.
+func _add_stairs(wall: KitWall, part: KitPiece, from: int, to: int) -> void:
+	for i: int in range(from, to - 4):
+		if floorf(wall.line.walked[i] / stairs_gap) == floorf(wall.line.walked[i + 1] / stairs_gap):
 			continue
-		if low > 0.0 and _shape.lake_distance(middle.x, middle.y) < 1.0:
-			continue
-		var along: Vector2 = (b - a).normalized()
-		var land: Vector2 = along.orthogonal()
-		if _wetness(middle + land * 1.6) > _wetness(middle - land * 1.6):
-			land = -land
-		var street: float = _shape.height_at(middle.x + land.x * 2.6, middle.y + land.y * 2.6)
-		var top: float = street + over_street
-		var bottom: float = _shape.height_at(middle.x - land.x * 1.4, middle.y - land.y * 1.4) - 0.6
-		if top - bottom < 0.5:
-			continue
-		if origin == Vector3.INF:
-			origin = Vector3(middle.x, 0.0, middle.y)
-		var under_bridge: bool = _is_under_bridge(middle)
-		if under_bridge:
-			top -= bridge_room
-		var turn := Basis(Vector3.UP, atan2(-along.y, along.x))
-		var spot: Vector2 = middle + land * thick * 0.5
-		var long: float = a.distance_to(b)
-		_courses(sketch, Vector3(spot.x, 0, spot.y) - origin, bottom, top, long + 0.12, turn)
-		sketch.box(Vector3(spot.x, top + 0.05, spot.y) - origin, Vector3(long + 0.1, 0.16, thick + 0.18), BuildingParts.shade(TownParts.STONE * 1.2, _rng, 0.1), turn)
-		BuildingParts.add_box(_body, Vector3(spot.x, (top + bottom) * 0.5 + 0.06, spot.y), Vector3(long + 0.1, top - bottom + 0.12, thick + 0.1), turn)
-		if under_bridge:
-			continue
-		# The street behind joins without a gap.
-		var behind: Vector2 = middle + land * (thick + 1.0)
-		sketch.box(Vector3(behind.x, street - 0.06, behind.y) - origin, Vector3(long + 0.4, 0.14, 2.2), BuildingParts.shade(TownParts.STONE * 0.95, _rng, 0.08), turn)
-		BuildingParts.add_box(_body, Vector3(behind.x, street - 0.1, behind.y), Vector3(long + 0.4, 0.24, 2.2), turn)
-		walked += long
-		if low == 0.0 and fmod(walked, pillar_gap) < long:
-			var foot: Vector2 = middle - land * 0.18
-			sketch.box(Vector3(foot.x, (top + bottom) * 0.5 - 0.1, foot.y) - origin, Vector3(0.9, top - bottom - 0.2, 0.6), BuildingParts.shade(TownParts.STONE * 0.9, _rng, 0.1), turn)
-		if walked > PART:
-			_finish(sketch, origin)
-			sketch = MeshSketch.new()
-			origin = Vector3.INF
-			walked = 0.0
-	if origin != Vector3.INF:
-		_finish(sketch, origin)
+		var free: bool = true
+		for k: int in range(maxi(i - 2, 0), i + 5):
+			free = free and wall.is_built(k) and wall.lowered[k] == 0.0 and wall.line.way_at(i).dot(wall.line.way_at(k)) > 0.995
+			var out: Vector3 = wall.line.at(k, -2.0)
+			free = free and _shape.height_at(out.x, out.z) < -0.7
+		if free:
+			wall.stairs(part, i, -0.9)
+
+
+func _is_town(at: Vector2) -> bool:
+	return maxf(absf(at.x), absf(at.y)) < TerrainShape.HALF and _shape.town_distance(at.x, at.y) < OUTSIDE
+
+
+func _lies_left(line: KitLine) -> bool:
+	var votes: int = 0
+	for i: int in range(0, line.size(), 3):
+		var right: Vector3 = line.at(i, 2.0)
+		var left: Vector3 = line.at(i, -2.0)
+		votes += 1 if _dryness(right) < _dryness(left) else -1
+	return votes > 0
+
+
+func _dryness(at: Vector3) -> float:
+	return minf(_shape.lake_distance(at.x, at.z), _shape.shores.river_at(at.x, at.z).x)
 
 
 ## Bridges come ashore over the wall.
@@ -97,27 +115,3 @@ func _is_under_bridge(at: Vector2) -> bool:
 			if at.distance_to(Geometry2D.get_closest_point_to_segment(at, bridge[i], bridge[i + 1])) < bridge_side:
 				return true
 	return false
-
-
-func _wetness(at: Vector2) -> float:
-	return minf(_shape.lake_distance(at.x, at.y), _shape.shores.river_at(at.x, at.y).x) * -1.0
-
-
-## Rows of stone, the lowest dark and green from the water.
-func _courses(sketch: MeshSketch, at: Vector3, bottom: float, top: float, long: float, turn: Basis) -> void:
-	var y: float = top
-	while y > maxf(bottom, -0.7):
-		var high: float = minf(_rng.randf_range(0.34, 0.52), y - bottom)
-		var color: Color = BuildingParts.shade(TownParts.STONE, _rng, 0.12)
-		if y < 0.55:
-			color = color.lerp(Color(0.20, 0.23, 0.13, color.a), 0.55)
-		sketch.box(at + Vector3.UP * (y - high * 0.5), Vector3(long, high, thick + _rng.randf_range(-0.05, 0.05)), color, turn)
-		y -= high
-	if y > bottom:
-		sketch.box(at + Vector3.UP * (y + bottom) * 0.5, Vector3(long, y - bottom, thick), TownParts.STONE * Color(0.55, 0.6, 0.5, 1.0), turn)
-
-
-func _finish(sketch: MeshSketch, origin: Vector3) -> void:
-	var wall: MeshInstance3D = BuildingParts.add_mesh(self, sketch)
-	wall.position = origin
-	wall.visibility_range_end = reach

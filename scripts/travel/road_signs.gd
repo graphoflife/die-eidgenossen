@@ -23,7 +23,7 @@ func _ready() -> void:
 		var side: float = 1.0 if i % 2 == 0 else -1.0
 		var post := preload("res://scripts/travel/signpost.gd").new()
 		post.leads_to = StringName(places[i].id)
-		post.text = "Walk to %s, %d km" % [places[i].name, maxi(roundi(way.length() / 1000.0), 1)]
+		post.text = tr("Walk to %s, %d km") % [Words.of(places[i], "name"), maxi(roundi(way.length() / 1000.0), 1)]
 		post.points_to = rad_to_deg(atan2(-way.x, -way.y))
 		post.beside_road = 0.9
 		var foot: Vector2 = at + along.orthogonal() * side * (road.half + 0.9) + along * side * 3.0

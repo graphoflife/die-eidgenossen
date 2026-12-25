@@ -1,6 +1,8 @@
 // What stands on the fields in each season, shared by fields.gdshader and
 // crops.gdshader. Numbers as in FieldsPlan.Crop. Needs: season, noise.
 global uniform vec4 season;  // spring, summer, autumn, winter
+uniform float painted_look = 0.0;  // 1 = deeper gold of the ripe grain, see plant_style.gd
+const vec3 DEEP_GOLD = vec3(0.70, 0.60, 0.42);
 
 const float SPELT = 1.0;
 const float RYE = 2.0;
@@ -72,6 +74,9 @@ vec3 crop_color(float kind, float luck) {
 		spring = vec3(0.075, 0.170, 0.060);
 		summer = vec3(0.075, 0.165, 0.085);
 		autumn = vec3(0.085, 0.160, 0.085);
+	}
+	if (kind < 4.5) {
+		summer *= mix(vec3(1.0), DEEP_GOLD, painted_look);
 	}
 	vec3 winter = mix(stubble * 0.55, vec3(0.060, 0.092, 0.030), step(kind, 2.5));
 	return (spring * season.x + summer * season.y + autumn * season.z + winter * season.w) * mix(0.86, 1.14, luck);

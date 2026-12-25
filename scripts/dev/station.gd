@@ -4,10 +4,17 @@ extends Node3D
 
 signal used
 
+## Long names are written smaller: size of one letter times their number.
+const WIDEST: float = 0.037
+
 var title: String = ""
 var offer: String = ""
 
+## Shown before the first try, see HowTo; "" = none.
+var card: StringName = &""
+
 var spot := Interactable.new()
+var _below: String = ""
 ## Also works while the player holds a tool.
 var always: bool = false
 
@@ -28,13 +35,42 @@ func _ready() -> void:
 	sketch.box(Vector3(0, 1.62, 0), Vector3(1.42, 0.40, 0.045), BuildingParts.shade(BuildingParts.PLANK, rng))
 	BuildingParts.add_mesh(self, sketch)
 	for side: int in 2:
-		add_child(write(title, Vector3(0, 1.62, 0.028 if side == 0 else -0.028), PI * side, 0.0032))
+		add_child(write(title, Vector3(0, 1.62, 0.028 if side == 0 else -0.028), PI * side, minf(0.0032, WIDEST / title.length())))
+	if _below != "":
+		_hang_below()
 	if offer == "":
 		return
 	spot.text = offer
 	spot.position.z = 0.6
-	spot.used.connect(used.emit)
+	spot.used.connect(_begin)
 	add_child(spot)
+
+
+func _begin() -> void:
+	if HowTo.is_new(card) and not await HowTo.show(card):
+		return
+	if is_inside_tree():
+		used.emit()
+
+
+## A second, smaller board with what waits here.
+func say_below(text: String) -> void:
+	_below = text
+	if is_node_ready():
+		_hang_below()
+
+
+func _hang_below() -> void:
+	var lines: int = _below.count("\n") + 1
+	var high: float = 0.10 + 0.115 * lines
+	var middle := Vector3(0, 1.39 - high * 0.5, 0)
+	var sketch := MeshSketch.new()
+	sketch.box(middle, Vector3(1.30, high, 0.035), BuildingParts.PLANK * 0.9)
+	BuildingParts.add_mesh(self, sketch)
+	for side: int in 2:
+		var label: Label3D = write(_below, middle + Vector3(0, 0, 0.022 if side == 0 else -0.022), PI * side, 0.00165)
+		label.line_spacing = -10.0
+		add_child(label)
 
 
 func _process(_delta: float) -> void:

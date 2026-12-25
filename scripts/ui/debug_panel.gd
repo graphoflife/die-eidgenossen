@@ -1,89 +1,100 @@
+class_name DebugPanel
 extends CanvasLayer
-## F1: sliders for time, every weather state and wind, plus live values.
+## F1: one column on the left. On top the map of Switzerland: wheel = zoom at the
+## pointer, drag = move, click = travel there. Below it sliders for time, every
+## weather state and wind, plus live values; the wheel scrolls them.
 
-const PANEL_WIDTH: float = 380.0
-## Years that can be chosen: the oath of legend, the story, and round the rockslide of Goldau.
-const YEARS: Array[StringName] = [&"1291", &"1478", &"1700", &"1805", &"1807"]
+const PANEL_WIDTH: float = 400.0
+const MAP_HEIGHT: float = 300.0
+const EDGE: float = 16.0
+## While it is open the mouse belongs to it and not to the camera or the hands.
+static var is_open: bool = false
+## Years that can be chosen: the oath of legend, before the chapel bridge, the story, a year nobody has
+## modelled, round the rockslide of Goldau, the promenade of Lucerne, the fire of the bridge.
+const YEARS: Array[StringName] = [&"1291", &"1355", &"1478", &"1700", &"1805", &"1807", &"1950", &"1993"]
 
 var _info: Label
-var _hint: Label
 var _panel: PanelContainer
 var _rows: VBoxContainer
-var _map: LandMap
+var _column := VBoxContainer.new()
+var _map: SwissMap
+var _regions: Array[Dictionary] = []
+var _under := Label.new()
 ## Slider -> function that returns the live value.
 var _live: Dictionary = {}
 ## Buttons that show a choice, each with the question whether it is the chosen one.
 var _choices: Dictionary = {}
-var _hint_seconds: float = 9.0
 
 
 func _ready() -> void:
-	_build_hint()
 	_build_panel()
 	_panel.visible = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"fly"):
+	if event.is_action_pressed(&"fly") and (Landscape.running() == null or Device.kind == Device.Kind.KEYS):
 		var player := get_tree().get_first_node_in_group(&"player") as Player
 		if player != null:
 			Flying.toggle(player)
 	if event.is_action_pressed(&"debug_panel"):
 		_panel.visible = not _panel.visible
-		_hint.visible = false
+		is_open = _panel.visible
 		_show_map()
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if _panel.visible else Input.MOUSE_MODE_CAPTURED
 
 
-func _process(delta: float) -> void:
-	_hint_seconds -= delta
-	_hint.modulate.a = clampf(_hint_seconds, 0.0, 1.0)
+func _exit_tree() -> void:
+	is_open = false
+
+
+func _process(_delta: float) -> void:
 	if not _panel.visible:
 		return
-	if _map != null:
-		_map.position = _panel.position + Vector2(_panel.size.x + 20, 0)
+	_show_land_below()
 	for button: Button in _choices:
 		button.set_pressed_no_signal((_choices[button] as Callable).call())
 	for slider: HSlider in _live:
 		slider.set_value_no_signal((_live[slider] as Callable).call())
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	var height: float = camera.global_position.y if camera != null else 0.0
-	_info.text = "%d fps    %s, %s, sun %.0f°    %.1f °C at %d m\nwind %.1f m/s    wetness %d %%" % [
+	_info.text = tr("%d fps    %s, %s, sun %.0f°    %.1f °C at %d m\nwind %.1f m/s    wetness %d %%") % [
 		Engine.get_frames_per_second(), Season.date_text(), DayClock.as_text(), DayClock.sun_height(), Weather.temperature_at(height),
 		int(height), Weather.wind.length(), int(Weather.wetness * 100.0)] + _body_text()
 
 
-func _build_hint() -> void:
-	_hint = Label.new()
-	_hint.text = "WASD  walk     Shift  run     Space  jump     E  use     F1  weather and time     Esc  free the mouse"
-	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 36)
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.7))
-	add_child(_hint)
-
-
 func _build_panel() -> void:
 	_panel = PanelContainer.new()
-	_panel.position = Vector2(20, 20)
 	_panel.custom_minimum_size.x = PANEL_WIDTH
 	add_child(_panel)
+	_panel.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	_panel.offset_left = EDGE
+	_panel.offset_top = EDGE
+	_panel.offset_bottom = -EDGE
+	_panel.offset_right = EDGE + PANEL_WIDTH
 	var margin := MarginContainer.new()
 	for side: StringName in [&"margin_left", &"margin_right", &"margin_top", &"margin_bottom"]:
-		margin.add_theme_constant_override(side, 14)
+		margin.add_theme_constant_override(side, 10)
 	_panel.add_child(margin)
 	_rows = VBoxContainer.new()
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Longer than the screen, so it scrolls with the mouse wheel.
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size.y = get_viewport().get_visible_rect().size.y - 80.0
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.follow_focus = false
 	scroll.add_child(_rows)
-	margin.add_child(scroll)
+	_column.add_theme_constant_override(&"separation", 6)
+	_under.add_theme_font_size_override(&"font_size", 13)
+	_under.clip_text = true
+	_column.add_child(_under)
+	_column.add_child(scroll)
+	margin.add_child(_column)
 	_info = Label.new()
 	_rows.add_child(_info)
 
 	_add_heading("Go to")
 	_add_places()
+	_add_check("Fly (F2) without a stop, trial", Journey.stream.is_on, func(on: bool) -> void: Journey.stream.is_on = on)
 	_add_heading("Year (the map shows what exists then)")
 	_add_choice(YEARS, func() -> StringName: return StringName(str(WorldTime.year)), _choose_year)
 	_add_times()
@@ -117,6 +128,13 @@ func _build_panel() -> void:
 	_add_slider("Render scale", 0.5, 1.0, func() -> float: return get_viewport().scaling_3d_scale,
 			func(v: float) -> void: get_viewport().scaling_3d_scale = v)
 
+	var lab := get_tree().get_first_node_in_group(LabLight.GROUP) as LabLight
+	if lab != null:
+		var back := Button.new()
+		back.text = "Back to lab light"
+		back.focus_mode = Control.FOCUS_NONE
+		back.pressed.connect(lab.to_lab)
+		_rows.add_child(back)
 	_add_heading("Weather: blend to")
 	var buttons := GridContainer.new()
 	buttons.columns = 3
@@ -139,6 +157,12 @@ func _build_panel() -> void:
 					Weather.set_weight(id, v)
 					auto.set_pressed_no_signal(false))
 
+	_add_heading("Fighting")
+	_add_slider("Quickness", 0.0, 1.25, func() -> float: return FightStyle.now.quickness, func(v: float) -> void: FightStyle.now.quickness = v)
+	_add_slider("Stop at a hit", 0.0, 2.0, func() -> float: return FightStyle.now.stop, func(v: float) -> void: FightStyle.now.stop = v)
+	_add_slider("Camera push", 0.0, 2.0, func() -> float: return FightStyle.now.push, func(v: float) -> void: FightStyle.now.push = v)
+	_add_slider("Help with aim", 0.0, 1.5, func() -> float: return FightStyle.now.help, func(v: float) -> void: FightStyle.now.help = v)
+	_add_slider("Opponents bear", 0.5, 3.0, func() -> float: return FightStyle.now.toughness, func(v: float) -> void: FightStyle.now.toughness = v)
 	_add_heading("Wind")
 	_add_slider("Speed (m/s)", 0.0, 20.0, func() -> float: return Weather.wind.length(),
 			func(v: float) -> void: Weather.wind_override = v)
@@ -161,7 +185,7 @@ func _body_text() -> String:
 	if player == null:
 		return ""
 	var body: Survival = player.get_node("Survival")
-	return "\nfeels like %.0f °C    warm %d %%    damp %d %%    stamina %d %%" % [
+	return "\n" + tr("feels like %.0f °C    warm %d %%    damp %d %%    stamina %d %%") % [
 		body.felt_temperature, int(body.warmth * 100.0), int(body.dampness * 100.0), int(body.stamina * 100.0)]
 
 
@@ -178,11 +202,11 @@ func _add_places() -> void:
 		row.add_child(button)
 	_rows.add_child(row)
 	var journeys := HFlowContainer.new()
-	for other: StringName in Journey.SCENES.keys() + [&"lucerne_1478"]:
-		if other == TerrainShape.place or other in Journey.RETIRED:
+	for other: StringName in Journey.SCENES.keys() + [&"lucerne_1478", &"ranft_1478"]:
+		if other == TerrainShape.place:
 			continue
 		var travel := Button.new()
-		travel.text = "Travel to " + _readable(other)
+		travel.text = tr("Travel to %s") % tr(_readable(other))
 		travel.focus_mode = Control.FOCUS_NONE
 		travel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		travel.pressed.connect(Journey.travel.bind(other))
@@ -210,30 +234,59 @@ func _add_times() -> void:
 ## Reading the whole land takes a moment, so only when somebody looks.
 func _show_map() -> void:
 	if _map == null:
-		_map = LandMap.new()
-		add_child(_map)
-	_map.visible = _panel.visible
-	_map.show_player()
+		_map = SwissMap.new()
+		_map.closest = 5000.0
+		_map.custom_minimum_size.y = MAP_HEIGHT
+		_map.pin_chosen.connect(func(i: int) -> void: Journey.travel(StringName(_regions[i].id)))
+		_map.land_chosen.connect(func(point: Vector2) -> void: Journey.visit(point, "Across the land"))
+		_column.add_child(_map)
+		_column.move_child(_map, 0)
+		_list_regions()
+	_map.set_process(_panel.visible)
+	_find_player()
+	if _panel.visible:
+		_map.look_at_land(_map.here if _map.here != Vector2.INF else SwissMap.HOME, 60000.0)
+
+
+## What is modelled in this year.
+func _list_regions() -> void:
+	_regions.assign(Regions.valid())
+	_map.pins.clear()
+	for region: Dictionary in _regions:
+		_map.pins.append({middle = region.middle, name = Words.of(region, "name")})
+
+
+func _find_player() -> void:
+	var player: Node3D = get_tree().get_first_node_in_group(&"player")
+	var shape: TrueShape = TerrainShape.shared() as TrueShape
+	_map.here = shape.to_swiss(player.global_position.x, player.global_position.z) if player != null and shape != null else Vector2.INF
+
+
+## Under the map: what the pointer shows, else where one stands.
+func _show_land_below() -> void:
+	if _map == null or Journey.is_busy():
+		return
+	_find_player()
+	var hand: Vector2 = _map.get_local_mouse_position()
+	var over: bool = Rect2(Vector2.ZERO, _map.size).has_point(hand)
+	var point: Vector2 = _map.to_swiss(hand) if over else _map.here
+	if point == Vector2.INF:
+		_under.text = ""
+		return
+	_under.text = "%d    %d / %d, %d m" % [WorldTime.year, point.x, point.y, SwissLand.shared().height_at(point.x, point.y)]
 
 
 ## The same spot in another year.
 func _choose_year(year: StringName) -> void:
-	var shape: TrueShape = TerrainShape.shared() as TrueShape
-	var player: Node3D = get_tree().get_first_node_in_group(&"player")
-	if shape != null:
-		Journey.visit(shape.to_swiss(player.global_position.x, player.global_position.z), String(year), int(String(year)))
+	if TerrainShape.shared() is TrueShape:
+		Journey.change_year(int(String(year)))
 	else:
 		WorldTime.use(int(String(year)))
-		_map.queue_free()
-		_map = null
-		_show_map.call_deferred()
+		_list_regions()
 
 
 func _go_to(place: Vector2) -> void:
-	var player := get_tree().get_first_node_in_group(&"player") as CharacterBody3D
-	player.velocity = Vector3.ZERO
-	player.global_position = Vector3(place.x, TerrainShape.shared().height_at(place.x, place.y) + 0.2, place.y)
-	player.get_node("CameraRig").call("snap")
+	(get_tree().get_first_node_in_group(&"player") as Player).put_at(Vector3(place.x, TerrainShape.shared().height_at(place.x, place.y) + 0.2, place.y))
 
 
 ## A row of buttons of which one is pressed.
@@ -288,6 +341,8 @@ func _add_slider(text: String, low: float, high: float, read: Callable, write: C
 	slider.max_value = high
 	slider.step = 0.01
 	slider.focus_mode = Control.FOCUS_NONE
+	# Else the wheel turns the slider under the pointer instead of scrolling the menu.
+	slider.scrollable = false
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider.value = read.call()

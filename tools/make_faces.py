@@ -1,9 +1,9 @@
 """Makes the heads of all people from the free human base of MakeHuman (CC0).
 
-First step of three: this one mixes the faces of tools/people/cast.py, fits hair,
-brows and lashes to them and cuts the pictures of skin and hair. The second
-step, tools/retouch_faces.py, makes small changes; the third one,
-tools/make_people.gd, packs everything into assets/people/.
+First step of four: this one mixes the faces of tools/people/cast.py, fits brows
+and lashes to them and cuts the pictures of skin and hair. Then
+tools/grow_hair.py grows hair and beards, tools/retouch_faces.py makes small
+changes and tools/make_people.gd packs everything into assets/people/.
 
 Needs Pillow and the downloaded files in SOURCE, see docs/ASSETS.md. Run it
 with plain Python, without arguments: python3 tools/make_faces.py"""
@@ -15,7 +15,7 @@ from PIL import Image, ImageFilter
 
 from people.cast import CAST, SKINS
 from people.hands import right_hand
-from people.locks import BEARDS, PARTED, STYLES, Scalp, density, grow, grow_beard, grow_parted, picture, shaved
+from people.locks import density, picture, shaved
 from people.makehuman import Clothing, Human
 from people.numbers import Store, normals_of
 from people.pictures import hand_place, make_hair_picture, make_hand_picture, make_skin_picture, skin_place
@@ -44,8 +44,6 @@ EXPRESSIONS = {
 }
 # Upper edge of the beard: how far aside, height over the eyes, metres.
 BEARD_LINE = [(0.0, -0.055), (0.012, -0.054), (0.024, -0.058), (0.033, -0.069), (0.042, -0.066), (0.055, -0.050), (0.064, -0.026), (0.070, 0.004), (0.078, 0.020)]
-# Points that tell how wide, high and deep a head is.
-HEAD_MEASURE = ((5399, 11998), (791, 881), (962, 5320))
 
 
 def smooth(a, b, x):
@@ -227,7 +225,7 @@ def eyeballs(human, points, place):
 def main():
     human = Human(CORE)
     store = Store()
-    table = {"faces": {}, "hair": {}, "brows": []}
+    table = {"faces": {}, "brows": []}
     man = human.shape(human.build(1.0, 30, 0.6, 0.45))
     place = Placed(human, man)
     skin = []
@@ -259,50 +257,8 @@ def main():
         brow_cut.append(c)
         table["brows"].append({"uvs": store.add([one.uvs[k] for _, k in c]), "order": store.add(t, "i")})
 
-    used = set()
-    ear_points = {v for name in ("ears/l-ear-wing-incr", "ears/r-ear-wing-incr") for v, m in human.target(name).items() if math.dist(m, (0, 0, 0)) > 0.02}
-    bare = [[v for v, _ in f] for f in skin if not any(v in ear_points for v, _ in f)]
-    bare = [(f[0], f[k], f[k + 1]) for f in bare for k in range(1, len(f) - 1)]
-    on_head = [place(p) for p in man]
-    scalp = Scalp(on_head, normals_of(on_head, bare), bare, EYE[1])
-    # Long hair lies on neck and back too.
-    whole = [[v for v, _ in f] for group, f in human.faces if group == "body" and not any(v in ear_points for v, _ in f)]
-    whole = [(f[0], f[k], f[k + 1]) for f in whole for k in range(1, len(f) - 1)]
-    whole = [t for t in whole if all(on_head[i][1] > EYE[1] - 0.45 and abs(on_head[i][0]) < 0.20 for i in t)]
-    long_scalp = Scalp(on_head, normals_of(on_head, whole), [t for t in whole if on_head[t[0]][1] < EYE[1] - LOWEST] + bare, EYE[1])
-    grown = {name: grow(scalp, name, 7) for name in STYLES} | {name: grow_parted(long_scalp, name, 7) for name in PARTED}
-    held = {name: [(long_scalp if name in PARTED else scalp).surface(p) for p in one["points"]] for name, one in grown.items()}
-    for spots in held.values():
-        for ids, _, _, _ in spots:
-            used.update(ids)
-    used = sorted(used)
-    number = {v: i for i, v in enumerate(used)}
-    for name, one in grown.items():
-        spots = held[name]
-        under = [tuple(sum(on_head[i][k] * s for i, s in zip(ids, shares)) for k in range(3)) for ids, shares, _, _ in spots]
-        table["hair"][name] = {"uvs": store.add(one["uvs"]), "order": store.add(one["order"], "i"), "normals": store.add(one["normals"]), "tones": store.add(one["tones"]),
-            "where": store.add([[number[i] for i in ids] for ids, _, _, _ in spots], "i"), "shares": store.add([s[1] for s in spots]),
-            "off": store.add([tuple(p[k] - q[k] for k in range(3)) for p, q in zip(one["points"], under)])}
-        print(f"hair {name}: {len(one['points'])} points, {len(one['order'])} triangles")
-
-    # Beards hang on the skin itself, so that they move with the mouth.
-    corner_of, thick_at = {}, [0.0] * len(man)
-    for i, (v, _) in enumerate(corners):
-        corner_of.setdefault(v, i)
-        thick_at[v] = colors[i][1]
-    table["beards"] = {}
-    for name in BEARDS:
-        one = grow_beard(scalp, name, 3, thick_at)
-        spots = [scalp.surface(p) for p in one["points"]]
-        under = [tuple(sum(on_head[i][k] * s for i, s in zip(ids, shares)) for k in range(3)) for ids, shares, _, _ in spots]
-        table["beards"][name] = {"uvs": store.add(one["uvs"]), "order": store.add(one["order"], "i"), "normals": store.add(one["normals"]), "tones": store.add(one["tones"]),
-            "where": store.add([[corner_of[i] for i in s[0]] for s in spots], "i"), "shares": store.add([s[1] for s in spots]),
-            "off": store.add([tuple(p[k] - q[k] for k in range(3)) for p, q in zip(one["points"], under)])}
-        print(f"beard {name}: {len(one['points'])} points, {len(one['order'])} triangles")
-
     keys = [v for v, _ in corners]
     shade = {}
-    full_scale = place.scale
     for name, who in CAST.items():
         plain = human.shape(human.build(*who["body"]))
         body = human.shape(both_sides(who["shape"]), plain)
@@ -334,8 +290,6 @@ def main():
             there = [place(moved[v]) for v, _ in corners]
             tooth, hairs, arch = trims(moved)
             entry["shapes"][shape] = {"points": store.add(there), "normals": store.add(normals_of(there, triangles, keys)), "teeth": store.add(tooth), "lashes": store.add(hairs), "arch": store.add(arch)}
-        entry["skull"] = store.add([place(body[v]) for v in used])
-        entry["hair_scale"] = [abs(body[a][k] - body[b][k]) / abs(man[a][k] - man[b][k]) * place.scale / full_scale for k, (a, b) in enumerate(HEAD_MEASURE)]
         table["faces"][name] = entry
         print("face", name)
     table["hands"] = {}

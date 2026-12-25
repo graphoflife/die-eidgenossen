@@ -12,10 +12,13 @@ const RINGS: Array[Color] = [Color(0.70, 0.62, 0.42, 0.3), Color(0.12, 0.14, 0.1
 
 var _home := Vector3.ZERO
 var _time: float = 0.0
+## Still trembles from a hit, 1 to 0.
+var _rocks: float = 0.0
 
 
 func _ready() -> void:
 	sync_to_physics = false
+	add_to_group(Hit.GROUP)
 	_home = position
 	var sketch := MeshSketch.new()
 	sketch.stick(Vector3(0, 0, -0.11), Vector3(0, 0, 0.11), radius, radius, 20, Color(0.52, 0.40, 0.19, 0.1))
@@ -31,10 +34,29 @@ func _ready() -> void:
 	add_child(shape)
 
 
+func _process(delta: float) -> void:
+	if _rocks > 0.0:
+		_rocks = maxf(_rocks - delta * 1.6, 0.0)
+		rotation.x = 0.16 * _rocks * _rocks * sin(_rocks * 24.0)
+
+
 func _physics_process(delta: float) -> void:
 	if swing > 0.0:
 		_time += delta
 		position = _home + basis.x * swing * sin(_time * TAU / swing_seconds)
+
+
+func hit_spots(at: Vector3, reach: float) -> Array[HitSpot]:
+	if global_position.distance_to(at) > reach + 1.0:
+		return []
+	var spot: HitSpot = HitSpot.make(self, global_position + Vector3.DOWN * radius, radius * 0.6, radius * 2.0)
+	spot.living = false
+	return [spot]
+
+
+func take_hit(_hit: Hit) -> StringName:
+	_rocks = 1.0
+	return &"straw"
 
 
 ## Called by a missile that sticks here.

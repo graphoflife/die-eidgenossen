@@ -1,0 +1,57 @@
+{
+ "id": "oeschinensee_2025",
+ "name": "Oeschinensee below Underbärgli", "name_de": "Oeschinensee unter Underbärgli",
+ "middle": [622600, 150400],
+ "fine": "oeschinensee",
+ "from": 1950,
+ "status": 2,
+ "shape": "res://scripts/benches/bench_shape.gd",
+ "scene": "res://scenes/oeschinensee_2025.tscn",
+ "words": "Up past the lake to Underbärgli,\nunder the walls of the Doldenhorn",
+ "words_de": "Am See vorbei hinauf nach Underbärgli,\nunter den Wänden des Doldenhorns",
+ "notes": "Heights are measured. Which bench the famous film shows is not proved. Bench, huts and inn stand where OpenStreetMap has them (docs/BENCHES.md); how they look, trees and path are guessed.",
+ "landmarks": [
+  {"id": "bench", "en": "The bench", "de": "Beim Bänkli", "at": [622500, 150496], "turn": 205},
+  {"id": "inn", "en": "Unterbärgli", "de": "Unterbärgli", "at": [622596, 150562], "turn": 215}],
+ "bench": {
+  "points": "bench",
+  "at": [622499, 150493],
+  "turn": 205,
+  "turf_holds": 0.1,
+  "lime": 0.9,
+  "water_look": {"deep_color": [0.010, 0.165, 0.190], "shallow_color": [0.030, 0.270, 0.230]},
+  "grazed": {"ahead": 4, "radius": 50, "share": 0.74},
+  "seat": {"style": "planks", "wide": 1.6, "color": "grey"},
+  "paths": [
+   {"half": 1.0, "tread": 0.35, "open": true, "points": [[-416, 16], [-340, 14], [-270, 30], [-215, 48], [-172, 48], [-125, 28], [-80, 0], [-44, -20], [-14, -32], [22, -40], [60, -56], [98, -70]]}],
+  "lanes": [
+   {"points": [[-20, -30], [-10, -14], [0.4, -3]], "tread": -0.2}],
+  "meadow": [[-235, -200], [0, -240], [140, -230], [230, -120], [200, 60], [140, 200], [70, 300], [-100, 310], [-205, 190], [-225, 60], [-240, -60]],
+  "edge": 18,
+  "woods": [[[-430, -70], [-245, -50], [-225, 110], [-290, 250], [-430, 260]]],
+  "lone": [0.0004, 0.004],
+  "trees": [["spruce", [72, 26], 0.9], ["larch", [-150, -34], 1.0], ["spruce", [-176, -20], 0.85], ["larch", [-196, 70], 0.9], ["young", [-160, 96], 0.5]],
+  "houses": [
+   {"id": "inn", "point": [111, -80], "size": [11, 8.5], "facing": 315, "look": "inn", "seed": 12},
+   {"id": "hut", "point": [36, -9], "size": [6.4, 5.6], "facing": 300, "look": "alp_hut", "seed": 37},
+   {"id": "pigsty", "point": [48, 10], "size": [4.4, 3.2], "facing": 300, "look": "pigsty", "seed": 8},
+   {"id": "hut_low", "point": [26, 134], "size": [6, 5.2], "facing": 330, "look": "alp_hut", "seed": 19}],
+  "signs": [
+   {"point": [-17, -33.5], "name": "Underbärgli 1767 m", "arms": [["Oberbärgli", 70], ["Oeschinensee", 265], ["Kandersteg", 265]]}],
+  "boulders": [[[1.75, 0.8], [1.0, 0.75, 0.85]], [[9, 14], [1.6, 0.9, 1.2]], [[-24, 16], [2.4, 1.5, 1.9]], [[-40, 44], [1.3, 0.8, 1.0]], [[34, 40], [2.8, 1.8, 2.2]], [[14, -16], [1.2, 0.7, 0.9]]],
+  "falls": [[[178.5, 1901], 500, 1.0], [[206.3, 2370], 400, 0.7], [[212.7, 2496], 420, 0.8], [[153.6, 1295], 300, 0.8], [[142.2, 1632], 380, 0.9]],
+  "bells": [[-60, 50], [40, 60], [-20, -60]],
+  "sounds": [
+   {"id": "waterfall", "bearing": 160, "db": -31, "loop": true},
+   {"id": "far_rockfall", "bearing": 175, "db": -20, "pause": [120, 380], "seasons": [1, 1, 0.8, 0.2]},
+   {"id": "life_marmot", "bearing": 80, "db": -16, "pause": [70, 240], "hours": [7, 19], "seasons": [0.5, 1, 0.5, 0]},
+   {"id": "life_goat", "bearing": 350, "db": -17, "pause": [60, 200], "hours": [7, 20], "seasons": [0, 1, 0.6, 0]}],
+  "peaks": [
+   ["Blüemlisalp Rothorn", 115, 31, 3297, 2.5],
+   ["Fründenhorn", 148, 23, 3368, 3.7],
+   ["Doldenhorn", 176, 24, 3638, 4],
+   ["Fisistock", 210, 16, 2945, 4],
+   ["Lohner", 246, 7, 3049, 10]],
+  "water": [[195, 235]]
+ }
+}

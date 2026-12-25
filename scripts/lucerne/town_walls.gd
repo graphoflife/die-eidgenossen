@@ -38,6 +38,10 @@ var _body := StaticBody3D.new()
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_rng.seed = 1408
 	add_child(_body)
 	for line: PackedVector2Array in lines:
@@ -158,8 +162,8 @@ func _build_gate(at: Vector2, facing: float, high: float) -> void:
 		var center: Vector3 = foot + turn * Vector3(side * (OPENING + side_width) * 0.5, ARCH * 0.5 - 1.0, 0)
 		_sketch.box(center, Vector3(side_width, ARCH + 2.0, tower_size), TownParts.STONE, turn)
 		BuildingParts.add_box(_body, center, Vector3(side_width, ARCH + 2.0, tower_size), turn)
-		# Open door leaves.
-		_sketch.box(foot + turn * Vector3(side * (OPENING * 0.5 - 0.12), 1.8, -tower_size * 0.5 + 1.2), Vector3(0.12, 3.6, 1.9), BuildingParts.PLANK * 0.7, turn)
+		# Open door leaves, flat against the stone: nobody bumps into them.
+		_sketch.box(foot + turn * Vector3(side * (OPENING * 0.5 - 0.02), 1.8, -tower_size * 0.5 + 1.2), Vector3(0.12, 3.6, 1.9), BuildingParts.PLANK * 0.7, turn)
 	var upper: Vector3 = foot + Vector3.UP * (ARCH + (high - ARCH) * 0.5)
 	_sketch.box(upper, Vector3(OPENING + side_width * 2.0, high - ARCH, tower_size), TownParts.WHITE, turn)
 	BuildingParts.add_box(_body, upper, Vector3(OPENING + side_width * 2.0, high - ARCH, tower_size), turn)

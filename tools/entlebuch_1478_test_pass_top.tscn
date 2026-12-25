@@ -4,8 +4,5 @@
 
 [node name="Entlebuch1478Test" type="Node"]
 script = ExtResource("1")
-part = 4
+part = 3
 scene = "res://scenes/entlebuch_pass_1478.tscn"
-low_down = 470.0
-high_up = 1164.0
-prints_from_end = 40

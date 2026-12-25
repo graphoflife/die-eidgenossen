@@ -1,0 +1,26 @@
+{
+ "id": "aletsch_bench",
+ "kind": "bench",
+ "name": "Aletsch glacier",
+ "name_de": "Aletschgletscher",
+ "under": "2330 m, on the Moosfluh",
+ "under_de": "2330 m, auf der Moosfluh",
+ "text": "The glacier is leaving, and the slope below this bench has started to follow it. Both are measured all the time. The bench is not.",
+ "text_de": "Der Gletscher geht, und der Hang unter diesem Bänkli geht ihm nach. Beide werden laufend vermessen. Das Bänkli nicht.",
+ "middle": [646863, 138505],
+ "region": "aletsch_2025",
+ "year": 2025,
+ "season": "summer",
+ "day": 171,
+ "hour": 17.0,
+ "weather": "clear",
+ "scene": "res://scenes/landscape_bench.tscn",
+ "minutes": 5,
+ "status": 1,
+ "look": {"turn": 8, "down": 5, "back": 3.4, "aside": 0.9},
+ "moods": [
+  {"name": "Late afternoon", "name_de": "Später Nachmittag", "season": "summer", "day": 171, "hour": 17.0, "weather": "clear"},
+  {"name": "Autumn morning", "name_de": "Herbstmorgen", "season": "autumn", "day": 278, "hour": 8.6, "weather": "clear"},
+  {"name": "After the storm", "name_de": "Nach dem Gewitter", "season": "summer", "day": 200, "hour": 13.5, "weather": "broken_layers", "wet": true},
+  {"name": "Midday", "name_de": "Mittag", "season": "summer", "day": 191, "hour": 11.5, "weather": "fair"}]
+}

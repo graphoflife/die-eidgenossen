@@ -20,6 +20,8 @@ uniform float window_light = 0.0;
 // How much plaster has come off the walls.
 uniform float worn_plaster : hint_range(0.0, 1.0) = 0.5;
 uniform float board_width = 0.24;
+// 0 = kept clean or too hot for moss.
+uniform float moss : hint_range(0.0, 1.0) = 1.0;
 uniform float snow_lies = 1.0;  // less on things that move
 // How far fibres, deep joints and the depth of holes reach; 0 on low quality.
 uniform float closeup : hint_range(0.0, 1.0) = 1.0;
@@ -30,6 +32,7 @@ varying vec3 lit_pos;
 uniform float coat_depth = 0.032;
 varying vec4 mark;  // x = dark, y = metres above the foot, z = luck, w = marked
 #define FINE_SURFACE
+#define ROOFED_SURFACE
 #include "include/surface_light.gdshaderinc"
 
 void vertex() {
@@ -72,7 +75,7 @@ void fragment() {
 	bool mineral = COLOR.a >= 0.75;
 	bool single = half_size.x > 7.5 && half_size.x < 8.5;
 	bool broad_piece = min(half_size.x, half_size.y) > 0.3 && !single;
-	bool plaster = mineral && broad_piece && (COLOR.r > 0.42 || half_size.x > 9.5);
+	bool plaster = mineral && broad_piece && (COLOR.r > 0.42 || COLOR.b > 0.43 || half_size.x > 9.5);
 	bool wall = mineral && !plaster && broad_piece;
 	float away = length(VERTEX);
 	// Fine lines would shimmer from afar.
@@ -142,6 +145,8 @@ void fragment() {
 		// Where the coat has come off, stones or laths lie a finger deep.
 		// Splashed by the street; buildings without marks are well kept.
 		float weak = mark.w > 0.5 ? 0.13 * (1.0 - smoothstep(0.0, 1.5, mark.y)) - 0.06 * mark.z : -0.09;
+		// Luck 1 = a house of the kit that is well kept: its coat is whole.
+		weak -= 0.5 * step(0.985, mark.z);
 		weak += 0.10 * (surface.x - 0.5) * close + 0.22 * (cloud - 0.5);
 		float edge_of_hole = 0.825 - 0.16 * worn_plaster - weak;
 		float lod = max(log2(away / 22.0), 0.0);
@@ -282,7 +287,10 @@ void fragment() {
 		if (upright && !pane && !cloth) {
 			if (mineral) {
 				// Rain has run down here for a hundred years.
-				vec2 down = vec2(dot(lit_pos, vec3(n.z, 0.0, -n.x)) * 0.55, lit_pos.y * 0.035);
+				// Rounded stones: far from the middle of the world their turning normal
+				// would wind the streaks up into rings.
+				vec3 level = single ? vec3(0.8, 0.0, 0.6) : vec3(n.z, 0.0, -n.x);
+				vec2 down = vec2(dot(lit_pos, level) * 0.55, lit_pos.y * 0.035);
 				float streak = smoothstep(0.48, 0.90, texture(noise_tex, down).r + 0.16 * (cloud - 0.5));
 				color *= mix(vec3(1.0), vec3(0.72, 0.66, 0.60), streak * (0.4 + 0.6 * broad));
 			}
@@ -295,6 +303,8 @@ void fragment() {
 		// The north side never dries.
 		float north = max(-world_n.z, 0.0) * 0.10;
 		float damp = smoothstep(0.54, 0.74, cloud + north + 0.22 * flat_top - 0.34 * smoothstep(0.2, 1.3, mark.y) * (1.0 - flat_top));
+		// No moss where neither rain nor sky arrives.
+		damp *= (1.0 - 0.9 * smoothstep(0.05, 0.3, mark.x)) * moss;
 		if (!cloth && !pane) {
 			color = mix(color, vec3(0.095, 0.150, 0.022) * (0.4 + 1.2 * surface.y), damp * (tiles ? 0.38 : (wood ? 0.30 : 0.70)));
 		}
@@ -321,6 +331,7 @@ void fragment() {
 	tilt *= 0.35 + 0.65 * close;
 	SPECULAR = pane ? 0.6 : 0.3;
 	fine_rough = ROUGHNESS;
+	open_air = in_room(lit_pos) ? 0.0 : 1.0;
 	fine_normal = (VIEW_MATRIX * MODEL_MATRIX * vec4(normalize(n + along * tilt.x + across * tilt.y), 0.0)).xyz;
 	pane_tilt *= 0.35 + 0.65 * close;
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(normalize(n + along * pane_tilt.x + across * pane_tilt.y), 0.0)).xyz);

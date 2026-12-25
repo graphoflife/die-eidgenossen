@@ -11,6 +11,7 @@ var _player: Player
 var _rig: Node3D
 var _ground: PracticeGround
 var _eye := Camera3D.new()
+var _last_sledge: HornSledge
 
 
 func _ready() -> void:
@@ -40,6 +41,263 @@ func _shots() -> Dictionary:
 			await _skis(Vector2(70, -366), 0.0)
 			await _hold([&"move_forward"], 1.2)
 			await _save(id),
+		"boards_start": func(id: String) -> void:
+			await _stand(Vector2(0, 14), 0.0)
+			await _wait(0.6)
+			await _save(id),
+		"boards_near": func(id: String) -> void:
+			await _stand(Vector2(0.4, 3.6), 0.0)
+			await _wait(0.6)
+			await _save(id, Vector3(0.9, 1.7, 1.0), 1.4),
+		"three": func(id: String) -> void:
+			await _stand(Vector2(-13, 14), 0.0)
+			var ground: PracticeGround = _player.get_tree().root.find_children("*", "PracticeGround", true, false)[0]
+			(ground.stations[&"three"] as Station).used.emit()
+			await _wait(3.5)
+			await _save(id),
+		"fog_start": func(id: String) -> void:
+			await _fog()
+			await _save(id),
+		"fog_boat": func(id: String) -> void:
+			var shore: FogShore = await _fog()
+			shore.cow.come_to(_player)
+			var berth: float = FogShore.BERTHS[shore._berth]
+			var lake: Vector2 = FogShore.shore(berth, 9.0) - FogShore.shore(berth)
+			await _stand(FogShore.shore(berth, -7.5), rad_to_deg(atan2(-lake.x, -lake.y)))
+			await _wait(1.0)
+			await _save(id),
+		"fog_near": func(id: String) -> void:
+			var shore: FogShore = await _fog()
+			var berth: float = FogShore.BERTHS[shore._berth]
+			var lake: Vector2 = FogShore.shore(berth, 9.0) - FogShore.shore(berth)
+			await _stand(FogShore.shore(berth, -3.4), rad_to_deg(atan2(-lake.x, -lake.y)))
+			await _wait(1.0)
+			await _save(id),
+		"fog_half": func(id: String) -> void:
+			var shore: FogShore = await _fog()
+			var berth: float = FogShore.BERTHS[shore._berth]
+			var lake: Vector2 = FogShore.shore(berth, 9.0) - FogShore.shore(berth)
+			await _stand(FogShore.shore(berth, 0.3), rad_to_deg(atan2(-lake.x, -lake.y)))
+			await _wait(4.6)
+			await _save(id),
+		"fog_rings": func(id: String) -> void:
+			var shore: FogShore = await _fog()
+			Listening.rings = true
+			var berth: float = FogShore.BERTHS[shore._berth]
+			await _stand(FogShore.shore(berth, -13.0), rad_to_deg(atan2(-1.0, 1.4)))
+			await _wait(3.0)
+			shore.creak.sound_now()
+			shore.bell.sound_now()
+			await _wait(0.7)
+			await _save(id)
+			Listening.rings = false,
+		"fog_lifts": func(id: String) -> void:
+			var shore: FogShore = await _fog()
+			var berth: float = FogShore.BERTHS[shore._berth]
+			var lake: Vector2 = FogShore.shore(berth, 9.0) - FogShore.shore(berth)
+			await _stand(FogShore.shore(berth, 0.3), rad_to_deg(atan2(-lake.x, -lake.y)))
+			shore.cow.begin(TerrainShape.shared().on_ground(FogShore.shore(berth, -4.0)))
+			await _wait(8.5)
+			await _save(id, Vector3(4.5, 2.4, 9.0), 1.0),
+		"fog_board": func(id: String) -> void:
+			await _visit(&"fog")
+			await _save(id),
+		"hands_yard": func(id: String) -> void:
+			await _with_hands([], Vector2(-0.5, 10.5))
+			await _save(id),
+		"hands_back": func(id: String) -> void:
+			await _with_hands([&"jug", &"lantern"], Vector2(0, 8.6))
+			await _save(id),
+		"hands_front": func(id: String) -> void:
+			await _with_hands([&"jug", &"lantern"], Vector2(0, 8.6))
+			await _save(id, Vector3(0.5, 1.45, -1.9), 1.05),
+		"hands_hen": func(id: String) -> void:
+			await _with_hands([&"jug", &"hen"], Vector2(0, 8.6))
+			await _save(id, Vector3(-0.7, 1.45, -1.6), 1.1),
+		"hands_walk": func(id: String) -> void:
+			await _with_hands([&"lantern", &"hen"], Vector2(3, 10))
+			await _hold([&"move_forward"], 1.3)
+			await _save(id, Vector3(-1.9, 1.4, -1.4), 0.95),
+		"hands_ladder": func(id: String) -> void:
+			await _with_hands([&"lantern"], Vector2(-7, 0.95))
+			_player.go_by(OnLadder.new(_player.get_tree().root.find_children("*", "HandsYard", true, false)[0].ladder, 0.0))
+			await _hold([&"move_forward"], 1.9)
+			await _save(id, Vector3(2.2, 1.5, 1.6), 1.1),
+		"hands_fight": func(id: String) -> void:
+			var yard: HandsYard = await _with_hands([&"jug"], Vector2(1.6, -1.6))
+			yard.challenge()
+			await _wait(1.0)
+			_release()
+			await _save(id, Vector3(-1.9, 1.5, -1.2), 1.0),
+		"hands_wall": func(id: String) -> void:
+			await _with_hands([&"jug"], Vector2(5.3, 0.85))
+			await _press(&"use")
+			await _wait(0.12)
+			await _save(id, Vector3(1.9, 1.5, -0.2), 1.0),
+		"hands_night": func(id: String) -> void:
+			DayClock.set_hours(23.0)
+			await _with_hands([&"jug", &"lantern"], Vector2(0, 8.6))
+			await _save(id)
+			DayClock.set_hours(hour),
+		"hands_goal": func(id: String) -> void:
+			var yard: HandsYard = await _with_hands([], Vector2(1.0, -4.6))
+			var x: float = 0.3
+			for thing: Carried in [yard.jug, yard.lantern, yard.hen]:
+				thing.stand_at(Transform3D(Basis.IDENTITY, yard.to_global(Vector3(x, 0.78, -6.4))))
+				x += 0.6
+			await _wait(0.6)
+			await _save(id),
+		"tray_room": func(id: String) -> void:
+			await _with_tray(4, Vector2(-0.4, 2.4))
+			await _save(id),
+		"tray_back": func(id: String) -> void:
+			await _with_tray(6, Vector2(-0.3, 5.0 + 9.0))
+			await _save(id),
+		"tray_front": func(id: String) -> void:
+			await _with_tray(6, Vector2(0, 14))
+			await _save(id, Vector3(0.7, 1.7, -1.9), 1.1),
+		"tray_steady": func(id: String) -> void:
+			var yard: TrayYard = await _with_tray(5, Vector2(0, 14))
+			Input.action_press(&"aim")
+			Input.action_press(&"look_right")
+			await _wait(0.45)
+			for one: TrayLoad.Piece in yard.tray.board.pieces:
+				one.over = 0.5 if one.at.x > 0.08 else 0.0
+			await get_tree().process_frame
+			Input.action_release(&"look_right")
+			await _save(id, Vector3(-0.8, 1.75, -1.7), 1.1),
+		"tray_guests": func(id: String) -> void:
+			var yard: TrayYard = await _with_tray(4, Vector2(-0.35, -1.2))
+			for i: int in 2:
+				yard.tables[0].guests[i].wants_jug = true
+			yard.tables[1].guests[2].lean_back()
+			await _wait(1.0)
+			await _save(id, Vector3(0.5, 2.0, 3.0), 0.9),
+		"tray_drink": func(id: String) -> void:
+			var yard: TrayYard = await _with_tray(6, Vector2(-2.0, 0.5))
+			var table: GuestTable = yard.tables[0]
+			for i: int in 2:
+				table.guests[i].wants_jug = true
+			for i: int in 2:
+				yard.tray.call("_give", yard.tray.things()[0], table.place_for(yard.tray.things()[0]), table)
+			await _wait(0.4)
+			table.guests[0]._next_lean = 9.0
+			table.guests[0]._next_sip = 0.0
+			table.guests[1].lean_back()
+			await _wait(1.0)
+			await _save(id, Vector3(1.5, 1.85, -3.5), 0.7),
+		"tray_door": func(id: String) -> void:
+			var yard: TrayYard = await _with_tray(3, Vector2(TrayYard.DOOR_X, 4.9))
+			for i: int in 13:
+				yard.call("_chalk", i, false)
+			for i: int in 3:
+				yard.call("_chalk", i, true)
+			Input.action_press(&"move_forward")
+			await _wait(0.25)
+			await _press(&"sneak")
+			await _wait(0.25)
+			await _save(id, Vector3(1.6, 1.4, 2.4), 1.0),
+		"tray_chalk": func(id: String) -> void:
+			await _stand(TrayYard.MIDDLE + Vector2(0.0, 1.9), 180.0)
+			await _save(id),
+		"tray_spin": func(id: String) -> void:
+			await _with_tray(5, Vector2(0, 14))
+			Input.action_press(&"move_forward")
+			await _wait(0.5)
+			await _press(&"roll")
+			await _wait(0.2)
+			await _save(id, Vector3(1.9, 1.7, -1.6), 1.1),
+		"place_moves": func(id: String) -> void:
+			await _visit(&"moves")
+			await _save(id),
+		"place_hill": func(id: String) -> void:
+			await _visit(&"hill")
+			await _save(id),
+		"place_horse": func(id: String) -> void:
+			await _visit(&"horse")
+			await _save(id),
+		"place_snow": func(id: String) -> void:
+			await _visit(&"snow")
+			await _save(id),
+		"place_pond": func(id: String) -> void:
+			await _visit(&"pond")
+			await _save(id),
+		"place_lake": func(id: String) -> void:
+			await _visit(&"lake")
+			await _save(id),
+		"place_fire": func(id: String) -> void:
+			await _visit(&"fire")
+			await _save(id),
+		"place_music": func(id: String) -> void:
+			await _visit(&"music")
+			await _save(id),
+		"place_fights": func(id: String) -> void:
+			await _visit(&"fights")
+			await _save(id),
+		"place_range": func(id: String) -> void:
+			await _visit(&"range")
+			await _save(id),
+		"place_hunt": func(id: String) -> void:
+			await _visit(&"hunt")
+			await _save(id),
+		"place_ring": func(id: String) -> void:
+			await _visit(&"ring")
+			await _save(id),
+		"place_wood": func(id: String) -> void:
+			await _visit(&"wood")
+			await _save(id),
+		"place_rock": func(id: String) -> void:
+			await _visit(&"rock")
+			await _save(id),
+		"place_smithy": func(id: String) -> void:
+			await _visit(&"smithy")
+			await _save(id),
+		"place_herbs": func(id: String) -> void:
+			await _visit(&"herbs")
+			await _save(id),
+		"place_tavern": func(id: String) -> void:
+			await _visit(&"tavern")
+			await _save(id),
+		"sledge_top": func(id: String) -> void:
+			await _sledge(HornSledge.Load.HAY, 7.0, 0.0)
+			await _save(id, Vector3(3.6, 1.9, -5.2), 0.9),
+		"sledge_pull": func(id: String) -> void:
+			await _sledge(HornSledge.Load.WOOD, 8.0, 0.0)
+			await _hold([&"move_forward"], 1.0)
+			await _save(id, Vector3(3.3, 1.5, -2.6)),
+		"sledge_ride": func(id: String) -> void:
+			await _sledge(HornSledge.Load.HAY, 66.0, 5.5)
+			await _hold([&"move_forward"], 1.2)
+			await _save(id),
+		"sledge_ride_front": func(id: String) -> void:
+			await _sledge(HornSledge.Load.WOOD, 66.0, 5.5)
+			await _hold([&"move_forward"], 1.0)
+			await _save(id, Vector3(1.5, 1.2, -3.6)),
+		"sledge_heels": func(id: String) -> void:
+			await _sledge(HornSledge.Load.HAY, 150.0, 7.0)
+			await _hold([&"move_back"], 0.8)
+			await _save(id, Vector3(2.9, 1.1, -3.0)),
+		"sledge_one_runner": func(id: String) -> void:
+			await _sledge(HornSledge.Load.HAY, 222.0, 8.5)
+			await _hold([&"move_right"], 5.0, func() -> bool: return absf((_player.other_way as Sledging).tilt) > 0.24)
+			await _save(id, Vector3(1.2, 1.0, -4.0), 0.9),
+		"sledge_air": func(id: String) -> void:
+			await _sledge(HornSledge.Load.EMPTY, 97.0, 9.0)
+			await _hold([&"move_forward"], 4.0, func() -> bool: return (_player.other_way as Sledging).air_time > 0.12)
+			await _save(id, Vector3(4.2, 0.7, -1.5)),
+		"sledge_tipped": func(id: String) -> void:
+			await _sledge(HornSledge.Load.HAY, 190.0, 6.0)
+			(_player.other_way as Sledging).tilt = 0.3
+			(_player.other_way as Sledging).tip_over(1)
+			await _wait(1.3)
+			await _save(id, Vector3(3.0, 2.0, -4.2), 0.5),
+		"sledge_way": func(id: String) -> void:
+			await _sledge(HornSledge.Load.HAY, 12.0, 0.0)
+			await _hold([&"move_forward"], 2.0)
+			await _save(id),
+		"sledge_shed": func(id: String) -> void:
+			await _sledge(HornSledge.Load.HAY, 240.0, 2.0)
+			await _save(id, Vector3(2.5, 2.0, 5.5), 0.8),
 		"91_ski_run": func(id: String) -> void:
 			await _skis(Vector2(70, -345), 6.0)
 			await _hold([&"move_forward"], 2.2)
@@ -239,7 +497,9 @@ func _sail(at: Vector2, yaw_deg: float, under_sail: bool, weather: StringName) -
 ## deep: metres of water above the diver's origin.
 func _dive(at: Vector2, yaw_deg: float, deep: float, pitch: float) -> void:
 	await _swim(at, yaw_deg)
-	_player.go_by(Diving.new())
+	if not _player.other_way is Swimmer:
+		_player.go_by(Swimmer.new())
+	(_player.other_way as Swimmer).at = Swimmer.At.UNDER
 	if deep > 0.0:
 		_player.global_position.y = maxf(TerrainShape.shared().water_level_at(at.x, at.y) - deep, TerrainShape.shared().height_at(at.x, at.y) + 0.3)
 	_rig.set("pitch", pitch)
@@ -255,6 +515,75 @@ func _skis(at: Vector2, speed: float, yaw_deg: float = 180.0) -> void:
 	_player.velocity = OtherWay.heading(skis.yaw) * speed
 	if speed > 0.0:
 		await get_tree().physics_frame
+
+
+## To a place of the test world, as its board does it.
+func _fog() -> FogShore:
+	var shore: FogShore = _player.get_tree().root.find_children("*", "FogShore", true, false)[0]
+	shore.begin()
+	await _wait(1.6)
+	return shore
+
+
+## Things of the trial yard in the hands, right one first. at: seen from its middle.
+func _with_hands(what: Array[StringName], at: Vector2) -> HandsYard:
+	var yard: HandsYard = _player.get_tree().root.find_children("*", "HandsYard", true, false)[0]
+	_player.put_away()
+	yard.begin_again()
+	yard.passed = true
+	await _stand(HandsYard.MIDDLE + at, 0.0)
+	for id: StringName in what:
+		_player.hands.take(yard.get(id) as Carried)
+	await _wait(0.7)
+	return yard
+
+
+## Tray with so many jugs in the hand, in the room. at: seen from its middle.
+func _with_tray(count: int, at: Vector2) -> TrayYard:
+	var yard: TrayYard = _player.get_tree().root.find_children("*", "TrayYard", true, false)[0]
+	yard.begin_again()
+	_player.hands.take(yard.tray)
+	await _stand(TrayYard.MIDDLE + at, 0.0)
+	_player.global_position.y = yard.global_position.y + 0.05 if yard.inside(_player.global_position) else _player.global_position.y
+	for i: int in count:
+		yard.tray.call("_take", yard.jugs[i])
+	await _wait(1.0)
+	return yard
+
+
+func _press(action: StringName) -> void:
+	Input.action_press(action)
+	for i: int in 3:
+		await get_tree().physics_frame
+	await get_tree().process_frame
+	Input.action_release(action)
+	await get_tree().physics_frame
+
+
+func _visit(id: StringName) -> void:
+	var ground: PracticeGround = _player.get_tree().root.find_children("*", "PracticeGround", true, false)[0]
+	_player.on_foot()
+	_player.put_away()
+	ground.guide.go(id)
+	await _wait(1.2)
+
+
+## down: metres down the sledge way.
+func _sledge(load: HornSledge.Load, down: float, speed: float, aside: float = 0.0) -> void:
+	if Season.current != &"winter":
+		Season.use(&"winter")
+	var ahead: Vector2 = SledgeRun.at(down + 1.0) - SledgeRun.at(down)
+	await _stand(SledgeRun.at(down) + Vector2(aside, 0), rad_to_deg(atan2(-ahead.x, -ahead.y)))
+	if is_instance_valid(_last_sledge):
+		_last_sledge.queue_free()
+	_last_sledge = HornSledge.new(load)
+	var ride := Sledging.new(_last_sledge)
+	_player.go_by(ride)
+	_player.velocity = OtherWay.heading(ride.yaw) * speed
+	if speed > 0.0:
+		ride.seat = 1.0
+		ride.state = Sledging.State.RIDE
+	await get_tree().physics_frame
 
 
 func _stand(at: Vector2, yaw_deg: float) -> void:
@@ -284,6 +613,8 @@ func _hold(actions: Array[StringName], seconds: float, until := Callable()) -> v
 
 ## from: place of the camera, seen from the player's direction (right, up, back); zero = the game's own.
 func _save(id: String, from := Vector3.ZERO, look_up: float = 0.75) -> void:
+	# Stop after everything has been placed for one picture, or the cloak lags behind.
+	await RenderingServer.frame_post_draw
 	if from != Vector3.ZERO:
 		var turn := Basis(Vector3.UP, (_player.get_node("Body") as Node3D).global_rotation.y)
 		var at: Vector3 = _player.global_position

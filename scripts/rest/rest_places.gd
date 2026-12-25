@@ -31,9 +31,10 @@ func _process(_delta: float) -> void:
 		return
 	var resting := _player.skill as Resting
 	if resting != null:
-		_feed_from_seat(resting)
+		if not Talking.has_button():
+			_feed_from_seat(resting)
 		return
-	if _player.skill != null or not _player.is_on_floor():
+	if _player.skill != null or not _player.is_on_floor() or Talking.has_button():
 		return
 	if Input.is_action_just_pressed(&"rest"):
 		sit_down()
@@ -43,7 +44,7 @@ func _process(_delta: float) -> void:
 	if fire != null and (seat == null or not fire.burns()):
 		_offer_fire(fire)
 	elif seat != null:
-		Prompt.offer("Sit down")
+		Prompt.offer("Sit down", &"interact", seat.foot)
 		if Input.is_action_just_pressed(&"interact"):
 			_player.take_up(Resting.new(seat))
 
@@ -78,11 +79,11 @@ func _fire_within(reach: float) -> CampFire:
 
 func _offer_fire(fire: CampFire) -> void:
 	if not fire.burns():
-		Prompt.offer("Light the fire")
+		Prompt.offer("Light the fire", &"interact", fire.global_position)
 		if Input.is_action_just_pressed(&"interact"):
 			_player.take_up(FireLighting.new(fire))
 	elif fire.wood > 0 and fire.fuel < fire.most_logs - 0.6:
-		Prompt.offer("Put wood on the fire")
+		Prompt.offer("Put wood on the fire", &"interact", fire.global_position)
 		if Input.is_action_just_pressed(&"interact"):
 			fire.feed()
 

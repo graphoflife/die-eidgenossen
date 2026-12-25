@@ -14,10 +14,16 @@ const DROP: float = 0.87 / (2.0 * 6371000.0)
 const RIM: float = 70.0
 ## South of this line, Swiss coordinates, larches grow by themselves. A rough guess.
 const INNER_ALPS: float = 180000.0
+## Where woods end, in heights of the game's climate. Inside the Alps they climb higher.
+const WOODS_END: float = 385.0
 const WOOD_PIXELS: int = 64
 ## Lakes near by: how fast the bed falls, and how deep it gets.
 const BED_FALL: float = 0.14
 const LAKE_DEPTH: float = 16.0
+## A drawn bank leads from a river to the measured ground over so many metres.
+const BANK_REACH: float = 14.0
+## The same on fine heights, which know the banks themselves.
+const FINE_BANK_REACH: float = 3.5
 ## The lakes of far_land.gdshader are only 7 m deep (LAKE_BED). The border lies a
 ## little higher, or one looks through holes between the two grounds.
 const FAR_BED: float = 6.4
@@ -26,7 +32,14 @@ const GRAVEL_RISE: float = 0.035
 
 ## Swiss coordinates (LV03), metres east and north.
 var zero := Vector2.ZERO
+var tree_line: float = WOODS_END
+## 0 = larches by rule, 1 = the far woods are mostly larch, golden in autumn.
+var larches: float = 0.0
+## Where old snow lies closed in summer, in heights of the climate; 0 = as in the northern Alps.
+var summer_snow: float = 0.0
 var land: SwissLand = SwissLand.shared()
+## Finer heights for this place, or null. The place sets them before _prepare().
+var fine: FineLand
 ## On a summit: the herders' hut and the spot with the best view.
 var hut := Vector2.INF
 var hut_turn_deg: float = 0.0
@@ -36,13 +49,15 @@ var shores: ShoreMap
 ## Small still waters that no map shows: x, height of the surface, z, radius.
 ## The place sets them before the heights are worked out.
 var ponds: Array[Vector4] = []
+## Colours of the lakes here, if they differ: names of the uniforms of water.gdshader.
+var water_look: Dictionary[StringName, Vector3] = {}
 var _woods: Image
 ## Pieces of the rivers here, for the sound of water; found when first asked for.
 var _flowing: Array[PackedFloat32Array] = []
 
 
 func _init() -> void:
-	_woods = NoiseTextures.soft().get_image().duplicate()
+	_woods = NoiseTextures.soft_image().duplicate()
 	_woods.convert(Image.FORMAT_RF)
 	_woods.resize(WOOD_PIXELS, WOOD_PIXELS, Image.INTERPOLATE_TRILINEAR)
 
@@ -61,6 +76,12 @@ func from_swiss(at: Vector2) -> Vector2:
 	return Vector2(at.x - zero.x, zero.y - at.y)
 
 
+## Height of the ground as measured, over y = 0.
+func measured_at(x: float, z: float) -> float:
+	var at := to_swiss(x, z)
+	return (fine.height_at(at.x, at.y) if fine != null and fine.covers(at.x, at.y) else land.smooth_height_at(at.x, at.y)) - SEA_LEVEL_OF_ZERO
+
+
 func compute_height(x: float, z: float) -> float:
 	var edge: float = maxf(absf(x), absf(z))
 	if edge > HALF + 1500.0:
@@ -68,8 +89,9 @@ func compute_height(x: float, z: float) -> float:
 	var height: float = land.smooth_height_at(zero.x + x, zero.y - z) - SEA_LEVEL_OF_ZERO
 	if edge > HALF:
 		return height
+	var near: float = height if fine == null else measured_at(x, z)
 	var far: float = height - FAR_BED * smoothstep(0.0, -30.0, shores.lake_distance(x, z)) if shores.has_lake else height
-	return lerpf(far, _with_water(x, z, height + detail_at(x, z, height)), smoothstep(HALF, HALF - RIM, edge))
+	return lerpf(far, _with_water(x, z, near + detail_at(x, z, near)), smoothstep(HALF, HALF - RIM, edge))
 
 
 ## Beds of lakes and rivers, and the ground beside them.
@@ -90,7 +112,7 @@ func _with_water(x: float, z: float, height: float) -> float:
 		var gravel: float = shores.gravel_width(x, z, river.w)
 		var bank: float = river.y + minf(river.x, gravel) * GRAVEL_RISE + maxf(river.x - gravel, 0.0) * 0.35
 		var lowland: float = maxf(height, lerpf(river.y + 0.5, height, smoothstep(gravel + 12.0, gravel + 24.0, river.x)))
-		height = lerpf(bank, lowland, smoothstep(gravel * 0.75, gravel + 14.0, river.x))
+		height = lerpf(bank, lowland, smoothstep(gravel * 0.75, gravel + (BANK_REACH if fine == null else FINE_BANK_REACH), river.x))
 	for pond: Vector4 in ponds:
 		var away: float = pond_distance(pond, x, z)
 		if away < 12.0:
@@ -146,6 +168,11 @@ func may_dig(x: float, z: float, height: float) -> float:
 	return smoothstep(0.25, 0.9, height - water_level_at(x, z))
 
 
+## May a traveller be put down here? A place says no where only outlines stand.
+func may_arrive(_x: float, _z: float) -> bool:
+	return true
+
+
 func is_still_water(x: float, z: float) -> bool:
 	return shores.lake_distance(x, z) < 1.0
 
@@ -166,6 +193,8 @@ func steep_at(x: float, z: float) -> float:
 
 
 func _rise(x: float, z: float) -> float:
+	if fine != null:
+		return absf(measured_at(x + 14.0, z) - measured_at(x - 14.0, z)) + absf(measured_at(x, z + 14.0) - measured_at(x, z - 14.0))
 	var at := to_swiss(x, z)
 	return absf(land.height_at(at.x + 14.0, at.y) - land.height_at(at.x - 14.0, at.y)) \
 			+ absf(land.height_at(at.x, at.y + 14.0) - land.height_at(at.x, at.y - 14.0))
@@ -191,6 +220,13 @@ func building_distance(x: float, z: float) -> float:
 	return maxf(Vector2(x, z).distance_to(hut) - 4.2, 0.0) if hut != Vector2.INF else 1000.0
 
 
+func footprints() -> Array[Array]:
+	var found: Array[Array] = super()
+	if hut != Vector2.INF:
+		found.append([hut, Vector2(7, 6), deg_to_rad(hut_turn_deg)])
+	return found
+
+
 func _make_trodden_image() -> Image:
 	return Trodden.new().paint(ways, building_distance, Rect2(hut - Vector2(12, 12), Vector2(24, 24)) if hut != Vector2.INF else Rect2())
 
@@ -202,7 +238,7 @@ func wood_at(x: float, z: float, height: float) -> float:
 	var steep: float = smoothstep(0.12, 0.60, _rise(x, z) / 38.0)
 	var wood: float = (broad - 0.5) * 2.0 + (_read(at * 0.0031 + Vector2(0.31, 0.31)) - 0.5) * 0.7 + lerpf(-0.06, 0.26, steep)
 	var climate: float = height * CLIMATE_SHARE
-	var grown: float = smoothstep(-0.03, 0.07, wood) * (1.0 - smoothstep(-0.25, 0.10, (climate - 385.0) / 130.0 - wood * 0.4))
+	var grown: float = smoothstep(-0.03, 0.07, wood) * (1.0 - smoothstep(-0.25, 0.10, (climate - tree_line) / 130.0 - wood * 0.4))
 	if not land.has_cover:
 		return grown
 	var cover: float = land.cover_at(zero.x + x, zero.y - z)
@@ -249,7 +285,11 @@ func is_dry_far(x: float, z: float) -> bool:
 
 ## Patterns are fixed to the land, not to the zero point.
 func pattern_zero() -> Vector2:
-	return Vector2(zero.x - 660000.0, 200000.0 - zero.y)
+	return pattern_of(zero)
+
+
+static func pattern_of(point: Vector2) -> Vector2:
+	return Vector2(point.x - 660000.0, 200000.0 - point.y)
 
 
 func is_true_size() -> bool:

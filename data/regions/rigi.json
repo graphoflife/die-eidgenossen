@@ -1,4 +1,5 @@
-{"id": "rigi", "name": "Rigi Kulm", "middle": [679500, 212250], "status": 2,
+{"id": "rigi", "name": "Rigi Kulm", "name_de": "Rigi Kulm", "middle": [679500, 212250], "status": 2,
  "shape": "res://scripts/rigi/rigi_shape.gd", "scene": "res://scenes/rigi.tscn",
  "words": "Across the lake and up the cattle path,\nto the hill they call the queen of mountains",
+ "words_de": "Über den See und den Kuhweg hinauf,\nauf den Berg, den sie Königin nennen",
  "notes": "The same in every year. No hotels or railway of later times."}

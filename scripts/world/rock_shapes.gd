@@ -9,14 +9,19 @@ const PER_KIND: int = 3
 
 static var _seen: Dictionary = {}
 static var _hulls: Dictionary = {}
+## Parts of a place may be built on several cores at once.
+static var _lock := Mutex.new()
 
 
 ## detail: 0 = pebble, 1 = stone, 2 = boulder.
 static func mesh(kind: Kind, number: int, detail: int) -> ArrayMesh:
+	_lock.lock()
 	var key := Vector3i(kind, number, detail)
 	if not _seen.has(key):
 		_seen[key] = _make(kind, number, detail)
-	return _seen[key]
+	var found: ArrayMesh = _seen[key]
+	_lock.unlock()
+	return found
 
 
 ## Half the height of a shape, for sinking it into the ground.
@@ -27,13 +32,18 @@ static func half_height(kind: Kind) -> float:
 ## Few points around the shape, for a body one can stand on.
 static func hull(kind: Kind, number: int) -> PackedVector3Array:
 	var key := Vector2i(kind, number)
-	if _hulls.has(key):
-		return _hulls[key]
+	_lock.lock()
+	var known: Variant = _hulls.get(key)
+	_lock.unlock()
+	if known != null:
+		return known
 	var points := PackedVector3Array()
 	for p: Vector3 in (mesh(kind, number, 0).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
 		if not points.has(p):
 			points.append(p)
+	_lock.lock()
 	_hulls[key] = points
+	_lock.unlock()
 	return points
 
 

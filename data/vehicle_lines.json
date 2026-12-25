@@ -1,0 +1,15 @@
+[
+ {"id": "car_shout_1", "speaker": "townsman", "gsw": "Gopferdammi! Lueg doch, wo d häre fahrsch!", "de": "Gopferdammi! Schau doch, wo du hinfährst!", "en": "Goddammit! Look where you are going!", "audio": null, "reviewed": false},
+ {"id": "car_shout_2", "speaker": "townsman", "gsw": "Wo send denn d Ross?", "de": "Wo sind denn die Pferde?", "en": "Where are the horses?", "audio": null, "reviewed": false},
+ {"id": "car_shout_3", "speaker": "townsman", "gsw": "Potz Blitz! Ond stinke tuets au no!", "de": "Potz Blitz! Und stinken tut es auch noch!", "en": "Good grief! And it stinks as well!", "audio": null, "reviewed": false},
+ {"id": "car_shout_4", "speaker": "townsman", "gsw": "S nöchscht Mol gohsch z Fuess, gäll!", "de": "Das nächste Mal gehst du zu Fuss, gell!", "en": "Next time you walk, understood?", "audio": null, "reviewed": false},
+ {"id": "car_shout_5", "speaker": "townsman", "gsw": "Hesch e Vogel? Do laufed Lüüt!", "de": "Hast du einen Vogel? Hier laufen Leute!", "en": "Are you mad? There are people here!", "audio": null, "reviewed": false},
+ {"id": "car_child_1", "speaker": "child", "gsw": "Nomol! Nomol!", "de": "Nochmal! Nochmal!", "en": "Again! Again!", "audio": null, "reviewed": false},
+ {"id": "car_child_2", "speaker": "child", "gsw": "Darf i au einisch?", "de": "Darf ich auch einmal?", "en": "Can I have a go?", "audio": null, "reviewed": false},
+ {"id": "rescue_call_1", "speaker": "climber", "gsw": "Do obe! Do obe bin i!", "de": "Hier oben! Hier oben bin ich!", "en": "Up here! I am up here!", "audio": null, "reviewed": false},
+ {"id": "rescue_call_2", "speaker": "climber", "gsw": "Ändlech! S Bei esch kabutt, aber wönke chani no!", "de": "Endlich! Das Bein ist kaputt, aber winken kann ich noch!", "en": "At last! The leg is broken, but I can still wave!", "audio": null, "reviewed": false},
+ {"id": "rescue_aboard_1", "speaker": "climber", "gsw": "Potz Blitz, isch das höch! Lueg i jo ned abe.", "de": "Potz Blitz, ist das hoch! Ich schaue ja nicht hinunter.", "en": "Good grief, that is high! I am not looking down.", "audio": null, "reviewed": false},
+ {"id": "rescue_aboard_2", "speaker": "climber", "gsw": "Merci viilmol! Ond jetz bitte langsam.", "de": "Vielen Dank! Und jetzt bitte langsam.", "en": "Thank you so much! And now slowly, please.", "audio": null, "reviewed": false},
+ {"id": "rescue_thanks_1", "speaker": "climber", "gsw": "Merci! S nöchscht Mol nimm i de Wäg.", "de": "Danke! Das nächste Mal nehme ich den Weg.", "en": "Thank you! Next time I take the path.", "audio": null, "reviewed": false},
+ {"id": "rescue_thanks_2", "speaker": "climber", "gsw": "Bode! Ändlech Bode! I chönnt en grad küsse.", "de": "Boden! Endlich Boden! Ich könnte ihn gerade küssen.", "en": "Ground! At last, ground! I could kiss it.", "audio": null, "reviewed": false}
+]

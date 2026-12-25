@@ -4,5 +4,5 @@
 
 [node name="RestTest" type="Node"]
 script = ExtResource("1")
-scene = "res://scenes/main.tscn"
+scene = "res://scenes/entlebuch_1478.tscn"
 with_corner = false

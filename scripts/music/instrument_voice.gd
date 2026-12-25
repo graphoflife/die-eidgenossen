@@ -150,7 +150,7 @@ func _process(delta: float) -> void:
 
 
 func _show_levels() -> void:
-	var base: float = lerpf(SOFTEST_DB, 0.0, _loud) + instrument.volume_db + trim_db
+	var base: float = lerpf(SOFTEST_DB, 0.0, _loud) + instrument.volume_db + (0.0 if placed else instrument.own_db) + trim_db + Options.music_db()
 	for i: int in PLAYERS:
 		_players[i].set(&"volume_db", base + linear_to_db(maxf(_levels[i], 0.0001)))
 	if not placed:

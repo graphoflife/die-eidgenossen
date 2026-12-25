@@ -38,7 +38,7 @@ func _leave_and_come_back() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_open_world()
-	await _until(func() -> bool: return _trees_here().all(func(it: FallingTree) -> bool: return it.state in [FallingTree.State.STANDING, FallingTree.State.LYING]), 10.0)
+	await _until(func() -> bool: return not _trees_here().is_empty() and _trees_here().all(func(it: FallingTree) -> bool: return it.state in [FallingTree.State.STANDING, FallingTree.State.LYING]), 10.0)
 	await _wait(0.5)
 
 
@@ -75,7 +75,7 @@ func _test_not_allowed() -> void:
 	if wild == null:
 		return
 	await _place(wild.foot() + Vector3(0, 0, 1.2))
-	_crafts.fell()
+	_crafts.fell_real()
 	await _blow(true)
 	_check("a tree without permission stays", get_tree().get_nodes_in_group(FallingTree.GROUP).is_empty(), "")
 	_player.put_away()
@@ -87,7 +87,7 @@ func _test_well_cut(tree: StandingTrees.One) -> void:
 	goal = goal.normalized()
 	var before: int = StandingTrees.around(foot, 0.5).size()
 	await _place(foot + goal * 1.2)
-	_crafts.fell()
+	_crafts.fell_real()
 	var skill := _player.skill as Felling
 	var result: Array[float] = []
 	skill.felled.connect(func(_tree: FallingTree, miss: float) -> void: result.append(miss))
@@ -115,7 +115,7 @@ func _test_no_notch(tree: StandingTrees.One) -> void:
 	var goal: Vector3 = ((_stake() - foot) * Vector3(1, 0, 1)).normalized()
 	# A scratch in front, then everything from behind and from the side.
 	await _place(foot + goal * 1.2)
-	_crafts.fell()
+	_crafts.fell_real()
 	var skill := _player.skill as Felling
 	await _blow(true)
 	var blows: int = 1
@@ -138,7 +138,7 @@ func _test_under_the_tree(tree: StandingTrees.One) -> void:
 	var foot: Vector3 = tree.foot()
 	var goal: Vector3 = ((_stake() - foot) * Vector3(1, 0, 1)).normalized()
 	await _place(foot + goal * 1.2)
-	_crafts.fell()
+	_crafts.fell_real()
 	var skill := _player.skill as Felling
 	var hits: Array[bool] = []
 	skill.hit_by_tree.connect(func() -> void: hits.append(true))
@@ -282,7 +282,7 @@ func _stay() -> void:
 		if get_tree().get_nodes_in_group(LogPiece.GROUP).is_empty():
 			lying.hew_across(0.2)
 	lying.hew_across(0.08)
-	_split_and_open()
+	await _strike(_crafts.quarry.left()[0], 6)
 	await _wait(5.0)
 	var piece: LogPiece = get_tree().get_nodes_in_group(LogPiece.GROUP)[0]
 	piece.lay(piece.butt() + Vector3(1.5, 0.3, 0), piece.end() + Vector3(1.5, 0.3, 0))
@@ -303,44 +303,11 @@ func _stay() -> void:
 		for foot: Vector3 in feet:
 			twins += StandingTrees.around(foot, 0.3).size()
 		_check("%s: the forest did not plant them again" % times, twins == 0, "%d" % twins)
-		var rock: SplitRock = _crafts.quarry.split_rock
-		var cleft: CrystalCleft = _crafts.quarry.cleft
-		_check("%s: the rock is still split" % times, rock.state == SplitRock.State.OPEN, "")
-		_check("%s: the crystals are as they were left" % times, cleft.state == CrystalCleft.State.OPEN and cleft.whole == 1 and cleft.offer() != "" and cleft.spots.filter(func(it: WorkRock.Spot) -> bool: return it.open).size() == 1, "%d taken" % cleft.whole)
-	await _walk_through_rock()
+		_check("%s: the burst boulder is gone" % times, _crafts.quarry.left().size() == RockYard.STONES.size() - 1, "%d left" % _crafts.quarry.left().size())
 	WorldTime.year += 300
 	await _leave_and_come_back()
-	_check("another time knows nothing of it", _trees_here().is_empty() and _crafts.quarry.split_rock.state == SplitRock.State.CRACK, "")
+	_check("another time knows nothing of it", _trees_here().is_empty() and _crafts.quarry.left().size() == RockYard.STONES.size(), "")
 	WorldTime.year -= 300
-
-
-## The rock split; of the crystals one taken, one loose, one broken, one left.
-func _split_and_open() -> void:
-	var rock: SplitRock = _crafts.quarry.split_rock
-	for hit: int in 40:
-		if rock.state == SplitRock.State.HOLES:
-			rock.use_hands()
-		if rock.state in [SplitRock.State.CRACK, SplitRock.State.WEDGES]:
-			rock.strike(rock.spots[hit % 3], 1.0, true)
-	var cleft: CrystalCleft = _crafts.quarry.cleft
-	while cleft.state == CrystalCleft.State.CLOSED:
-		cleft.strike(cleft.hollow, 1.0, true)
-	for i: int in 2:
-		for hit: int in 5:
-			if cleft.spots[i].open:
-				cleft.strike(cleft.spots[i], 0.3, true)
-	cleft.use_hands()
-	cleft.strike(cleft.spots[2], 1.0, true)
-
-
-func _walk_through_rock() -> void:
-	var door: Vector2 = RockYard.door()
-	await _place(Vector3(door.x, 0, door.y))
-	_rig.set("yaw", PI)
-	Input.action_press(&"move_forward")
-	await _wait(5.0)
-	_release()
-	_check("the way through the split rock is open", _player.global_position.z > RockYard.MIDDLE.y - 3.0, "%.1f" % (_player.global_position.z - RockYard.MIDDLE.y))
 
 
 # --- Logs ---------------------------------------------------------------------------
@@ -355,7 +322,7 @@ func _logs() -> void:
 		return
 	var foot: Vector3 = tree.foot()
 	var goal: Vector3 = ((_stake() - foot) * Vector3(1, 0, 1)).normalized()
-	_crafts.fell()
+	_crafts.fell_real()
 	var falling := FallingTree.new(tree)
 	_player.get_parent().add_child(falling)
 	for i: int in 60:
@@ -420,102 +387,43 @@ func _logs() -> void:
 
 # --- Rock ---------------------------------------------------------------------------
 
+func _strike(what: Node, times: int) -> void:
+	for i: int in times:
+		if is_instance_valid(what) and not what.is_queued_for_deletion():
+			Hit.strike(what, &"pickaxe", 1.0, Vector3(0, 0, 1), (what as Node3D).global_position, _player)
+			await _wait(0.2)
+
+
+## With the pickaxe in hand and the real button, straight ahead.
 func _rock() -> void:
-	var rock: SplitRock = _crafts.quarry.split_rock
-	var cleft: CrystalCleft = _crafts.quarry.cleft
 	_check("the way in is closed", not await _walks_through(), "")
-	await _place(_front(rock, 1.0))
 	_crafts.dig()
-	# A wrong crack: nothing opens, and a loose stone comes down.
-	await _look_at(rock, rock.spots[3])
-	await _wait(0.3)
-	await _blow(true)
-	await _wait(2.0)
-	_check("a crack that is only skin does not open", rock.spots[3].depth == 0.0 and rock.get("_loose").size() == 1, "")
+	await _wait(0.5)
+	_check("the pickaxe is in the hands", _player.gear.drawn and _player.gear.chosen == &"pickaxe", "")
+	var door: Vector2 = RockYard.door()
+	await _place(Vector3(door.x, 0, door.y + 1.75))
+	_crafts.dig()
+	_rig.set("yaw", PI)
+	_player.facing = PI
+	await _wait(0.8)
+	var before: int = _crafts.quarry.left().size()
 	var blows: int = 0
-	for i: int in 3:
-		while rock.spots[i].depth < 1.0 and blows < 30:
-			await _place(_front(rock, 1.0))
-			await _look_at(rock, rock.spots[i])
-			await _wait(0.3)
-			await _blow(true)
-			blows += 1
-	_check("the true crack takes three holes", rock.state == SplitRock.State.HOLES, "%d blows" % blows)
-	await _tap(&"interact")
-	_check("the wedges are set", rock.state == SplitRock.State.WEDGES, "")
-	# One alone jumps out again, sooner or later by the force of the blows.
-	var jumped: bool = false
-	var alone: int = 0
-	while not jumped and alone < 6:
-		await _look_at(rock, rock.spots[0])
-		await _wait(0.3)
-		var deep: float = rock.spots[0].depth
-		await _blow(true)
-		jumped = rock.spots[0].depth < deep
-		alone += 1
-	_check("a wedge driven alone jumps out", jumped and rock.state == SplitRock.State.WEDGES, "after %d blows" % alone)
-	blows = 0
-	while rock.state == SplitRock.State.WEDGES and blows < 40:
-		var least: int = 0
-		for i: int in 3:
-			if rock.spots[i].depth < rock.spots[least].depth:
-				least = i
-		await _place(_front(rock, 1.0))
-		await _look_at(rock, rock.spots[least])
-		await _wait(0.3)
-		await _blow(true)
+	while _crafts.quarry.left().size() == before and blows < 12:
+		await _tap(&"use")
+		await _wait(1.1)
 		blows += 1
-	await _until(func() -> bool: return rock.state == SplitRock.State.OPEN, 6.0)
-	_check("driven evenly they split the rock", rock.state == SplitRock.State.OPEN, "%d blows" % blows)
+	_check("a few blows burst the boulder", _crafts.quarry.left().size() == before - 1 and blows <= StruckRock.MOST, "%d blows" % blows)
+	await _wait(1.0)
+	var crystals: Array = _crafts.quarry.get_children().filter(func(it: Node) -> bool: return it is LoosePiece and (it as LoosePiece).id == &"crystal")
+	_check("a crystal was in it", crystals.size() == 1, "")
 	_check("the way in is open", await _walks_through(), "")
-	# The band of quartz: knock, open, and take the crystals with a light hand.
-	var deaf: int = 0
-	for spot: WorkRock.Spot in cleft.spots:
-		deaf += 1 if cleft.knock(spot) < 0.5 else 0
-	_check("only one place sounds hollow", deaf == cleft.spots.size() - 1, "")
-	blows = 0
-	while cleft.state == CrystalCleft.State.CLOSED and blows < 12:
-		await _place(_front(cleft, 1.0) + cleft.global_basis.x * cleft.hollow.at.x)
-		await _look_at(cleft, cleft.hollow)
-		await _wait(0.3)
-		await _blow(true)
-		blows += 1
-	_check("the hollow opens", cleft.state == CrystalCleft.State.OPEN, "%d blows" % blows)
-	await _look_at(cleft, cleft.spots[0])
+	for i: int in 9:
+		if not _crafts.quarry.left().is_empty():
+			await _strike(_crafts.quarry.left()[0], 6)
+	_check("the yard is used up", _crafts.quarry.is_used_up(), "%d left" % _crafts.quarry.left().size())
+	_crafts.new_rock()
 	await _wait(0.3)
-	await _blow(true)
-	_check("a hard blow breaks a crystal", not cleft.spots[0].open and cleft.whole == 0, "")
-	blows = 0
-	while cleft.state == CrystalCleft.State.OPEN and blows < 40:
-		for spot: WorkRock.Spot in cleft.spots:
-			if spot.open:
-				await _look_at(cleft, spot)
-				break
-		await _wait(0.3)
-		await _blow(false)
-		if cleft.offer() != "":
-			await _tap(&"interact")
-		blows += 1
-	_check("a light hand takes the others whole", cleft.whole == 3, "%d with %d taps" % [cleft.whole, blows])
-	await _place(_front(cleft, 2.0))
-	await _test_walk_free("in the hollow")
-
-
-func _front(rock: WorkRock, away: float) -> Vector3:
-	return rock.global_position + rock.global_basis.z * (rock.half.z + away)
-
-
-## Turns the view, not the body. The camera looks over the shoulder, so its
-## own direction is corrected a few times.
-func _look_at(rock: WorkRock, spot: WorkRock.Spot) -> void:
-	var camera: Camera3D = _rig.get_node("Arm/Camera")
-	for i: int in 8:
-		var ahead: Vector3 = -camera.global_basis.z
-		var way: Vector3 = rock.to_global(spot.at) - camera.global_position
-		_rig.set("yaw", float(_rig.get("yaw")) + wrapf(atan2(-way.x, -way.z) - atan2(-ahead.x, -ahead.z), -PI, PI))
-		_rig.set("pitch", clampf(float(_rig.get("pitch")) + atan2(way.y, Vector2(way.x, way.z).length()) - asin(clampf(ahead.y, -1.0, 1.0)), -1.1, 0.9))
-		_rig.call("snap")
-		await get_tree().process_frame
+	_check("then new boulders lie there", _crafts.quarry.left().size() == RockYard.STONES.size(), "")
 
 
 ## From the door straight south.
@@ -527,36 +435,47 @@ func _walks_through() -> bool:
 	Input.action_press(&"move_forward")
 	await _wait(5.0)
 	_release()
-	var through: bool = _player.global_position.z > RockYard.MIDDLE.y - 2.0
-	_crafts.dig()
-	return through
+	return _player.global_position.z > RockYard.MIDDLE.y - 2.5
 
 
 # --- Schwingen ----------------------------------------------------------------------
 
 func _swing() -> void:
-	await _place(_shape_at(WrestlingRing.MIDDLE + Vector2(0, -2.5)))
-	_crafts.swing()
+	# Coming close is enough to grip.
+	await _place(_shape_at(WrestlingRing.MIDDLE + Vector2(0, -4.0)))
+	await _place(_crafts.wrestler.global_position + Vector3(0, 0, -1.0))
+	await _wait(0.3)
 	var bout := _player.skill as Wrestling
-	# Pull along with the weight, throw when it is out: that must win.
-	bout.other.step_seconds = 1.55
-	await _until(func() -> bool: return bout.state == Wrestling.State.HOLD, 6.0)
+	_check("coming close grips by itself", bout != null, "")
+	if bout == null:
+		return
+	var ended: Array[bool] = []
+	bout.bout_over.connect(func(won: bool) -> void: ended.append(won))
+	await _until(func() -> bool: return bout.state == Wrestling.State.HOLD, 4.0)
 	var seconds: float = await _wrestle(bout, true)
-	_check("pulling along with the weight wins", bout.wins == 1 and bout.losses == 0, "after %.1f s" % seconds)
-	await _until(func() -> bool: return bout.state == Wrestling.State.HOLD, 10.0)
+	_check("pushing and pressing when he totters throws him", bout.wins == 1 and bout.losses == 0, "after %.1f s" % seconds)
+	await _until(func() -> bool: return bout.state == Wrestling.State.HOLD, 6.0)
 	_check("both stand up again", bout.state == Wrestling.State.HOLD and _upright(), "")
 	seconds = await _wrestle(bout, true)
-	_check("and once more", bout.wins == 2, "after %.1f s" % seconds)
-	# Hammering the key without looking must lose.
-	await _until(func() -> bool: return bout.state == Wrestling.State.HOLD, 10.0)
-	seconds = await _wrestle(bout, false)
-	_check("hammering the key loses", bout.losses == 1, "after %.1f s, stamina %.2f" % [seconds, (_player.get_node("Survival") as Survival).stamina])
-	await _until(func() -> bool: return bout.state == Wrestling.State.HOLD, 10.0)
+	await _until(func() -> bool: return not ended.is_empty(), 6.0)
+	_check("two throws win the bout", ended == [true] and _player.skill == null, "after %.1f s" % seconds)
+	await _wait(0.5)
+	_check("both are free afterwards", not _crafts.wrestler.busy and _upright() and _player.skill == null, "")
+	# Coming near again would grip again.
+	_crafts.set_physics_process(false)
+	await _test_walk_free("in the ring")
+	_crafts.set_physics_process(true)
+	# Doing nothing: his patience ends.
+	_crafts.swing()
+	bout = _player.skill as Wrestling
+	bout.other.patience = 5.0
+	await _until(func() -> bool: return bout.losses == 1, 12.0)
+	_check("who does nothing is thrown", bout.losses == 1, "")
+	await _until(func() -> bool: return bout.state == Wrestling.State.HOLD, 6.0)
 	_check("the loser stands again", _upright(), "")
 	_player.put_away()
 	await _wait(0.3)
-	_check("both are free afterwards", not _crafts.wrestler.busy and _upright(), "")
-	await _test_walk_free("in the ring")
+	_check("putting away ends it", not _crafts.wrestler.busy and _upright(), "")
 
 
 func _upright() -> bool:
@@ -570,17 +489,8 @@ func _wrestle(bout: Wrestling, well: bool) -> float:
 	var seconds: float = 0.0
 	while bout.wins + bout.losses == before and seconds < 60.0:
 		_release()
-		var throws: bool = false
-		var way := Vector3.ZERO
-		if well:
-			if bout.other.tug != Vector3.ZERO:
-				way = -bout.other.tug.normalized()
-			elif bout.other.balance.length() > 0.2:
-				way = bout.other.balance.normalized()
-			throws = bout.other.balance.length() > bout.ripe_from + 0.03
-		else:
-			way = Vector3(sin(seconds * 9.0), 0, cos(seconds * 7.0))
-			throws = int(seconds * 6.0) % 2 == 0
+		var way := Vector3(0.8, 0, 0.6) if well else Vector3.ZERO
+		var throws: bool = bout.other.totters() if well else int(seconds * 6.0) % 2 == 0
 		_push_towards(way)
 		if throws:
 			await _tap(&"use")

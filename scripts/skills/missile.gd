@@ -12,6 +12,14 @@ signal arrived(what: Object, point: Vector3)
 @export var wind_share: float = 0.35
 @export var life_seconds: float = 90.0
 
+## &"arrow" or &"bolt": strikes whatever it meets, see Hit. &"" = only sticks.
+var tool: StringName = &"arrow"
+var strength: float = 1.2
+var fells: bool = false
+## Forgives a near miss of people and animals by so much, metres.
+var width: float = 0.0
+## Who shot it and is never met.
+var by: Object
 var velocity := Vector3.ZERO
 var stuck: bool = false
 
@@ -32,21 +40,46 @@ func _physics_process(delta: float) -> void:
 		return
 	velocity.y -= gravity * delta
 	velocity -= velocity * velocity.length() * drag * delta
-	var wind := Vector3(Weather.wind.x, 0, Weather.wind.y)
+	var wind: Vector3 = Vector3(Weather.wind.x, 0, Weather.wind.y) * TerrainShape.shared().wind_share()
 	velocity += (wind - velocity * Vector3(1, 0, 1)).limit_length(wind.length()) * wind_share * delta
 	_query.from = global_position
 	_query.to = global_position + velocity * delta + velocity.normalized() * 0.3
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(_query)
+	if tool != &"":
+		var met: Hit = HitFinder.on_the_way(self, _query.from, _query.to, width, by)
+		if met != null and (hit.is_empty() or met.at.distance_to(_query.from) < (hit.position as Vector3).distance_to(_query.from)):
+			_meet(HitFinder.thing(met), met.at, -velocity.normalized(), met.key)
+			return
 	if hit.is_empty():
 		global_transform = Skill.pointing(global_position + velocity * delta, velocity, Vector3.DOWN)
 		if global_position.y < -80.0:
 			queue_free()
 		return
+	_meet(hit.collider, hit.position, hit.normal, null)
+
+
+func _meet(what: Object, point: Vector3, out: Vector3, key: Variant) -> void:
 	stuck = true
-	var body: Node = hit.collider
 	# The point goes in a hand's breadth.
-	global_transform = Skill.pointing(hit.position - velocity.normalized() * 0.62, velocity, Vector3.DOWN)
-	SkillSounds.play(self, &"chop", hit.position, -2.0, 0.75)
-	if body.has_method("arrow_hit"):
-		body.call("arrow_hit", hit.position, self)
-	arrived.emit(body, hit.position)
+	global_transform = Skill.pointing(point - velocity.normalized() * 0.62, velocity, Vector3.DOWN)
+	if tool != &"":
+		var it: Hit = Hit.make(tool, strength, velocity, point, by as Node3D)
+		it.out = out
+		it.key = key
+		it.missile = self
+		it.fells = fells
+		if it.on(what) == Hit.MISSED:
+			# Dodged: it flies on.
+			stuck = false
+			by = what
+			return
+	SkillSounds.play(self, &"chop", point, -2.0, 0.75)
+	if what.has_method(&"arrow_hit"):
+		what.call(&"arrow_hit", point, self)
+	elif Hit.answers(what) is Figure:
+		# It goes on with the body.
+		global_position = point - velocity.normalized() * 0.62
+		reparent((Hit.answers(what) as Figure).chest())
+	elif Hit.answers(what) is LifeKind:
+		visible = false
+	arrived.emit(what, point)

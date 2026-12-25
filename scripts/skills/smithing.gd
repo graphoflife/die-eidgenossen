@@ -65,7 +65,10 @@ func _begin() -> void:
 	_sparks = _make_particles(Color(1.0, 0.62, 0.20) * 3.0, 0.012, 2.6, 9.0, 26)
 	_steam = _make_particles(Color(0.9, 0.92, 0.95, 0.35), 0.16, 0.7, -0.9, 40)
 	_iron_place = place.fire
-	Prompt.tell("Hold the left button: bellows   ·   E: to the anvil   ·   watch the colour", 6.0)
+
+
+func hints() -> Array:
+	return [[&"use", "hold for the bellows, strike at the anvil"], [&"aim", "turn the iron"], [&"put_away", "leave it"]]
 
 
 func holds_body() -> bool:
@@ -103,7 +106,7 @@ func _at_fire(delta: float) -> void:
 		if _warned <= 0.0:
 			_warned = 4.0
 			Lines.say("smith_burnt")
-	Prompt.offer("To the anvil")
+	Prompt.offer("To the anvil", &"interact", place.anvil.origin)
 	if Input.is_action_just_pressed(&"interact"):
 		spot = Spot.ANVIL
 		_same_side = 0

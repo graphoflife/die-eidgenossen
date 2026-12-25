@@ -5,8 +5,10 @@ extends Node3D
 var smithy: SmithyPlace
 var herbs: Node3D
 var stations: Dictionary = {}
+var guide: GuideBoards
 
 var _shape: TerrainShape
+var _crafts := CraftsGround.new()
 var _rng := RandomNumberGenerator.new()
 
 
@@ -14,19 +16,33 @@ func _ready() -> void:
 	_shape = TerrainShape.shared()
 	_rng.seed = 78
 	add_child(MovesYard.new())
-	add_child(CraftsGround.new())
-	add_child(MusicYard.new())
-	add_child(FightYard.new())
-	add_child(HuntYard.new())
+	for yard: Node3D in [_crafts, MusicYard.new(), FightYard.new(), BrawlYard.new(), HuntYard.new()]:
+		add_child(yard)
+		stations.merge(yard.get(&"stations"))
 	_fishing()
 	_herbs()
 	_shooting()
 	_smithy()
 	_tavern()
 	add_child(SkiYard.new(self))
-	add_child(LakeYard.new(self))
-	add_child(RideYard.new(self))
-	add_child(RestCorner.new())
+	add_child(PisteYard.new(self))
+	add_child(SledgeYard.new(self))
+	var lake := LakeYard.new(self)
+	add_child(lake)
+	var ride := RideYard.new(self)
+	add_child(ride)
+	add_child(HandsYard.new(self))
+	add_child(FogShore.new(self))
+	add_child(TrayYard.new(self))
+	var rest := RestCorner.new()
+	add_child(rest)
+	stations[&"rest"] = rest.sign_board
+	_lessons()
+	guide = GuideBoards.new(self)
+	guide.on_arrival = {&"lake": lake.make_ready, &"horse": ride.make_ready, &"rock": _crafts.new_rock, &"fire": rest.make_ready}
+	add_child(guide)
+	for id: StringName in stations:
+		(stations[id] as Station).card = HowTo.of_board(id)
 
 
 func player() -> Player:
@@ -44,6 +60,17 @@ func _station(id: StringName, at: Vector2, turn: float, title: String, offer: St
 	add_child(station)
 	stations[id] = station
 	return station
+
+
+## Boards for what the body can do anywhere: they only tell how.
+func _lessons() -> void:
+	for one: Array in [[&"climbing", Vector2(-31.0, -3.0), "Climbing", &"jumping"], [&"rolling", Vector2(-122.6, -48.0), "Rolling", &"jumping"],
+			[&"swimming", Vector2(50.6, 18.6), "Swimming", &"swimming"]]:
+		_station(one[0], one[1], 0.0, one[2], "How it works", HowTo.show.bind(one[3]))
+	for one: Array in [[&"sneaking", Vector2(-17.4, -26.4), 0.0, "Sneaking"],
+			[&"sliding", Vector2(-118.6, -49.4), 0.0, "Sliding"],
+			[&"whistling", Vector2(-126.0, -45.6), 50.0, "Whistling"]]:
+		_station(one[0], one[1], one[2], one[3], "Hear how", func() -> void: Lesson.remark("learn_" + one[0], 9.0))
 
 
 ## Pier and rod: scripts/dev/fishing_corner.gd.
@@ -101,7 +128,7 @@ func _judge_basket() -> void:
 
 func _shooting() -> void:
 	_station(&"bow", Vector2(17.5, -11.0), 0.0, "Bow", "Take the bow", func() -> void: _shoot(false))
-	_station(&"crossbow", Vector2(22.5, -11.0), 0.0, "Crossbow", "Take the crossbow", func() -> void: _shoot(true))
+	_station(&"crossbow", Vector2(27.0, -6.5), 0.0, "Crossbow", "Take the crossbow", func() -> void: _shoot(true))
 	var sketch := MeshSketch.new()
 	var spots: Array[Vector3] = [Vector3(15, 0, -28), Vector3(20, 0, -40), Vector3(26, 0, -58)]
 	for i: int in spots.size():
@@ -116,7 +143,29 @@ func _shooting() -> void:
 		sketch.stick(rail + Vector3(side, -0.2, -0.2), rail + Vector3(side, 2.3, -0.2), 0.07, 0.06, 7, BuildingParts.OLD_LOG)
 	sketch.stick(rail + Vector3(-4.0, 2.15, -0.2), rail + Vector3(4.0, 2.15, -0.2), 0.045, 0.045, 7, BuildingParts.OLD_LOG)
 	_target(rail + Vector3(0, 1.4, 0), 3.0)
+	_bow_boards()
+	# Things that break, ring and swing on a beam.
+	var beam: Vector3 = _shape.on_ground(Vector2(22, -26))
+	for side: float in [-3.0, 3.0]:
+		sketch.stick(beam + Vector3(side, -0.2, 0), beam + Vector3(side, 3.0, 0), 0.08, 0.07, 7, BuildingParts.OLD_LOG)
+	sketch.stick(beam + Vector3(-3.3, 2.95, 0), beam + Vector3(3.3, 2.95, 0), 0.06, 0.06, 7, BuildingParts.OLD_LOG)
+	for i: int in 5:
+		var thing := HangingTarget.new()
+		thing.kind = [HangingTarget.Kind.JUG, HangingTarget.Kind.SACK, HangingTarget.Kind.JUG, HangingTarget.Kind.BELL, HangingTarget.Kind.JUG][i]
+		thing.cord = [0.7, 0.5, 1.1, 0.6, 0.8][i]
+		thing.position = beam + Vector3(-2.2 + i * 1.1, 2.9, 0)
+		add_child(thing)
 	BuildingParts.add_mesh(self, sketch)
+
+
+## Three boards for the three ways of shooting; the first one is the usual.
+func _bow_boards() -> void:
+	for i: int in BowWay.ALL.size():
+		var way: BowWay = BowWay.get_way(BowWay.ALL[i])
+		_station(StringName("bow_" + way.id), Vector2(8.0 + i * 3.4, -9.0), 20.0, way.title, "Take the bow this way", func() -> void:
+			BowWay.choose(way.id)
+			_shoot(false)
+			Prompt.tell(tr(way.title) + "\n" + tr(way.says), 4.0))
 
 
 func _target(at: Vector3, swing: float) -> void:
@@ -127,7 +176,7 @@ func _target(at: Vector3, swing: float) -> void:
 		if points == 4:
 			Lines.say("bow_gold", 2.6)
 		else:
-			Prompt.tell("%d of 4" % points, 1.4))
+			Prompt.tell(tr("%d of 4") % points, 1.4))
 	add_child(disc)
 
 
@@ -189,8 +238,18 @@ func _drink(thing: StringName) -> void:
 
 ## No hint while the player already steers, dives or rides.
 func only_on_foot(spot: Interactable) -> void:
-	get_tree().process_frame.connect(func() -> void:
+	var watch: Callable = func() -> void:
 		var free: bool = player() == null or player().other_way == null
 		if free and not spot.enabled:
 			spot.start_cooling()
-		spot.enabled = free)
+		spot.enabled = free
+	var frames: Signal = get_tree().process_frame
+	frames.connect(watch)
+	spot.tree_exiting.connect(func() -> void: frames.disconnect(watch))
+
+
+## Arriving through the clouds, the player comes some frames after the ground.
+func when_player_is_here(what: Callable) -> void:
+	while player() == null or not player().is_node_ready():
+		await get_tree().process_frame
+	what.call(player())

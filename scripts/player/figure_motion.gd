@@ -45,9 +45,13 @@ var talking: float = 0.0
 ## Standing the knees are almost straight, metres higher than in a walk.
 const STAND_TALL: float = 0.022
 ## Resting face: how far the lids are closed, how much of a smile stays, and how far eyes wander (radians).
-const LIDS: float = 0.12
-const REST_SMILE: float = 0.30
+const LIDS: float = 0.05
+const REST_SMILE: float = 0.15
 const GLANCE := Vector2(0.30, 0.10)
+## How far in front of the ankle a long skirt falls when the knee is up, metres.
+const HEM_AHEAD: float = 0.13
+## At rest eyes look a little past you, radians.
+const PAST := Vector2(0.09, -0.025)
 ## The breastbone goes ahead of the belly, radians.
 const CHEST_OUT: float = 0.045
 var stoop: float = 0.0
@@ -80,6 +84,11 @@ var drunk: float = 0.0
 ## seconds for endless ones) and the height of an edge over the feet at its start.
 var act: StringName = &""
 var act_time: float = 0.0
+## Being hit: SwordPlay.Cut the blow came with, -1 = no side; 1 = a light one.
+var act_side: int = -1
+var act_force: float = 1.0
+## Weight in one hand pulls the body: -1 left, 1 right.
+var burden: float = 0.0
 var act_height: float = 1.0
 ## The pose for act &"given".
 var given := GivenPose.new()
@@ -87,6 +96,10 @@ var given := GivenPose.new()
 var seated: RestPose
 ## Shoulders against hips, radians, positive = to the left.
 var twist: float = 0.0
+## Share of it that the hips turn, too.
+var twist_hips: float = 0.15
+## A step into a blow.
+var lunge := FigureLunge.new()
 ## Handles for the left and the right hand in the figure's own space: along y,
 ## thumb towards +y. Weights: x = left, y = right.
 var grips: Array[Transform3D] = []
@@ -102,6 +115,13 @@ var mouth_open: float = 0.0
 var smile: float = 0.0
 var frown: float = 0.0
 var raised: float = 0.0
+var sad: float = 0.0
+## Eyes that smile: 0.4 = narrowed, 1 = closed in a soft bow.
+var joy: float = 0.0
+## One brow up, the other down.
+var doubt: float = 0.0
+## What the face shows; set through Figure.feel().
+var feeling := FigureFeeling.new()
 ## 0-1: glad to see somebody who is near; smiles and lifts the brows.
 var warmth: float = 0.0
 ## Posed trunk, for the hands.
@@ -124,6 +144,7 @@ var _head := Quaternion.IDENTITY
 var _look := Follower.new(1.1, 0.85)
 var _eyes := Vector2.ZERO
 var _eye_goal := Vector2.ZERO
+var _was_warm: bool = false
 var _next_blink: float = 2.0
 var _next_glance: float = 1.0
 var _greeting: float = 0.0
@@ -158,7 +179,7 @@ func _init(bones: Skeleton3D, random_seed: int) -> void:
 
 func advance(delta: float) -> void:
 	time += delta
-	feet.place = _bones.global_transform
+	feet.place = Ahead.placed(_bones)
 	feet.inside = feet.place.affine_inverse()
 	var local: Vector3 = feet.inside.basis * velocity
 	feet.velocity = Vector3(local.x, 0, local.z) if not sitting else Vector3.ZERO
@@ -169,6 +190,7 @@ func advance(delta: float) -> void:
 	_low = lerpf(_low, crouch, 1.0 - exp(-9.0 * delta))
 	_dizzy = lerpf(_dizzy, drunk, 1.0 - exp(-3.0 * delta))
 	_acts.prepare(delta)
+	lunge.advance(delta)
 	_update_face(delta)
 	if _acts.whole():
 		moving = 0.0
@@ -210,9 +232,29 @@ func hand_place(i: int) -> Transform3D:
 	return _grips.place(i)
 
 
+## How far along a shaft a hand can hold it: at most `wanted` metres from the
+## other hand, nearer when the arm would not reach.
+func along(i: int, shaft: Transform3D, wanted: float) -> float:
+	var collar: int = FigureRig.COLLAR_L if i == 0 else FigureRig.COLLAR_R
+	var shoulder: Vector3 = _bones.transform * (chest * (FigureRig.offset(collar) + FigureRig.offset(collar + 1)))
+	var best: float = wanted
+	var least: float = INF
+	var at: float = wanted
+	while at > -0.30:
+		var far: float = (shaft.origin + shaft.basis.y * at).distance_to(shoulder)
+		if far <= FigureGrips.REACH:
+			return at
+		if far < least:
+			least = far
+			best = at
+		# Past the other hand it may go on behind it.
+		at = -0.12 if at > 0.12 and at - 0.02 <= 0.12 else at - 0.02
+	return best
+
+
 ## Take over all values at once, after a jump to another place.
 func settle() -> void:
-	feet.place = _bones.global_transform
+	feet.place = Ahead.placed(_bones)
 	feet.inside = feet.place.affine_inverse()
 	feet.stand_still()
 	_look.set_to(Vector3(look_at.x, look_at.y, 0) * look_weight)
@@ -246,6 +288,8 @@ func let_go() -> void:
 
 ## Eyes never rest: small jumps, now and then a look aside, then back.
 func _glance(delta: float) -> void:
+	if feeling.is_dead():
+		return
 	_next_glance -= delta
 	if _next_glance > 0.0:
 		return
@@ -260,18 +304,35 @@ func _glance(delta: float) -> void:
 
 func _update_face(delta: float) -> void:
 	_glance(delta)
+	feeling.advance(delta)
 	_greeting = lerpf(_greeting, warmth * (1.0 - strain), 1.0 - exp(-2.2 * delta))
 	_next_blink -= delta
 	# Lids close faster than they open.
 	blink = clampf(1.0 - (_next_blink / 0.06 if _next_blink > 0.0 else -_next_blink / 0.14), 0.0, 1.0)
 	if _next_blink < -0.14:
 		_next_blink = _rng.randf_range(1.8, 6.0) if _rng.randf() > 0.15 else 0.12
-	blink = maxf(blink, LIDS + 0.28 * _dizzy + 0.03 * _habit.y + 0.22 * smoothstep(5.0, 12.0, wind.length()) + 0.12 * strain)
+	blink = maxf(blink, feeling.mixed("lids", LIDS) + 0.28 * _dizzy + 0.03 * _habit.y + 0.22 * smoothstep(5.0, 12.0, wind.length()) + 0.12 * strain)
+	# The upper lid follows the eye down and up; a smile narrows it a little.
+	blink = clampf(blink - _eyes.y * (0.9 if _eyes.y < 0.0 else 0.35) + 0.04 * maxf(smile, 0.0), minf(feeling.mixed("lids", 0.0), 0.0), 1.0)
 	var voice: float = maxf(sin(time * 9.0) * 0.6 + sin(time * 14.3 + 1.0) * 0.4, 0.0) * smoothstep(-0.2, 0.3, sin(time * 1.3 + _habit.x * 3.0))
-	mouth_open = lerpf(mouth_open, maxf(talking * voice * 0.55, smoothstep(0.35, 1.0, strain) * (0.40 + 0.12 * sin(time * 4.6))), 1.0 - exp(-18.0 * delta))
-	smile = lerpf(smile, maxf(0.55 * talking * smoothstep(0.2, 0.9, sin(time * 0.31 + _habit.y * 3.0)), maxf(REST_SMILE + 0.07 * _habit.z, (0.72 + 0.12 * _habit.z) * _greeting)), 1.0 - exp(-4.0 * delta))
-	frown = lerpf(frown, maxf(maxf(0.75 * strain, 0.6 * cold), 0.8 * smoothstep(6.0, 13.0, wind.length())), 1.0 - exp(-3.0 * delta))
-	raised = lerpf(raised, 0.22 * _greeting + talking * smoothstep(0.55, 1.0, sin(time * 0.9 + _habit.w * 3.0)) * 0.7, 1.0 - exp(-7.0 * delta))
+	mouth_open = lerpf(mouth_open, maxf(feeling.mixed("open", 0.0), maxf(talking * voice * 0.55, smoothstep(0.35, 1.0, strain) * (0.40 + 0.12 * sin(time * 4.6)))), 1.0 - exp(-18.0 * delta))
+	smile = lerpf(smile, lerpf(feeling.mixed("smile", maxf(0.55 * talking * smoothstep(0.2, 0.9, sin(time * 0.31 + _habit.y * 3.0)), REST_SMILE + 0.07 * _habit.z)), 1.0, feeling.mouth_smiles()), 1.0 - exp(-12.0 * delta))
+	frown = lerpf(frown, maxf(feeling.mixed("frown", 0.0), maxf(maxf(0.75 * strain, 0.6 * cold), 0.8 * smoothstep(6.0, 13.0, wind.length()))), 1.0 - exp(-3.0 * delta))
+	raised = lerpf(raised, feeling.mixed("raised", 0.22 * _greeting) + talking * smoothstep(0.55, 1.0, sin(time * 0.9 + _habit.w * 3.0)) * 0.7, 1.0 - exp(-7.0 * delta))
+	sad = feeling.mixed("sad", 0.0)
+	doubt = feeling.mixed("doubt", 0.0)
+	# A greeting is one short smile, the eyes first.
+	if warmth > 0.5 and not _was_warm:
+		feeling.beam()
+	_was_warm = warmth > 0.5 or (_was_warm and warmth > 0.2)
+	joy = maxf(feeling.mixed("half", 0.0), feeling.eyes_smile())
+	blink *= 1.0 - joy
+	if feeling.is_dead():
+		# Nothing in this face moves by itself any more.
+		blink = feeling.mixed("lids", LIDS)
+		mouth_open = feeling.mixed("open", 0.0)
+		_eye_goal = Vector2(0.0, 0.10)
+		joy = 0.0
 
 
 func _move_trunk(delta: float) -> void:
@@ -310,11 +371,11 @@ func _move_trunk(delta: float) -> void:
 	var goal: float = -(0.025 + 0.025 * smoothstep(0.05, 0.25, absf(slope.x))) * moving * forward - 0.52 * _low - 0.10 * _dizzy - 0.15 * run - clampf(slope.x, -0.5, 0.8) * lerpf(0.05, 0.30, moving) - strain * 0.13 - stoop * 0.46 - cold * 0.10
 	goal -= clampf(-wind.y, -7.0, 16.0) * 0.014 + smoothstep(0.3, 0.9, water) * 0.06
 	lean = lerpf(lean, goal, 1.0 - exp(-6.0 * delta))
-	var bend: float = lean + _weight.value.x + 0.11 * reel.x - _grips.lean.x
-	var bank: float = _weight.value.y + wind.x * 0.008 + 0.008 * _habit.y + 0.12 * reel.y + _grips.lean.z * 0.5 - _acts.lean_aside
+	var bend: float = lean + _weight.value.x + 0.11 * reel.x - _grips.lean.x + lunge.bend()
+	var bank: float = _weight.value.y + wind.x * 0.008 + 0.008 * _habit.y + 0.12 * reel.y + _grips.lean.z * 0.5 - _acts.lean_aside + 0.045 * burden + lunge.bank()
 
 	# Pelvis: turns with the leading leg, sinks on the side of the swinging one.
-	var hip_yaw: float = -cos(phase + 0.10) * lerpf(0.125, 0.15, run) * pace * forward + rest * 0.05 + twist * 0.15 + _acts.yaw * 0.4
+	var hip_yaw: float = -cos(phase + 0.10) * lerpf(0.125, 0.15, run) * pace * forward + rest * 0.05 + twist * twist_hips + _acts.yaw * 0.4
 	var hip_roll: float = -cos(phase - TAU * 0.16) * lerpf(0.075, 0.060, run) * pace - rest * 0.075
 	var hip_tilt: float = 0.022 * cos(2.0 * phase - 0.8) * pace
 	if sitting:
@@ -327,9 +388,10 @@ func _move_trunk(delta: float) -> void:
 	if handles.size() == 2:
 		row = clampf(((handles[0].z + handles[1].z) * 0.5 + 0.42) * 1.35, -0.62, 0.20)
 	var hips := Quaternion(Vector3.UP, hip_yaw) * Quaternion(Vector3.BACK, hip_roll + bank) * Quaternion(Vector3.RIGHT, bend * 0.55 + hip_tilt + _crouch.value.x * 1.1 + row * 0.55)
-	high = _over_feet(high - _acts.sink, delta)
+	high = _over_feet(high - _acts.sink, delta) - lunge.sink()
 	# A leaning body keeps its weight over the feet.
 	ahead += -sin(bend) * -0.05 * (1.0 - run) - _crouch.value.x * 0.18 - _weight.value.x * 0.10 + 0.09 * _low
+	ahead -= lunge.shift()
 	pelvis = Transform3D(Basis(hips), Vector3(sway, 0, ahead) + Vector3.UP * high)
 	pelvis.origin -= pelvis.basis * Vector3(0, -0.03, 0)
 	_bones.set_bone_pose_position(FigureRig.HIPS, pelvis.origin)
@@ -339,12 +401,13 @@ func _move_trunk(delta: float) -> void:
 	var look: Vector3 = _look.follow(_wanted_look(), delta) if not simple else _wanted_look()
 	var against := Vector3(cos(phase - 0.25) * lerpf(0.105, 0.17, run) * pace * forward + twist + _grips.lean.y + _acts.yaw + 0.10 * reel.z + look.x * lerpf(0.22, 0.12, moving) + clampf(turning, -3.0, 3.0) * 0.045 * moving,
 		hip_roll * -0.55 - rest * 0.02 + 0.10 * reel.y + _grips.lean.z * 0.5, 0.0)
-	_trunk.rate = lerpf(2.6, 1.3, _dizzy)
+	# In a blow the shoulders pull the arms, not the other way round.
+	_trunk.rate = lerpf(lerpf(2.6, 1.3, _dizzy), 9.0, lunge.share)
 	_trunk.damping = lerpf(0.72, 0.42, _dizzy)
 	var chest_turn: Vector3 = _trunk.follow(against, delta) if not simple else against
 	var yaw: float = chest_turn.x - hip_yaw
-	var spine := Quaternion(Vector3.UP, yaw * 0.42) * Quaternion(Vector3.BACK, (chest_turn.y - hip_roll) * 0.5) * Quaternion(Vector3.RIGHT, (bend - _acts.bend) * 0.28 - hip_tilt + row * 0.45 + _crouch.value.x * 0.8)
-	var ribs := Quaternion(Vector3.UP, yaw * 0.58) * Quaternion(Vector3.BACK, (chest_turn.y - hip_roll) * 0.5) * Quaternion(Vector3.RIGHT, (bend - _acts.bend * 2.0) * 0.17 - stoop * 0.12 + CHEST_OUT * (1.0 - stoop) * (1.0 - _low) + breath * lerpf(0.007, 0.028, strain) + _crouch.value.x * 0.5 + look.y * 0.10)
+	var spine := Quaternion(Vector3.UP, yaw * 0.42) * Quaternion(Vector3.BACK, (chest_turn.y - hip_roll) * 0.5) * Quaternion(Vector3.RIGHT, (bend - _acts.bend - lunge.curl()) * 0.28 - hip_tilt + row * 0.45 + _crouch.value.x * 0.8)
+	var ribs := Quaternion(Vector3.UP, yaw * 0.58) * Quaternion(Vector3.BACK, (chest_turn.y - hip_roll) * 0.5) * Quaternion(Vector3.RIGHT, (bend - _acts.bend * 2.0 - lunge.curl() * 2.0) * 0.17 - stoop * 0.12 - feeling.mixed("bend", 0.0) + CHEST_OUT * (1.0 - stoop) * (1.0 - _low) + breath * lerpf(0.007, 0.028, strain) + _crouch.value.x * 0.5 + look.y * 0.10)
 	turn(FigureRig.SPINE, spine)
 	turn(FigureRig.CHEST, ribs)
 	chest = pelvis * Transform3D(Basis(spine), FigureRig.offset(FigureRig.SPINE)) * Transform3D(Basis(ribs), FigureRig.offset(FigureRig.CHEST))
@@ -397,11 +460,18 @@ func _move_head(trunk: Quaternion, look: Vector3, rest: float, bank: float, brea
 	_head = neck.inverse() * local
 	set_head(neck, _head)
 	# The eyes are there first, the head comes after.
-	var gaze: Vector2 = Vector2(_look_goal.x - look.x, _look_goal.y - look.y) + _eye_goal
+	var gaze: Vector2 = Vector2(_look_goal.x - look.x, _look_goal.y - look.y) + _eye_goal + Vector2(signf(_habit.w) * PAST.x, PAST.y) * (1.0 - look_weight)
 	_eyes = _eyes.lerp(gaze.clamp(Vector2(-0.52, -0.35), Vector2(0.52, 0.30)), 0.55)
 	var eyes := Quaternion(Vector3.UP, _eyes.x) * Quaternion(Vector3.RIGHT, _eyes.y)
-	turn(FigureRig.EYE_L, eyes)
-	turn(FigureRig.EYE_R, eyes)
+	# Both turn a little towards somebody near.
+	var nearer: float = lerpf(0.004, 0.0175, look_weight)
+	turn(FigureRig.EYE_L, Quaternion(Vector3.UP, -nearer) * eyes)
+	turn(FigureRig.EYE_R, Quaternion(Vector3.UP, nearer) * eyes)
+
+
+## Turn of the eyes to the left and up, radians.
+func eye_turn() -> Vector2:
+	return _eyes
 
 
 func set_head(neck: Quaternion, head: Quaternion) -> void:
@@ -424,7 +494,7 @@ func _wanted_look() -> Vector3:
 	# In a curve people look where they will be.
 	wanted.x += clampf(turning, -3.5, 3.5) * 0.16
 	wanted = _hands.guide_look(wanted)
-	wanted.y -= smoothstep(8.0, 14.0, -wind.y) * 0.26 + stoop * 0.02 + 0.10 * moving * (snow + clampf(-slope.x, 0.0, 0.6)) + 0.12 * cold
+	wanted.y -= smoothstep(8.0, 14.0, -wind.y) * 0.26 + stoop * 0.02 + 0.10 * moving * (snow + clampf(-slope.x, 0.0, 0.6)) + 0.12 * cold + feeling.mixed("head", 0.0) + feeling.shaking()
 	_look_goal = wanted
 	return Vector3(wanted.x, wanted.y, 0.0)
 
@@ -438,7 +508,15 @@ func _move_legs(delta: float) -> void:
 	feet.step_on(delta, joints, rising)
 	for i: int in 2:
 		var foot: FigureFeet.Foot = feet.feet[i]
+		var gait: Array = [foot.ankle, foot.tilt, foot.yaw, foot.toes]
+		lunge.leg(i, foot, feet)
 		place_leg(i, hips, foot.ankle, foot.tilt, foot.yaw, foot.toes)
+		if lunge.share > 0.0:
+			# Below it the usual steps go on.
+			foot.ankle = gait[0]
+			foot.tilt = gait[1]
+			foot.yaw = gait[2]
+			foot.toes = gait[3]
 
 
 func _sit(hips: Basis) -> void:
@@ -553,10 +631,12 @@ func _move_things(delta: float) -> void:
 func _move_skirt(delta: float) -> void:
 	var needs: Array[float] = [0.0, 0.0, 0.0, 0.0]
 	var upright: Basis = pelvis.basis.transposed()
+	var ankles: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 	for i: int in 2:
 		var thigh: int = FigureRig.THIGH_L if i == 0 else FigureRig.THIGH_R
 		var knee: Vector3 = FigureRig.offset(thigh) + Basis(_bones.get_bone_pose_rotation(thigh)) * FigureRig.offset(thigh + 1)
 		var ankle: Vector3 = upright * (feet.feet[i].ankle - pelvis.origin)
+		ankles[i] = ankle
 		for p: Vector3 in [knee, ankle]:
 			var front: Vector3 = p - FigureRig.offset(FigureRig.SKIRT_FL)
 			var back: Vector3 = p - FigureRig.offset(FigureRig.SKIRT_BL)
@@ -566,6 +646,9 @@ func _move_skirt(delta: float) -> void:
 			var shin: Vector3 = (ankle - knee).normalized()
 			var heel: Vector3 = ankle + shin * HEEL.y + shin.cross(Vector3.RIGHT) * HEEL.x - FigureRig.offset(FigureRig.SKIRT_BL)
 			needs[2 + i] = maxf(needs[2 + i], atan2(heel.z, -heel.y))
+	if long_skirt:  # a raised knee is round and needs more room
+		for i: int in 2:
+			needs[i] += 0.07 * smoothstep(0.6, 1.1, needs[i])
 	var hang: float = -pelvis.basis.get_euler().x
 	var swing: Vector3 = _skirt.follow(Vector3(_weight.value.x * -1.2 + wind.y * 0.02 + feet.speed * 0.02, turning * -0.05 + 0.05 * cos(feet.phase - 0.9) * moving + wind.x * 0.02, 0.0), delta)
 	for k: int in 4:
@@ -578,3 +661,9 @@ func _move_skirt(delta: float) -> void:
 		var free: float = hang - swing.x
 		way = maxf(way, free) if k < 2 else minf(way, free)
 		turn(FigureRig.SKIRT_FL + k, Quaternion(Vector3.RIGHT, way) * Quaternion(Vector3.BACK, swing.y))
+		if long_skirt and k < 2:
+			# Over a raised knee the cloth falls down again, in front of the shin.
+			var bend: Vector3 = FigureRig.offset(FigureRig.SKIRT_FL + k) + Quaternion(Vector3.RIGHT, way) * FigureRig.offset(FigureRig.HEM_L + k)
+			var down: Vector3 = ankles[k] - bend
+			var fall: float = maxf(atan2(HEM_AHEAD - down.z, maxf(-down.y, 0.05)), hang)
+			turn(FigureRig.HEM_L + k, Quaternion(Vector3.RIGHT, minf(fall - way, 0.0) * smoothstep(0.55, 1.0, way)))

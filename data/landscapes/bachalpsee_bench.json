@@ -1,0 +1,25 @@
+{
+ "id": "bachalpsee_bench",
+ "kind": "bench",
+ "name": "Bachalpsee",
+ "name_de": "Bachalpsee",
+ "under": "2280 m, above Grindelwald",
+ "under_de": "2280 m, ob Grindelwald",
+ "text": "Every photograph shows the Schreckhorn twice. The one in the water is easier to climb and just as cold.",
+ "text_de": "Auf jedem Foto steht das Schreckhorn zweimal. Das im Wasser ist leichter zu besteigen und genauso kalt.",
+ "middle": [644554, 169064],
+ "region": "bachalpsee_2025",
+ "year": 2025,
+ "season": "summer",
+ "hour": 7.67,
+ "weather": "clear",
+ "scene": "res://scenes/landscape_bench.tscn",
+ "minutes": 5,
+ "status": 1,
+ "look": {"turn": 143, "down": 3, "back": 3.6, "aside": 0.9},
+ "moods": [
+  {"name": "Mirror morning", "name_de": "Morgen im Spiegel", "season": "summer", "hour": 7.67, "weather": "clear", "wind": 0.15},
+  {"name": "Last light on the peaks", "name_de": "Letztes Licht auf den Gipfeln", "season": "summer", "hour": 19.8, "weather": "clear", "wind": 0.6},
+  {"name": "Passing clouds", "name_de": "Ziehende Wolken", "season": "summer", "hour": 14.0, "weather": "broken_layers"},
+  {"name": "Midday", "name_de": "Mittag", "season": "summer", "hour": 11.5, "weather": "fair"}]
+}

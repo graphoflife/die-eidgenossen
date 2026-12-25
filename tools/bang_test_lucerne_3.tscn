@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/bang_test.gd" id="1"]
+
+[node name="BangTest" type="Node"]
+script = ExtResource("1")
+place = &"lucerne_1478"
+spots = Array[Vector2]([Vector2(66, 72), Vector2(-101, 7), Vector2(450, 200)])
+part = 2
+parts = 3

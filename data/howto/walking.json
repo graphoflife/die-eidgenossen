@@ -1,0 +1,6 @@
+[
+ {"id": "walking", "group": "move", "order": 10, "title": "On foot", "title_de": "Zu Fuss",
+  "text": "Go wherever you like. You never get tired.", "text_de": "Geh, wohin du willst. Müde wirst du nie.",
+  "buttons": [[["move_forward", "move_left", "move_back", "move_right"], "walk", "gehen"], [["run"], "run", "rennen"], [["jump"], "jump", "springen"]],
+  "pictures": [], "per_second": 6, "reviewed": false}
+]

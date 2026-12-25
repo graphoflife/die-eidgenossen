@@ -10,6 +10,10 @@ extends Node3D
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	if beside_road >= 0.0:
 		_step_aside()
 	position.y = TerrainShape.shared().height_at(position.x, position.z)

@@ -25,7 +25,7 @@ func _ready() -> void:
 	Engine.physics_ticks_per_second = int(60 * TIME_SCALE)
 	Engine.max_physics_steps_per_frame = 30
 	await _wait(1.0)
-	var parts: Dictionary = {&"skis": _test_skis, &"water": _test_water, &"ship": _test_ship, &"landing": _test_landing, &"horse": _test_horse}
+	var parts: Dictionary = {&"skis": _test_skis, &"sledge": _test_sledge, &"sledge_loads": _test_sledge_loads, &"sledge_moves": _test_sledge_moves, &"water": _test_water, &"ship": _test_ship, &"landing": _test_landing, &"horse": _test_horse}
 	await (parts[part] as Callable).call()
 	print("moves test %s: %d failure(s)" % [part, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
@@ -132,9 +132,182 @@ func _ski(at: Vector2, yaw: float, speed: float = 0.0) -> Skiing:
 	return skis
 
 
+# --- Sledge -------------------------------------------------------------------------
+
+## Pieces of the load that arrived last, -1 = none yet.
+var _counted: Array[int] = [-1]
+
+
+func _sledge_yard() -> SledgeYard:
+	Season.use(&"winter")
+	await _wait(0.3)
+	var yard: SledgeYard = _ground.find_children("*", "SledgeYard", true, false)[0]
+	yard.delivered.connect(func(pieces: int, _of: int, _s: float) -> void: _counted[0] = pieces)
+	return yard
+
+
+func _test_sledge() -> void:
+	var yard: SledgeYard = await _sledge_yard()
+	var counted: Array[int] = _counted
+
+	# Careful with hay: everything arrives.
+	yard.start(HornSledge.Load.HAY)
+	_deepest = 0.0
+	var ride: Sledging = yard.ride
+	var seen: Dictionary[StringName, bool] = {}
+	ride.did.connect(func(what: StringName) -> void: seen[what] = true)
+	var seconds: float = await _drive(yard, 4.7, 120.0)
+	_check("a careful driver brings all the hay", counted[0] == 4, "%d of 4 after %.0f s, on one runner %.1f s, did %s" % [counted[0], seconds, ride.one_runner, ", ".join(seen.keys())])
+	_check("never through the ground", _deepest < 0.25, "%.2f m" % _deepest)
+	counted[0] = -1
+
+	# The same without heels: the hay goes over.
+	yard.start(HornSledge.Load.HAY)
+	ride = yard.ride
+	seconds = await _drive(yard, 30.0, 60.0)
+	_check("a careless one tips over", counted[0] < 4 and ride.sledge.pieces.size() < 4, "%d of 4, fastest %.1f m/s" % [ride.sledge.pieces.size(), _fastest])
+	await _until(func() -> bool: return ride.state in [Sledging.State.FOOT, Sledging.State.RIDE], 12.0)
+	_check("and gets up again", ride.state in [Sledging.State.FOOT, Sledging.State.RIDE] and absf(ride.tilt) < 0.2, "")
+
+
+func _test_sledge_loads() -> void:
+	var yard: SledgeYard = await _sledge_yard()
+	var counted: Array[int] = _counted
+	# An empty sledge may be driven quicker than hay.
+	yard.start(HornSledge.Load.EMPTY)
+	var quick: float = await _drive(yard, 8.0, 120.0)
+	_check("an empty one is quicker", counted[0] == 0 and quick < 90.0, "%.0f s, %.1f s on one runner" % [quick, yard.ride.one_runner])
+	counted[0] = -1
+	yard.start(HornSledge.Load.WOOD)
+	quick = await _drive(yard, 5.0, 120.0)
+	_check("the logs arrive, too", counted[0] == 5, "%d of 5 after %.0f s" % [counted[0], quick])
+
+	# Way to stop on the steepest part.
+	var ride: Sledging
+	var ways: Array[float] = []
+	for load: HornSledge.Load in [HornSledge.Load.EMPTY, HornSledge.Load.WOOD]:
+		ride = await _sledge(load, Vector2(54, -222), 5.0)
+		var from: Vector3 = _player.global_position
+		Input.action_press(&"move_back")
+		await _until(func() -> bool: return ride.speed < 0.6, 8.0)
+		_release()
+		ways.append(_player.global_position.distance_to(from))
+	_check("logs push, an empty sledge does not", ways[1] > ways[0] * 1.5, "%.0f m against %.0f m" % [ways[1], ways[0]])
+
+
+func _test_sledge_moves() -> void:
+	var yard: SledgeYard = await _sledge_yard()
+	# Saved by steering out.
+	var saved: Array[bool] = [false]
+	var ride: Sledging = await _sledge(HornSledge.Load.HAY, SledgeRun.at(222.0), 8.0)
+	ride.did.connect(func(what: StringName) -> void: saved[0] = saved[0] or what == &"saved")
+	Input.action_press(&"move_right")
+	await _until(func() -> bool: return absf(ride.tilt) > 0.09, 4.0)
+	var lifted: float = ride.tilt
+	_release()
+	Input.action_press(&"move_left", 0.7)
+	await _wait(0.7)
+	_release()
+	await _wait(1.5)
+	_check("one runner in the air can be saved", lifted < -0.05 and saved[0] and ride.sledge.pieces.size() == 4, "leaned %.2f, %d of 4 left" % [lifted, ride.sledge.pieces.size()])
+
+	# The weight inside lets it bear more.
+	var leans: Array[float] = []
+	for hang: bool in [false, true]:
+		ride = await _sledge(HornSledge.Load.HAY, SledgeRun.at(222.0), 6.6)
+		Input.action_press(&"move_right")
+		if hang:
+			Input.action_press(&"run")
+		var most: float = 0.0
+		for i: int in 160:
+			await get_tree().physics_frame
+			most = maxf(most, absf(ride.tilt))
+		_release()
+		leans.append(most)
+	_check("throwing the weight inside holds it down", leans[1] < leans[0] * 0.6 and leans[0] > 0.02, "%.2f against %.2f" % [leans[1], leans[0]])
+
+	# Over an edge.
+	ride = await _sledge(HornSledge.Load.EMPTY, SledgeRun.at(98.0), 8.5, atan2(SledgeRun.at(98.0).x - SledgeRun.at(108.0).x, -10.0))
+	var longest: Array[float] = [0.0]
+	await _until(func() -> bool:
+		longest[0] = maxf(longest[0], ride.air_time)
+		return _player.global_position.z > SledgeRun.at(125.0).y, 5.0)
+	_check("jumps over an edge", longest[0] > 0.12 and longest[0] < 1.5, "%.2f s in the air" % longest[0])
+
+	# Wall, letting go, taking up again.
+	var wall := StaticBody3D.new()
+	BuildingParts.add_box(wall, Vector3.ZERO, Vector3(12, 6, 0.5))
+	add_child(wall)
+	wall.global_position = TerrainShape.shared().on_ground(Vector2(70, -290))
+	ride = await _sledge(HornSledge.Load.WOOD, Vector2(70, -310), 7.0)
+	await _wait(4.0)
+	_check("a wall stops it", _player.global_position.z < -290.0 and ride.sledge.pieces.size() == 3, "z %.1f, %d logs left" % [_player.global_position.z, ride.sledge.pieces.size()])
+	wall.queue_free()
+	yard.start(HornSledge.Load.WOOD)
+	await _wait(0.4)
+	await _tap(&"put_away")
+	_check("lets go of the horns", _player.other_way == null, "")
+	Input.action_press(&"move_forward")
+	await _wait(0.4)
+	_release()
+	await _wait(0.5)
+	await _tap(&"interact")
+	await _wait(0.2)
+	_check("and takes them again", _player.other_way is Sledging, "%.1f m from it" % _player.global_position.distance_to(yard.ride_sledge.global_position))
+	_player.on_foot()
+	Input.action_press(&"move_back")
+	await _wait(1.0)
+	_release()
+	_check("and walks", _player.velocity.length() > 0.8, "%.1f m/s" % _player.velocity.length())
+
+
+func _sledge(load: HornSledge.Load, at: Vector2, speed: float, yaw: float = PI) -> Sledging:
+	await _place(at, yaw)
+	var ride := Sledging.new(HornSledge.new(load))
+	_player.go_by(ride)
+	_player.velocity = OtherWay.heading(yaw) * speed
+	ride.speed = speed
+	ride.seat = 1.0
+	ride.state = Sledging.State.RIDE
+	_fastest = 0.0
+	return ride
+
+
+## Follows the way like a person: looks ahead, steers with short presses, and
+## puts the heels down above `most` m/s. Returns the seconds it took.
+func _drive(yard: SledgeYard, most: float, longest: float) -> float:
+	var ride: Sledging = yard.ride
+	var done: Array[bool] = [false]
+	yard.delivered.connect(func(_a: int, _b: int, _c: float) -> void: done[0] = true, CONNECT_ONE_SHOT)
+	_fastest = 0.0
+	var seconds: float = 0.0
+	while not done[0] and seconds < longest:
+		await get_tree().physics_frame
+		seconds += 1.0 / 60.0
+		if most > 20.0 and ride.state == Sledging.State.TIPPED:
+			break
+		var at: Vector3 = _player.global_position
+		var down: float = at.z - SnowSlope.TOP.y
+		var to: Vector2 = SledgeRun.at(down + 5.0 + 0.5 * maxf(ride.speed, 0.0)) if down < SledgeRun.TO - 6.0 else yard.goal()
+		var turn: float = angle_difference(ride.yaw, atan2(-(to.x - at.x), -(to.y - at.z)))
+		var steer: float = clampf(-turn * 2.6, -1.0, 1.0)
+		# Careful people throw their weight into the bend in time.
+		var hangs: bool = most < 20.0 and absf(ride.push_over) > ride.bears * 0.7
+		var fast: bool = ride.speed > most or down > SledgeRun.TO - 4.0 and ride.speed > 1.4
+		for action: Array in [[&"move_right", steer], [&"move_left", -steer], [&"move_back", 1.0 if fast else 0.0], [&"run", 1.0 if hangs else 0.0], [&"move_forward", 0.0 if fast else 1.0]]:
+			if action[1] > 0.05:
+				Input.action_press(action[0], action[1])
+			else:
+				Input.action_release(action[0])
+	_release()
+	return seconds
+
+
 # --- Water ------------------------------------------------------------------------
 
 func _test_water() -> void:
+	# The realistic version; the playful one has a test of its own, swim_test.
+	Levels.choose(Swimmer.LEVEL, Levels.Kind.REAL)
 	Season.use(&"summer")
 	var shape: TerrainShape = TerrainShape.shared()
 	var surface: float = LakeBay.LEVEL
@@ -323,6 +496,8 @@ func _steer_to(off: float, ahead: float) -> void:
 # --- Horse -------------------------------------------------------------------------
 
 func _test_horse() -> void:
+	# The realistic version; the playful one has a test of its own, ride_test.
+	Levels.choose(Horse.LEVEL, Levels.Kind.REAL)
 	Season.use(&"summer")
 	Weather.jump_to(&"clear")
 	var horse: Horse = find_children("*", "Horse", true, false)[0]

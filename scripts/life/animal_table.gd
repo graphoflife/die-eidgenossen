@@ -6,12 +6,17 @@ extends RefCounted
 const FILE: String = "res://data/animals.json"
 
 static var _lines: Dictionary = {}
+## Parts of a place may be built on several cores at once.
+static var _lock := Mutex.new()
 
 
 static func lines() -> Dictionary:
+	_lock.lock()
 	if _lines.is_empty():
 		_lines = (JSON.parse_string(FileAccess.get_file_as_string(FILE)) as Dictionary).kinds
-	return _lines
+	var found: Dictionary = _lines
+	_lock.unlock()
+	return found
 
 
 static func has(id: StringName) -> bool:

@@ -93,8 +93,8 @@ static func block(sketch: MeshSketch, frame: Transform3D, a: Vector2, b: Vector2
 
 ## Dry-stone wall that follows a bent line and an uneven upper edge. stations =
 ## places along its foot: x = onwards, y = up along the leaning face, z = out.
-## tops = height of the wall at each of them. Large stones lie at the foot,
-## flat ones cover the top. earth = gets the dark filling behind the stones.
+## tops = height of the wall at each of them. Long flat stones in layers, the
+## thick ones at the foot, slabs on the top. earth = gets the dark filling behind the stones.
 static func dry_wall(sketch: MeshSketch, stations: Array[Transform3D], tops: PackedFloat32Array, rng: RandomNumberGenerator, color: Color, earth: MeshSketch) -> void:
 	const BURIED: float = 0.35
 	const BACK: float = 0.55
@@ -116,12 +116,12 @@ static func dry_wall(sketch: MeshSketch, stations: Array[Transform3D], tops: Pac
 	var y: float = -BURIED + 0.1
 	var row: int = 0
 	while y < high:
-		var thick: float = rng.randf_range(0.17, 0.25) + 0.10 * (1.0 - clampf(y / high, 0.0, 1.0))
+		var thick: float = rng.randf_range(0.10, 0.16) + 0.07 * (1.0 - clampf(y / high, 0.0, 1.0))
 		var x: float = -0.04
 		var slant: float = 0.0
 		while x < long:
-			var to: float = minf(x + thick * rng.randf_range(0.9, 2.5), long + 0.04)
-			var next: float = rng.randf_range(-0.22, 0.22) * thick
+			var to: float = minf(x + thick * rng.randf_range(1.6, 5.2), long + 0.04)
+			var next: float = rng.randf_range(-0.16, 0.16) * thick
 			var middle: float = (x + to) * 0.5
 			var index: int = clampi(reached.bsearch(middle) - 1, 0, stations.size() - 2)
 			var share: float = clampf((middle - reached[index]) / maxf(reached[index + 1] - reached[index], 0.001), 0.0, 1.0)
@@ -132,9 +132,9 @@ static func dry_wall(sketch: MeshSketch, stations: Array[Transform3D], tops: Pac
 						Vector2(half - next, _joint(to, y, thick, phase, row)), Vector2(half + next, _joint(to, y + thick, thick, phase, row + 1)),
 						Vector2(rng.randf_range(-0.3, 0.3) * half, _joint(middle, y + thick, thick, phase, row + 1) + rng.randf_range(-0.01, 0.015)), Vector2(-half + slant, _joint(x, y + thick, thick, phase, row + 1))])
 				var frame: Transform3D = stations[index].interpolate_with(stations[index + 1], share)
-				var tilt := Basis.from_euler(Vector3(rng.randf_range(-0.10, 0.10), rng.randf_range(-0.12, 0.12), 0.0))
-				sketch.stone(Transform3D(frame.basis * tilt, frame.origin), _shrunk(outline, 0.008), rng.randf_range(0.07, 0.15), thick * 0.24, tone(color, rng, 0.24), 0.05)
-				if rng.randf() < 0.4:
+				var tilt := Basis.from_euler(Vector3(rng.randf_range(-0.04, 0.04), rng.randf_range(-0.07, 0.07), 0.0))
+				sketch.stone(Transform3D(frame.basis * tilt, frame.origin), _shrunk(outline, 0.005), rng.randf_range(0.07, 0.14), thick * 0.11, tone(color, rng, 0.24), 0.05)
+				if rng.randf() < 0.22:
 					_chip(sketch, frame, outline[2] - Vector2(0.0, 0.01), thick * rng.randf_range(0.18, 0.30), 0.075, tone(color * 0.85, rng, 0.2), rng)
 			x = to
 			slant = next
@@ -143,17 +143,17 @@ static func dry_wall(sketch: MeshSketch, stations: Array[Transform3D], tops: Pac
 	# Flat stones hold the top down.
 	var at: float = 0.1
 	while at < long - 0.05:
-		var wide: float = rng.randf_range(0.34, 0.68)
+		var wide: float = rng.randf_range(0.45, 0.95)
 		var index: int = clampi(reached.bsearch(at + wide * 0.5) - 1, 0, stations.size() - 2)
 		var share: float = clampf((at + wide * 0.5 - reached[index]) / maxf(reached[index + 1] - reached[index], 0.001), 0.0, 1.0)
 		var frame: Transform3D = stations[index].interpolate_with(stations[index + 1], share)
-		var turn: Basis = frame.basis.orthonormalized() * Basis.from_euler(Vector3(rng.randf_range(-0.02, 0.14), rng.randf_range(-0.2, 0.2), rng.randf_range(-0.09, 0.09)))
-		boulder(sketch, Transform3D(turn, frame * Vector3(0, lerpf(tops[index], tops[index + 1], share) + 0.03, -0.12)), Vector3(wide * 1.12, rng.randf_range(0.15, 0.24), rng.randf_range(0.42, 0.56)), rng, tone(color, rng, 0.2))
+		var turn: Basis = frame.basis.orthonormalized() * Basis.from_euler(Vector3(rng.randf_range(-0.02, 0.07), rng.randf_range(-0.12, 0.12), rng.randf_range(-0.04, 0.04)))
+		boulder(sketch, Transform3D(turn, frame * Vector3(0, lerpf(tops[index], tops[index + 1], share) + 0.03, -0.12)), Vector3(wide * 1.12, rng.randf_range(0.09, 0.14), rng.randf_range(0.42, 0.56)), rng, tone(color, rng, 0.2))
 		at += wide
 
 
 static func _joint(x: float, y: float, thick: float, phase: float, row: int) -> float:
-	return y + 0.16 * thick * (sin(x * 2.7 + phase + row * 2.1) + 0.6 * sin(x * 6.1 + phase * 1.7 + row * 4.3))
+	return y + 0.10 * thick * (sin(x * 2.7 + phase + row * 2.1) + 0.6 * sin(x * 6.1 + phase * 1.7 + row * 4.3))
 
 
 ## Flat stone to step on, sunk into the ground. place.y = up.

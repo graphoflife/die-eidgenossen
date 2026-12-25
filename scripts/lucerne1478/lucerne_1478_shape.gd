@@ -114,8 +114,29 @@ func is_town() -> bool:
 	return true
 
 
+## People live here, and with them cats, geese, pigeons and sparrows.
+func has_valley_life() -> bool:
+	return true
+
+
 func houses() -> Array[Dictionary]:
 	return Plan1478.houses()
+
+
+func footprints() -> Array[Array]:
+	var found: Array[Array] = super() + Plan1478.large_buildings()
+	for farm: Array in Plan1478.farms():
+		found.append([farm[1], Vector2(farm[3], farm[4]), deg_to_rad(farm[2])])
+	return found
+
+
+func crossings() -> Array[Array]:
+	var found: Array[Array] = [[Plan1478.bridge("hofbruecke"), 1.8], [Plan1478.bridge("reussbruecke"), 2.5]]
+	if WorldTime.year >= Plan1478.MUSEGG_YEAR:
+		found.append([Plan1478.bridge("spreuerbruecke"), 1.8])
+	if ChapelBridge.stage_of(WorldTime.year) != ChapelBridge.Stage.NONE:
+		found.append([Plan1478.bridge("kapellbruecke"), 1.8])
+	return found
 
 
 func building_distance(x: float, z: float) -> float:

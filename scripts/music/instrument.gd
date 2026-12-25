@@ -18,6 +18,8 @@ var names: Array
 ## True pitch of each note.
 var hz: Array
 var volume_db: float
+## So much more in the player's own ears, to stand beside steps and blows.
+var own_db: float
 ## Distance in metres at which others hear it as loud as recorded.
 var reach: float
 ## How much of it comes back from a rock wall, against its own loudness.
@@ -41,7 +43,7 @@ static func named(which: StringName) -> Instrument:
 	var values: Dictionary = _all[which]
 	var result := Instrument.new()
 	result.id = which
-	for key: String in ["title", "swiss", "from_year", "names", "hz", "volume_db", "reach", "echo_db", "soft_hz", "loud_hz", "breath_seconds", "fade_in", "fade_out", "vibrato_cents"]:
+	for key: String in ["title", "swiss", "from_year", "names", "hz", "volume_db", "own_db", "reach", "echo_db", "soft_hz", "loud_hz", "breath_seconds", "fade_in", "fade_out", "vibrato_cents"]:
 		result.set(key, values[key])
 	result.companion = values.get("companion", "")
 	result.blown = values.way != "plucked"

@@ -1,0 +1,21 @@
+[
+{"id": "way.walk_to_lucerne", "de": "Nach Luzern gehen", "en": "Walk to Lucerne", "reviewed": false},
+{"id": "way.walk_back_to_the_entlebuch", "de": "Zurück ins Entlebuch gehen", "en": "Walk back to the Entlebuch", "reviewed": false},
+{"id": "way.climb_the_pilatus", "de": "Auf den Pilatus steigen", "en": "Climb the Pilatus", "reviewed": false},
+{"id": "way.go_down_to_lucerne", "de": "Hinunter nach Luzern", "en": "Go down to Lucerne", "reviewed": false},
+{"id": "way.walk_to_s_d_km", "de": "Wandern: %s, %d km", "en": "Walk to %s, %d km", "reviewed": false},
+{"id": "way.back_up_the_valley_into_the_entlebuch", "de": "Das Tal hinauf, zurück ins Entlebuch", "en": "Back up the valley, into the Entlebuch", "reviewed": false},
+{"id": "way.down_to_lucerne", "de": "Hinunter nach Luzern", "en": "Down to Lucerne", "reviewed": false},
+{"id": "way.to_the_lab", "de": "Zum Labor", "en": "To the lab", "reviewed": false},
+{"id": "way.to_the_valley", "de": "Zum Tal\nmit der verschütteten Strasse", "en": "To the valley\nwith the closed road", "reviewed": false},
+{"id": "way.to_the_practice_ground", "de": "Zum Übungsplatz", "en": "To the practice ground", "reviewed": false},
+{"id": "way.to_the_meadow", "de": "Zur Wiese", "en": "To the meadow", "reviewed": false},
+{"id": "way.to_rock_and_snow", "de": "Zu Fels und Schnee", "en": "To rock and snow", "reviewed": false},
+{"id": "way.to_the_lake_shore", "de": "Zum Seeufer", "en": "To the lake shore", "reviewed": false},
+{"id": "way.to_the_gorge", "de": "Zur Schlucht", "en": "To the gorge", "reviewed": false},
+{"id": "way.to_the_village_street", "de": "Zur Dorfstrasse", "en": "To the village street", "reviewed": false},
+{"id": "way.to_the_collection", "de": "Zur Sammlung", "en": "To the collection", "reviewed": false},
+{"id": "way.across_the_land", "de": "Quer durchs Land", "en": "Across the land", "reviewed": false},
+{"id": "way.get_into_the_boat", "de": "Ins Boot steigen", "en": "Get into the boat", "reviewed": false},
+{"id": "way.too_far_from_the_shore", "de": "Zu weit vom Ufer weg", "en": "Too far from the shore", "reviewed": false}
+]

@@ -35,6 +35,10 @@ var _body := StaticBody3D.new()
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_rng.seed = 1291
 	add_child(_body)
 	for way: GradedWay in _shape.ways:

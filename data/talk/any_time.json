@@ -1,0 +1,8 @@
+{"last": true, "when": {},
+ "lines": [
+  {"id": "any_1", "speaker": "anyone", "gsw": "Jo?", "de": "Ja?", "en": "Yes?", "feeling": "listening", "audio": null, "reviewed": false},
+  {"id": "any_2", "speaker": "anyone", "gsw": "Du seisch ned vell. Macht nüt.", "de": "Du sagst nicht viel. Macht nichts.", "en": "You don't say much. Never mind.", "feeling": "listening", "audio": null, "reviewed": false},
+  {"id": "any_3", "speaker": "anyone", "gsw": "Schön do, gäll.", "de": "Schön hier, nicht wahr.", "en": "Lovely here, isn't it.", "feeling": "glad", "audio": null, "reviewed": false},
+  {"id": "any_bye", "speaker": "anyone", "gsw": "Adie.", "de": "Adieu.", "en": "Goodbye.", "feeling": "listening", "audio": null, "reviewed": false, "kind": "bye"},
+  {"id": "any_ouch", "speaker": "anyone", "gsw": "Ou!", "de": "Au!", "en": "Ow!", "feeling": "pain", "audio": null, "reviewed": false, "kind": "ouch"}
+]}

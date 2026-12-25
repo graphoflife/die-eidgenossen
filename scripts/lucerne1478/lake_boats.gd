@@ -45,6 +45,10 @@ var _time: float = 0.0
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_rng.seed = 1507
 	for plan: Array in COURSES:
 		_boats.append(_build(plan[0], plan[1], PackedVector2Array(plan[2])))
@@ -116,7 +120,7 @@ func _man(boat: Boat, at: Vector3, turn: float) -> void:
 	man.look = TownPeople.dress(TownPeople.Kind.BOATMAN, _rng)
 	man.animate_itself = false
 	man.motion_seed = _rng.randi()
-	boat.node.add_child(man)
+	Ahead.adopt(boat.node, man)
 	man.position = at
 	man.rotation.y = turn
 	man.settle()

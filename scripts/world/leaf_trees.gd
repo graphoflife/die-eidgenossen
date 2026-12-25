@@ -11,68 +11,135 @@ extends RefCounted
 ## share of the height; boughs; rise = how steeply they climb; twigs per bough;
 ## spray = size of a leafy piece, cell = its part of the pattern; hang = how
 ## far the ends droop; rough = bark (-1 birch); fruit = number.
+## shape = the crown is made of clouds of leaves instead of boughs and sprays, see
+## SHAPES; flat = height of a cloud against the usual one; pieces = bunches of
+## leaves on a cloud as wide as half the crown.
+## Only where a kind needs it: weep = length of the thin twigs that hang straight
+## down from the ends of the boughs; upturn = how far the ends of the boughs bend
+## upwards again; gnarl = how crooked the boughs are; tufts = leaves only at the ends of the twigs, gaps between.
 const KINDS: Dictionary = {
 	beech = {number = 1, seed = 21, high = 12.6, from = 3.0, wide = 3.7, belly = 0.80, trunk = 0.28, trunk_top = 0.80, boughs = 19, rise = 0.75, twigs = 4,
-		spray = 1.18, cell = Vector2(0, 0), hang = 0.10, rough = 0.22, bark = Color(0.265, 0.250, 0.215)},
-	maple = {number = 2, seed = 34, high = 11.4, from = 2.6, wide = 4.6, belly = 0.72, trunk = 0.36, trunk_top = 0.52, boughs = 18, rise = 0.80, twigs = 4,
-		spray = 1.36, cell = Vector2(1, 0), hang = 0.12, rough = 0.75, bark = Color(0.215, 0.180, 0.140)},
+		spray = 1.18, cell = Vector2(0, 0), hang = 0.10, rough = 0.22, bark = Color(0.265, 0.250, 0.215), shape = "dome", flat = 1.00, pieces = 34},
+	maple = {number = 2, seed = 34, high = 12.4, from = 2.6, wide = 4.8, belly = 0.80, trunk = 0.36, trunk_top = 0.52, boughs = 20, rise = 0.95, twigs = 4,
+		spray = 1.36, cell = Vector2(1, 0), hang = 0.12, rough = 0.75, bark = Color(0.215, 0.180, 0.140), shape = "round", flat = 1.00, pieces = 36},
 	alder = {number = 3, seed = 45, high = 10.6, from = 2.0, wide = 2.3, belly = 0.62, trunk = 0.19, trunk_top = 0.95, boughs = 19, rise = 0.55, twigs = 3,
-		spray = 1.02, cell = Vector2(0, 0), hang = 0.12, rough = 0.9, bark = Color(0.135, 0.115, 0.100)},
+		spray = 1.02, cell = Vector2(0, 0), hang = 0.12, rough = 0.9, bark = Color(0.135, 0.115, 0.100), shape = "loose", flat = 1.00, pieces = 22},
 	willow = {number = 4, seed = 52, high = 8.2, from = 1.6, wide = 3.7, belly = 0.70, trunk = 0.42, trunk_top = 0.42, boughs = 17, rise = 1.05, twigs = 4,
-		spray = 1.45, cell = Vector2(0, 1), hang = 0.85, rough = 1.0, bark = Color(0.205, 0.170, 0.120)},
-	cherry = {number = 5, seed = 63, high = 7.2, from = 1.9, wide = 2.9, belly = 0.80, trunk = 0.20, trunk_top = 0.55, boughs = 15, rise = 0.85, twigs = 4,
-		spray = 1.0, cell = Vector2(0, 0), hang = 0.10, rough = 0.45, bark = Color(0.190, 0.115, 0.085), fruit = 34},
-	pear = {number = 6, seed = 71, high = 8.8, from = 2.0, wide = 2.2, belly = 0.66, trunk = 0.21, trunk_top = 0.78, boughs = 16, rise = 1.10, twigs = 3,
-		spray = 0.95, cell = Vector2(0, 0), hang = 0.12, rough = 1.0, bark = Color(0.165, 0.138, 0.110), fruit = 26},
-	apple = {number = 7, seed = 78, high = 5.8, from = 1.7, wide = 3.1, belly = 0.74, trunk = 0.21, trunk_top = 0.38, boughs = 14, rise = 0.55, twigs = 4,
-		spray = 0.98, cell = Vector2(0, 0), hang = 0.18, rough = 0.85, bark = Color(0.195, 0.165, 0.130), fruit = 34},
-	birch = {number = 8, seed = 91, high = 11.8, from = 2.8, wide = 2.3, belly = 0.60, trunk = 0.155, trunk_top = 0.96, boughs = 18, rise = 0.95, twigs = 3,
-		spray = 0.98, cell = Vector2(0, 0), hang = 0.60, rough = -1.0, bark = Color(0.560, 0.545, 0.500)},
-	oak = {number = 16, seed = 107, high = 12.8, from = 2.4, wide = 5.2, belly = 0.76, trunk = 0.44, trunk_top = 0.46, boughs = 19, rise = 0.50, twigs = 4,
-		spray = 1.40, cell = Vector2(0, 0), hang = 0.10, rough = 1.0, bark = Color(0.180, 0.150, 0.118)},
-	ash = {number = 17, seed = 113, high = 14.2, from = 3.8, wide = 3.6, belly = 0.66, trunk = 0.29, trunk_top = 0.74, boughs = 17, rise = 1.05, twigs = 3,
-		spray = 1.40, cell = Vector2(0, 1), hang = 0.18, rough = 0.7, bark = Color(0.235, 0.215, 0.178)},
-	lime_tree = {number = 18, seed = 127, high = 13.4, from = 1.9, wide = 4.2, belly = 0.92, trunk = 0.40, trunk_top = 0.70, boughs = 20, rise = 0.72, twigs = 4,
-		spray = 1.22, cell = Vector2(0, 0), hang = 0.26, rough = 0.6, bark = Color(0.200, 0.172, 0.138)},
+		spray = 1.45, cell = Vector2(0, 1), hang = 0.85, rough = 1.0, bark = Color(0.205, 0.170, 0.120), shape = "round", flat = 1.05, pieces = 36},
+	cherry = {number = 5, seed = 63, high = 8.4, from = 2.3, wide = 2.7, belly = 0.88, trunk = 0.20, trunk_top = 0.55, boughs = 14, rise = 1.10, twigs = 4,
+		spray = 1.0, cell = Vector2(0, 0), hang = 0.10, rough = 0.45, bark = Color(0.190, 0.115, 0.085), fruit = 34, shape = "round", flat = 1.00, pieces = 28},
+	pear = {number = 6, seed = 71, high = 9.6, from = 2.0, wide = 2.0, belly = 0.54, trunk = 0.21, trunk_top = 0.86, boughs = 16, rise = 1.45, twigs = 3,
+		spray = 0.95, cell = Vector2(0, 0), hang = 0.12, rough = 1.0, bark = Color(0.165, 0.138, 0.110), fruit = 26, shape = "heart", flat = 1.10, pieces = 28},
+	apple = {number = 7, seed = 78, high = 5.3, from = 1.7, wide = 3.3, belly = 0.74, trunk = 0.21, trunk_top = 0.38, boughs = 14, rise = 0.30, twigs = 4,
+		spray = 0.98, cell = Vector2(0, 0), hang = 0.42, rough = 0.85, bark = Color(0.195, 0.165, 0.130), fruit = 34, gnarl = 0.14, shape = "round", flat = 0.90, pieces = 28},
+	birch = {number = 8, seed = 91, high = 11.8, from = 2.8, wide = 2.3, belly = 0.60, trunk = 0.155, trunk_top = 0.97, boughs = 17, rise = 1.25, twigs = 2,
+		spray = 0.86, cell = Vector2(0, 0), hang = 0.60, weep = 1.9, rough = -1.0, bark = Color(0.560, 0.545, 0.500), shape = "loose", flat = 1.25, pieces = 20},
+	oak = {number = 16, seed = 107, high = 12.4, from = 2.4, wide = 5.5, belly = 0.76, trunk = 0.48, trunk_top = 0.44, boughs = 19, rise = 0.42, twigs = 4,
+		spray = 1.50, cell = Vector2(0, 0), hang = 0.10, rough = 1.0, bark = Color(0.180, 0.150, 0.118), gnarl = 0.17, tufts = true, shape = "wide", flat = 0.95, pieces = 36},
+	ash = {number = 17, seed = 113, high = 14.2, from = 4.2, wide = 3.2, belly = 0.74, trunk = 0.27, trunk_top = 0.80, boughs = 16, rise = 1.45, twigs = 4,
+		spray = 1.40, cell = Vector2(0, 1), hang = 0.22, upturn = 0.16, tufts = true, rough = 0.7, bark = Color(0.235, 0.215, 0.178), shape = "loose", flat = 1.00, pieces = 30},
+	lime_tree = {number = 18, seed = 127, high = 13.4, from = 1.2, wide = 3.9, belly = 0.62, trunk = 0.40, trunk_top = 0.70, boughs = 20, rise = 0.90, twigs = 4,
+		spray = 1.22, cell = Vector2(0, 0), hang = 0.38, rough = 0.6, bark = Color(0.200, 0.172, 0.138), upturn = 0.15, shape = "heart", flat = 1.05, pieces = 36},
+	chestnut = {number = 18, seed = 139, high = 12.4, from = 4.3, wide = 3.9, belly = 0.95, trunk = 0.36, trunk_top = 0.62, boughs = 20, rise = 0.62, twigs = 4,
+		spray = 1.42, cell = Vector2(1, 0), hang = 0.20, rough = 0.7, bark = Color(0.190, 0.160, 0.130), shape = "dome", flat = 1.00, pieces = 34},
 	grey_alder = {number = 3, seed = 131, high = 8.8, from = 1.4, wide = 2.4, belly = 0.70, trunk = 0.15, trunk_top = 0.92, boughs = 17, rise = 0.70, twigs = 3,
-		spray = 1.00, cell = Vector2(0, 0), hang = 0.10, rough = 0.25, bark = Color(0.290, 0.280, 0.250)},
+		spray = 1.00, cell = Vector2(0, 0), hang = 0.10, rough = 0.25, bark = Color(0.290, 0.280, 0.250), shape = "loose", flat = 1.00, pieces = 22},
 	hazel = {number = 9, seed = 83, high = 3.7, from = 0.5, wide = 1.8, belly = 0.80, trunk = 0.0, trunk_top = 0.05, boughs = 12, rise = 1.4, twigs = 2,
-		spray = 0.85, cell = Vector2(0, 0), hang = 0.15, rough = 0.3, bark = Color(0.215, 0.165, 0.110)},
+		spray = 0.85, cell = Vector2(0, 0), hang = 0.15, rough = 0.3, bark = Color(0.215, 0.165, 0.110), shape = "round", flat = 1.00, pieces = 20},
 }
+## Half widths of the crown that differ when it is painted, see PlantStyle.
+const PAINTED_WIDE: Dictionary = {beech = 4.6, birch = 2.6}
+## Clouds of leaves in a crown, the largest first: x and z from the trunk and w =
+## radius as share of the crown's half width, y = height in the crown, 0 to 1.
+const SHAPES: Dictionary = {
+	dome = [Vector4(0.0, 0.52, 0.0, 0.74), Vector4(0.50, 0.30, 0.25, 0.50), Vector4(-0.50, 0.36, -0.20, 0.52), Vector4(0.12, 0.80, -0.12, 0.50), Vector4(-0.22, 0.22, 0.60, 0.36),
+		Vector4(0.30, 0.42, -0.62, 0.36), Vector4(-0.48, 0.66, 0.36, 0.30), Vector4(0.60, 0.62, 0.05, 0.27)],
+	wide = [Vector4(-0.22, 0.56, 0.10, 0.54), Vector4(0.52, 0.42, -0.15, 0.46), Vector4(0.12, 0.82, -0.12, 0.42), Vector4(-0.74, 0.34, -0.22, 0.32), Vector4(0.22, 0.26, 0.66, 0.34),
+		Vector4(0.80, 0.66, 0.26, 0.22), Vector4(-0.50, 0.84, 0.34, 0.24), Vector4(-0.10, 0.36, -0.74, 0.32)],
+	loose = [Vector4(-0.10, 0.44, 0.10, 0.58), Vector4(0.42, 0.20, 0.10, 0.46), Vector4(0.24, 0.66, -0.22, 0.46), Vector4(-0.52, 0.18, -0.10, 0.36), Vector4(0.52, 0.45, -0.18, 0.30),
+		Vector4(-0.40, 0.68, 0.16, 0.34), Vector4(0.02, 0.86, 0.04, 0.34), Vector4(0.05, 0.12, 0.60, 0.30), Vector4(0.06, 0.99, 0.0, 0.20)],
+	heart = [Vector4(0.0, 0.34, 0.0, 0.74), Vector4(0.44, 0.24, 0.32, 0.50), Vector4(-0.46, 0.28, -0.26, 0.50), Vector4(0.06, 0.64, 0.04, 0.54), Vector4(-0.20, 0.46, 0.55, 0.32),
+		Vector4(0.32, 0.48, -0.52, 0.34), Vector4(-0.34, 0.72, -0.12, 0.26), Vector4(0.02, 0.81, 0.0, 0.36)],
+	round = [Vector4(0.0, 0.50, 0.0, 0.66), Vector4(0.48, 0.36, 0.20, 0.46), Vector4(-0.46, 0.44, -0.25, 0.48), Vector4(0.08, 0.80, -0.10, 0.42), Vector4(-0.14, 0.24, 0.56, 0.34),
+		Vector4(0.34, 0.66, -0.46, 0.28), Vector4(-0.40, 0.74, 0.30, 0.26)],
+}
+## Height of a cloud against its width, and of its lower half against the upper one.
+const CLOUD_HIGH: float = 0.76
+const CLOUD_BELOW: float = 0.58
+## Closed core of a crown hundreds of metres away: share of its half width and height.
+const CORE := Vector3(0.70, 0.74, 0.70)
+## Share of bunches that hang loosely outside a cloud, and of those left out for the sky.
+const LOOSE: float = 0.16
+const GAPS: float = 0.10
+## Boughs of a bare painted tree in each cloud: near, simple and far away; and
+## the twigs on each of them.
+const WINTER_BOUGHS := Vector3i(7, 5, 3)
+const WINTER_TWIGS := Vector3i(4, 2, 0)
 ## Which simple crown stands for which kind from afar.
-const FAR_SHAPES: Dictionary = {beech = "beech", maple = "maple", alder = "alder", willow = "willow", cherry = "maple", pear = "alder", apple = "maple", birch = "alder",
-	oak = "maple", ash = "alder", lime_tree = "beech", grey_alder = "alder"}
+const FAR_SHAPES: Dictionary = {beech = "beech", maple = "maple", alder = "alder", willow = "willow", cherry = "cherry", pear = "pear", apple = "apple", birch = "birch",
+	oak = "oak", ash = "ash", lime_tree = "lime_tree", grey_alder = "alder", chestnut = "beech", hazel = "maple"}
 const BLOSSOM_CELL := Vector2(1, 1)
 
 
 static func near(id: String) -> ArrayMesh:
-	return _build(KINDS[id], true)
+	return _build(plan_of(id), true)
 
 
 ## Simple crown for everything beyond the detailed trees and for shadows.
 static func far(id: String) -> ArrayMesh:
-	return _build(KINDS[FAR_SHAPES[id]], false)
+	return _build(plan_of(FAR_SHAPES[id]), false)
 
 
 ## Only some spots of leaves: 13 big ones for slopes hundreds of metres away,
 ## more and smaller ones as the shape that throws the shadow.
-static func tiny(sprays: int = 13, size: float = 3.6) -> ArrayMesh:
-	var plan: Dictionary = KINDS.beech
+static func tiny(sprays: int = 13, size: float = 3.6, id: String = "beech") -> ArrayMesh:
+	var plan: Dictionary = plan_of(id)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = plan.seed
 	var sketch := PlantSketch.new()
 	var crown := Crown.new(plan)
 	sketch.strip(Vector3(0, -0.8, 0), crown.middle, 0.30, 0.15, plan.bark, 0.3, 0.0, 0.0)
+	if PlantStyle.painted() and plan.has("shape"):
+		_spots(sketch, plan, crown, rng, sprays > 20)
+		return sketch.commit()
 	for i: int in sprays:
 		var from: Vector3 = crown.middle.lerp(crown.surface((i + 0.5) / sprays, i * 2.4), 1.0 - size * 0.15)
 		_spray(sketch, plan, crown, from, crown.out(from), size, 0.0, rng)
 	return sketch.commit()
 
 
+## Every cloud as a single bunch of leaves; for the shadow as a closed ball, with
+## a few bunches around it that let sun spots through.
+static func _spots(sketch: PlantSketch, plan: Dictionary, crown: Crown, rng: RandomNumberGenerator, for_shadow: bool) -> void:
+	if not for_shadow:
+		# Without it a tree in the meadow, seen from the pass, is a few loose leaves.
+		sketch.heart(crown.middle, crown.half * CORE, 0.85, func(out: Vector3) -> Color: return Color(clampf(0.60 + 0.45 * out.y, 0.15, 1.0), 1.6, 0.5, 0.3), 0.0, 0.5, 4, 7)
+	for one: Vector4 in SHAPES[plan.shape]:
+		var radius: float = one.w * float(plan.wide)
+		var half := Vector3(radius, radius * CLOUD_HIGH * float(plan.flat), radius)
+		var middle := Vector3(one.x * float(plan.wide), lerpf(float(plan.from) + half.y * CLOUD_BELOW, float(plan.high) - half.y, one.y), one.z * float(plan.wide))
+		if not for_shadow:
+			_winter_boughs(sketch, plan, middle, half, crown.middle.lerp(middle, 0.2) - Vector3.UP * half.y * 0.6, rng, 2, 0.0)
+			sketch.clump(middle, crown.out(middle), Color(lerpf(0.45, 1.0, crown.light(middle + Vector3.UP * half.y * 0.6)), rng.randf_range(0.95, 1.15), rng.randf(), 0.5), radius * 1.10, plan.cell, 0.0, rng.randf())
+			continue
+		sketch.heart(middle, half * 0.40, CLOUD_BELOW, func(_out: Vector3) -> Color: return Color.BLACK, 0.0, 0.5, 3, 6)
+		for k: int in 6:
+			var turn: float = k * 1.05 + one.x * 9.0
+			var out := Vector3(cos(turn), 0.35 if k % 2 == 0 else -0.25, sin(turn))
+			sketch.clump(middle + out * half * 0.80, out, Color.BLACK, radius * rng.randf_range(0.26, 0.38), plan.cell, 0.0, rng.randf())
+
+
+## The kind as it grows in this place.
+static func plan_of(id: String) -> Dictionary:
+	if PlantStyle.painted() and PAINTED_WIDE.has(id):
+		return KINDS[id].merged({wide = PAINTED_WIDE[id]}, true)
+	return KINDS[id]
+
+
 ## Stretches a simple crown to the size of another kind.
 static func far_scale(id: String, shape: String = "") -> Vector3:
-	var own: Dictionary = KINDS[id]
-	var other: Dictionary = KINDS[shape if shape != "" else FAR_SHAPES[id]]
+	var own: Dictionary = plan_of(id)
+	var other: Dictionary = plan_of(shape if shape != "" else FAR_SHAPES[id])
 	var wide: float = float(own.wide) / float(other.wide)
 	return Vector3(wide, float(own.high) / float(other.high), wide)
 
@@ -83,7 +150,11 @@ static func _build(plan: Dictionary, detailed: bool) -> ArrayMesh:
 	var sketch := PlantSketch.new()
 	var crown := Crown.new(plan)
 	var trunk: Curve3D = _trunk(sketch, plan, rng, detailed)
-	var boughs: int = plan.boughs if detailed else 12
+	if PlantStyle.painted() and plan.has("shape"):
+		_clouds(sketch, plan, crown, trunk, rng, detailed)
+		sketch.shade_wood(float(plan.from) - 2.2, float(plan.from) + 0.6, Color(0.20, 0.24, 0.31))
+		return sketch.commit()
+	var boughs: int = plan.boughs if detailed else 17
 	for i: int in boughs:
 		var up: float = (i + 0.6) / boughs
 		var angle: float = i * 2.4 + rng.randf_range(-0.35, 0.35)
@@ -93,12 +164,104 @@ static func _build(plan: Dictionary, detailed: bool) -> ArrayMesh:
 	return sketch.commit()
 
 
+## The crown as a few clouds of leaves, each at the end of a bough. Every leaf is
+## lit as if it lay on the outside of its cloud: one side in the light, one in
+## the shade. The same clouds near and far, only of fewer pieces.
+static func _clouds(sketch: PlantSketch, plan: Dictionary, crown: Crown, trunk: Curve3D, rng: RandomNumberGenerator, detailed: bool) -> void:
+	var wide: float = plan.wide
+	var places: Array[Vector3] = []
+	var halves: Array[Vector3] = []
+	for one: Vector4 in SHAPES[plan.shape]:
+		var radius: float = one.w * wide
+		var half := Vector3(radius, radius * CLOUD_HIGH * float(plan.flat), radius)
+		halves.append(half)
+		places.append(Vector3(one.x * wide, lerpf(float(plan.from) + half.y * CLOUD_BELOW, float(plan.high) - half.y, one.y), one.z * wide))
+	for i: int in places.size():
+		var middle: Vector3 = places[i]
+		var half: Vector3 = halves[i]
+		sketch.phase = (i + 0.5) / places.size()
+		var long: float = Vector2(middle.x, middle.z).length() + half.x * 0.5
+		_limb(sketch, plan, trunk, middle, long, detailed)
+		var swinging: float = long * 0.75
+		_winter_boughs(sketch, plan, middle, half, Vector3(middle.x * 0.55, middle.y - half.y * 0.75, middle.z * 0.55), RandomNumberGenerator.new(), 0 if detailed else 1, swinging)
+		var above: float = clampf((middle.y - float(plan.from)) / (float(plan.high) - float(plan.from)), 0.0, 1.0)
+		var light := func(out: Vector3) -> float:
+			return clampf(0.32 + 0.36 * out.y + 0.24 * above + 0.20 * out.dot((middle - crown.middle).normalized()), 0.04, 1.0)
+		sketch.heart(middle, half * 0.70, CLOUD_BELOW, func(out: Vector3) -> Color: return Color(light.call(out) * 0.55, 1.0, 0.5, 0.3), swinging, rng.randf(), 5 if detailed else 3, 8 if detailed else 6)
+		# A small cloud needs fewer bunches, not as few as its size says.
+		var pieces: int = maxi(int(float(plan.pieces) * pow(half.x / wide * 2.0, 1.3) * (1.6 if detailed else 0.55)), 8 if detailed else 5)
+		var size: float = lerpf(half.x, wide * 0.5, 0.45) * (0.37 if detailed else 0.60)
+		for k: int in pieces:
+			# Evenly over the ball, with a little chance.
+			var y: float = 1.0 - 2.0 * (k + 0.5) / pieces
+			var turn: float = k * 2.39996 + rng.randf_range(-0.25, 0.25)
+			var out := Vector3(cos(turn) * sqrt(1.0 - y * y), y, sin(turn) * sqrt(1.0 - y * y))
+			var dice: float = rng.randf()
+			var loose: bool = dice < LOOSE
+			var at: Vector3 = out * half * (rng.randf_range(1.04, 1.24) if loose else rng.randf_range(0.72, 0.98))
+			at.y *= CLOUD_BELOW if out.y < 0.0 else 1.0
+			at += middle
+			# Inside a neighbour nobody would see it.
+			var hidden: bool = dice > 1.0 - GAPS
+			for other: int in places.size():
+				var off: Vector3 = (at - places[other]) / halves[other]
+				off.y /= CLOUD_BELOW if off.y < 0.0 else 1.0
+				hidden = hidden or other != i and off.length() < 0.70
+			var luck: float = rng.randf()
+			if hidden:
+				continue
+			if detailed and plan.has("fruit") and k % 9 == 4:
+				sketch.fruit(middle + out * half * 1.06, 0.045 if plan.number == 7 else (0.040 if plan.number == 6 else 0.022), swinging, luck)
+			sketch.clump(at, (out / half).normalized(), Color(light.call(out), rng.randf_range(0.88, 1.12), rng.randf(), 0.8),
+					size * (rng.randf_range(0.45, 0.70) if loose else rng.randf_range(0.80, 1.20)), plan.cell, swinging, luck)
+
+
+## What is left of a cloud in winter: boughs that rise out of its limb and fork into
+## fine twigs. They fill the shape of the cloud and are not drawn while it has leaves.
+static func _winter_boughs(sketch: PlantSketch, plan: Dictionary, middle: Vector3, half: Vector3, from: Vector3, rng: RandomNumberGenerator, look: int, swinging: float) -> void:
+	rng.seed = hash(middle)
+	var thick: float = [0.060, 0.085, 0.140][look]
+	var count: int = WINTER_BOUGHS[look]
+	if look > 0:
+		# Near trees have a real limb here.
+		sketch.bare_twig(Vector3(0, minf(middle.y - half.y, from.y), 0), middle, thick * 1.5, thick, plan.bark, 0.0, swinging * 0.5)
+	for i: int in count:
+		var y: float = lerpf(0.95, -0.25, (i + 0.5) / count)
+		var turn: float = i * 2.39996 + rng.randf_range(-0.4, 0.4)
+		var wide: float = sqrt(1.0 - y * y)
+		var tip: Vector3 = middle + Vector3(cos(turn) * wide, y, sin(turn) * wide) * half * rng.randf_range(0.85, 1.08)
+		var root: Vector3 = from.lerp(middle, rng.randf_range(0.0, 0.9))
+		var knee: Vector3 = root.lerp(tip, 0.5) + Vector3(tip.x - root.x, 0, tip.z - root.z) * 0.14 - Vector3.UP * half.y * 0.10
+		sketch.bare_twig(root, knee, thick, thick * 0.65, plan.bark, swinging * 0.5, swinging * 0.8)
+		sketch.bare_twig(knee, tip, thick * 0.65, thick * 0.30, plan.bark, swinging * 0.8, swinging)
+		for k: int in WINTER_TWIGS[look]:
+			var at: Vector3 = knee.lerp(tip, (k + 0.3) / WINTER_TWIGS[look])
+			var way: Vector3 = ((tip - knee).normalized() + Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.1, 0.8), rng.randf_range(-1, 1)) * 0.9).normalized()
+			sketch.bare_twig(at, at + way * half.x * rng.randf_range(0.28, 0.50), thick * 0.42, thick * 0.20, plan.bark, swinging, swinging)
+
+
+## Bough from the trunk into the middle of a cloud.
+static func _limb(sketch: PlantSketch, plan: Dictionary, trunk: Curve3D, to: Vector3, long: float, detailed: bool) -> void:
+	var root := Vector3(0, -0.2, 0)
+	if float(plan.trunk) > 0.0:
+		root = trunk.sample_baked(clampf(to.y - long * (0.45 + float(plan.rise) * 0.5), float(plan.from) * 0.7, trunk.get_baked_length() - 1.6) + 0.7)
+	var thick: float = clampf(float(plan.trunk) * 0.42, 0.03, 0.17)
+	var knee: Vector3 = root.lerp(to, 0.5) + Vector3(to.x, 0, to.z) * 0.10 - Vector3.UP * long * 0.05
+	if detailed:
+		sketch.tube(PackedVector3Array([root, knee, to]), PackedFloat32Array([thick, thick * 0.55, thick * 0.12]), 5, plan.bark, plan.rough, PackedFloat32Array([0.0, long * 0.25, long * 0.75]))
+	else:
+		sketch.strip(root, to, thick, thick * 0.4, plan.bark, plan.rough, 0.0, long * 0.75)
+
+
 ## Trunk with a spreading foot and slight bends. Returns its line.
 static func _trunk(sketch: PlantSketch, plan: Dictionary, rng: RandomNumberGenerator, detailed: bool) -> Curve3D:
 	var line := Curve3D.new()
 	line.bake_interval = 0.3
 	var thick: float = plan.trunk
 	var top: float = float(plan.high) * float(plan.trunk_top)
+	if PlantStyle.painted() and plan.has("shape"):
+		# It ends unseen inside the largest cloud.
+		top = lerpf(plan.from, plan.high, (SHAPES[plan.shape][0] as Vector4).y)
 	if thick <= 0.0:
 		line.add_point(Vector3(0, -0.2, 0))
 		line.add_point(Vector3(0, 0.1, 0))
@@ -111,7 +274,7 @@ static func _trunk(sketch: PlantSketch, plan: Dictionary, rng: RandomNumberGener
 		var t: float = (i + 1.0) / pieces
 		at += Vector2(rng.randfn(), rng.randfn()) * top * 0.022
 		points.append(Vector3(at.x, lerpf(1.0, top, t), at.y))
-		radii.append(thick * lerpf(0.98, 0.16 if float(plan.trunk_top) > 0.7 else 0.42, pow(t, 1.15)))
+		radii.append(thick * lerpf(0.98, 0.16 if float(plan.trunk_top) > 0.6 else 0.42, pow(t, 1.15)))
 	if not detailed:
 		points.remove_at(2)
 		radii.remove_at(2)
@@ -128,8 +291,11 @@ static func _bough(sketch: PlantSketch, plan: Dictionary, crown: Crown, trunk: C
 	var root: Vector3 = trunk.sample_baked(leaves_at + 0.7) if float(plan.trunk) > 0.0 else Vector3(rng.randf_range(-0.22, 0.22), -0.2, rng.randf_range(-0.22, 0.22))
 	var long: float = root.distance_to(target)
 	# First steeply up, then outwards; the end gives way to its weight.
-	var knee: Vector3 = root.lerp(target, 0.45) + Vector3.UP * long * (0.10 + 0.10 * float(plan.rise)) + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * long * 0.06
+	var knee: Vector3 = root.lerp(target, 0.45) + Vector3.UP * long * (0.10 + 0.10 * float(plan.rise)) + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * long * float(plan.get("gnarl", 0.06))
 	var tip: Vector3 = target - Vector3.UP * long * 0.10 * float(plan.hang)
+	if plan.has("upturn"):
+		knee -= Vector3.UP * long * float(plan.upturn)
+		tip += Vector3.UP * long * float(plan.upturn) * 0.6
 	var points := PackedVector3Array()
 	var swings := PackedFloat32Array()
 	var radii := PackedFloat32Array()
@@ -145,11 +311,17 @@ static func _bough(sketch: PlantSketch, plan: Dictionary, crown: Crown, trunk: C
 		sketch.tube(points, radii, 3, plan.bark, plan.rough, swings)
 	else:
 		sketch.strip(root, points[1], thick * 1.2, thick * 0.6, plan.bark, plan.rough, 0.0, swings[1])
-		for i: int in 7:
-			var t: float = rng.randf_range(0.55, 1.0)
+		# Few pieces must fill the crown as well as the many near by, or a tree would
+		# suddenly turn thin when its simple shape takes over.
+		for i: int in 5:
+			var t: float = rng.randf_range(0.38, 1.0)
 			var from: Vector3 = root.lerp(knee, t).lerp(knee.lerp(tip, t), t)
 			var way: Vector3 = ((from - crown.middle).normalized() * 0.8 + Vector3(rng.randfn(), rng.randfn() * 0.6, rng.randfn()) * 0.75).normalized()
-			_spray(sketch, plan, crown, from - way * 0.55, way, float(plan.spray) * rng.randf_range(1.30, 1.75), t * t * long, rng)
+			_spray(sketch, plan, crown, from - way * 0.8 + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * float(plan.spray) * 0.38, way, float(plan.spray) * rng.randf_range(1.65, 2.15), t * t * long, rng)
+		if plan.has("weep"):
+			for i: int in 2:
+				var from: Vector3 = knee.lerp(tip, 0.6 + 0.4 * i)
+				_spray(sketch, plan, crown, from, Vector3(rng.randfn() * 0.12, -1.0, rng.randfn() * 0.12), float(plan.weep) * rng.randf_range(0.8, 1.2), long, rng)
 		return
 	var twigs: int = plan.twigs
 	for i: int in twigs + 1:
@@ -163,14 +335,27 @@ static func _bough(sketch: PlantSketch, plan: Dictionary, crown: Crown, trunk: C
 		var swinging: float = t * t * long
 		if i < twigs:
 			sketch.strip(from, end, thick * 0.42, 0.010, plan.bark, plan.rough, swinging, swinging + reach * 0.5)
-		for k: int in 4 if i == twigs else 3:
-			var s: float = [0.95, 0.60, 0.18, 0.75][k]
+		if plan.has("weep"):
+			_weep(sketch, plan, crown, end, swinging + reach * 0.5, rng)
+		for k: int in 4 if i == twigs else (2 if plan.has("weep") else 3):
+			var s: float = ([0.98, 0.90, 0.80, 0.96] if plan.has("tufts") else [0.95, 0.60, 0.18, 0.75])[k]
 			var turned: Vector3 = (way * (1.0 if k == 0 else 0.55) + Vector3(rng.randfn(), rng.randfn() * 0.75 + 0.12, rng.randfn()) * 0.62).normalized()
 			_spray(sketch, plan, crown, from.lerp(end, s), turned, float(plan.spray) * rng.randf_range(0.85, 1.28), swinging + reach * 0.5 * s, rng)
 	if plan.has("fruit"):
 		for i: int in ceili(float(plan.fruit) / float(plan.boughs)):
 			var hangs: Vector3 = tip + Vector3(rng.randfn(), rng.randfn() - 0.3, rng.randfn()) * 0.50
 			sketch.fruit(hangs, 0.045 if plan.number == 7 else (0.040 if plan.number == 6 else 0.022), long, rng.randf())
+
+
+## Thin twigs that hang from the end of a bough, leaves along them.
+static func _weep(sketch: PlantSketch, plan: Dictionary, crown: Crown, from: Vector3, swinging: float, rng: RandomNumberGenerator) -> void:
+	var long: float = float(plan.weep) * rng.randf_range(0.55, 1.15)
+	var out: Vector3 = crown.out(from) * Vector3(1, 0, 1)
+	var end: Vector3 = from + out * long * 0.16 + Vector3.DOWN * long
+	end.y = maxf(end.y, 1.5)
+	sketch.strip(from, end, 0.012, 0.005, plan.bark * 0.45, 0.3, swinging, swinging + long * 0.6)
+	for k: int in 2:
+		_spray(sketch, plan, crown, from.lerp(end, 0.12 + 0.46 * k), (end - from).normalized(), long * rng.randf_range(0.50, 0.66), swinging + long * 0.3 * (k + 1), rng)
 
 
 ## One leafy piece. Its light belongs to the whole crown: bright on top and

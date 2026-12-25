@@ -38,7 +38,12 @@ func _init() -> void:
 	sighted_at = 25.0
 
 
+func hints() -> Array:
+	return [[&"interact", "read prints, test the wind"], [&"sneak", "sneak"], [&"use", "hold to span, then shoot"], [&"put_away", "end the hunt"]]
+
+
 func _begin() -> void:
+	how = BowWay.get_way(&"steady")
 	super()
 	_hunt_hud.quarry = field.quarry
 	add_child(_hunt_hud)
@@ -46,7 +51,6 @@ func _begin() -> void:
 	field.quarry.hit.connect(_on_hit)
 	field.quarry.lies_still.connect(func(_at: Vector3) -> void: _told[&"lies"] = true)
 	loosed.connect(_on_loosed)
-	Prompt.tell("E  read prints, or throw grass into the wind   ·   Ctrl  sneak\nhold left  span the crossbow   ·   F  end the hunt", 7.0)
 	get_tree().create_timer(7.2).timeout.connect(_say_once.bind(&"hunt_wind"))
 
 
@@ -136,11 +140,11 @@ func _read(delta: float) -> void:
 		if _told.get(&"nothing_here", false):
 			Lines.say("hunt_wrong")
 		elif stage == Stage.FOLLOW:
-			Prompt.tell("Bent stalks and a few hairs. It went %s." % _compass(_flight_way()), 3.4)
+			Prompt.tell(tr("Bent stalks and a few hairs. It went %s.") % _compass(_flight_way()), 3.4)
 		else:
 			_say_once(&"hunt_track")
 			if _told.get(&"track_read", false):
-				Prompt.tell("%s. It went %s." % [{&"hare": "Long soles, close together: a hare", &"chamois": "Two narrow points, spread apart: chamois"}[StringName(field.quarry.title)], _compass(_trail_way())], 3.4)
+				Prompt.tell(tr("%s. It went %s.") % [tr({&"hare": "Long soles, close together: a hare", &"chamois": "Two narrow points, spread apart: chamois"}[StringName(field.quarry.title)]), _compass(_trail_way())], 3.4)
 			_told[&"track_read"] = true
 	if _reading <= 0.0:
 		_rise()
@@ -194,7 +198,7 @@ func _flight_way() -> Vector2:
 
 static func _compass(way: Vector2) -> String:
 	const NAMES: Array[String] = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
-	return "towards the " + NAMES[posmod(roundi(atan2(way.x, -way.y) / (TAU / 8.0)), 8)]
+	return TranslationServer.translate("towards the " + NAMES[posmod(roundi(atan2(way.x, -way.y) / (TAU / 8.0)), 8)])
 
 
 ## A pinch of dry grass shows where the scent goes.

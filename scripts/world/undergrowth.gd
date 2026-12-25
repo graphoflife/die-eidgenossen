@@ -53,8 +53,12 @@ func _init(leaf_image: Image) -> void:
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	super()
-	Quality.changed.connect(_apply_quality)
+	Ahead.listen(Quality.changed, _apply_quality)
 	_apply_quality()
 
 

@@ -86,7 +86,7 @@ func grow() -> void:
 			_far.append(instance)
 			_show(instance, bounds)
 	_places.clear()
-	Quality.changed.connect(_apply_quality)
+	Ahead.listen(Quality.changed, _apply_quality)
 	_apply_quality()
 
 

@@ -3,10 +3,10 @@ extends RefCounted
 ## Everything the player's body can do besides walking: roll, vault, climb,
 ## slide and swim. One at a time; player.gd asks before it walks.
 
-enum Kind {NONE, ROLL, VAULT, CLIMB, SLIDE, SWIM}
+enum Kind {NONE, ROLL, VAULT, CLIMB, SLIDE, SWIM, SPIN}
 
 ## Names of the poses, see FigureMotion.act.
-const POSES: Dictionary = {Kind.NONE: &"", Kind.ROLL: &"roll", Kind.VAULT: &"vault", Kind.CLIMB: &"climb", Kind.SLIDE: &"slide", Kind.SWIM: &"swim"}
+const POSES: Dictionary = {Kind.NONE: &"", Kind.ROLL: &"roll", Kind.VAULT: &"vault", Kind.CLIMB: &"climb", Kind.SLIDE: &"slide", Kind.SWIM: &"swim", Kind.SPIN: &""}
 const GROUND_REACH: float = 0.7
 
 var kind: Kind = Kind.NONE
@@ -15,6 +15,8 @@ var time: float = 0.0
 ## Direction the body faces during the move, level.
 var ahead := Vector3.FORWARD
 var edge_height: float = 0.0
+## Side of a spin: 1 = to the left.
+var turned: float = 1.0
 
 var _player: Player
 var _finder: LedgeFinder
@@ -51,6 +53,8 @@ func advance(delta: float, wish: Vector3) -> bool:
 	match kind:
 		Kind.ROLL:
 			_roll(delta, wish)
+		Kind.SPIN:
+			_spin(delta, wish)
 		Kind.VAULT, Kind.CLIMB:
 			_pull_up(delta)
 		Kind.SLIDE:
@@ -78,6 +82,24 @@ func _roll(delta: float, wish: Vector3) -> void:
 		stop()
 
 
+# --- Spin ---------------------------------------------------------------------
+
+## Once round on the ball of the foot, past somebody who stands in the way.
+func spin(direction: Vector3, speed: float) -> void:
+	_begin(Kind.SPIN, direction, _player.spin_seconds)
+	_speed = maxf(speed, _player.spin_length / _player.spin_seconds)
+	turned = -1.0 if direction.cross(_player.velocity).y < 0.0 else 1.0
+
+
+func _spin(delta: float, wish: Vector3) -> void:
+	time = minf(time + delta / _seconds, 1.0)
+	if wish.length() > 0.1:
+		ahead = ahead.slerp(wish.normalized(), minf(3.0 * delta, 1.0)).normalized()
+	_glide(ahead * _speed * lerpf(1.0, 0.75, sin(PI * time)), delta)
+	if time >= 1.0:
+		stop()
+
+
 # --- Vault and climb ----------------------------------------------------------
 
 ## Tries what stands in front: jump over it or pull up onto it.
@@ -96,8 +118,14 @@ func try_ledge(direction: Vector3, highest: float, may_vault: bool) -> bool:
 	_seconds = lerpf(0.50, 0.66, ledge.height) if over else 0.42 + 0.33 * ledge.height
 	if over and _speed < 3.0:
 		_seconds *= 1.25
+	_seconds *= _player.climb_time
 	_player.velocity = Vector3.ZERO
 	return true
+
+
+## With a full hand everything takes longer.
+func slow_down(times: float) -> void:
+	_seconds *= times
 
 
 func _pull_up(delta: float) -> void:

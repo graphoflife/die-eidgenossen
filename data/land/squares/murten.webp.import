@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dp240nrjmssjc"
+path="res://.godot/imported/murten.webp-b047ed20ddb97e63917aa2411f4196c5.image"
+
+[deps]
+
+source_file="res://data/land/squares/murten.webp"
+dest_files=["res://.godot/imported/murten.webp-b047ed20ddb97e63917aa2411f4196c5.image"]
+
+[params]
+

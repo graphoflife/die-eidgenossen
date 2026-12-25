@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/load_cost.gd" id="1"]
+
+[node name="LoadCost" type="Node"]
+script = ExtResource("1")
+region = &"lucerne_1478"
+first_time = true

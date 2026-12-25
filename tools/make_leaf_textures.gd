@@ -1,6 +1,6 @@
 extends SceneTree
 ## Paints twigs, leaves, blossoms and herbs for the plants: assets/textures/
-## sprays.png and herbs.png. No downloads.
+## sprays.png, herbs.png and clumps.png. No downloads.
 ## Red = something is there, green = brightness, blue = the bare twig (sprays)
 ## or the heart of a blossom (herbs), alpha = a random number for every leaf.
 ## godot --headless --path . --script res://tools/make_leaf_textures.gd
@@ -46,6 +46,17 @@ func _initialize() -> void:
 		_square(6 + i % 2, 6 + i / 2, 8)
 		small[i].call()
 	_save("herbs")
+	_rng.seed = PAINT_SEED
+	_clear()
+	_square(0, 0, 2)
+	_clump(_oval_leaf, 0.108, 430)
+	_square(1, 0, 2)
+	_clump(_maple_leaf, 0.150, 300)
+	_square(0, 1, 2)
+	_clump(_willow_leaf, 0.175, 620)
+	_square(1, 1, 2)
+	_clump(_oval_leaf, 0.110, 60, 300)
+	_save("clumps")
 	quit()
 
 
@@ -141,6 +152,47 @@ func _spray(leaf: Callable, long: float, apart: float, hang: float) -> void:
 	for i: int in spots.size():
 		var layer: float = float(i) / spots.size()
 		leaf.call(spots[i][0], spots[i][1], long * _rng.randf_range(0.70, 1.15), lerpf(0.24, 0.90, pow(layer, 0.8)) * _rng.randf_range(0.78, 1.14), _rng.randf())
+
+
+## Round bunch of leaves seen from outside: full in the middle, single leaves at
+## the rim, all pointing outwards. The twigs behind them are what winter leaves.
+func _clump(leaf: Callable, long: float, count: int, blossoms: int = 0) -> void:
+	var middle := Vector2(0.5, 0.5)
+	for i: int in 9:
+		var angle: float = i * 2.4 + _rng.randf_range(-0.3, 0.3)
+		var end: Vector2 = middle + Vector2.from_angle(angle) * _rng.randf_range(0.28, 0.44)
+		var knee: Vector2 = middle.lerp(end, 0.5) + Vector2(_rng.randfn(), _rng.randfn()) * 0.025
+		_line(middle, knee, 0.0075, 0.0050, 0.42)
+		_line(knee, end, 0.0050, 0.0020, 0.42)
+		_line(knee, knee + (end - knee).rotated(0.7) * 0.8, 0.0035, 0.0015, 0.42)
+	for i: int in count + blossoms:
+		var layer: float = float(i) / (count + blossoms)
+		var out := Vector2.from_angle(_rng.randf() * TAU)
+		# The deep ones lie at the rim, the light ones on top near the middle.
+		var away: float = sqrt(_rng.randf()) * lerpf(0.33, 0.26, layer)
+		if i % 4 == 0:
+			# Single leaves stand out of the rim.
+			away = _rng.randf_range(0.29, 0.43)
+		# Not a round disc: three deep and some shallow bays.
+		away *= 0.84 + 0.20 * sin(out.angle() * 3.0 + 0.8) + 0.10 * sin(out.angle() * 7.0 + 2.0)
+		var angle: float = out.angle() + _rng.randfn(0.0, 1.05)
+		var tone: float = lerpf(0.46, 0.84, pow(layer, 0.8)) * _rng.randf_range(0.86, 1.12)
+		if i >= count:
+			_flower(middle + out * away * 1.15, _rng.randf_range(0.026, 0.036), tone)
+		else:
+			var size: float = long * _rng.randf_range(0.75, 1.1)
+			leaf.call(middle + out * minf(away, 0.485 - size * 0.9) - Vector2.from_angle(angle) * size * 0.35, angle, size, tone, _rng.randf())
+
+
+## Five white petals.
+func _flower(at: Vector2, size: float, tone: float) -> void:
+	var luck: float = _rng.randf()
+	var reach: int = int(size * _side)
+	for y: int in range(-reach, reach + 1):
+		for x: int in range(-reach, reach + 1):
+			var p: Vector2 = Vector2(x, y) / _side
+			if p.length() < size * (0.72 + 0.28 * absf(cos(p.angle() * 2.5 + luck * TAU))):
+				_put(at + p, tone * (0.75 if p.length() < size * 0.22 else 1.1), false, luck)
 
 
 ## Draws the twig and collects where leaves sit: [place, angle].

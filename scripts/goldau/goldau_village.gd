@@ -7,6 +7,10 @@ const Wall := LogHouse.Wall
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	var number: int = 0
 	for site: Dictionary in HamletPlan.current().sites.values():
 		if site.has("build"):

@@ -31,6 +31,10 @@ var _road: Dictionary[Vector2i, PackedVector2Array] = {}
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_rng.seed = 1806
 	_material.shader = preload("res://shaders/boulder.gdshader")
 	_material.set_shader_parameter(&"noise_tex", NoiseTextures.soft())

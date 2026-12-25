@@ -6,11 +6,13 @@ extends RefCounted
 const LINEN := Color(0.60, 0.51, 0.37)
 const BRASS := Color(0.50, 0.36, 0.13)
 ## Metres.
-const WOMAN_SHOULDER: float = 0.016
+const WOMAN_SHOULDER: float = 0.027
 const DUST := Color(0.30, 0.215, 0.13)
 
 var look: FigureLook
 var sketch: BodySketch
+## Metres that the apron lies farther out, over a jacket.
+var apron_out: float = 0.0
 ## Everything about the trunk is this much wider.
 var _w: float
 
@@ -47,7 +49,7 @@ func build() -> void:
 
 
 static func is_long(p_look: FigureLook) -> bool:
-	return p_look.garment in [FigureLook.Garment.GOWN, FigureLook.Garment.KIRTLE, FigureLook.Garment.HABIT]
+	return p_look.has_long_skirt()
 
 
 static func _bell(x: float, wide: float) -> float:
@@ -87,9 +89,8 @@ func _build_leg(side: float, hidden: bool) -> void:
 	_build_shoe(side)
 
 
-## Soft leather boot with a turned-down cuff, or an ankle shoe. Heel, instep,
-## ball and a slightly pointed toe over a thin sole.
-func _build_shoe(side: float) -> void:
+## Soft leather boot with a turned-down cuff, or an ankle shoe.
+func _build_shaft(side: float) -> void:
 	var c: Color = look.leather
 	var x: float = side * 0.098
 	sketch.part = FigureRig.Part.SHOE
@@ -121,6 +122,12 @@ func _build_shoe(side: float) -> void:
 	sketch.fold_count = 7
 	sketch.loft(rings, 18, BodySketch.Stuff.LEATHER, false, 3)
 	sketch.creases = Callable()
+
+## Heel, instep, ball and a slightly pointed toe over a thin sole.
+func _build_shoe(side: float) -> void:
+	_build_shaft(side)
+	var c: Color = look.leather
+	var x: float = side * 0.098
 	sketch.part = FigureRig.Part.SHOE
 	# Heel to toe along -z: half width, sole, instep; the foot turns a little outwards.
 	var turn := Basis(Vector3.RIGHT, -PI * 0.5)
@@ -157,6 +164,9 @@ func _trunk(c: Color, lowest: float, thick: float, collar: float) -> Array[BodyS
 		BodySketch.ring(1.447, 0.147 * narrow + t, 0.076 + t, 0.108 + t, c),
 		BodySketch.ring(1.474, 0.109 + t * 0.6, 0.062 + t, 0.092 + t, c),
 		BodySketch.ring(1.495 + collar * 0.3, 0.071 + t * 0.5, 0.056 + t, 0.074 + t, c)]
+	if look.woman:  # shoulders that slope
+		for r: BodySketch.Ring in rings:
+			r.wide *= 1.0 - 0.09 * smoothstep(1.28, 1.40, r.at.y) * smoothstep(1.50, 1.47, r.at.y)
 	for i: int in rings.size():
 		rings[i].at.z = 0.012 * smoothstep(1.2, 1.45, rings[i].at.y)
 	if collar > 0.0:
@@ -166,9 +176,9 @@ func _trunk(c: Color, lowest: float, thick: float, collar: float) -> Array[BodyS
 
 
 ## Where the padded doublet is at this height and this far aside: z of its front or back.
-func on_trunk(x: float, y: float, front: bool) -> float:
+func on_trunk(x: float, y: float, front: bool, thick: float = 0.012) -> float:
 	const BOXY: float = 2.35
-	var rings: Array[BodySketch.Ring] = _trunk(Color.BLACK, 1.0, 0.012, 0.022)
+	var rings: Array[BodySketch.Ring] = _trunk(Color.BLACK, 1.0, thick, 0.022)
 	var k: int = 0
 	while k < rings.size() - 2 and rings[k + 1].at.y < y:
 		k += 1
@@ -260,13 +270,13 @@ func _build_belt(y: float, wide: float, front: float, back: float) -> void:
 
 
 ## Tunic, gown, kirtle and habit differ in length and width.
-func _build_long_garment(hem: float, hem_wide: float, folds: float, belted: bool) -> void:
+func _build_long_garment(hem: float, hem_wide: float, folds: float, belted: bool, above: Color = look.main_color) -> void:
 	var c: Color = look.main_color
 	sketch.part = FigureRig.Part.TORSO
 	sketch.boxy = 2.3
 	sketch.creases = _trunk_creases
-	var trunk: Array[BodySketch.Ring] = _trunk(c, 1.02, 0.008, 0.0)
-	trunk.append(BodySketch.ring(1.500, 0.066, 0.052, 0.068, c * 0.5, 0.0, 0.0, 0.012))
+	var trunk: Array[BodySketch.Ring] = _trunk(above, 1.02, 0.008, 0.0)
+	trunk.append(BodySketch.ring(1.500, 0.066, 0.052, 0.068, above * 0.5, 0.0, 0.0, 0.012))
 	sketch.loft(trunk, 40, BodySketch.Stuff.CLOTH, false, 3)
 	sketch.creases = Callable()
 	sketch.boxy = 2.0
@@ -354,7 +364,7 @@ func _build_arm(side: float) -> void:
 	sketch.part = FigureRig.Part.ARM
 	var c: Color = look.main_color
 	var wide_sleeve: bool = look.garment == FigureLook.Garment.GOWN or look.garment == FigureLook.Garment.HABIT
-	var slim: float = 0.76 if look.woman else 0.94
+	var slim: float = 0.71 if look.woman else 0.94
 	var puff: float = 1.05 if look.slashed_sleeves else 1.0
 	# Way of the sleeve and its half width aside and in depth.
 	var way: Array[Vector3] = [Vector3(0.112, 1.418, 0.010), Vector3(0.140, 1.418, 0.010), Vector3(0.170, 1.396, 0.010), Vector3(0.187, 1.345, 0.011), Vector3(0.194, 1.280, 0.013), Vector3(0.200, 1.210, 0.016), Vector3(0.204, 1.147, 0.018)]
@@ -449,7 +459,7 @@ func _build_shirt() -> void:
 
 
 func _build_apron() -> void:
-	var c: Color = look.second_color
+	var c: Color = look.apron_color if look.is_late() else look.second_color
 	var low: float = 0.24 if look.woman else 0.50
 	var hem: Vector2 = Vector2(0.075, 0.320) if look.woman else (Vector2(0.58, 0.262) if look.garment == FigureLook.Garment.TUNIC else Vector2(0.84, 0.21))
 	var waist: float = (0.134 if look.woman else 0.151) * _w
@@ -462,7 +472,7 @@ func _build_apron() -> void:
 		var t: float = float(k) / steps
 		var y: float = lerpf(low, 1.066, t)
 		var s: float = clampf((y - hem.x) / (1.058 - hem.x), 0.0, 1.0)
-		var under: float = lerpf(hem.y * lerpf(1.0, _w, 0.6), waist, pow(s, 1.35) if s < 0.76 else lerpf(pow(0.76, 1.35), 1.0, (s - 0.76) / 0.24)) + 0.024 * lerpf(1.0, 0.35, t)
+		var under: float = lerpf(hem.y * lerpf(1.0, _w, 0.6), waist, pow(s, 1.35) if s < 0.76 else lerpf(pow(0.76, 1.35), 1.0, (s - 0.76) / 0.24)) + 0.024 * lerpf(1.0, 0.35, t) + apron_out
 		var row := PackedVector3Array()
 		var shades := PackedColorArray()
 		for i: int in columns + 1:
@@ -476,6 +486,7 @@ func _build_apron() -> void:
 		tints.append(shades)
 	sketch.surface(rows, tints, BodySketch.Stuff.LINEN, false)
 	sketch.part = FigureRig.Part.TORSO
+	waist += apron_out
 	sketch.loft([BodySketch.ring(1.052, waist, waist * 0.82, waist * 0.80, c * 0.8), BodySketch.ring(1.056, waist + 0.010, waist * 0.82 + 0.010, waist * 0.80 + 0.010, c), BodySketch.ring(1.078, waist + 0.010, waist * 0.82 + 0.010, waist * 0.80 + 0.010, c), BodySketch.ring(1.082, waist, waist * 0.82, waist * 0.80, c * 0.8)], 28, BodySketch.Stuff.LINEN)
 
 

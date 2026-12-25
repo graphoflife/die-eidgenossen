@@ -1,0 +1,25 @@
+{
+ "id": "bachalpsee_shore",
+ "kind": "bench",
+ "name": "Bachalpsee, at the water",
+ "name_de": "Bachalpsee, am Wasser",
+ "under": "2265 m, above Grindelwald",
+ "under_de": "2265 m, ob Grindelwald",
+ "text": "A flat stone at the shore. From down here the whole mountain fits into the water.",
+ "text_de": "Ein flacher Stein am Ufer. Von hier unten passt der ganze Berg ins Wasser.",
+ "middle": [644496, 169007],
+ "region": "bachalpsee_2025",
+ "year": 2025,
+ "season": "summer",
+ "hour": 7.67,
+ "weather": "clear",
+ "scene": "res://scenes/landscape_bench.tscn",
+ "minutes": 5,
+ "status": 1,
+ "look": {"turn": 143, "down": 1, "back": 3.0, "aside": 0.8},
+ "moods": [
+  {"name": "Mirror morning", "name_de": "Morgen im Spiegel", "season": "summer", "hour": 7.67, "weather": "clear", "wind": 0.15},
+  {"name": "Last light on the peaks", "name_de": "Letztes Licht auf den Gipfeln", "season": "summer", "hour": 19.8, "weather": "clear", "wind": 0.6},
+  {"name": "Passing clouds", "name_de": "Ziehende Wolken", "season": "summer", "hour": 14.0, "weather": "broken_layers"},
+  {"name": "Midday", "name_de": "Mittag", "season": "summer", "hour": 11.5, "weather": "fair"}]
+}

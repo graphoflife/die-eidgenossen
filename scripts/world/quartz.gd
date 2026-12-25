@@ -6,12 +6,16 @@ extends RefCounted
 const LONG: Array[float] = [4.6, 6.4, 3.3]
 
 static var _meshes: Dictionary[int, ArrayMesh] = {}
+static var _lock := Mutex.new()
 
 
 ## Six sides; three faces of the point are large and three small, as they grow.
 static func mesh(kind: int) -> ArrayMesh:
-	if _meshes.has(kind):
-		return _meshes[kind]
+	_lock.lock()
+	var known: ArrayMesh = _meshes.get(kind)
+	_lock.unlock()
+	if known != null:
+		return known
 	var long: float = LONG[kind]
 	var lines := SurfaceTool.new()
 	lines.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -27,8 +31,11 @@ static func mesh(kind: int) -> ArrayMesh:
 			lines.set_color(Color(p.y / long, 1.0, 0.0))
 			lines.add_vertex(p)
 	lines.generate_normals()
-	_meshes[kind] = lines.commit()
-	return _meshes[kind]
+	var made: ArrayMesh = lines.commit()
+	_lock.lock()
+	_meshes[kind] = made
+	_lock.unlock()
+	return made
 
 
 ## Height at which an edge meets the point.

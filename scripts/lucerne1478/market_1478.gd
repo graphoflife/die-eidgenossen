@@ -3,6 +3,14 @@ extends "res://scripts/lucerne/market.gd"
 ## own markets. The big fountain of the Wine Market came only in 1481.
 
 
+## Room a thing takes from its middle.
+const STALL: float = 1.7
+const CART: float = 1.0
+## What stays free beside the middle of a street: share of its half width, and a shoulder.
+const FREE_SHARE: float = 0.55
+const SHOULDER: float = 0.36
+
+
 func _init() -> void:
 	var corn: Vector2 = Plan1478.square("Kornmarkt")
 	var wine: Vector2 = Plan1478.square("Weinmarkt")
@@ -22,22 +30,31 @@ func _init() -> void:
 	carts = [Vector3(corn.x + 8.5, corn.y - 2, 30), Vector3(chapel.x - 8, chapel.y + 5, 110), Vector3(friars.x + 5, friars.y + 6, 20)]
 	hay = [chapel + Vector2(8, 6)]
 	piles = [corn + Vector2(-9, -3), corn + Vector2(3.5, -9.5), wine + Vector2(-8, -3.5), chapel + Vector2(9, -3)]
-	stalls.assign(stalls.map(_off_the_way))
-	carts.assign(carts.map(_off_the_way))
-	fountains.assign(fountains.map(func(at: Vector2) -> Vector2: return _beside_ways(at, 3.4)))
+	stalls.assign(stalls.map(_off_the_way.bind(STALL)).filter(_is_free.bind(STALL)))
+	carts.assign(carts.map(_off_the_way.bind(CART)).filter(_is_free.bind(CART)))
+	hay.assign(hay.map(func(at: Vector2) -> Vector2: return _beside_ways(at, CART)))
+	piles.assign(piles.map(func(at: Vector2) -> Vector2: return _beside_ways(at, CART)))
+	fountains.assign(fountains.map(func(at: Vector2) -> Vector2: return _beside_ways(at, 2.1)))
 	# Between the houses on the Reuss: below the trade house and below the butchers.
 	stages = [Vector4(-70.5, 40.8, -64.3, 50.4), Vector4(-109.8, 67.0, -104.8, 77.0)]
 
 
-func _off_the_way(thing: Vector3) -> Vector3:
-	var at: Vector2 = _beside_ways(Vector2(thing.x, thing.y), 2.6)
+## What still stands in a street after moving is left out.
+func _is_free(thing: Vector3, size: float) -> bool:
+	var at := Vector2(thing.x, thing.y)
+	return at.distance_to(_beside_ways(at, size)) < 0.3
+
+
+func _off_the_way(thing: Vector3, size: float) -> Vector3:
+	var at: Vector2 = _beside_ways(Vector2(thing.x, thing.y), size)
 	return Vector3(at.x, at.y, thing.z)
 
 
 ## Moves a thing aside until people can pass along the middle of every street.
-func _beside_ways(at: Vector2, room: float) -> Vector2:
-	for turn: int in 4:
+func _beside_ways(at: Vector2, size: float) -> Vector2:
+	for turn: int in 10:
 		for street: Array in Plan1478.streets():
+			var room: float = size + float(street[1]) * FREE_SHARE + SHOULDER
 			var way: PackedVector2Array = GradedWay.round_off(street[2])
 			for i: int in way.size() - 1:
 				var near: Vector2 = Geometry2D.get_closest_point_to_segment(at, way[i], way[i + 1])

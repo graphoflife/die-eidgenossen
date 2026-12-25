@@ -10,6 +10,8 @@ uniform sampler2DArray leaf_tex : repeat_disable, filter_linear_mipmap;
 uniform float tree_height = 14.0;
 const float NEEDLES = 11.0;  // see patterns.gdshaderinc
 const float SPRAYS = 13.0;
+const float CLUMPS = 15.0;
+const float MOST_CLUMP = 4.0;  // see plant_sketch.gd
 const float MOST_WIND = 70.0;  // nobody sees further shadows sway
 
 varying flat vec2 piece;  // kind of the piece, leaves that are left
@@ -17,8 +19,9 @@ varying flat vec2 piece;  // kind of the piece, leaves that are left
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
 	piece = vec2(UV2.x, 1.0);
-	if (abs(UV2.x - 4.0) < 0.5) {
-		piece.y = leaf_share(int(INSTANCE_CUSTOM.w + 0.5), INSTANCE_CUSTOM.z);
+	if (UV2.x > 3.5 && UV2.x < 8.5) {
+		int species = int(INSTANCE_CUSTOM.w + 0.5);
+		piece.y = UV2.x > 6.5 ? painted_leaf_share(species, INSTANCE_CUSTOM.z) : leaf_share(species, INSTANCE_CUSTOM.z);
 	}
 	if (distance(root, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) < MOST_WIND) {
 		// The trunk leans as in foliage.gdshader.
@@ -29,10 +32,24 @@ void vertex() {
 		float luck = INSTANCE_CUSTOM.z;
 		VERTEX.xz += dir * push * (0.022 + 0.010 * swing(0.75 + luck * 0.35, luck * TAU)) + vec2(-dir.y, dir.x) * push * 0.007 * swing(0.62 + luck * 0.3, luck * TAU * 2.0);
 	}
+	if (abs(UV2.x - 7.0) < 0.5) {
+		// Bunches of leaves face the light.
+		vec2 corner = sign(fract(UV * 2.0) - 0.5) * CUSTOM0.w * MOST_CLUMP * length(MODEL_MATRIX[1].xyz);
+		VERTEX += INV_VIEW_MATRIX[0].xyz * corner.x + INV_VIEW_MATRIX[1].xyz * corner.y;
+	} else if (abs(UV2.x - 8.0) < 0.5 && piece.y < 0.4) {
+		VERTEX = root;
+	} else if (abs(UV2.x - 10.0) < 0.5 && painted_leaf_share(int(INSTANCE_CUSTOM.w + 0.5), INSTANCE_CUSTOM.z) > 0.4) {
+		VERTEX = root;
+	}
 }
 
 void fragment() {
-	if (piece.x < 4.5) {
+	if (piece.x > 6.5 && piece.x < 7.5) {
+		vec4 bunch = texture(leaf_tex, vec3(UV, CLUMPS));
+		if (bunch.x * step(bunch.w, piece.y) < 0.4) {
+			discard;
+		}
+	} else if (piece.x < 4.5) {
 		// Gaps finer than a pixel close, as in foliage.gdshader.
 		float far = smoothstep(0.004, 0.036, max(length(dFdx(UV)), length(dFdy(UV))));
 		if (piece.x > 3.5) {

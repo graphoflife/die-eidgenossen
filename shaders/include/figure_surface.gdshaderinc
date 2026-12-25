@@ -68,6 +68,14 @@ vec3 slashes(vec2 uv, vec3 color) {
 	return mix(linen, color, smoothstep(-0.02, 0.01, open));
 }
 
+// Dirt on skin and cloth. much: 0-1; place: metres on the surface.
+void soiled(inout vec3 color, vec2 place, float much, sampler2D noise) {
+	float broad = texture(noise, place * 4.1 + 0.37).r;
+	float fine = texture(noise, place * vec2(23.0, 13.0)).r;
+	float mud = clamp(much * 1.3 - 0.75 + broad * 0.9 + (fine - 0.5) * 0.5, 0.0, 1.0) * min(much * 2.0, 1.0);
+	color = mix(color, color * 0.35 + vec3(0.050, 0.034, 0.020), mud * 0.75);
+}
+
 // Colour of skin with more or less blood in it, 0.4 = usual.
 vec3 blood(vec3 skin, float red) {
 	vec3 pale = skin * vec3(1.03, 1.13, 1.20);

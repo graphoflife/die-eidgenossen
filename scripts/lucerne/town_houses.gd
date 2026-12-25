@@ -13,7 +13,7 @@ extends Node3D
 ## Shadows of what sticks out of the walls.
 @export var shadow_reach: float = 38.0
 ## Share of these distances per graphics quality.
-@export var reach_share: Dictionary[StringName, float] = {&"low": 0.6, &"medium": 0.8, &"high": 1.0}
+@export var reach_share: Dictionary[StringName, float] = {&"low": 0.6, &"medium": 0.8, &"high": 1.0, &"very_high": 1.0}
 @export var smoking_chimneys: int = 16
 ## Lines with washing between houses that face each other.
 @export var washing_lines: int = 26
@@ -32,6 +32,10 @@ var _arcades: Array[Array] = []
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	var houses: Array[Dictionary] = _shape.houses()
 	var cells: Dictionary = {}
 	for house: Dictionary in houses:
@@ -57,7 +61,7 @@ func _ready() -> void:
 	_sketches.clear()
 	add_child(TownOccluders.new(houses))
 	_apply_quality()
-	Quality.changed.connect(_apply_quality)
+	Ahead.listen(Quality.changed, _apply_quality)
 	_hang_washing(houses)
 	_build_collision(houses)
 	_find_arcades(houses)

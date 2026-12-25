@@ -1,5 +1,5 @@
 extends Node
-## Open tools/house_test.tscn and press F6. Looks at all houses of both places
+## Open tools/house_test.tscn and press F6. Looks at all houses of the Entlebuch, or of Lucerne,
 ## from many spots at street level and reports two faults: places where one
 ## looks into a house from behind its walls, and faces that lie in one plane
 ## and therefore flicker. Also works with --headless.
@@ -16,7 +16,7 @@ extends Node
 @export var allowed: float = 0.0008
 @export var allowed_flicker: float = 0.0018
 
-## One place alone; empty = Entlebuch and the old Lucerne.
+## One place alone; empty = both of the Entlebuch.
 @export var only: StringName = &""
 
 const EYE: float = 1.6
@@ -44,11 +44,11 @@ var _twin: String = ""
 
 func _ready() -> void:
 	_rng.seed = 7
-	for place: StringName in [&"entlebuch", &"entlebuch_1478", &"entlebuch_pass_1478"]:
+	for place: StringName in [&"entlebuch_1478", &"entlebuch_pass_1478"]:
 		if only == &"" or only == place:
 			_test_place(place, ["res://scripts/hamlet/hamlet.gd", "res://scripts/mountain/trail_marks.gd"])
-	for town: StringName in [&"lucerne", &"lucerne_1478"]:
-		if only == town or (only == &"" and town == &"lucerne"):
+	for town: StringName in [&"lucerne_1478"]:
+		if only == town:
 			_test_place(town, ["res://scripts/lucerne/town_houses.gd"])
 	print("house test: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)

@@ -37,6 +37,7 @@ func begin(player: Combatant, figure: Figure, against: Array[Opponent]) -> void:
 	opponents = against
 	add_child(feel)
 	_turn = opponents[0]
+	feel.style = FightStyle.now
 	for one: Opponent in opponents:
 		one.blade_arrives.connect(_on_blade)
 		one.gave_up.connect(_on_gave_up)
@@ -143,10 +144,15 @@ func _on_blade(who: Opponent) -> void:
 		_end(false)
 
 
-## The player's blade arrives. Only the nearest one in front is meant.
-func hero_strikes(front: Vector3) -> Combatant.Outcome:
+## The player's blade arrives. The chosen one is meant if he stands within reach, else the nearest in front.
+func hero_strikes(front: Vector3, chosen: Opponent = null) -> Combatant.Outcome:
 	var goal: Opponent = null
+	if feel.style.help > 0.0 and chosen != null and chosen.stands() and chosen.global_position.distance_to(hero.at()) < hero.weapon().reach + hero.stretches \
+			and front.dot(hero.at().direction_to(chosen.global_position)) > Combatant.IN_FRONT:
+		goal = chosen
 	for one: Opponent in standing():
+		if goal != null and goal == chosen:
+			break
 		var to: Vector3 = (one.global_position - hero.at()) * Vector3(1, 0, 1)
 		if front.dot(to.normalized()) > Combatant.IN_FRONT and (goal == null or to.length() < goal.global_position.distance_to(hero.at())):
 			goal = one
@@ -154,10 +160,13 @@ func hero_strikes(front: Vector3) -> Combatant.Outcome:
 		return Combatant.Outcome.SHORT
 	var heavy: bool = hero.play.is_heavy
 	var side: SwordPlay.Cut = hero.play.side
+	var force: float = maxf(hero.play.force, 1.7 if heavy else 1.0)
 	var outcome: Combatant.Outcome = hero.blow_against(goal.me, front, -goal.global_basis.z)
 	_show(outcome, hero, goal.me, hero_figure, goal.figure)
 	if outcome == Combatant.Outcome.HIT:
-		goal.feel_blow(side, heavy)
+		goal.feel_blow(side, heavy, force if feel.style.rows else 0.0)
+		if standing().is_empty():
+			feel.slow_end()
 	struck.emit(outcome, true)
 	return outcome
 
@@ -165,7 +174,7 @@ func hero_strikes(front: Vector3) -> Combatant.Outcome:
 func _show(outcome: Combatant.Outcome, from: Combatant, to: Combatant, a: Figure, b: Figure) -> void:
 	if outcome == Combatant.Outcome.SHORT or outcome == Combatant.Outcome.DODGED:
 		return
-	var point: Vector3 = from.at().lerp(to.at(), 0.60 if outcome != Combatant.Outcome.HIT else 0.82) + Vector3.UP * 1.28
+	var point: Vector3 = from.at().lerp(to.at(), 0.60 if outcome != Combatant.Outcome.HIT else 0.91) + Vector3.UP * 1.28
 	feel.blow(outcome, from.play.is_heavy, from.play.side, point, [from, to], [a, b])
 
 

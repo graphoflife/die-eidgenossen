@@ -19,7 +19,7 @@ func _init() -> void:
 
 func live(ear: Ear) -> void:
 	_filter.cutoff_hz = open_cutoff_hz * pow(indoor_cutoff_hz / open_cutoff_hz, ear.inside)
-	AudioServer.set_bus_volume_db(_outside, indoor_drop_db * ear.inside)
+	AudioServer.set_bus_volume_db(_outside, indoor_drop_db * ear.inside + Options.nature_db())
 	var street: float = ear.walls * (1.0 - ear.inside)
 	# Trunks throw back a short, soft echo; the open valley a long, thin one.
 	_set_echo(Sounds.NEAR, 0.05 + 0.10 * ear.woods + 0.16 * street, lerpf(0.55, 0.42, street))

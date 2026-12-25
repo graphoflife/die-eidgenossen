@@ -21,6 +21,8 @@ extends Node3D
 @export var notice: float = 5.5
 ## Two who meet at this distance may stop for a talk.
 @export var meet: float = 2.2
+## So many times faster people run when somebody has died near them.
+@export var flee_factor: float = 3.0
 
 
 ## More of them in front of the market stalls.
@@ -29,6 +31,7 @@ const MEETING_POINTS: Array[Vector2] = [Vector2(-119.4, -98.4), Vector2(-106.2, 
 
 class Walker:
 	var figure: Figure
+	var talker: Talker
 	var line := PackedVector2Array()
 	var part: int = 0
 	var direction: int = 1
@@ -66,6 +69,10 @@ var _player: Node3D
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_rng.seed = 78
 	for i: int in count:
 		var walker := Walker.new()
@@ -90,22 +97,38 @@ func _draw_people() -> void:
 	var job: Callable = func(i: int) -> void: _walkers[i].figure.draw()
 	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, _walkers.size(), -1, true))
 	for walker: Walker in _walkers:
-		add_child(walker.figure)
+		Ahead.adopt(self, walker.figure)
 		walker.figure.motion.feet.ground = _height_at
 
 
 func _height_at(p: Vector3) -> float:
-	return _shape.on_ground(Vector2(p.x, p.z)).y
+	return _floor(Vector2(p.x, p.z)).y
+
+
+## What people stand on here; paved places know better than the land.
+func _floor(at: Vector2) -> Vector3:
+	return _shape.on_ground(at)
+
+
+## Clothes of the time; another year brings its own.
+func _dress(kind: TownPeople.Kind) -> FigureLook:
+	return TownPeople.dress(kind, _rng)
+
+
+## What somebody is called in the lines, see docs/TALK.md. Asked after _dress().
+func _trade(kind: TownPeople.Kind) -> StringName:
+	return StringName((TownPeople.Kind.find_key(kind) as String).to_lower())
 
 
 func _add_person(walker: Walker, kind: TownPeople.Kind) -> void:
-	var look: FigureLook = TownPeople.dress(kind, _rng)
+	var look: FigureLook = _dress(kind)
 	walker.speed = pace * _rng.randf_range(0.85, 1.25) * lerpf(1.0, 0.55, look.stoop)
 	walker.figure = Figure.new()
 	walker.figure.look = look
 	walker.figure.animate_itself = false
 	walker.figure.motion_seed = _rng.randi()
 	walker.figure.visible = false
+	walker.talker = Talker.give(walker.figure, _trade(kind))
 	walker.place = _spot(walker)
 	_walkers.append(walker)
 
@@ -151,7 +174,10 @@ func _process(delta: float) -> void:
 		var walker: Walker = _walkers[i]
 		# Who is out of sight walks on in larger steps.
 		walker.unwalked += delta
-		if walker.group == Vector2.INF and (walker.figure.visible or (_picture + i) % 8 == 0):
+		var struck: bool = walker.figure.blow != null and walker.figure.blow.busy()
+		if struck:
+			walker.unwalked = 0.0
+		if walker.group == Vector2.INF and not struck and (walker.figure.visible or (_picture + i) % 8 == 0):
 			_walk(walker, walker.unwalked)
 			walker.unwalked = 0.0
 		var away: Vector2 = walker.place - eye
@@ -167,7 +193,7 @@ func _process(delta: float) -> void:
 		var each: int = 1 if far < smooth_reach else (2 if far < smooth_reach * 2.0 else (4 if far < smooth_reach * 4.0 else 8))
 		if far > 4.0 and away.dot(ahead) < far * 0.2:
 			each = 12
-		if walker.shown and (_picture + i) % each != 0:
+		if walker.shown and not struck and (_picture + i) % each != 0:
 			continue
 		_show(walker, minf(walker.skipped, 0.25), far)
 		walker.skipped = 0.0
@@ -182,6 +208,15 @@ func _spot(walker: Walker) -> Vector2:
 
 
 func _walk(walker: Walker, delta: float) -> void:
+	if walker.talker.is_busy():
+		walker.now = move_toward(walker.now, 0.0, delta * 5.0)
+		walker.place += Vector2(-walker.figure.basis.z.x, -walker.figure.basis.z.z) * walker.now * delta
+		return
+	if walker.talker.is_down():
+		walker.now = 0.0
+		return
+	if walker.talker.flees():
+		_flee(walker)
 	walker.until_change -= delta
 	if walker.until_change < 0.0:
 		walker.stopped = not walker.stopped
@@ -190,7 +225,7 @@ func _walk(walker: Walker, delta: float) -> void:
 		walker.until_change = _rng.randf_range(span.x, span.y)
 	elif not walker.stopped and _picture % 20 == 0 and walker.until_change < walk_seconds.y * 0.5:
 		_greet_someone(walker)
-	walker.now = move_toward(walker.now, 0.0 if walker.stopped else walker.speed, delta * 1.8)
+	walker.now = move_toward(walker.now, 0.0 if walker.stopped else walker.speed * (flee_factor if walker.talker.flees() else 1.0), delta * (6.0 if walker.talker.flees() else 1.8))
 	if walker.now > 0.0:
 		var goal: Vector2 = walker.line[walker.part + (1 if walker.direction > 0 else 0)]
 		walker.at = walker.at.move_toward(goal, walker.now * delta)
@@ -201,6 +236,17 @@ func _walk(walker: Walker, delta: float) -> void:
 				walker.part = clampi(walker.part, 0, walker.line.size() - 2)
 	# Round the corners instead of jumping to the next street line.
 	walker.place = walker.place.move_toward(_spot(walker), (walker.now * 1.8 + 0.2) * delta) if walker.place.distance_to(_spot(walker)) < 6.0 else _spot(walker)
+
+
+## Along the street, away from where somebody died.
+func _flee(walker: Walker) -> void:
+	walker.stopped = false
+	walker.partner = null
+	walker.until_change = maxf(walker.until_change, 1.0)
+	var along: Vector2 = walker.line[walker.part + 1] - walker.line[walker.part]
+	var away: Vector2 = walker.place - Vector2(Deeds.death_at.x, Deeds.death_at.z)
+	if absf(along.normalized().dot(away.normalized())) > 0.2:
+		walker.direction = 1 if along.dot(away) > 0.0 else -1
 
 
 ## Two who pass close to one another stop for a chat.
@@ -219,7 +265,9 @@ func _show(walker: Walker, delta: float, far: float) -> void:
 	var figure: Figure = walker.figure
 	var goal: float = walker.facing
 	var talks: bool = walker.partner != null or walker.group != Vector2.INF
-	if walker.partner != null:
+	if walker.talker.is_busy():
+		goal = walker.talker.turn_to_partner(figure.global_position)
+	elif walker.partner != null:
 		goal = _towards(walker.place, walker.partner.place)
 	elif walker.group == Vector2.INF:
 		var ahead: Vector2 = _spot(walker) - walker.place
@@ -227,7 +275,7 @@ func _show(walker: Walker, delta: float, far: float) -> void:
 			ahead = (walker.line[walker.part + 1] - walker.line[walker.part]) * walker.direction
 		goal = atan2(-ahead.x, -ahead.y)
 	figure.rotation.y = lerp_angle(figure.rotation.y, goal, 1.0 - exp(-4.0 * delta)) if walker.shown else goal
-	figure.position = _shape.on_ground(walker.place)
+	figure.position = _floor(walker.place)
 	var motion: FigureMotion = figure.motion
 	var heading: Vector3 = -figure.basis.z
 	motion.velocity = heading * walker.now
@@ -236,10 +284,11 @@ func _show(walker: Walker, delta: float, far: float) -> void:
 	if not walker.shown:
 		figure.settle()
 	else:
-		var ahead: Vector3 = _shape.on_ground(walker.place + Vector2(heading.x, heading.z) * 0.4) - figure.position
+		var ahead: Vector3 = _floor(walker.place + Vector2(heading.x, heading.z) * 0.4) - figure.position
 		motion.slope = Vector2(clampf(ahead.y / 0.4, -0.7, 0.7), 0.0)
 	motion.talking = move_toward(motion.talking, 1.0 if talks and walker.now < 0.1 else 0.0, delta * 1.5)
 	_look_about(walker, talks)
+	walker.talker.pose(delta)
 	motion.gestures = far < smooth_reach * 2.0
 	figure.animate(delta)
 

@@ -4,3 +4,4 @@
 
 [node name="MountainTest" type="Node"]
 script = ExtResource("1")
+scene = "res://scenes/entlebuch_pass_1478.tscn"

@@ -68,24 +68,3 @@ static func pick() -> Node3D:
 	iron.stick(Vector3(0, 0.604, 0.02), Vector3(0, 0.588, 0.17), 0.021, 0.015, 6, Tools.IRON)
 	iron.box(Vector3(0, 0.580, 0.20), Vector3(0.038, 0.012, 0.07), Tools.IRON)
 	return _forged(iron, wood)
-
-
-static func sledge() -> Node3D:
-	var iron := MeshSketch.new()
-	var wood := MeshSketch.new()
-	wood.stick(Vector3(0, -0.20, 0), Vector3(0, 0.60, 0), 0.0170, 0.0165, 8, Tools.ASH, true)
-	iron.hewn(Vector3(0, 0.575, 0), Vector3(0.066, 0.070, 0.165), Tools.IRON, Basis.IDENTITY, MeshSketch.ALL_FACES, RandomNumberGenerator.new(), 0.003)
-	return _forged(iron, wood)
-
-
-## Iron wedge, standing on its edge at the origin, head up.
-static func wedge() -> Node3D:
-	var iron := MeshSketch.new()
-	_blade(iron, [Vector3(0.020, -0.024, 0.024), Vector3(0.001, -0.020, 0.020)], [0.0, -0.17], Tools.IRON)
-	iron.box(Vector3(0, 0, 0.004), Vector3(0.048, 0.054, 0.012), Tools.STEEL)
-	var tool: Node3D = _forged(iron, null)
-	# Built along z: turn it, so that the head looks up.
-	var holder := Node3D.new()
-	tool.rotation.x = -PI * 0.5
-	holder.add_child(tool)
-	return holder

@@ -33,6 +33,14 @@ const RIVERS: Array[Dictionary] = [
 	{name = "Seebach", width = 4.5, depth = 0.45, pools = 21.0, wander = Vector2(2.5, 50.0), seek = 40.0, into = "Rotbach", into_fall = 0.5,
 		note = "course after the lowest ground of today's heights, width guessed",
 		bends = [Vector2(646990, 190320), Vector2(646870, 190460), Vector2(646730, 190620), Vector2(646620, 190750), Vector2(646545, 190890), Vector2(646430, 190975), Vector2(646290, 191005), Vector2(646200, 191070), Vector2(646150, 191108)]},
+	{name = "Grosse Melchaa", width = 7.0, depth = 0.6, pools = 19.0, wander = Vector2(1.2, 60.0), seek = 9.0, into = "Sarner Aa", into_fall = 0.05, fine = "res://data/land/fine/ranft_1478.json",
+		note = "gorge after the lowest ground of today's heights, at the Ranft every 2 m; width guessed; below the gorge a guess: it was led into Lake Sarnen only later",
+		bends = [Vector2(664900, 187600), Vector2(664950, 187800), Vector2(665075, 188100), Vector2(665200, 188300), Vector2(665375, 188600), Vector2(665450, 188800), Vector2(665475, 189100), Vector2(665375, 189300),
+			Vector2(665200, 189500), Vector2(665000, 189750), Vector2(664800, 189850), Vector2(664650, 190050), Vector2(664550, 190225), Vector2(664375, 190400), Vector2(664075, 190425), Vector2(663875, 190550),
+			Vector2(663693, 190721), Vector2(663681, 190733), Vector2(663675, 190735), Vector2(663661, 190751), Vector2(663661, 190781), Vector2(663653, 190789), Vector2(663653, 190795), Vector2(663641, 190807), Vector2(663627, 190833), Vector2(663607, 190855), Vector2(663579, 190869), Vector2(663563, 190885), Vector2(663559, 190909), Vector2(663545, 190927), Vector2(663547, 191011), Vector2(663553, 191023), Vector2(663561, 191055), Vector2(663589, 191099), Vector2(663589, 191159), Vector2(663575, 191201), Vector2(663555, 191235), Vector2(663553, 191245), Vector2(663547, 191251), Vector2(663545, 191259), Vector2(663547, 191287), Vector2(663573, 191329), Vector2(663573, 191521), Vector2(663619, 191619), Vector2(663623, 191647), Vector2(663627, 191655), Vector2(663627, 191669), Vector2(663637, 191703), Vector2(663637, 191729), Vector2(663647, 191747), Vector2(663647, 191761), Vector2(663685, 191799), Vector2(663687, 191821),
+			Vector2(663600, 191950), Vector2(663530, 192150), Vector2(663555, 192350),
+			Vector2(663650, 192550), Vector2(663640, 192750), Vector2(663475, 192950), Vector2(663275, 193075), Vector2(662875, 193100), Vector2(662800, 193350), Vector2(662575, 193550), Vector2(662275, 193425), Vector2(661975, 193600),
+			Vector2(661900, 193900), Vector2(661900, 194250), Vector2(661890, 194480)]},
 ]
 
 
@@ -67,7 +75,16 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+## Finer heights near the river of the moment, or null.
+var _fine: FineLand
+
+
+func _ground_at(land: SwissLand, at: Vector2) -> float:
+	return _fine.height_at(at.x, at.y) if _fine != null and _fine.covers(at.x, at.y) else land.smooth_height_at(at.x, at.y)
+
+
 func _lay(plan: Dictionary, land: SwissLand) -> Array:
+	_fine = FineLand.new(plan.fine) if plan.has("fine") else null
 	var line: PackedVector2Array = GradedWay.even_steps(GradedWay.round_off(PackedVector2Array(plan.bends)), STEP)
 	if plan.seek > 0.0:
 		line = _lowest(line, land, plan.seek, plan.get("seek_until", 0.0))
@@ -76,7 +93,7 @@ func _lay(plan: Dictionary, land: SwissLand) -> Array:
 	var ground := PackedFloat32Array()
 	for i: int in line.size():
 		var side: Vector2 = _side(line, i) * (plan.width * 0.5 + 6.0)
-		ground.append(minf(land.smooth_height_at(line[i].x, line[i].y), minf(land.smooth_height_at(line[i].x + side.x, line[i].y + side.y), land.smooth_height_at(line[i].x - side.x, line[i].y - side.y))))
+		ground.append(minf(_ground_at(land, line[i]), minf(_ground_at(land, line[i] + side), _ground_at(land, line[i] - side))))
 	var calm := PackedFloat32Array()
 	var window: int = int(CALM * 0.5 / STEP)
 	for i: int in ground.size():
@@ -131,7 +148,7 @@ func _lowest(line: PackedVector2Array, land: SwissLand, reach: float, until: flo
 		var best: float = INF
 		for k: int in range(-10, 11):
 			var spot: Vector2 = line[i] + _side(line, i) * reach * k / 10.0
-			var height: float = land.smooth_height_at(spot.x, spot.y) + absf(k) * 0.12
+			var height: float = _ground_at(land, spot) + absf(k) * 0.12
 			if height < best and line[i].x > until:
 				best = height
 				found[i] = spot

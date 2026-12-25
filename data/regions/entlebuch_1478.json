@@ -1,4 +1,5 @@
-{"id": "entlebuch_1478", "name": "Entlebuch, the valley", "middle": [644390, 191230], "from": 1450, "to": 1499, "status": 2,
+{"id": "entlebuch_1478", "name": "Entlebuch, the valley", "name_de": "Entlebuch, das Tal", "middle": [644390, 191230], "from": 1450, "to": 1499, "status": 2,
  "shape": "res://scripts/entlebuch/valley_1478_shape.gd", "scene": "res://scenes/entlebuch_1478.tscn",
  "words": "Up the Waldemme,\ninto the upper Entlebuch",
+ "words_de": "Der Waldemme entlang,\nins obere Entlebuch",
  "notes": "Real heights. Hamlet, inn and chapel are invented; no village is known here before the 17th century. See docs/ENTLEBUCH_1478.md."}

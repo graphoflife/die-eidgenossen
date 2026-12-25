@@ -18,9 +18,14 @@ var _left: float = 0.4
 ## except what they have not managed yet.
 static func start(way: OtherWay, topic: String) -> void:
 	var lesson := Lesson.new()
+	var all: Array = []
 	for line: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(FILE)):
 		if str(line.id).begins_with(topic + "_lesson_") and not _known.has(line.id):
 			lesson._lines.append(line)
+		if str(line.id).begins_with(topic + "_lesson_") and line.get("keys"):
+			all.append_array(line.keys)
+	# The pause menu shows them all.
+	way.set_meta(&"hints", all)
 	way.add_child(lesson)
 	way.did.connect(lesson._on_did)
 
@@ -35,9 +40,11 @@ static func remark(group: String, seconds: float = 3.0) -> void:
 		_show(choice.pick_random(), seconds)
 
 
+## The actions stand in `keys` of the line: [[["move_left", "move_right"], "reins"], ...].
 static func _show(line: Dictionary, seconds: float) -> void:
-	var keys: String = "\n" + str(line.keys) if line.get("keys") else ""
-	Prompt.tell("«%s»\n%s%s" % [line.gsw, line.en, keys], seconds)
+	Prompt.say(line, seconds)
+	if line.get("keys"):
+		Prompt.hints(line.keys, seconds)
 
 
 func _process(delta: float) -> void:

@@ -1,0 +1,14 @@
+{"id": "maeris_bench", "kind": "bench", "name": "Märis Panoramabänkli", "name_de": "Märis Panoramabänkli", "under": "915 m, above Vitznau", "under_de": "915 m, ob Vitznau",
+ "text": "A bench on the border of Lucerne and Schwyz. Below lies the lake, across it the Bürgenstock and the mountains of Nidwalden and Uri.",
+ "text_de": "Eine Bank auf der Grenze zwischen Luzern und Schwyz. Unten liegt der See, gegenüber der Bürgenstock und die Berge von Nidwalden und Uri.",
+ "middle": [680140, 205893], "region": "maeris_2025", "year": 2025, "season": "summer", "hour": 17.2, "weather": "clear",
+ "scene": "res://scenes/landscape_bench.tscn", "minutes": 5, "status": 1,
+ "look": {"turn": 232, "down": 5, "back": 3.6, "aside": 0.8},
+ "moods": [
+  {"name": "Morning", "name_de": "Morgen", "season": "summer", "hour": 7.4, "weather": "clear"},
+  {"name": "Midday", "name_de": "Mittag", "season": "summer", "hour": 11.6, "weather": "fair"},
+  {"name": "Golden evening", "name_de": "Goldener Abend", "season": "summer", "hour": 18.4, "weather": "clear", "look": {"turn": 268, "down": 5, "back": 3.6, "aside": -0.8}},
+  {"name": "After the rain", "name_de": "Nach dem Regen", "season": "summer", "hour": 16.2, "weather": "broken_layers", "wet": true},
+  {"name": "Autumn", "name_de": "Herbst", "season": "autumn", "hour": 15.6, "weather": "clear"},
+  {"name": "Winter", "name_de": "Winter", "season": "winter", "hour": 15.3, "weather": "clear"},
+  {"name": "Night", "name_de": "Nacht", "season": "summer", "hour": 21.6, "weather": "clear"}]}

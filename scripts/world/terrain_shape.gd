@@ -2,10 +2,14 @@ class_name TerrainShape
 extends RefCounted
 ## The land of the current place: stored heights, water and trodden ground.
 ## x = east, z = south, y = up. Everything else asks this class. Each place has
-## its own class (EntlebuchShape, LucerneShape) that fills in the methods at the
+## its own class (TrueShape, LucerneShape) that fills in the methods at the
 ## end; the scene of a place calls use() before anything else exists.
 
 const USUAL_SIZE: float = 1024.0
+## The skyline is looked for from here to there, every step so many times longer.
+const SKYLINE_FROM: float = 12.0
+const SKYLINE_REACH: float = 3500.0
+const SKYLINE_STEP: float = 1.13
 const STEP: float = 1.0           ## spacing of the stored heights
 ## Side of the playable square, metres. A region may ask for more with `size` in
 ## its file, a multiple of 64. Changes only in use(), before a place is built.
@@ -21,15 +25,31 @@ const LAND_SEED: int = 1478
 const TREE_LINE: float = 315.0
 ## Places without a file in data/regions/, see Regions.
 const PLACES: Dictionary = {
-	&"entlebuch": "res://scripts/world/entlebuch_shape.gd",
-	&"lucerne": "res://scripts/lucerne/lucerne_shape.gd",
 	&"open": "res://scripts/land/open_shape.gd",
 	&"dev": "res://scripts/dev/dev_shape.gd",
+	&"valley": "res://scripts/valley/valley_shape.gd",
+	&"kit": "res://scripts/kit/sheets/kit_shape.gd",
+	&"lab": "res://scripts/lab/lab_shape.gd",
+	&"lab_meadow": "res://scripts/lab/platforms/meadow_shape.gd",
+	&"lab_high": "res://scripts/lab/platforms/high_shape.gd",
+	&"lab_shore": "res://scripts/lab/platforms/shore_shape.gd",
+	&"lab_gorge": "res://scripts/lab/platforms/gorge_shape.gd",
+	&"lab_village": "res://scripts/lab/platforms/village_shape.gd",
+	&"lab_collection": "res://scripts/lab/collection/collection_shape.gd",
 }
+## Side of such a place if it is not the usual one, metres.
+const SIZES: Dictionary = {&"lab": 1024.0, &"lab_meadow": 64.0, &"lab_high": 64.0, &"lab_shore": 64.0, &"lab_gorge": 64.0, &"lab_village": 64.0, &"lab_collection": 1024.0}
 
-static var place: StringName = &"entlebuch"
+static var place: StringName = &"entlebuch_1478"
 static var _shared: TerrainShape
+## A journey is building the next land on another core: until it is done nobody on the main thread may ask for it.
+static var is_loading: bool = false
+## What the main thread sees instead while one flies between places, see WorldStream.
+static var between: TerrainShape
 
+## Of this land; the static ones belong to the next place as soon as it is chosen.
+var half: float = HALF
+var res: int = RES
 var heights := PackedFloat32Array()
 var height_texture: ImageTexture
 ## Red: forest. Green: bare rubble and earth, see bare_at().
@@ -38,6 +58,13 @@ var forest_texture: ImageTexture
 var water_texture: ImageTexture
 ## Lanes and house plots, see Trodden.
 var trodden_texture: ImageTexture
+## Pastures, hay meadows and fields, see FieldMosaic; null = none.
+var tended_texture: ImageTexture
+## A place where the grass is kept short: x, z, radius in metres, share eaten 0-1.
+var grazed := Vector4.ZERO
+## How much steeper than usual grass still grows: 0 = earth shows from about 38
+## degrees, 0.1 = from about 47, as on alps and grassy ridges.
+var turf_holds: float = 0.0
 ## All lanes, paths and streets, see GradedWay.
 var ways: Array[GradedWay] = []
 ## Which crop grows where; null = no fields here.
@@ -53,7 +80,7 @@ var _water_levels := PackedFloat32Array()
 var hamlet: HamletPlan
 ## False where nobody has built the ways: no steps, no edges, no slabs.
 var ways_are_built: bool = true
-## Path, brook, bridges and shelter, see Ways.shared().
+## Path, bridges and shelter, see Ways.shared().
 var trails: Ways
 
 var _broad := FastNoiseLite.new()
@@ -66,9 +93,9 @@ var _rows: Array[PackedFloat32Array] = []
 ## Chooses the place. Called by the root of its scene while it is created.
 static func use(id: StringName) -> void:
 	if id != place:
-		_shared = null
+		forget()
 	place = id
-	SIZE = Regions.find(id).get("size", USUAL_SIZE)
+	SIZE = Regions.find(id).get("size", SIZES.get(id, USUAL_SIZE))
 	HALF = SIZE * 0.5
 	RES = int(SIZE) + 1
 	COARSE_RES = floori(HALF) + 1
@@ -81,8 +108,17 @@ static func forget() -> void:
 	_shared = null
 
 
+## The land of the place itself, also while one flies between places; may be null.
+static func built() -> TerrainShape:
+	return _shared
+
+
 ## Built once, on first use.
 static func shared() -> TerrainShape:
+	if between != null and OS.get_thread_caller_id() == OS.get_main_thread_id():
+		return between
+	if is_loading and OS.get_thread_caller_id() == OS.get_main_thread_id():
+		push_error("The land is asked for while a journey is still building it.")
 	if _shared == null:
 		_shared = (load(PLACES.get(place, Regions.find(place).get("shape", ""))) as GDScript).new()
 		_shared._build()
@@ -96,27 +132,27 @@ func water_depth_at(x: float, z: float) -> float:
 
 ## Is there river, lake or brook here? Read from the stored grid.
 func is_wet(x: float, z: float, margin: float = 0.0) -> bool:
-	var ix: int = clampi(roundi((x + HALF) / STEP), 0, RES - 1)
-	var iz: int = clampi(roundi((z + HALF) / STEP), 0, RES - 1)
-	return _water_levels[iz * RES + ix] > height_at(x, z) - margin
+	var ix: int = clampi(roundi((x + half) / STEP), 0, res - 1)
+	var iz: int = clampi(roundi((z + half) / STEP), 0, res - 1)
+	return _water_levels[iz * res + ix] > height_at(x, z) - margin
 
 
 ## Metres to the nearest lane or path; 6 = none within 3.7 metres.
 func trodden_distance(x: float, z: float) -> float:
-	var px: int = clampi(int((x + HALF) * Trodden.PER_METRE), 0, Trodden.PIXELS - 1)
-	var pz: int = clampi(int((z + HALF) * Trodden.PER_METRE), 0, Trodden.PIXELS - 1)
+	var px: int = clampi(int((x + half) * Trodden.PER_METRE), 0, trodden_image.get_width() - 1)
+	var pz: int = clampi(int((z + half) * Trodden.PER_METRE), 0, trodden_image.get_width() - 1)
 	return (1.0 - trodden_image.get_pixel(px, pz).r) * Trodden.REACH
 
 
 ## Height inside the playable square, read from the stored grid.
 func height_at(x: float, z: float) -> float:
-	var gx: float = clampf((x + HALF) / STEP, 0.0, RES - 1.001)
-	var gz: float = clampf((z + HALF) / STEP, 0.0, RES - 1.001)
+	var gx: float = clampf((x + half) / STEP, 0.0, res - 1.001)
+	var gz: float = clampf((z + half) / STEP, 0.0, res - 1.001)
 	var ix: int = int(gx)
 	var iz: int = int(gz)
-	var i: int = iz * RES + ix
+	var i: int = iz * res + ix
 	var a: float = lerpf(heights[i], heights[i + 1], gx - ix)
-	var b: float = lerpf(heights[i + RES], heights[i + RES + 1], gx - ix)
+	var b: float = lerpf(heights[i + res], heights[i + res + 1], gx - ix)
 	return lerpf(a, b, gz - iz)
 
 
@@ -130,16 +166,19 @@ func normal_at(x: float, z: float) -> Vector3:
 ## How far a body in the sky stands above the skyline, in degrees, seen from
 ## a point. Negative = a mountain hides it.
 func degrees_above_skyline(from: Vector3, towards: Vector3) -> float:
-	const REACH: float = 3500.0
 	var flat: float = maxf(Vector2(towards.x, towards.z).length(), 0.001)
 	var step := Vector2(towards.x, towards.z) / flat
 	var steepest: float = -1.0
-	var distance: float = 12.0
-	while distance < REACH:
-		var ground: float = compute_height(from.x + step.x * distance, from.z + step.y * distance)
-		steepest = maxf(steepest, (ground - from.y) / distance)
-		distance *= 1.13
+	var distance: float = SKYLINE_FROM
+	while distance < SKYLINE_REACH:
+		steepest = maxf(steepest, rise_at(from, step, distance))
+		distance *= SKYLINE_STEP
 	return rad_to_deg(atan(towards.y / flat) - atan(steepest))
+
+
+## How steeply one looks up at the land there, metres per metre.
+func rise_at(from: Vector3, way: Vector2, distance: float) -> float:
+	return (compute_height(from.x + way.x * distance, from.z + way.y * distance) - from.y) / distance
 
 
 func _build() -> void:
@@ -149,7 +188,7 @@ func _build() -> void:
 	_setup_noise(_ridges, 0.0011, 4, 2)
 	_ridges.fractal_type = FastNoiseLite.FRACTAL_RIDGED
 	_prepare()
-	var store: LandStore = LandStore.open([place, WorldTime.year, OpenShape.middle, SIZE])
+	var store: LandStore = LandStore.open([place, WorldTime.year, OpenShape.middle if self is OpenShape else Vector2.ZERO, SIZE])
 	heights = store.recall(&"heights", func() -> PackedFloat32Array: return _refine(_run_rows(_compute_row)))
 	banks.resize(RES * RES)
 	_shape_land()
@@ -159,7 +198,14 @@ func _build() -> void:
 	_water_levels = store.recall(&"water", func() -> PackedFloat32Array: return _refine(_run_rows(_compute_water_row)))
 	_add_water(_water_levels)
 	water_texture = _grid_texture(_water_levels)
+	# Whoever keeps hold of the land that holds him stays in memory for ever.
+	if trails != null:
+		trails.let_go()
+	if fields != null:
+		fields.let_go()
 	trodden_image = store.recall_image(&"trodden", _make_trodden_image)
+	if hamlet != null and hamlet.mosaic != null:
+		tended_texture = ImageTexture.create_from_image(store.recall_image(&"tended", hamlet.mosaic.paint))
 	store.close()
 	trodden_texture = ImageTexture.create_from_image(trodden_image)
 
@@ -278,6 +324,17 @@ func far_reach() -> float:
 	return 3584.0
 
 
+## A block of land on the white floor of the lab: no mountains around it, and
+## one can step off its edge.
+func stands_alone() -> bool:
+	return false
+
+
+## Rocks that lie at one spot whatever else changes: x, z, radius.
+func placed_rocks() -> Array[Vector3]:
+	return []
+
+
 ## How much faster than in the Entlebuch the climate gets colder with height,
 ## outside the playable land.
 func climb() -> float:
@@ -304,9 +361,30 @@ func houses() -> Array[Dictionary]:
 	return []
 
 
+## Everything under a roof, for the maps: middle, size, turn in radians.
+func footprints() -> Array[Array]:
+	var found: Array[Array] = []
+	for house: Dictionary in houses():
+		found.append([house.at, house.size, house.facing])
+	if hamlet != null:
+		for site: Dictionary in hamlet.sites.values():
+			found.append([site.at, site.size, deg_to_rad(site.facing)])
+	return found
+
+
+## Bridges that are none of `ways`, for the maps: course and half breadth.
+func crossings() -> Array[Array]:
+	return []
+
+
 ## Is this a place of the one big map, see TrueShape?
 func is_true_size() -> bool:
 	return false
+
+
+## Above this height snow lies all year, whatever the season; INF = only what the season keeps.
+func snow_line() -> float:
+	return INF
 
 
 ## From metres of height to the climate of the game, see Weather.climate_share.
@@ -345,10 +423,15 @@ func view_distance() -> float:
 	return 11000.0
 
 
+## How much the wind moves arrows and other things that fly.
+func wind_share() -> float:
+	return 1.0
+
+
 ## Haze between here and the far land, if it differs: share of the usual one,
 ## metres of height over which it thins out, distance of the sky, between
 ## which distances it turns blue, how much higher valley fog lies and how much
-## larger its waves are.
+## larger its waves are, how much of the glow of a low sun hangs in it (dazzle).
 func air() -> Dictionary:
 	return {}
 
@@ -395,6 +478,21 @@ func is_free(x: float, z: float, margin: float) -> bool:
 ## Trees that must stand at one spot whatever else changes: [kind, place, size].
 func planted_trees() -> Array[Array]:
 	return []
+
+
+## Do the animals of a farm live here, if there are houses near?
+func has_farm_life(_x: float, _z: float) -> bool:
+	return true
+
+
+## May fruit trees stand here, near a house?
+func has_orchard(_x: float, _z: float) -> bool:
+	return true
+
+
+## Reeds stand in quiet water, not along a mountain brook.
+func has_reeds() -> bool:
+	return true
 
 
 ## Chance for a single tree outside the forest.

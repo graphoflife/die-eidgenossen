@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- The two Mythen at sunrise over the lake. Drawn for this game. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5b5fa8"/><stop offset="0.3" stop-color="#c9789f"/>
+      <stop offset="0.5" stop-color="#ff9f76"/><stop offset="0.66" stop-color="#ffd98a"/>
+    </linearGradient>
+    <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffc98a"/><stop offset="0.35" stop-color="#d98a94"/><stop offset="1" stop-color="#3f5c96"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff3c4" stop-opacity="0.95"/><stop offset="1" stop-color="#ffd58a" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="tile"><rect x="16" y="16" width="480" height="480" rx="108"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="512" height="512" fill="url(#sky)"/>
+    <path d="M40 118 q48 -26 96 -8 q36 -20 78 2 q-40 16 -84 12 q-46 10 -90 -6z" fill="#ff7f73" opacity="0.85"/>
+    <path d="M288 84 q52 -22 98 -4 q46 -8 82 12 q-50 14 -92 8 q-44 8 -88 -16z" fill="#ff8d78" opacity="0.8"/>
+    <path d="M330 142 q34 -12 66 0 q30 -4 54 8 q-62 14 -120 -8z" fill="#ffab84" opacity="0.8"/>
+    <circle cx="208" cy="262" r="150" fill="url(#glow)"/>
+    <circle cx="208" cy="262" r="42" fill="#fff4cf"/>
+    <!-- Kleiner Mythen -->
+    <path d="M0 346 L70 268 L104 226 L122 240 L140 214 L166 262 L232 346z" fill="#6473ac"/>
+    <path d="M140 214 L166 262 L232 346 L168 346 L146 278z" fill="#ffb58c"/>
+    <!-- Grosser Mythen -->
+    <path d="M176 346 L238 268 L268 232 L318 136 L352 188 L392 262 L470 346 V372 H176z" fill="#4c5f9e"/>
+    <path d="M318 136 L268 232 L238 268 L176 346 V372 H254 L262 346 L290 272 L306 226z" fill="#ffc397"/>
+    <!-- Hills and shore -->
+    <path d="M0 330 Q110 292 236 334 T512 306 V372 H0z" fill="#37568c"/>
+    <path d="M0 352 Q150 330 300 354 T512 340 V384 H0z" fill="#2b4674"/>
+    <rect y="370" width="512" height="142" fill="url(#lake)"/>
+    <g fill="#fff0c2">
+      <rect x="150" y="382" width="116" height="7" rx="3.5" opacity="0.95"/>
+      <rect x="170" y="400" width="84" height="7" rx="3.5" opacity="0.8"/>
+      <rect x="140" y="419" width="100" height="7" rx="3.5" opacity="0.6"/>
+      <rect x="178" y="439" width="62" height="7" rx="3.5" opacity="0.45"/>
+    </g>
+    <!-- Meadow with two firs -->
+    <path d="M512 398 Q400 404 312 440 Q256 466 226 512 H512z" fill="#1f4a3f"/>
+    <g fill="#173a35">
+      <path d="M416 226 L446 290 H434 L460 340 H444 L474 396 H452 L480 446 H352 L380 396 H358 L388 340 H372 L398 290 H386z"/>
+      <path d="M340 330 L360 374 H352 L370 410 H360 L380 458 H300 L320 410 H310 L328 374 H320z"/>
+    </g>
+  </g>
+</svg>

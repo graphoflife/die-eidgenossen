@@ -17,7 +17,8 @@ float old_snow(vec2 xz, float height, sampler2D noise) {
 vec3 meadow_color(vec2 xz, float height, sampler2D noise) {
 	height *= climate_share;
 	float large = textureLod(noise, xz * 0.0031, 0.0).r;
-	float small = textureLod(noise, xz * 0.021 + 0.4, 0.0).r;
+	// Two sizes, turned against each other: one alone repeats every 48 metres, which shows from above.
+	float small = clamp((textureLod(noise, xz * 0.021 + 0.4, 0.0).r + textureLod(noise, vec2(xz.x * 0.83 + xz.y * 0.56, xz.y * 0.83 - xz.x * 0.56) * 0.0067 + 0.17, 0.0).r - 1.0) * 0.75 + 0.5, 0.0, 1.0);
 	float high = smoothstep(150.0, 340.0, height);
 	float fresh = smoothstep(0.16, 0.44, large * 0.65 + small * 0.35);
 	fresh *= 1.0 - 0.40 * high * (1.0 - season.y * 0.7);

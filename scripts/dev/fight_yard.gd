@@ -38,6 +38,9 @@ func _ready() -> void:
 	_station(&"two", Vector2(-9.2, 19.4), 195.0, "Two at once", "Fence with both", func() -> void: fence([youth, friend]))
 	_station(&"halberdier", Vector2(-5.4, 18.2), 210.0, "The halberdier", "Fence with the halberdier", func() -> void: fence([halberdier]))
 	_station(&"straw", Vector2(-22.6, 15.6), 100.0, "Straw men", "Practise alone", func() -> void: fence([]))
+	_station(&"three", Vector2(-2.5, 16.8), 225.0, "Three at once", "Fence with three", func() -> void: fence([youth, friend, halberdier]))
+	_station(&"feel", Vector2(-24.4, 19.4), 125.0, "Feel", "Compare: before, middle, light", _change_feel)
+	stations[&"feel"].say_below("How quick, how hard.\nTry one, change, try again.")
 	for i: int in 3:
 		var man := StrawMan.new()
 		man.position = _shape.on_ground(Vector2(-25.0 - i * 2.2, 12.0 + (i % 2) * 1.2))
@@ -96,6 +99,11 @@ func _begin(skill: Fencing, against: Array[Opponent]) -> Fencing:
 	skill.ring = _shape.on_ground(MIDDLE)
 	_player().take_up(skill)
 	return skill
+
+
+func _change_feel() -> void:
+	var style: FightStyle = FightStyle.change()
+	Prompt.tell({&"before": "Before: as it was", &"middle": "Middle: quick, with weight", &"light": "Light: quicker, bodies fly further"}[style.id], 4.0)
 
 
 func _take(kind: FightWeapon.Kind) -> void:
@@ -169,7 +177,7 @@ func _rack(sketch: MeshSketch, body: StaticBody3D) -> void:
 			shield.transform = Transform3D(Basis(Vector3.UP, PI * 0.5), foot + Vector3(-0.12, 0.86, z - 0.32))
 			add_child(shield)
 		var spot := Interactable.new()
-		spot.text = "Take: " + weapon.title()
+		spot.text = tr("Take: %s") % tr(weapon.title())
 		spot.radius = 0.95
 		spot.used.connect(_take.bind(kind))
 		add_child(spot)

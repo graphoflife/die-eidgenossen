@@ -22,6 +22,8 @@ static var _box_signs: Array[PackedVector2Array] = []
 var grain := Vector3.ZERO
 ## What the next free triangles belong to: 9 = a larger wall, 10 = plaster however dark, 8 = one stone.
 var piece: float = 9.0
+## Things that reach farther than `piece` from the origin: else the shader takes them for the dark edge of a stone.
+var wraps: bool = false
 
 var _vertices := PackedVector3Array()
 var _normals := PackedVector3Array()
@@ -137,8 +139,11 @@ func _add_flat_surface(points: Array[Vector3], n: Vector3) -> void:
 		along = Vector3.UP.cross(n)
 	along = along.normalized() if along.length() > 0.01 else Vector3.RIGHT
 	var across: Vector3 = n.cross(along)
+	var from := Vector2.ZERO
+	if wraps:
+		from = (Vector2(points[0].dot(along), points[0].dot(across)) / piece).round() * piece
 	for point: Vector3 in points:
-		_uvs.append(Vector2(point.dot(along), point.dot(across)))
+		_uvs.append(Vector2(point.dot(along), point.dot(across)) - from)
 		_sizes.append(Vector2(piece, piece))
 		_tangents.append_array(PackedFloat32Array([along.x, along.y, along.z, 1.0]))
 

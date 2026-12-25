@@ -2,7 +2,7 @@
 from collections import namedtuple
 
 from . import fire_bells_wood as things
-from . import fight, steps, voices, water, ways, weather
+from . import air, applause, cars, far_valley, fight, piste, powder, steps, voices, water, ways, weather
 
 # loop: played round and round. dull: nothing above 9 kHz, stored smaller.
 Entry = namedtuple("Entry", "make loop dull")
@@ -45,8 +45,11 @@ some("mallet", things.mallet, 3, True)
 some("cart", things.cart, 2, True)
 
 one("murmur", voices.murmur, True, True)
+some("speech_man", lambda rng: voices.speech(rng, False), 5, True)
+some("speech_woman", lambda rng: voices.speech(rng, True), 5, True)
 some("breath_in", lambda rng: voices.breath(rng, True), 5, True)
 some("breath_out", lambda rng: voices.breath(rng, False), 5, True)
+some("cough", voices.cough, 5, True)
 some("whistle_tune", voices.lips, 5, True)
 some("whistle_call", voices.call, 3, True)
 one("life_bee", voices.bee, True, True)
@@ -69,8 +72,42 @@ some("gear", steps.gear, 8, True)
 
 for name in ("ski_glide", "ski_carve", "under_water", "ship_wash", "ship_creak"):
     one(name, getattr(ways, name), True, True)
+for name in ("piste_glide", "piste_edge", "piste_ice", "piste_skid", "piste_wind"):
+    one(name, getattr(piste, name), True, True)
+one("piste_click", piste.piste_click, False, True)
+one("piste_pole", piste.piste_pole, False, True)
+one("gate_good", piste.gate_good, False, False)
+one("gate_missed", piste.gate_missed, False, True)
 some("hoof", ways.hoof, 4, True)
 one("horse_snort", ways.horse_snort, False, True)
 one("horse_neigh", ways.horse_neigh, False, False)
 for name, count in (("clack", 5), ("boss", 4), ("whoosh", 4), ("thud", 4), ("string", 3)):
     some("fight_" + name, getattr(fight, name), count)
+
+one("chute_open", air.chute_open, False, True)
+one("plane_engine", air.plane_engine, True, True)
+one("rotor_blades", air.rotor_blades, True, True)
+one("rotor_turbine", air.rotor_turbine, True, True)
+one("wing_flap", air.wing_flap, True, True)
+
+# What one hears from a bench high above a valley.
+some("far_whistle", far_valley.steam_whistle, 2, True)
+some("far_train", far_valley.far_train, 2, True)
+some("far_rockfall", far_valley.rockfall, 3, True)
+
+# A handful of people at the edge of a ring.
+some("applause", applause.group(7, 3.2), 2)
+
+# A small car of about 1970.
+one("car_engine", cars.car_engine, True, True)
+one("car_skid", cars.car_skid, True, True)
+one("car_roll", cars.car_roll, True, True)
+some("car_bump", cars.car_bump, 3, True)
+some("car_pop", cars.car_pop, 3, True)
+one("car_horn", cars.car_horn, False, False)
+one("car_door", cars.car_door, False, True)
+one("car_start", cars.car_start, False, True)
+
+# A pot of powder.
+some("bomb_burst", powder.burst, 3, True)
+one("bomb_fuse", powder.fuse, True, False)

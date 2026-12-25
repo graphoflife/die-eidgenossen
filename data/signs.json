@@ -1,0 +1,6 @@
+[
+{"id": "ranft_to_lucerne", "place": "ranft_1478", "leads_to": "lucerne_1478", "at": [-470, -122], "points_to": -7},
+{"id": "ranft_to_pass", "place": "ranft_1478", "leads_to": "entlebuch_pass_1478", "at": [-466, -119], "points_to": 91},
+{"id": "lucerne_to_ranft", "place": "lucerne_1478", "leads_to": "ranft_1478", "at": [-381, 494], "points_to": 173},
+{"id": "pass_to_ranft", "place": "entlebuch_pass_1478", "leads_to": "ranft_1478", "at": [470, 121], "points_to": -91}
+]

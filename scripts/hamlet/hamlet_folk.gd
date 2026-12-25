@@ -18,7 +18,15 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	var plan: HamletPlan = _shape.hamlet
+	if plan == null or not plan.farmed:
+		count = 0
+		meeting_points = []
+		return
 	for way: GradedWay in _shape.ways:
 		var line := PackedVector2Array()
 		for i: int in range(0, way.line.size(), 4):

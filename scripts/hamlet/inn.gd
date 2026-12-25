@@ -27,6 +27,10 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	super()
 	_hang_sign()
 	_add_evening_light()

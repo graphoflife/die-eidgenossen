@@ -1,5 +1,4 @@
-// Everything of the natural rock, shared by boulder.gdshader (rocks of the land)
-// and work_rock.gdshader (rocks that are worked: WORKED adds cracks and quartz).
+// Everything of the natural rock, for boulder.gdshader.
 #include "patterns.gdshaderinc"
 #include "rock_surface.gdshaderinc"
 #include "ground_color.gdshaderinc"
@@ -10,24 +9,30 @@ uniform float land_size = 1024.0;
 uniform float land_pixels = 1025.0;
 // 1 = nagelfluh of the Rossberg and Rigi: rounded pebbles baked into brown sandstone.
 uniform float conglomerate = 0.0;
+// 1 = the beds lie as each block fell, 0 = level, as in the living rock.
+uniform float tumbled = 0.0;
 global uniform float wetness;
 
 varying vec3 lit_pos;
 varying vec3 face;
 varying vec4 own;
 varying float above;  // metres above the ground
-#ifdef WORKED
-#include "rock_marks.gdshaderinc"
-#endif
+varying vec3 inside;  // place in the block itself, metres
+varying flat float half_high;  // about half its height
+varying flat vec3 axis_x;
+varying flat vec3 axis_y;
+varying flat vec3 axis_z;
 #include "surface_light.gdshaderinc"
 
 void vertex() {
 	lit_pos = VERTEX;
 	face = NORMAL;
 	own = INSTANCE_CUSTOM;
-#ifdef WORKED
-	rock_pos = (inverse(MODEL_MATRIX) * vec4(VERTEX, 1.0)).xyz;
-#endif
+	half_high = length(MODEL_MATRIX[1].xyz);
+	axis_x = normalize(MODEL_MATRIX[0].xyz);
+	axis_y = normalize(MODEL_MATRIX[1].xyz);
+	axis_z = normalize(MODEL_MATRIX[2].xyz);
+	inside = (VERTEX - MODEL_MATRIX[3].xyz) * mat3(axis_x, axis_y, axis_z);
 	vec2 uv = ((VERTEX.xz / land_size + 0.5) * (land_pixels - 1.0) + 0.5) / land_pixels;
 	above = VERTEX.y - textureLod(height_tex, uv, 0.0).r;
 }
@@ -73,7 +78,14 @@ void fragment() {
 	float away = length(VERTEX);
 	float near = 1.0 - smoothstep(12.0, 40.0, away);
 	vec3 bend;
-	vec3 color = rock_surface(lit_pos + own.z * 40.0, n, 2.6, away, bend) * mix(0.8, own.x, 0.6);
+	vec3 color;
+	if (tumbled > 0.5) {
+		mat3 axes = mat3(axis_x, axis_y, axis_z);
+		color = rock_surface(inside + own.z * 40.0, n * axes, 2.6, away, bend) * mix(0.8, own.x, 0.6);
+		bend = axes * bend;
+	} else {
+		color = rock_surface(lit_pos + own.z * 40.0, n, 2.6, away, bend) * mix(0.8, own.x, 0.6);
+	}
 	// Noise from two sides, so that nothing is smeared on steep faces.
 	vec2 flat_uv = lit_pos.xz + lit_pos.y * vec2(0.71, -0.53);
 	float broad = texture(noise_tex, flat_uv * 0.19 + own.z).r;
@@ -99,14 +111,9 @@ void fragment() {
 	vec3 green = mix(vec3(0.034, 0.066, 0.012), vec3(0.098, 0.142, 0.026), clamp((fine - 0.5) * 1.5 + (grain - 0.5) * 1.1 + cushion * 0.5 + 0.12, 0.0, 1.0));
 	color = mix(color, green, moss * 0.94);
 
-#ifdef WORKED
-	RockMarks marks = rock_marks(noise_tex);
-	moss *= 1.0 - marks.quartz;
-	color = marks_color(color, marks);
-#endif
 
 	// Earth and grass at the foot.
-	float foot = 1.0 - smoothstep(0.0, 0.10 + 0.16 * broad, above - 0.02 - 0.10 * (fine - 0.4));
+	float foot = 1.0 - smoothstep(0.0, min(0.10 + 0.16 * broad, half_high * 0.3), above - min(0.02, half_high * 0.1) - min(0.10, half_high * 0.2) * (fine - 0.4));
 	vec3 soil = mix(vec3(0.070, 0.048, 0.028) * (1.0 + conglomerate * 0.9), meadow_color(lit_pos.xz, lit_pos.y, noise_tex) * 0.8, smoothstep(0.35, 0.6, fine) * (1.0 - conglomerate));
 	soil = mix(soil, vec3(0.60, 0.63, 0.67), old_snow(lit_pos.xz, lit_pos.y, noise_tex));
 	color = mix(color, soil, foot * 0.8);
@@ -122,10 +129,5 @@ void fragment() {
 	BACKLIGHT = green * moss * 0.25;
 	vec3 soft = vec3(fine - 0.5, 0.0, broad - 0.5) * 0.9 + vec3(grain - 0.5, 0.0, 0.5 - grain) * 0.5 * near;
 	bend = mix(bend, soft, moss) * (1.0 - white * 0.7);
-#ifdef WORKED
-	n = marks_normal(n, marks.height);
-	ROUGHNESS = mix(ROUGHNESS, 0.34, marks.quartz * 0.8);
-	AO *= 1.0 - 0.8 * marks.dark;
-#endif
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n + bend), 0.0)).xyz);
 }

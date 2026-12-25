@@ -1,0 +1,61 @@
+{
+ "id": "gruebi_2025",
+ "name": "Gruebi above Sisikon", "name_de": "Gruebi ob Sisikon",
+ "middle": [690000, 201800],
+ "from": 1950,
+ "status": 2,
+ "shape": "res://scripts/benches/bench_shape.gd",
+ "scene": "res://scenes/gruebi_2025.tscn",
+ "words": "Up to the farms of Tannen,\nhigh above the Lake of Uri",
+ "words_de": "Hinauf zu den Höfen von Tannen,\nhoch über dem Urnersee",
+ "notes": "Heights are measured. Bench, shelter, stone and farmhouses stand where OpenStreetMap has them (docs/BENCHES.md); how they look, trees, fences, barns and the course of the road are guessed.",
+ "landmarks": [
+  {"id": "bench", "en": "The bench", "de": "Beim Bänkli", "at": [689987, 201798], "turn": 205},
+  {"id": "farm", "en": "Farm of 1609", "de": "Hof von 1609", "at": [689955, 201842], "turn": 150}],
+ "bench": {
+  "points": "bench",
+  "at": [689985, 201795],
+  "turn": 205,
+  "knoll": [4.6, 34], "turf_holds": 0.12,
+  "grazed": {"ahead": 6, "radius": 60, "share": 0.72},
+  "seat": {"style": "planks", "wide": 1.8, "color": "honey"},
+  "paths": [
+   {"half": 1.5, "tread": 0.35, "points": [[-34, -515], [-54, -482], [-84, -456], [-112, -424], [-128, -385], [-130, -340], [-116, -295], [-112, -245], [-112, -195], [-98, -152], [-70, -122], [-40, -98], [-24, -70], [-20, -40], [-10, -16], [1.1, -2.6], [18, 2], [36, 6], [56, 24], [80, 56], [108, 88], [136, 122], [158, 160], [170, 192]]}],
+  "meadow": [[-120, -420], [0, -430], [90, -380], [120, -280], [190, -200], [300, -160], [330, -40], [290, 80], [270, 200], [215, 300], [150, 350], [20, 370], [-100, 330], [-170, 250], [-215, 130], [-225, 20], [-245, -100], [-220, -240], [-180, -340]],
+  "edge": 14,
+  "woods": [[[-260, 400], [60, 400], [60, 520], [-260, 520]]],
+  "lone": [0.0003, 0.006],
+  "trees": [["maple", [52, 58], 1.05], ["ash", [-104, 26], 0.95], ["cherry", [-24, -86], 1.0], ["pear", [-52, -38], 0.9], ["apple", [-14, -62], 0.8], ["apple", [-68, -46], 0.85], ["maple", [34, -46], 1.1], ["cherry", [70, -22], 0.8], ["ash", [-150, 96], 1.05], ["maple", [150, 60], 1.1], ["beech", [96, 176], 1.0], ["young", [-60, 110], 0.5]],
+  "houses": [
+   {"id": "farm", "point": [-42, -60], "size": [11, 10], "facing": 335, "look": "farmhouse", "seed": 1609},
+   {"id": "farm_two", "point": [-68, -82], "size": [9.5, 9], "facing": 320, "look": "farmhouse", "seed": 71},
+   {"id": "barn_near", "point": [-90, -46], "size": [8, 7], "facing": 300, "look": "hay_barn", "seed": 5},
+   {"id": "barn_low", "point": [-112, 62], "size": [6, 5.4], "facing": 320, "look": "hay_barn", "seed": 23},
+   {"id": "barn_up", "point": [124, -70], "size": [6.4, 5.6], "facing": 300, "look": "hay_barn", "seed": 31},
+   {"id": "barn_end", "point": [181, 206], "size": [7, 6], "facing": 300, "look": "hay_barn", "seed": 44}],
+  "fences": [
+   {"kind": "split", "points": [[-60, 14], [-38, 17], [-14, 14], [8, 13], [28, 18], [46, 34], [70, 66]]},
+   {"kind": "split", "points": [[-14, -22], [-4, -9], [14, -4.5], [34, 0], [58, 16]]}],
+  "signs": [
+   {"point": [4.6, -5.2], "name": "Gruebi Tannen", "arms": [["Morschach", 335], ["Sisikon", 125]]}],
+  "things": [
+   {"kind": "shelter", "point": [-9.6, -5.0], "facing": 205},
+   {"kind": "box", "point": [3.1, 0.9], "facing": 25},
+   {"kind": "plate", "point": [-21, -3]}],
+  "bells": [[-70, 60], [60, -120], [90, 120]],
+  "sounds": [
+   {"id": "far_whistle", "bearing": 222, "db": -19, "pause": [200, 520], "hours": [9, 18.5], "seasons": [0.6, 1, 0.5, 0]},
+   {"id": "far_train", "bearing": 183, "db": -21, "pause": [90, 260], "hours": [5, 24]},
+   {"id": "chapel_bell", "bearing": 180, "db": -24, "pause": [260, 480], "hours": [6, 21], "row": 9, "beat": 2.1}],
+  "peaks": [
+   ["Diepen", 139, 14.5, 2222, 5.5],
+   ["Rophaien", 151, 17, 2078, 4.2],
+   ["Gitschen", 200, 10, 2513, 10],
+   ["Uri Rotstock", 210, 9, 2928, 12.8],
+   ["Oberbauenstock", 237, 11, 2117, 6.9],
+   ["Niderbauen-Chulm", 252, 12, 1923, 5.1],
+   ["Buochserhorn", 262, 3, 1806, 15],
+   ["Rigi-Hochflue", 319, 6, 1698, 7]],
+  "water": [[190, 230]]
+ }
+}

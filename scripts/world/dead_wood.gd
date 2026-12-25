@@ -54,9 +54,8 @@ func _ground(at: Vector2) -> Vector3:
 	return Vector3(at.x, DrawnGround.near_height(_shape, at), at.y)
 
 
-func _plant_cell(cell: int) -> void:
+func _begin_cell(cell: int) -> void:
 	_make_solid(_found[cell])
-	super(cell)
 
 
 func _make_solid(found: Array) -> void:

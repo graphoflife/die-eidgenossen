@@ -32,5 +32,9 @@ void fragment() {
 		light *= 1.0 - 0.16 * smoothstep(0.0, 0.5, fleece_depth(km + to_cloud * 2.3 - cloud_travel * 0.7, cell_tex, noise_tex, fleece));
 		above = max(above, smoothstep(0.0, 0.3, fleece_depth(km * SKY_WIDER * 2.3 - cloud_travel * 0.7, cell_tex, noise_tex, fleece)) * 0.7);
 	}
+	// Whatever comes in, only honest light goes out: a value that is infinite or not a
+	// number fails both comparisons. One such spot would make all land behind it black.
+	light = light >= 0.0 && light <= 1.0 ? light : 1.0;
+	above = above >= 0.0 && above <= 1.0 ? above : 0.0;
 	COLOR = vec4(textureLod(mountains, UV, 0.0).r, light, above, 1.0);
 }

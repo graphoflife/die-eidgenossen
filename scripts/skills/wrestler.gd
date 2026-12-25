@@ -1,35 +1,31 @@
 class_name Wrestler
 extends CraftTeacher
-## The other one in the ring: shifts the weight, waits, and pulls when one is
-## not careful. Every round a little quicker.
+## The other one in the ring: stands firm, then totters for a moment. Pushing
+## makes that come sooner, and he totters the way he is pushed.
 
-## Seconds between two shifts of the weight in the first round, and how much
-## each round takes away.
-@export var step_seconds: float = 1.55
-@export var quicker: float = 0.10
-## Warning before a pull, its length and its strength.
-@export var warning: float = 0.55
-@export var tug_seconds: float = 0.85
-@export var tug_strength: float = 1.55
-## Seconds he stands like a post after a throw that failed.
-@export var firm_seconds: float = 1.3
-@export var throws_from: float = 0.86
+## Seconds until he throws somebody who does nothing.
+@export var patience: float = 16.0
+## How far he leans while he totters, 1 = just before falling.
+@export var totters_at: float = 0.92
+
+## Close enough is enough: both grip by themselves, and again only after one has
+## gone away from him, metres.
+@export var grips_within: float = 1.3
+@export var again_from: float = 3.5
 
 var busy: bool = false
+## Level direction in which he leans, length 1 = falls.
 var balance := Vector3.ZERO
-## Where the weight is going now, ZERO while it rests; and the pull at the player.
-var moving_to := Vector3.ZERO
-var tug := Vector3.ZERO
 
-var _firm: float = 0.0
-var _round: int = 1
-var _time: float = 0.0
-var _goal := Vector3.ZERO
-var _until_step: float = 0.8
-var _until_tug: float = 3.0
-var _tug_way := Vector3.ZERO
-var _tugging: float = -9.0
+var _steady: float = 1.0
+var _steady_full: float = 1.0
+var _tottering: float = 0.0
+var _way := Vector3.FORWARD
+var _round_time: float = 0.0
+var _laugh: float = 0.0
 var _start: Transform3D
+## Only who comes from further away is gripped.
+var _may_grip: bool = false
 
 
 func _ready() -> void:
@@ -42,6 +38,27 @@ func _process(delta: float) -> void:
 		super(delta)
 	else:
 		_teach(delta)
+
+
+## Called in every step by whoever owns the ring. The bout that begins, or null.
+func look_for(who: Player, ring: Vector3) -> Wrestling:
+	if who == null or busy:
+		return null
+	var far: float = Vector2(who.global_position.x - global_position.x, who.global_position.z - global_position.z).length()
+	if far > again_from:
+		_may_grip = true
+	elif far < grips_within and _may_grip and who.skill == null:
+		return grip(who, ring)
+	return null
+
+
+func grip(who: Player, ring: Vector3) -> Wrestling:
+	_may_grip = false
+	var bout := Wrestling.new()
+	bout.other = self
+	bout.ring = ring
+	who.take_up(bout)
+	return bout
 
 
 func motion() -> FigureMotion:
@@ -57,65 +74,77 @@ func stand_at(at: Vector3, ahead: Vector3, share: float) -> void:
 	global_transform = Transform3D(Basis(Vector3.UP, turn), ground)
 
 
-func start_round(number: int) -> void:
-	_round = number
+func start_round() -> void:
 	balance = Vector3.ZERO
-	_goal = Vector3.ZERO
-	moving_to = Vector3.ZERO
-	_until_step = 0.7
-	_until_tug = 2.6
-	_tugging = -9.0
-	_firm = 0.0
+	_round_time = 0.0
+	_tottering = 0.0
+	_stand_firm()
 
 
-func stands_firm() -> bool:
-	return _firm > 0.0
+func _stand_firm() -> void:
+	_steady = float(Levels.pick(&"swinging", 1.3, 1.6, 2.0)) * randf_range(0.8, 1.3)
+	_steady_full = _steady
+
+
+func totters() -> bool:
+	return _tottering > 0.0
+
+
+func seconds_until() -> float:
+	return _steady
+
+
+## 1 = stands firm, 0 = totters.
+func firmness() -> float:
+	return 0.0 if totters() else clampf(_steady / _steady_full, 0.0, 1.0)
+
+
+func has_had_enough() -> bool:
+	return _round_time > patience and not totters()
 
 
 func end_round() -> void:
-	tug = Vector3.ZERO
-	moving_to = Vector3.ZERO
+	_tottering = 0.0
 
 
-func advance_round(delta: float, theirs: Vector3) -> void:
-	_time += delta
-	_until_step -= delta
-	_firm -= delta
-	if _until_step <= 0.0:
-		_until_step = maxf(step_seconds - quicker * (_round - 1), 0.75) * randf_range(0.8, 1.25)
-		_goal = Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(0.30, 0.46)
-	moving_to = (_goal - balance * 0.6).normalized() if _until_step > 0.35 else Vector3.ZERO
-	balance += (_goal - balance) * 1.5 * delta
-	balance = balance.limit_length(1.05)
-	_pull(delta, theirs)
-	tip(self, balance * 0.30)
-	motion().crouch = 0.35 + (0.35 if _tugging > -warning and _tugging < 0.0 else 0.0)
-	motion().strain = 0.35 + 0.5 * tug.length()
+func advance(delta: float, push: Vector3) -> void:
+	_round_time += delta
+	_laugh -= delta
+	if totters():
+		_tottering -= delta
+		if push.length() > 0.3:
+			_way = _way.slerp(push.normalized(), 1.0 - exp(-8.0 * delta)).normalized() if _way.dot(push.normalized()) > -0.95 else push.normalized()
+		if not totters():
+			_stand_firm()
+	else:
+		_steady -= delta * (1.0 + 0.7 * push.length())
+		if _steady <= 0.0:
+			_tottering = Levels.pick(&"swinging", 1.25, 0.85, 0.5)
+			_way = push.normalized() if push.length() > 0.3 else Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
+			SkillSounds.play(self, &"breath_out", global_position + Vector3.UP * 1.4, 3.0, 0.7)
+	var goal: Vector3 = _way * (totters_at + 0.10 * sin(_round_time * 21.0)) if totters() else push * 0.25
+	balance += (goal - balance) * (1.0 - exp(-9.0 * delta))
+	tip(self, balance * 0.42)
+	motion().crouch = 0.0 if totters() else 0.40
+	motion().strain = 0.9 if totters() else 0.35
+	motion().smile = 0.8 if _laugh > 0.0 else 0.0
 
 
-func _pull(delta: float, theirs: Vector3) -> void:
-	_until_tug -= delta
-	_tugging += delta
-	if _until_tug <= 0.0:
-		_until_tug = maxf(3.4 - 0.3 * _round, 1.9) * randf_range(0.85, 1.3)
-		_tugging = -warning
-		# There, where the player already leans.
-		_tug_way = (theirs.normalized() * 0.6 + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)).normalized()
-		SkillSounds.play(self, &"breath_out", global_position + Vector3.UP * 1.4, 0.0, 0.7)
-	tug = _tug_way * tug_strength * (1.0 + 0.08 * (_round - 1)) if _tugging > 0.0 and _tugging < tug_seconds else Vector3.ZERO
-
-
-func wants_to_throw(theirs: Vector3) -> bool:
-	return tug != Vector3.ZERO and theirs.length() > throws_from
+## Pushed by strength alone: leans the further the less he can hold against it.
+func give_way(delta: float, way: Vector3, much: float) -> void:
+	_round_time += delta
+	balance += (way * much - balance) * (1.0 - exp(-14.0 * delta))
+	tip(self, balance * 0.42)
+	motion().crouch = lerpf(0.40, 0.0, much)
+	motion().strain = lerpf(0.35, 1.0, much)
 
 
 func laugh_off() -> void:
-	_firm = firm_seconds
-	motion().smile = 0.8
+	_laugh = 1.2
 
 
 func lean_to(way: Vector3) -> void:
-	tip(self, way * 0.30)
+	tip(self, way * 0.42)
 
 
 func hold_breeches(who: Node3D, share: float) -> void:

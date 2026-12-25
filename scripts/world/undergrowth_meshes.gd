@@ -67,11 +67,20 @@ static func flower_carpet(leaves: int, flowers: int, tall: float, petal: Color =
 	return sketch.commit()
 
 
-## Low bush: a dome of leafy twigs, coloured by the season like the trees.
-static func low_bush(twigs: int, wide: float, high: float, size: float, berries: int = 0) -> ArrayMesh:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 60 + twigs
-	var sketch := PlantSketch.new()
+## Bunches of leaves around a dark middle.
+static func _leafy_dome(sketch: PlantSketch, rng: RandomNumberGenerator, twigs: int, wide: float, high: float, size: float) -> void:
+	sketch.heart(Vector3(0, high * 0.30, 0), Vector3(wide * 0.72, high * 0.52, wide * 0.72), 1.0, func(out: Vector3) -> Color: return Color(0.12 + 0.20 * out.y, 1.0, 0.5, 0.2), 0.02, 0.5, 3, 7)
+	for i: int in twigs * 2:
+		var angle: float = i * 2.4
+		var away: float = sqrt((i + 0.5) / (twigs * 2.0))
+		var out := Vector3(cos(angle) * away, sqrt(1.0 - away * away * 0.92), sin(angle) * away)
+		sketch.phase = rng.randf()
+		sketch.clump(Vector3(out.x * wide * 0.86, out.y * high * 0.80, out.z * wide * 0.86), (out + Vector3.UP * 0.3).normalized(),
+				Color(0.22 + 0.62 * out.y, rng.randf_range(0.88, 1.12), rng.randf(), 0.6), size * rng.randf_range(0.55, 0.80), Vector2.ZERO, 0.02, rng.randf())
+
+
+## Leafy twigs, each a flat piece.
+static func _sprays(sketch: PlantSketch, rng: RandomNumberGenerator, twigs: int, wide: float, high: float, size: float) -> void:
 	var ends: Array[Array] = _twigs(twigs, wide, high)
 	for i: int in twigs:
 		var angle: float = i * 2.4
@@ -85,6 +94,17 @@ static func low_bush(twigs: int, wide: float, high: float, size: float, berries:
 		sketch.phase = rng.randf()
 		sketch.card(root, tip, side, PackedVector3Array([normal, normal, (normal + side).normalized(), (normal - side).normalized()]),
 				PackedColorArray([Color(0.15, 1.0, rng.randf(), 0.1), Color(0.95, rng.randf_range(0.85, 1.15), rng.randf(), 0.8)]), PlantSketch.SPRAY, Rect2(0.035, 0.006, 0.43, 0.488), 0.0, rng.randf())
+
+
+## Low bush: a dome of leaves, coloured by the season like the trees.
+static func low_bush(twigs: int, wide: float, high: float, size: float, berries: int = 0) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 60 + twigs
+	var sketch := PlantSketch.new()
+	if PlantStyle.painted():
+		_leafy_dome(sketch, rng, twigs, wide, high, size)
+	else:
+		_sprays(sketch, rng, twigs, wide, high, size)
 	for i: int in berries:
 		var angle: float = rng.randf() * TAU
 		var away: float = rng.randf_range(0.35, 0.95)

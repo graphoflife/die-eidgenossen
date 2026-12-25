@@ -81,6 +81,7 @@ class Species:
 
 
 static var _all: Dictionary[StringName, Species] = {}
+static var _lock := Mutex.new()
 
 
 static func of(id: StringName) -> Species:
@@ -104,8 +105,13 @@ static func trees(year: int) -> Array[Species]:
 
 
 static func _read() -> void:
-	if not _all.is_empty():
-		return
+	_lock.lock()
+	if _all.is_empty():
+		_all = _read_file()
+	_lock.unlock()
+
+
+static func _read_file() -> Dictionary[StringName, Species]:
 	var found: Dictionary[StringName, Species] = {}
 	var file: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	for line: Dictionary in file.species:
@@ -126,7 +132,7 @@ static func _read() -> void:
 		it.tree = line.get("tree", false)
 		it.since = int(line.get("since", -10000))
 		found[it.id] = it
-	_all = found
+	return found
 
 
 ## First and last month as points in time; a whole last month counts to its end.

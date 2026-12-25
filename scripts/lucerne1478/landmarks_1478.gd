@@ -3,8 +3,7 @@ extends Node3D
 
 @export var great_church := Vector3(11.5, 13.0, 44.0)    ## nave: width, height, length
 @export var friars_church := Vector3(10.5, 11.5, 34.0)
-## The woodcut of 1507 draws a low roof on the water tower.
-@export var tower_roof: float = 7.5
+@export var tower_roof: float = 11.8
 @export var mill_turn: float = -0.38
 
 var _shape: Lucerne1478Shape = TerrainShape.shared()
@@ -13,6 +12,10 @@ var _body := StaticBody3D.new()
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	add_child(_body)
 	WaterTower.build(_sketch, _body, Plan1478.site("wasserturm"), tower_roof)
 	add_child(preload("res://scripts/lucerne1478/tower_sheds.gd").new())

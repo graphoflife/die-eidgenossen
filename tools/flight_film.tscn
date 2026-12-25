@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/flight_film.gd" id="1"]
+
+[node name="FlightFilm" type="Node"]
+script = ExtResource("1")
+pictures = false
+limit = 100000.0

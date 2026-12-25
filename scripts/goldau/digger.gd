@@ -32,6 +32,7 @@ var from_hour: float = 7.0
 var until_hour: float = 18.5
 
 var _figure := Figure.new()
+var _talker: Talker
 var _spade := Node3D.new()
 var _time: float = 0.0
 var _rest: float = 5.0
@@ -44,6 +45,7 @@ func _ready() -> void:
 	_figure.look = look
 	_figure.animate_itself = false
 	add_child(_figure)
+	_talker = Talker.give(_figure, &"digger")
 	_figure.motion.act = &"given"
 	_figure.motion.act_time = 1.0
 	_figure.motion.gestures = false
@@ -77,7 +79,10 @@ func _process(delta: float) -> void:
 		return
 	_figure.set_near(far < SMOOTH_REACH, far < SMOOTH_REACH * 2.0)
 	_figure.motion.simple = far > SMOOTH_REACH
+	if _talker.is_busy() and _rest > 0.0:
+		_rest = maxf(_rest, 1.5)
 	_dig(minf(_skipped, 0.25))
+	_talker.pose(minf(_skipped, 0.25))
 	_figure.animate(minf(_skipped, 0.25))
 	_skipped = 0.0
 

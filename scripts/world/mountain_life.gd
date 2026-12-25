@@ -27,7 +27,7 @@ enum Kind { VALLEY, FLANK, SUMMIT, SMOKE }
 
 var _shape: TerrainShape
 var _rng := RandomNumberGenerator.new()
-var _noise: Image = NoiseTextures.soft().get_image()
+var _noise: Image = NoiseTextures.soft_image()
 var _mist := MultiMeshInstance3D.new()
 var _material := ShaderMaterial.new()
 var _places: Array[Transform3D] = []

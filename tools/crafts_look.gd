@@ -6,7 +6,7 @@ extends Node
 ## Only these pictures; empty = all.
 @export var only: Array[String] = []
 
-const SHOTS: Array[String] = ["kinds", "woods", "fall", "ground", "read", "lift", "chop", "notch", "creak", "limbs", "log", "haul", "chute", "quarry", "crack", "pickaxe", "wedges", "apart", "knock", "stone", "crystals", "face", "swing_grip", "swing_throw", "back"]
+const SHOTS: Array[String] = ["kinds", "woods", "fall", "ground", "read", "lift", "chop", "notch", "creak", "limbs", "log", "haul", "chute", "quarry", "face", "swing_grip", "swing_throw", "back"]
 
 var _world: Node
 var _player: Player
@@ -235,107 +235,6 @@ func _quarry() -> void:
 	await _seen_from("102_the_rocks", _at(door + Vector2(5.5, -7.0)) + Vector3.UP * 2.6, _at(RockYard.MIDDLE) + Vector3.UP * 1.0)
 
 
-func _at_rock(rock: WorkRock, spot: WorkRock.Spot) -> void:
-	await _place(rock.global_position + rock.global_basis.z * (rock.half.z + 1.0))
-	_crafts.dig()
-	_crafts.quarrywoman.stop()
-	var camera: Camera3D = _rig.get_node("Arm/Camera")
-	for i: int in 8:
-		var ahead: Vector3 = -camera.global_basis.z
-		var way: Vector3 = rock.to_global(spot.at) - camera.global_position
-		_rig.set("yaw", float(_rig.get("yaw")) + wrapf(atan2(-way.x, -way.z) - atan2(-ahead.x, -ahead.z), -PI, PI))
-		_rig.set("pitch", clampf(float(_rig.get("pitch")) + atan2(way.y, Vector2(way.x, way.z).length()) - asin(clampf(ahead.y, -1.0, 1.0)), -1.1, 0.9))
-		_rig.call("snap")
-		await get_tree().process_frame
-	await _wait(0.4)
-
-
-func _crack() -> void:
-	var rock: SplitRock = _crafts.quarry.split_rock
-	await _at_rock(rock, rock.spots[1])
-	for spot: WorkRock.Spot in rock.spots:
-		spot.known = 1.0
-	Input.action_press(&"aim")
-	await _wait(1.0)
-	await _save("103_reading_the_rock")
-
-
-func _strike(seconds: float) -> void:
-	Input.action_press(&"use")
-	await _wait(0.72)
-	Input.action_release(&"use")
-	await _wait(seconds)
-
-
-func _pickaxe() -> void:
-	var rock: SplitRock = _crafts.quarry.split_rock
-	rock.strike(rock.spots[0], 1.6, true)
-	rock.strike(rock.spots[2], 1.0, true)
-	await _at_rock(rock, rock.spots[1])
-	await _strike(0.22)
-	await _beside("104_pickaxe", rock.global_position, rock.global_basis.z, Vector3(2.7, 1.7, 2.2), 0.5)
-
-
-func _wedges() -> void:
-	var rock: SplitRock = _crafts.quarry.split_rock
-	for i: int in 3:
-		rock.strike(rock.spots[i], 3.0, true)
-	rock.use_hands()
-	rock.strike(rock.spots[0], 1.0, true)
-	await _at_rock(rock, rock.spots[1])
-	Input.action_press(&"use")
-	await _wait(0.72)
-	await _beside("105_wedges", rock.global_position, rock.global_basis.z, Vector3(2.2, 1.75, 2.4), 0.7)
-
-
-func _apart() -> void:
-	var rock: SplitRock = _crafts.quarry.split_rock
-	while rock.state == SplitRock.State.WEDGES:
-		for i: int in 3:
-			rock.strike(rock.spots[i], 1.0, true)
-	await _place(rock.global_position + rock.global_basis.z * 4.0)
-	await _wait(1.5)
-	await _beside("106_it_splits", rock.global_position, rock.global_basis.z, Vector3(-1.6, 2.0, 5.0), 0.3)
-	await _wait(1.5)
-	await _beside("107_the_way_is_open", rock.global_position, rock.global_basis.z, Vector3(0.4, 1.8, 5.0), 0.3)
-
-
-func _knock() -> void:
-	var cleft: CrystalCleft = _crafts.quarry.cleft
-	await _at_rock(cleft, cleft.hollow)
-	Input.action_press(&"aim")
-	await _wait(0.8)
-	await _beside("108_knocking", cleft.global_position, cleft.global_basis.z, Vector3(1.9, 1.7, 2.6), 0.4)
-
-
-## Cracks and quartz from close.
-func _stone() -> void:
-	var rock: SplitRock = _crafts.quarry.split_rock
-	rock.strike(rock.spots[1], 1.6, true)
-	await _place(rock.global_position + rock.global_basis.z * 5.0)
-	var at: Vector3 = rock.to_global(rock.spots[1].at)
-	await _seen_from("111_the_cracks", at + rock.global_basis * Vector3(0.5, 0.25, 1.5), at)
-	var cleft: CrystalCleft = _crafts.quarry.cleft
-	await _place(cleft.global_position + cleft.global_basis.z * 4.0 + cleft.global_basis.x * 2.0)
-	at = cleft.to_global(cleft.spots[0].at)
-	await _seen_from("112_the_vein", at + cleft.global_basis * Vector3(0.5, 0.2, 1.3), at)
-
-
-func _crystals() -> void:
-	var cleft: CrystalCleft = _crafts.quarry.cleft
-	while cleft.state == CrystalCleft.State.CLOSED:
-		cleft.strike(cleft.hollow, 1.0, true)
-	await _wait(0.5)
-	await _at_rock(cleft, cleft.spots[1])
-	await _wait(0.6)
-	await _save("109_the_cleft")
-	_player.put_away()
-	await _place(cleft.global_position + cleft.global_basis.z * 4.0 + cleft.global_basis.x)
-	var at: Vector3 = cleft.to_global(cleft.hollow.at)
-	await _seen_from("110_crystals", at + cleft.global_basis.z * 0.9 + Vector3(0.25, 0.25, 0), at)
-	await _seen_from("110b_into_the_cleft", at + cleft.global_basis.z * 0.30 + Vector3(-0.15, 0.10, 0), at - cleft.global_basis.z * 0.3 + Vector3(0.05, -0.08, 0))
-
-
 func _face() -> void:
 	for who: CraftTeacher in [_crafts.woodcutter, _crafts.quarrywoman]:
 		await _place(who.global_position - who.global_basis.z * 3.0)
@@ -449,12 +348,10 @@ func _wait(seconds: float) -> void:
 ## Left and come back: the same trunk, log and rock before and after.
 func _back() -> void:
 	var piece: LogPiece = await _piece()
-	var rock: SplitRock = _crafts.quarry.split_rock
-	for hit: int in 40:
-		if rock.state == SplitRock.State.HOLES:
-			rock.use_hands()
-		if rock.state in [SplitRock.State.CRACK, SplitRock.State.WEDGES]:
-			rock.strike(rock.spots[hit % 3], 1.0, true)
+	var rock: StruckRock = _crafts.quarry.left()[0]
+	var rock_at: Vector3 = rock.global_position
+	while is_instance_valid(rock) and not rock.is_queued_for_deletion():
+		Hit.strike(rock, &"pickaxe", 1.0, Vector3.BACK, rock_at)
 	var log_at: Vector3 = piece.end()
 	var along: Vector3 = piece.global_basis.y * Vector3(1, 0, 1)
 	var door: Vector2 = RockYard.door()
@@ -463,10 +360,9 @@ func _back() -> void:
 		await _place(log_at + along.cross(Vector3.UP) * 2.5)
 		await _beside("112%s_log" % times, log_at, along, Vector3(4.5, 2.6, 3.4), 0.4)
 		await _place(Vector3(door.x - 3.0, 0, door.y))
-		await _seen_from("113%s_rock" % times, _at(door) + Vector3(0.6, 2.0, -1.0), rock.global_position)
+		await _seen_from("113%s_rock" % times, _at(door) + Vector3(0.6, 2.0, -1.0), rock_at)
 		if times == "a_before":
 			_world.queue_free()
 			await _wait(0.2)
 			_open_world()
-			rock = _crafts.quarry.split_rock
 			await _wait(2.0)

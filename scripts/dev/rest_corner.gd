@@ -9,6 +9,7 @@ const COLD := Vector2(74.0, -22.0)
 var fire := CampFire.new()
 var cold_fire := CampFire.new()
 var companion := Companion.new()
+var sign_board: Station
 var seats: Array[RestSeat] = []
 
 var _shape: TerrainShape = TerrainShape.shared()
@@ -42,8 +43,18 @@ func _ready() -> void:
 	companion.fire = fire
 	add_child(companion)
 	BuildingParts.add_mesh(self, _sketch)
-	var sign_board := Station.new(_shape.on_ground(MIDDLE + Vector2(-5.6, 3.0)), 160.0, "Fire and rest", "")
+	sign_board = Station.new(_shape.on_ground(MIDDLE + Vector2(-5.6, 3.0)), 160.0, "Fire and rest", "Hear how")
+	sign_board.used.connect(func() -> void: Lesson.remark("learn_rest", 9.0))
 	add_child(sign_board)
+
+
+## A fireplace to light again and wood for both.
+func make_ready() -> void:
+	cold_fire.clear_away()
+	if fire.wood < 3 or not fire.burns():
+		fire.clear_away()
+		fire.fuel = 2.6
+		fire.catch_fire()
 
 
 func _log(at: Vector2, view: Vector3, long: float, high: float, by: CampFire) -> void:

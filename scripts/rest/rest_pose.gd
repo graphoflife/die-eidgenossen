@@ -61,6 +61,9 @@ var down: float = 0.0
 ## Direction to the fire, radians to the left; for warming hands.
 var toward_fire: float = 0.0
 var sword_up: float = 0.62
+## Added to every attitude: hips forward or back, and the back's bend, radians.
+var extra_lean: float = 0.0
+var extra_curl: float = 0.0
 
 var _now: StringName = &"calm"
 var _from: Attitude
@@ -197,6 +200,8 @@ func _point(m: FigureMotion, bones: Skeleton3D, i: int, fingers: Vector3, palm: 
 
 func _mixed() -> Attitude:
 	var goal: Attitude = _attitude(_now)
+	goal.lean += extra_lean
+	goal.curl += extra_curl
 	return goal if _share >= 1.0 or _from == null else _from.toward(goal, smoothstep(0.0, 1.0, _share))
 
 

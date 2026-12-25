@@ -10,6 +10,10 @@ const TROUGH_SIZE := Vector3(0.75, 0.55, 2.6)
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	for garden: Dictionary in HamletPlan.current().gardens:
 		_garden(garden)
 	for orchard: PackedVector2Array in GoldauPlan.ORCHARDS:

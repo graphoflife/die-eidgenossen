@@ -6,6 +6,8 @@ extends Skill
 
 signal gathered(kind: StringName)
 
+const KNEELING: Array = [[&"interact", "smell"], [&"use", "cut"], [&"aim", "leave it"]]
+
 @export var reach: float = 1.7
 
 ## Plants that stand in the field: {node, kind}.
@@ -24,7 +26,10 @@ func _begin() -> void:
 	_knife = Tools.knife()
 	_knife.top_level = true
 	add_child(_knife)
-	Prompt.tell("E: kneel and look closely   ·   every good plant has a bad double", 5.0)
+
+
+func hints() -> Array:
+	return [[&"interact", "kneel and look closely"], [&"put_away", "enough gathered"]]
 
 
 func holds_body() -> bool:
@@ -52,7 +57,8 @@ func _work(delta: float) -> void:
 	motion.look_at = Vector2(0.0, -0.75)
 	motion.look_weight = 1.0
 	var facts: Dictionary = Plants.KINDS[_at.kind]
-	Prompt.tell(facts.seen + "\n" + (facts.smell if _smelt else "E: smell   ·   left: cut   ·   right: leave"), 0.2)
+	Prompt.tell(tr(facts.seen) + ("\n" + tr(facts.smell) if _smelt else ""), 0.2)
+	Prompt.hints((KNEELING.slice(1) if _smelt else KNEELING), 0.2)
 	if Input.is_action_just_pressed(&"interact"):
 		_smelt = true
 	elif pressed() and _cutting <= 0.0:
@@ -66,7 +72,7 @@ func _work(delta: float) -> void:
 		fade.tween_property(gone, "scale", Vector3.ONE * 0.05, 0.35)
 		fade.tween_callback(gone.queue_free)
 		_at = {}
-		Prompt.tell("%d in the basket" % basket.size(), 1.5)
+		Prompt.tell(tr("%d in the basket") % basket.size(), 1.5)
 	elif Input.is_action_just_pressed(&"aim"):
 		_at = {}
 	_hold_knife()
@@ -82,7 +88,7 @@ func _seek() -> void:
 			nearest = plant
 	if nearest.is_empty():
 		return
-	Prompt.offer("Look closely")
+	Prompt.offer("Look closely", &"interact", (nearest.node as Node3D).global_position)
 	if Input.is_action_just_pressed(&"interact"):
 		_at = nearest
 		looked_at = nearest.kind

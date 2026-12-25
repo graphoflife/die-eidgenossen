@@ -1,0 +1,145 @@
+# Builds the installers for Windows, Linux and Mac and puts them on the release page.
+# Starts when a tag like v0.1.0 is pushed. On the branch "try-installers", or started by hand, it only builds and tries them, without a release.
+name: Installers
+on:
+  push:
+    tags: ["v*"]
+    branches: [try-installers]
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+env:
+  GODOT: 4.7.2-stable
+  GODOT_AT: https://github.com/godotengine/godot/releases/download/4.7.2-stable
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: sudo apt-get update -q && sudo apt-get install -yq nsis librsvg2-bin imagemagick
+      - name: Godot and its export templates, checked against the published sums
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot" ~/.local/share/godot/export_templates/4.7.2.stable && cd "$RUNNER_TEMP/godot"
+          for f in SHA512-SUMS.txt Godot_v${GODOT}_linux.x86_64.zip Godot_v${GODOT}_export_templates.tpz; do curl -fsSLO --retry 3 "$GODOT_AT/$f"; done
+          sha512sum --ignore-missing -c SHA512-SUMS.txt
+          unzip -q Godot_v${GODOT}_linux.x86_64.zip && sudo mv Godot_v${GODOT}_linux.x86_64 /usr/local/bin/godot
+          unzip -qj Godot_v${GODOT}_export_templates.tpz templates/version.txt templates/linux_release.x86_64 templates/windows_release_x86_64.exe templates/macos.zip -d ~/.local/share/godot/export_templates/4.7.2.stable
+          rm -- *.tpz *.zip
+          curl -fsSL "https://raw.githubusercontent.com/godotengine/godot/$GODOT/LICENSE.txt" > "$RUNNER_TEMP/godot_licences.txt"
+          curl -fsSL "https://raw.githubusercontent.com/godotengine/godot/$GODOT/COPYRIGHT.txt" >> "$RUNNER_TEMP/godot_licences.txt"
+      - name: Import
+        run: |
+          # Macs with Apple chips read another kind of texture.
+          grep -q '^\[rendering\]' project.godot
+          sed -i 's/^\[rendering\]/[rendering]\n\ntextures\/vram_compression\/import_etc2_astc=true/' project.godot
+          # The stories lie in packages/, hidden from the editor. In the finished game they belong inside.
+          rm packages/.gdignore
+          godot --headless --import && godot --headless --import
+      - name: Export
+        run: |
+          mkdir -p build/windows build/linux build/mac build/out
+          godot --headless --export-release Windows build/windows/DieEidgenossen.exe
+          godot --headless --export-release Linux build/linux/DieEidgenossen.x86_64
+          godot --headless --export-release Mac build/mac/Die-Eidgenossen.zip
+          for d in windows linux; do cp LICENSE build/$d/LICENSE.txt; cp docs/ASSETS.md build/$d/CREDITS.md; cp "$RUNNER_TEMP/godot_licences.txt" build/$d/GODOT_LICENCES.txt; done
+          cp LICENSE build/mac/LICENSE.txt; cp docs/ASSETS.md build/mac/CREDITS.md; cp "$RUNNER_TEMP/godot_licences.txt" build/mac/GODOT_LICENCES.txt
+          ls -la build/*
+          grep -aq packages/closed_road/package.json build/linux/DieEidgenossen.pck
+          test -s build/windows/DieEidgenossen.pck && test -s build/linux/DieEidgenossen.pck && test -s build/mac/Die-Eidgenossen.zip
+      - name: The packed game starts
+        run: |
+          timeout 300 build/linux/DieEidgenossen.x86_64 --headless --quit-after 600 2>&1 | tee start.log
+          ! grep -E "SCRIPT ERROR|Failed to load|Program crashed|Cannot open file" start.log
+      - name: Icons and packages
+        run: |
+          rsvg-convert -w 256 -h 256 assets/icon/icon.svg -o build/icon.png
+          convert build/icon.png -define icon:auto-resize=256,64,48,32,16 build/icon.ico
+          makensis -V2 packaging/windows.nsi
+          bash packaging/make_linux.sh
+          ls -la build/out
+      - uses: actions/upload-artifact@v4
+        with: {name: windows-linux, path: build/out/*, compression-level: 0}
+      - uses: actions/upload-artifact@v4
+        with: {name: mac-app, path: build/mac/*, compression-level: 0}
+
+  try-windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: windows-linux}
+      - name: Install, start, remove
+        shell: pwsh
+        run: |
+          Start-Process -Wait .\Die-Eidgenossen-Windows-Setup.exe /S
+          $at = "$env:LOCALAPPDATA\Programs\Die Eidgenossen"
+          Get-ChildItem $at
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Die Eidgenossen.lnk")) { exit 1 }
+          $game = Start-Process -PassThru -Wait "$at\DieEidgenossen.exe" -ArgumentList "--headless","--quit-after","600"
+          if ($game.ExitCode -ne 0) { "The game ended with $($game.ExitCode)"; exit 1 }
+          Start-Process -Wait "$at\Uninstall.exe" -ArgumentList "/S"
+          Start-Sleep 10
+          if (Test-Path "$at\DieEidgenossen.exe") { "Still there after removing"; exit 1 }
+
+  try-linux:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: windows-linux}
+      - name: Install, start, remove, both ways
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq ./Die-Eidgenossen-Linux.deb
+          timeout 300 die-eidgenossen --headless --quit-after 600
+          sudo apt-get remove -yq die-eidgenossen && test ! -e /opt/die-eidgenossen/DieEidgenossen.x86_64
+          tar -xzf Die-Eidgenossen-Linux.tar.gz && bash Die-Eidgenossen/install.sh
+          timeout 300 ~/.local/share/die-eidgenossen/DieEidgenossen.x86_64 --headless --quit-after 600
+          bash ~/.local/share/die-eidgenossen/uninstall.sh && test ! -e ~/.local/share/die-eidgenossen
+
+  mac:
+    needs: build
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: mac-app}
+      - name: Disk image, and a start from it
+        run: |
+          mkdir disk && ditto -x -k Die-Eidgenossen.zip disk && ls -la disk
+          APP="$(ls -d disk/*.app)"
+          codesign --verify --deep --strict "$APP"
+          ln -s /Applications disk/Applications
+          cp LICENSE.txt CREDITS.md GODOT_LICENCES.txt disk/
+          hdiutil create -volname "Die Eidgenossen" -srcfolder disk -format UDZO Die-Eidgenossen-Mac.dmg
+          mkdir at && hdiutil attach Die-Eidgenossen-Mac.dmg -nobrowse -mountpoint at
+          BIN="$(ls -d at/*.app)/Contents/MacOS"
+          "$BIN/$(ls "$BIN" | head -1)" --headless --quit-after 600
+          hdiutil detach at
+      - uses: actions/upload-artifact@v4
+        with: {name: mac, path: Die-Eidgenossen-Mac.dmg, compression-level: 0}
+
+  release:
+    needs: [build, try-windows, try-linux, mac]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: windows-linux, path: out}
+      - uses: actions/download-artifact@v4
+        with: {name: mac, path: out}
+      - name: Release page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out && sha256sum * > SHA256.txt && cat SHA256.txt
+          gh release create "$GITHUB_REF_NAME" * --repo "$GITHUB_REPOSITORY" --title "Die Eidgenossen ${GITHUB_REF_NAME#v}" \
+            --notes "An early version. How to install it stands at the top of the [first page](https://github.com/$GITHUB_REPOSITORY#download-and-install)."

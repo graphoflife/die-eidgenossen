@@ -11,22 +11,22 @@ const SETTLE: float = 2.5
 const ONLY: Array[String] = []
 
 const SCENES: Array[Dictionary] = [
-	{name = "clear_noon_hamlet", place = "main", at = Vector2(-214, 58), weather = &"clear", hour = 11.0, season = &"spring"},
-	{name = "clear_dawn_wood", place = "main", at = Vector2(-120, 20), weather = &"clear", hour = 5.3, season = &"spring"},
-	{name = "clear_summer_meadow", place = "main", at = Vector2(-240, 60), weather = &"clear", hour = 14.0, season = &"summer"},
-	{name = "clear_winter_noon", place = "main", at = Vector2(-240, 60), weather = &"clear", hour = 13.5, season = &"winter"},
-	{name = "clear_night", place = "main", at = Vector2(-240, 60), weather = &"clear", hour = 23.0, season = &"autumn"},
-	{name = "river_bank", place = "main", at = Vector2(-284, 40), weather = &"clear", hour = 11.0, season = &"spring"},
-	{name = "walk_grass", place = "main", at = Vector2(-240, 60), weather = &"clear", hour = 11.0, season = &"spring", walk = true},
-	{name = "run_grass", place = "main", at = Vector2(-240, 60), weather = &"clear", hour = 11.0, season = &"spring", walk = true, run = true},
-	{name = "rain_hamlet", place = "main", at = Vector2(-214, 58), weather = &"rain", hour = 11.0, season = &"spring"},
-	{name = "rain_inn", place = "main", at = Vector2(-228, 32), weather = &"rain", hour = 11.0, season = &"spring", up = 1.2},
-	{name = "thunderstorm", place = "main", at = Vector2(-240, 60), weather = &"thunderstorm", hour = 16.0, season = &"summer", strike = true},
-	{name = "town_noon", place = "lucerne", at = Vector2(-112, -90), weather = &"clear", hour = 11.0, season = &"spring"},
-	{name = "town_bridge", place = "lucerne", at = Vector2(37, 24), weather = &"clear", hour = 11.0, season = &"spring", up = 3.0},
-	{name = "town_mills", place = "lucerne", at = Vector2(-256, -10), weather = &"clear", hour = 11.0, season = &"spring", up = 3.0},
-	{name = "town_rain", place = "lucerne", at = Vector2(-112, -90), weather = &"rain", hour = 11.0, season = &"spring"},
-	{name = "town_bell", place = "lucerne", at = Vector2(170, -160), weather = &"clear", hour = 11.995, season = &"spring", up = 3.0},
+	{name = "clear_noon_hamlet", place = "entlebuch_1478", at = Vector2(-203, 68), weather = &"clear", hour = 11.0, season = &"spring"},
+	{name = "clear_dawn_wood", place = "entlebuch_1478", at = Vector2(200, 90), weather = &"clear", hour = 5.3, season = &"spring"},
+	{name = "clear_summer_meadow", place = "entlebuch_1478", at = Vector2(-150, 60), weather = &"clear", hour = 14.0, season = &"summer"},
+	{name = "clear_winter_noon", place = "entlebuch_1478", at = Vector2(-150, 60), weather = &"clear", hour = 13.5, season = &"winter"},
+	{name = "clear_night", place = "entlebuch_1478", at = Vector2(-150, 60), weather = &"clear", hour = 23.0, season = &"autumn"},
+	{name = "river_bank", place = "entlebuch_1478", at = Vector2(-318, 96), weather = &"clear", hour = 11.0, season = &"spring"},
+	{name = "walk_grass", place = "entlebuch_1478", at = Vector2(-150, 60), weather = &"clear", hour = 11.0, season = &"spring", walk = true},
+	{name = "run_grass", place = "entlebuch_1478", at = Vector2(-150, 60), weather = &"clear", hour = 11.0, season = &"spring", walk = true, run = true},
+	{name = "rain_hamlet", place = "entlebuch_1478", at = Vector2(-203, 68), weather = &"rain", hour = 11.0, season = &"spring"},
+	{name = "rain_inn", place = "entlebuch_1478", at = Vector2(-218.5, 76), weather = &"rain", hour = 11.0, season = &"spring", up = 1.2},
+	{name = "thunderstorm", place = "entlebuch_1478", at = Vector2(-150, 60), weather = &"thunderstorm", hour = 16.0, season = &"summer", strike = true},
+	{name = "town_noon", place = "lucerne_1478", at = Vector2(-101, 7), weather = &"clear", hour = 11.0, season = &"spring"},
+	{name = "town_bridge", place = "lucerne_1478", at = Vector2(55, 31), weather = &"clear", hour = 11.0, season = &"spring", up = 3.0},
+	{name = "town_mills", place = "lucerne_1478", at = Vector2(-380, 40), weather = &"clear", hour = 11.0, season = &"spring", up = 3.0},
+	{name = "town_rain", place = "lucerne_1478", at = Vector2(-101, 7), weather = &"rain", hour = 11.0, season = &"spring"},
+	{name = "town_bell", place = "lucerne_1478", at = Vector2(400, -300), weather = &"clear", hour = 11.995, season = &"spring", up = 3.0},
 ]
 
 

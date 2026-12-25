@@ -130,6 +130,16 @@ func _process(delta: float) -> void:
 	_embers.visible = _heat > 0.01
 
 
+## Cold and ready to be lit, with wood beside it.
+func clear_away() -> void:
+	if _fire != null:
+		_burn_out()
+	fuel = 0.0
+	wood = _pile.size()
+	for piece: Node3D in _pile:
+		piece.visible = true
+
+
 func _burn_out() -> void:
 	_fire.queue_free()
 	_fire = null

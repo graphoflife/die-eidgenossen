@@ -34,6 +34,10 @@ var _detour_side: float = 0.0
 var _detour_for: float = 0.0
 var _leap := Vector3.ZERO
 var _hit: float = 1.0
+## Seconds in which the blow moves the legs, not the will.
+var _reels_for: float = 0.0
+var _hit_seconds: float = 0.45
+var _leap_waits: float = 0.0
 
 
 func _init(who: FightTemper) -> void:
@@ -67,6 +71,7 @@ func _ready() -> void:
 func challenge(who: Combatant, bout: Bout) -> void:
 	figure.stand()
 	_opponent = who.body
+	me.hits_most = ceili(temper.hits * FightStyle.now.toughness)
 	me.hits_left = me.hits_most
 	me.strength = 1.0
 	me.out_of_fight = false
@@ -88,12 +93,23 @@ func stands() -> bool:
 	return state == State.FIGHT
 
 
-## A blow has landed on this body.
-func feel_blow(side: SwordPlay.Cut, heavy: bool) -> void:
+## A blow has landed on this body. force 1 = a light cut, 0 = without an answer from that side.
+func feel_blow(side: SwordPlay.Cut, heavy: bool, force: float = 0.0) -> void:
 	_hit = 0.0
 	var away: Vector3 = ((global_position - _opponent.global_position) * Vector3(1, 0, 1)).normalized()
 	var aside: Vector3 = away.cross(Vector3.UP) * [0.0, -0.6, 0.6, 0.0][side]
 	_leap = (away + aside) * (3.4 if heavy else 2.0)
+	_hit_seconds = 0.45
+	figure.motion.act_side = -1
+	if force > 0.0:
+		var more: float = clampf((force - 1.0) / 0.7, 0.0, 1.0)
+		_leap = (away + aside * 0.7).normalized() * lerpf(2.4, 6.0, more) * FightStyle.now.thrown * randf_range(0.88, 1.12)
+		_reels_for = 0.20 + 0.20 * more
+		# First the body answers and stands for a blink, then it is thrown.
+		_leap_waits = mind.bout.feel.answers_first + 0.02
+		_hit_seconds = randf_range(0.42, 0.50) * lerpf(1.0, 1.55, more)
+		figure.motion.act_side = side
+		figure.motion.act_force = force * randf_range(0.85, 1.15)
 	if me.hits_left <= 0:
 		_lose(State.DOWN)
 	elif me.hits_left <= temper.flees_at:
@@ -158,10 +174,22 @@ func _physics_process(delta: float) -> void:
 func _walk(way: Vector3, look: Vector3, delta: float) -> void:
 	way = _around_things(way, delta)
 	var goal := way
-	velocity.x = lerpf(velocity.x, goal.x, 1.0 - exp(-7.0 * delta))
-	velocity.z = lerpf(velocity.z, goal.z, 1.0 - exp(-7.0 * delta))
+	var grips: float = 7.0
+	if _reels_for > 0.0:
+		_reels_for -= delta
+		goal = Vector3.ZERO
+		grips = 5.0
+	velocity.x = lerpf(velocity.x, goal.x, 1.0 - exp(-grips * delta))
+	velocity.z = lerpf(velocity.z, goal.z, 1.0 - exp(-grips * delta))
 	velocity.y = velocity.y - 13.0 * delta if not is_on_floor() else 0.0
-	if _leap != Vector3.ZERO:
+	_leap_waits -= delta
+	if _reels_for > 0.0 and (_leap_waits > 0.0 or me.play.frozen > 0.0):
+		velocity.x = 0.0
+		velocity.z = 0.0
+		_reels_for += delta
+	elif _leap != Vector3.ZERO:
+		if _reels_for > 0.0 and is_instance_valid(mind.bout):
+			mind.bout.feel.puff(global_position + Vector3.UP * 0.06, Color(0.80, 0.72, 0.58, 0.8), 14, 0.25, mind.bout.feel.dust_size)
 		velocity.x = _leap.x
 		velocity.z = _leap.z
 		_leap = Vector3.ZERO
@@ -215,7 +243,8 @@ func _process(delta: float) -> void:
 	var play: SwordPlay = me.play
 	if play.advance(delta) and state == State.FIGHT:
 		blade_arrives.emit(self)
-	_hit = minf(_hit + delta / 0.45, 1.0)
+	if play.frozen <= 0.0:
+		_hit = minf(_hit + delta / _hit_seconds, 1.0)
 	var motion: FigureMotion = figure.motion
 	var fights: bool = state == State.FIGHT
 	var shows: float = play.threat_share if play.threat >= 0 else 0.0

@@ -1,7 +1,7 @@
 class_name Chapel
 extends Node3D
-## Small whitewashed chapel of field stones with a bell turret. The door stays
-## closed for now.
+## Small whitewashed chapel of field stones with a bell turret. With `can_enter` the door
+## opens and a KitNave is built behind it as soon as somebody comes near.
 
 const WALL_HEIGHT: float = 3.0
 const ROOF_RISE: float = 2.9
@@ -14,7 +14,12 @@ const DETAIL_REACH: float = 90.0
 const LIME := Color(0.700, 0.640, 0.520, 1.0)
 const FRAME := Color(0.390, 0.360, 0.295, 1.0)
 
+const DOOR := Vector2(1.18, 2.12)
+const VAULT: float = 1.5              ## the vault rises so far above the walls
+
 var size := Vector2(5.4, 8.0)
+var can_enter: bool = false
+var luck: int = 5
 
 var _rng := RandomNumberGenerator.new()
 var _sketch := MeshSketch.new()
@@ -22,9 +27,14 @@ var _fine := MeshSketch.new()
 var _near := MeshSketch.new()
 var _snow := MeshSketch.new()
 var _brush := HouseBrush.new()
+var _inner_walls: Array[Dictionary] = []
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_rng.seed = 5
 	for sketch: MeshSketch in [_sketch, _near, _fine]:
 		sketch.begin_house(0.0, 0.98, true)
@@ -43,11 +53,16 @@ func _ready() -> void:
 	BuildingParts.add_mesh(self, _near).visibility_range_end = DETAIL_REACH
 	RoofSnow.add_to(self, _snow, Vector3.ZERO)
 	_build_collision()
+	if can_enter:
+		_open()
 
 
 func _build_collision() -> void:
 	var body := StaticBody3D.new()
-	BuildingParts.add_box(body, Vector3(0, 2.0, 0), Vector3(size.x, 6.0, size.y))
+	if can_enter:
+		_add_hollow(body)
+	else:
+		BuildingParts.add_box(body, Vector3(0, 2.0, 0), Vector3(size.x, 6.0, size.y))
 	for side: float in [-1.0, 1.0]:
 		BuildingParts.add_box(body, Vector3(side * WIDE * 0.5, 1.3, size.y * 0.5 + DEEP - 0.15), Vector3(0.15, 2.6, 0.15))
 	# A ramp over the steps: level at the door, then down at their slope.
@@ -55,6 +70,56 @@ func _build_collision() -> void:
 	BuildingParts.add_box(body, Vector3(0, 0.1, front + 0.4), Vector3(1.8, 0.2, 0.8))
 	BuildingParts.add_box(body, Vector3(0, -0.29, front + 1.44), Vector3(1.9, 0.2, 1.5), Basis(Vector3.RIGHT, 0.535))
 	add_child(body)
+
+
+## Walls with a gap for the door, floor, and the roof over the vault.
+func _add_hollow(body: StaticBody3D) -> void:
+	var half: Vector2 = size * 0.5
+	var top: float = BASE + WALL_HEIGHT
+	const HIGHEST: float = 5.0
+	BuildingParts.add_box(body, Vector3(0, BASE - 0.675, 0), Vector3(size.x, 1.35, size.y))
+	for side: float in [-1.0, 1.0]:
+		BuildingParts.add_box(body, Vector3(side * (half.x - WALL_THICK * 0.5), (BASE + top) * 0.5, 0), Vector3(WALL_THICK, top - BASE, size.y))
+		var beside: float = half.x - DOOR.x * 0.5
+		BuildingParts.add_box(body, Vector3(side * (DOOR.x * 0.5 + beside * 0.5), (BASE + top) * 0.5, half.y - WALL_THICK * 0.5), Vector3(beside, top - BASE, WALL_THICK))
+		# The slopes of the roof, a good way outside the vault.
+		var slope: float = atan2(ROOF_RISE, half.x)
+		var long: float = Vector2(half.x, ROOF_RISE).length()
+		BuildingParts.add_box(body, Vector3(side * half.x * 0.5, top + ROOF_RISE * 0.5 + 0.06, 0), Vector3(long, 0.12, size.y), Basis(Vector3.BACK, -side * slope))
+		BuildingParts.add_box(body, Vector3(0, (top + HIGHEST) * 0.5, side * (half.y - WALL_THICK * 0.5)), Vector3(size.x * 0.55, HIGHEST - top, WALL_THICK))
+	BuildingParts.add_box(body, Vector3(0, (BASE + top) * 0.5, -half.y + WALL_THICK * 0.5), Vector3(size.x, top - BASE, WALL_THICK))
+	BuildingParts.add_box(body, Vector3(0, (BASE + DOOR.y + top) * 0.5, half.y - WALL_THICK * 0.5), Vector3(DOOR.x, top - BASE - DOOR.y, WALL_THICK))
+
+
+func inner_size() -> Vector3:
+	return Vector3(size.x - WALL_THICK * 2.0, WALL_HEIGHT, size.y - WALL_THICK * 2.0)
+
+
+func _open() -> void:
+	var hinge := Node3D.new()
+	hinge.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(-DOOR.x * 0.5 - 0.04, BASE, size.y * 0.5 - WALL_THICK - 0.05))
+	var leaf := SwingDoor.new()
+	leaf.width = DOOR.x + 0.08
+	leaf.height = DOOR.y + 0.04
+	leaf.strong = true
+	hinge.add_child(leaf)
+	add_child(hinge)
+	var within := NearPart.new()
+	within.name = "Within"
+	within.position = Vector3(0, BASE, 0)
+	within.make = _make_nave
+	add_child(within)
+
+
+func _make_nave() -> Node3D:
+	var nave := KitNave.new()
+	nave.room = inner_size()
+	nave.vault = VAULT
+	nave.walls = _inner_walls
+	nave.luck = luck
+	nave.bell = bell_position() - Vector3(0, BASE, 0)
+	nave.name = "Nave"
+	return nave
 
 
 ## Where the bell hangs, in local coordinates.
@@ -77,6 +142,10 @@ func _build_walls(top: float) -> void:
 				holes.reverse()
 		wall.gloom(0.0, 0.6 if side > 1 else 0.0, top - 0.8, top)
 		wall.wall(-wide * 0.5, wide * 0.5, BASE - 0.02, top, out, holes, WALL_THICK, LIME, LIME * Color(0.86, 0.86, 0.86, 1.0))
+		var inner: Array[WallHole] = []
+		for hole: WallHole in holes:
+			inner.append(WallHole.make(hole.x, hole.y - BASE, hole.w, hole.h, hole.rise))
+		_inner_walls.append({"turn": wall.at.basis, "out": out - WALL_THICK, "holes": inner})
 		for hole: WallHole in holes:
 			if side == 0:
 				_build_door(wall, hole, out)
@@ -110,16 +179,21 @@ func _build_gable(wall: HouseBrush, top: float, out: float, front: bool) -> void
 
 func _build_door(wall: HouseBrush, hole: WallHole, out: float) -> void:
 	var deep: float = out - 0.24
+	if not can_enter:
+		_shut(wall, hole, deep)
+	wall.stone_frame(hole, out, FRAME, 0.27)
+	# Worn steps; they go down as far as the slope may need.
+	for i: int in 5:
+		wall.slab(Vector3(_rng.randf_range(-0.03, 0.03), -0.30 - i * 0.19, out + 0.4 + i * 0.16), Vector3(1.75 + i * 0.12, 1.0, 0.8 + i * 0.32), StoneWork.tone(FRAME, _rng, 0.14))
+
+
+func _shut(wall: HouseBrush, hole: WallHole, deep: float) -> void:
 	wall.sheet(hole.left() - 0.05, hole.y, hole.right() + 0.05, hole.top() + 0.05, deep - 0.03, BuildingParts.DARK * 0.5)
 	for i: int in 5:
 		wall.slab(Vector3((i - 2) * 0.237, hole.y + hole.h * 0.5, deep), Vector3(0.230, hole.h, 0.06), wall.shade(BuildingParts.PLANK * 0.85, 0.22))
 	for y: float in [0.42, 1.38]:
 		wall.trim(Vector3(-0.06, hole.y + y, deep + 0.04), Vector3(0.98, 0.07, 0.025), BuildingParts.DARK)
 	wall.trim(Vector3(0.42, hole.y + 0.98, deep + 0.05), Vector3(0.06, 0.15, 0.05), BuildingParts.DARK * 1.5)
-	wall.stone_frame(hole, out, FRAME, 0.27)
-	# Worn steps; they go down as far as the slope may need.
-	for i: int in 5:
-		wall.slab(Vector3(_rng.randf_range(-0.03, 0.03), -0.30 - i * 0.19, out + 0.4 + i * 0.16), Vector3(1.75 + i * 0.12, 1.0, 0.8 + i * 0.32), StoneWork.tone(FRAME, _rng, 0.14))
 
 
 func _build_window(wall: HouseBrush, hole: WallHole, out: float) -> void:

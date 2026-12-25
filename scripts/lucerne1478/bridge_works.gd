@@ -23,6 +23,10 @@ var _time: float = 0.0
 
 
 func _ready() -> void:
+	Ahead.finish(self)
+
+
+func build_ahead() -> void:
 	_rng.seed = 1356
 	add_child(_body)
 	var steps: PackedVector2Array = GradedWay.even_steps(line, 2.6)
@@ -100,7 +104,8 @@ func _raft(sketch: MeshSketch, at: Vector2, way: Vector2) -> void:
 		var man := Figure.new()
 		man.look = TownPeople.dress(TownPeople.Kind.JOURNEYMAN if i % 2 == 0 else TownPeople.Kind.BOATMAN, _rng)
 		man.motion_seed = _rng.randi()
-		add_child(man)
+		Talker.give(man, &"builder")
+		Ahead.adopt(self, man)
 		man.position = place * Vector3(edge + back * (3.5 + 0.7 * (i % 2)), 0.9, (i - 2.5) * 0.62)
 		man.rotation.y = turn.get_euler().y + (PI * 0.5 if edge < 0.0 else -PI * 0.5)
 

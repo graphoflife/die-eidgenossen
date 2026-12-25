@@ -1,5 +1,5 @@
 class_name OpenShape
-extends TrueShape
+extends SettledShape
 ## Any spot of the big map that nobody has modelled: real relief, water of the
 ## year, and woods, meadows and alps by rule.
 
@@ -17,7 +17,8 @@ static func choose(point: Vector2) -> void:
 
 
 func forest_at(x: float, z: float, height: float) -> float:
-	return wood_at(x, z, height) * smoothstep(2.0, 14.0, shores.lake_distance(x, z))
+	var wood: float = wood_at(x, z, height) * smoothstep(2.0, 14.0, shores.lake_distance(x, z))
+	return wood if hamlet == null else wood * smoothstep(CLEARING.x, CLEARING.y, building_distance(x, z))
 
 
 func lone_tree_chance(x: float, z: float) -> float:
@@ -31,7 +32,10 @@ func outer_forest_at(x: float, z: float) -> bool:
 func _prepare() -> void:
 	zero = middle
 	super()
+	hamlet = LoneHutsPlan.around(self)
+	if hamlet != null:
+		hamlet.level_plots(_wild_height)
 
 
-func _shape_land() -> void:
-	(trails as RoadWays).lay(WayGrader.new(self))
+func has_valley_life() -> bool:
+	return hamlet != null and hamlet.farmed

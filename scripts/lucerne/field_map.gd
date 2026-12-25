@@ -34,6 +34,9 @@ var middle_pixel: int = int(TerrainShape.HALF)
 var coarse_res: int = ceili(TerrainShape.SIZE / COARSE) + 2
 ## Ground this low over the lake is left as meadow.
 var wet: float = WET
+## No field nearer than this to the edge of the land and to the town, metres.
+var edge_room: float = 14.0
+var town_room: float = 8.0
 ## Metres to the town: Callable(at: Vector2) -> float.
 var town_distance: Callable
 
@@ -53,6 +56,12 @@ func _init(shape: TerrainShape, blocks: Array[Array], buildings: Array[Array], p
 	_paddocks = paddocks
 	town_distance = from_town
 	_clear_land()
+
+
+## The land is built: do not hold on to it.
+func let_go() -> void:
+	_shape = null
+	town_distance = Callable()
 
 
 ## 1 where fields and farms lie, 0 in the wild land; soft in between.
@@ -131,12 +140,31 @@ func lay_out() -> void:
 	var task: int = WorkerThreadPool.add_group_task(_fit_and_paint, strips.size())
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	for strip: Strip in strips:
-		for k: int in range(0, strip.painted.size(), 2):
-			pixels[strip.painted[k]] = strip.painted[k + 1] & 255
-			pixels[strip.painted[k] + 1] = strip.painted[k + 1] >> 8
-			sown_pixels.append(strip.painted[k] >> 1)
-		strip.painted.clear()
+		_note(strip)
 	strips = strips.filter(func(strip: Strip) -> bool: return not strip.line.is_empty())
+
+
+func _note(strip: Strip) -> void:
+	for k: int in range(0, strip.painted.size(), 2):
+		pixels[strip.painted[k]] = strip.painted[k + 1] & 255
+		pixels[strip.painted[k] + 1] = strip.painted[k + 1] >> 8
+		sown_pixels.append(strip.painted[k] >> 1)
+	strip.painted.clear()
+
+
+## One more straight strip, after lay_out(): just this crop just here.
+func add_strip(from: Vector2, to: Vector2, half: float, crop: FieldsPlan.Crop) -> void:
+	var strip := Strip.new()
+	strip.half = half
+	strip.crop = crop
+	strip.third = FieldsPlan.Third.PLOTS
+	strip.luck = 0.5
+	var parts: int = maxi(ceili(from.distance_to(to) / STEP), 5)
+	for i: int in parts + 1:
+		strip.line.append(from.lerp(to, float(i) / parts))
+	strips.append(strip)
+	_fit_and_paint(strips.size() - 1)
+	_note(strip)
 
 
 ## Ways, buildings and fenced yards keep the plough away.
@@ -168,14 +196,14 @@ func _take(at: Vector2, radius: float) -> void:
 
 
 func _is_free(at: Vector2) -> bool:
-	if maxf(absf(at.x), absf(at.y)) > TerrainShape.HALF - 14.0 or _taken[(floori(at.y) + middle_pixel) * pixels_wide + floori(at.x) + middle_pixel] != 0:
+	if maxf(absf(at.x), absf(at.y)) > TerrainShape.HALF - edge_room or _taken[(floori(at.y) + middle_pixel) * pixels_wide + floori(at.x) + middle_pixel] != 0:
 		return false
 	return _shape.height_at(at.x, at.y) > _shape.water_line() + wet
 
 
 ## Too steep, or too close to the town?
 func _is_good(at: Vector2) -> bool:
-	return _shape.normal_at(at.x, at.y).y > STEEPEST and town_distance.call(at) > 8.0
+	return _shape.normal_at(at.x, at.y).y > STEEPEST and town_distance.call(at) > town_room
 
 
 ## Runs on worker threads. Keeps the longest free piece of a strip.
