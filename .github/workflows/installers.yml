@@ -25,13 +25,13 @@ jobs:
       - name: Godot and its export templates, checked against the published sums
         run: |
           mkdir -p "$RUNNER_TEMP/godot" ~/.local/share/godot/export_templates/4.7.2.stable && cd "$RUNNER_TEMP/godot"
-          for f in SHA512-SUMS.txt Godot_v${GODOT}_linux.x86_64.zip Godot_v${GODOT}_export_templates.tpz; do curl -fsSLO --retry 3 "$GODOT_AT/$f"; done
+          for f in SHA512-SUMS.txt Godot_v${GODOT}_linux.x86_64.zip Godot_v${GODOT}_export_templates.tpz; do curl -fsSLO --retry 5 --retry-all-errors "$GODOT_AT/$f"; done
           sha512sum --ignore-missing -c SHA512-SUMS.txt
           unzip -q Godot_v${GODOT}_linux.x86_64.zip && sudo mv Godot_v${GODOT}_linux.x86_64 /usr/local/bin/godot
           unzip -qj Godot_v${GODOT}_export_templates.tpz templates/version.txt templates/linux_release.x86_64 templates/windows_release_x86_64.exe templates/macos.zip -d ~/.local/share/godot/export_templates/4.7.2.stable
           rm -- *.tpz *.zip
-          curl -fsSL "https://raw.githubusercontent.com/godotengine/godot/$GODOT/LICENSE.txt" > "$RUNNER_TEMP/godot_licences.txt"
-          curl -fsSL "https://raw.githubusercontent.com/godotengine/godot/$GODOT/COPYRIGHT.txt" >> "$RUNNER_TEMP/godot_licences.txt"
+          curl -fsSL --retry 5 --retry-all-errors "https://raw.githubusercontent.com/godotengine/godot/$GODOT/LICENSE.txt" > "$RUNNER_TEMP/godot_licences.txt"
+          curl -fsSL --retry 5 --retry-all-errors "https://raw.githubusercontent.com/godotengine/godot/$GODOT/COPYRIGHT.txt" >> "$RUNNER_TEMP/godot_licences.txt"
       - name: Import
         run: |
           # Macs with Apple chips read another kind of texture.

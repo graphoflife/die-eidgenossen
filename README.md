@@ -7,7 +7,7 @@ Adventures through old Switzerland, in true size: a beautiful land, and not alwa
 | Your computer | Download | Size |
 |---|---|---|
 | **Windows** 10 or 11 | [**Die-Eidgenossen-Windows-Setup.exe**](https://github.com/graphoflife/die-eidgenossen/releases/latest/download/Die-Eidgenossen-Windows-Setup.exe) | 310 MB |
-| **Mac** with macOS 11 or newer | [**Die-Eidgenossen-Mac.dmg**](https://github.com/graphoflife/die-eidgenossen/releases/latest/download/Die-Eidgenossen-Mac.dmg) | 330 MB |
+| **Mac** with macOS 11 or newer | [**Die-Eidgenossen-Mac.dmg**](https://github.com/graphoflife/die-eidgenossen/releases/latest/download/Die-Eidgenossen-Mac.dmg) | 340 MB |
 | **Linux:** Ubuntu, Debian, Mint | [**Die-Eidgenossen-Linux.deb**](https://github.com/graphoflife/die-eidgenossen/releases/latest/download/Die-Eidgenossen-Linux.deb) | 300 MB |
 | **Linux:** all others | [**Die-Eidgenossen-Linux.tar.gz**](https://github.com/graphoflife/die-eidgenossen/releases/latest/download/Die-Eidgenossen-Linux.tar.gz) | 300 MB |
 
