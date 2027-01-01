@@ -463,6 +463,55 @@ func commit() -> ArrayMesh:
 	return mesh
 
 
+## The large faces a body can stand on or lean against, three corners each, in the
+## coordinates of the drawing, bent like the shader bends them. `place` = where the
+## drawing stands in the world, `lowest` gives the height at a spot from which faces count.
+func solid_faces(place: Transform3D, least: float, lowest: Callable, with_walls: bool) -> PackedVector3Array:
+	const FLOORLIKE: float = 0.15
+	var found := PackedVector3Array()
+	var back: Basis = place.basis.transposed()
+	var up: Vector3 = back * Vector3.UP
+	var mark: int = -1
+	var next: int = _mark_starts[0] if not _mark_starts.is_empty() else _vertices.size()
+	var street: float = 0.0
+	var bent: bool = false
+	var bytes := PackedByteArray([0, 0, 0, 0])
+	var twice: float = least * 2.0
+	for i: int in range(0, _indices.size(), 3):
+		var first: int = _indices[i]
+		var a: Vector3 = _vertices[first]
+		var b: Vector3 = _vertices[_indices[i + 1]]
+		var c: Vector3 = _vertices[_indices[i + 2]]
+		var out: Vector3 = (c - a).cross(b - a)
+		var size: float = out.length()
+		# Half of a rectangle counts as much as the whole; of walls only the large ones.
+		if size < twice * 0.5:
+			continue
+		var level: float = out.dot(up) / size
+		if level < FLOORLIKE and (not with_walls or level < -0.15 or size < twice):
+			continue
+		var middle: Vector3 = place * ((a + b + c) / 3.0)
+		if middle.y < lowest.call(middle):
+			continue
+		if first < next and mark >= 0 and first < _mark_starts[mark]:
+			mark = -1
+			next = _mark_starts[0]
+		while first >= next and mark + 1 < _mark_starts.size():
+			mark += 1
+			next = _mark_starts[mark + 1] if mark + 1 < _mark_starts.size() else _vertices.size()
+			bytes.encode_s32(0, _house_marks[mark])
+			street = bytes.decode_half(0)
+			bent = bytes.decode_half(2) >= 3.0
+		if bent and mark >= 0:
+			a += back * bent_by(place * a, a.y - street)
+			b += back * bent_by(place * b, b.y - street)
+			c += back * bent_by(place * c, c.y - street)
+		found.append(a)
+		found.append(b)
+		found.append(c)
+	return found
+
+
 func _spread(marks: PackedInt32Array) -> PackedByteArray:
 	var result := PackedInt32Array()
 	result.resize(_mark_starts[0])

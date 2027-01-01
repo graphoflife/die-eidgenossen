@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/all_there_test.gd" id="1"]
+
+[node name="AllThereTest" type="Node"]
+script = ExtResource("1")
+legs = Array[Dictionary]([{"name": "on foot", "region": &"open", "season": &"summer", "from": Vector2(668600, 233500), "way": Vector2(0.1, 1), "begins": 200.0, "metres": 700.0, "most_share": 0.04, "pace": 7.0},
+{"name": "skis", "metres": 1500.0, "most_share": 0.12, "pace": 16.0, "on_skis": true}])

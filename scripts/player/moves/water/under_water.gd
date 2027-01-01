@@ -48,7 +48,7 @@ func _process(delta: float) -> void:
 	var at: Vector3 = eye.global_position
 	var shape: TerrainShape = TerrainShape.shared()
 	var level: float = shape.water_level_at(at.x, at.z)
-	var wet: bool = level > shape.height_at(at.x, at.z) and absf(at.x) < TerrainShape.HALF and absf(at.z) < TerrainShape.HALF
+	var wet: bool = level > shape.height_at(at.x, at.z) and absf(at.x) < shape.half and absf(at.z) < shape.half
 	visible = wet and at.y < level + 0.12
 	var below: bool = wet and at.y < level - 0.03
 	if below != under:

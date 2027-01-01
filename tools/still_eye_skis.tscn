@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/walk_on_test.gd" id="1"]
+[ext_resource type="Script" path="res://tools/still_eye.gd" id="2"]
+
+[node name="StillEyeTest" type="Node"]
+script = ExtResource("1")
+on_skis = true
+from = Vector2(639003, 159612)
+way = Vector2(-1, 0)
+pace = 28.0
+begins = 900.0
+metres = 1700.0
+seconds_most = 62.0
+
+[node name="StillEye" type="Camera3D" parent="."]
+script = ExtResource("2")
+into = "res://.godot/still_eye/still_eye_skis"
+

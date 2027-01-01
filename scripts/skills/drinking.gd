@@ -22,6 +22,7 @@ var _swallowed: bool = false
 
 func _begin() -> void:
 	_cup = Tools.cup()
+	motion.grip_thick[1] = 0.035
 	_cup.top_level = true
 	add_child(_cup)
 

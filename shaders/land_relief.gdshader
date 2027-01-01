@@ -18,15 +18,27 @@ uniform int gully_sizes = 6;
 const float SLOPE_RANGE = 3.0;
 
 const float METRES = 65535.0 * 0.25;
+#include "include/true_land.gdshaderinc"
+#include "include/alps_land.gdshaderinc"
+uniform int true_level = 2;    // finest heights to look at, see true_land.gdshaderinc
 
 float height_at(vec2 xz) {
+	vec2 known = true_counts > 0.0 ? true_height(xz, true_level) : vec2(0.0);
+	if (known.y > 0.999) {
+		return known.x;
+	}
 	float height = textureLod(heights, (xz - frame.xy) / frame.zw, 0.0).r;
 	if (has_wide) {
 		vec2 inside = min(xz - frame.xy, frame.xy + frame.zw - xz);
 		float fine = smoothstep(100.0, 1500.0, min(inside.x, inside.y));  // as in far_land.gdshader
-		height = mix(textureLod(wide_heights, (xz - wide_frame.xy) / wide_frame.zw, 0.0).r, height, fine);
+		float around = textureLod(wide_heights, (xz - wide_frame.xy) / wide_frame.zw, 0.0).r;
+		float abroad = alps_frame.z > 1.0 ? beyond_frame(xz, wide_frame) : 0.0;
+		if (abroad > 0.0) {
+			around = mix(around, alps_height(xz) / METRES, abroad);
+		}
+		height = mix(around, height, fine);
 	}
-	return height * METRES;
+	return known.x + height * METRES * (1.0 - known.y);
 }
 
 vec2 slope_at(vec2 xz, float wide) {
@@ -64,7 +76,12 @@ void fragment() {
 	float apart = spacing;
 	if (has_wide) {
 		vec2 inside = min(xz - frame.xy, frame.xy + frame.zw - xz);
-		apart = mix(100.0, spacing, smoothstep(100.0, 1500.0, min(inside.x, inside.y)));
+		apart = mix(mix(100.0, 200.0, alps_frame.z > 1.0 ? beyond_frame(xz, wide_frame) : 0.0), spacing, smoothstep(100.0, 1500.0, min(inside.x, inside.y)));
+	}
+	// Where the shape is measured finely its own gullies count, not painted ones.
+	float known = true_counts > 0.0 ? true_height(xz, true_level).y : 0.0;
+	if (known > 0.0) {
+		apart = mix(apart, max(true_step(xz, true_level), 8.0), known);
 	}
 	vec2 slope = slope_at(xz, apart);
 	vec2 broad = slope_at(xz, apart * mix(2.0, 4.0, step(apart, 60.0)));
@@ -87,7 +104,7 @@ void fragment() {
 		strength *= 0.70;
 		size *= 0.47;
 	}
-	slope += cut;
+	slope += cut * (1.0 - known);
 
 	// Is the spot lower or higher than the land around it?
 	float here = height_at(xz);
@@ -100,6 +117,17 @@ void fragment() {
 		far += height_at(xz + side * 260.0) / 8.0;
 	}
 	float exposed = 0.5 + (here - close) / 60.0 + (here - far) / 300.0;
+
+	if (known > 0.0) {
+		float around = 0.0;
+		for (int i = 0; i < 4; i++) {
+			float turn = (float(i) + 0.5) * TAU / 4.0;
+			around += height_at(xz + vec2(cos(turn), sin(turn)) * 22.0) / 4.0;
+		}
+		// On a wall every small step looks high from the side: there it counts less.
+		relief = mix(relief, clamp((here - around) / (4.0 + 14.0 * length(slope)), -1.3, 1.3), known);
+		steep = mix(steep, 1.0, known);
+	}
 
 	COLOR = vec4(clamp(slope / SLOPE_RANGE * 0.5 + 0.5, 0.0, 1.0), clamp(0.5 + relief * 0.36 * steep, 0.0, 1.0), clamp(exposed, 0.0, 1.0));
 }

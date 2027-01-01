@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/walk_on_test.gd" id="1"]
+
+[node name="WalkOnTest" type="Node"]
+script = ExtResource("1")
+region = &"open"
+season = &"summer"
+ride = &"horse"
+from = Vector2(668600, 233500)
+way = Vector2(0.1, 1)
+metres = 1600.0
+pace = 12.0

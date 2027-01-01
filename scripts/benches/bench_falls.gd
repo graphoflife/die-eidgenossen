@@ -1,61 +1,58 @@
 class_name BenchFalls
-extends MeshInstance3D
-## Thin waterfalls on the far walls, as named in the card of the bench. Each
-## begins at its point and follows the steepest way down the measured heights.
-## One mesh, no shadows: costs next to nothing.
+extends FarFalls
+## The waterfalls on the far walls, as named in the card of the bench: [point, unused, width of the lip in metres].
+## Each begins at its point and follows the steepest way down the heights that are drawn, to the lake or to level ground.
 
-const FALL_SHADER: Shader = preload("res://shaders/far_waterfall.gdshader")
-const PART: float = 14.0        ## metres between two bends
-const FEEL: float = 14.0        ## so far around a point the slope is measured
-const ENDS_AT: float = 0.42     ## where the slope is gentler the water is a brook, and not seen
+const PART: float = 10.0        ## metres between two bends
+const FEEL: float = 12.0        ## so far around a point the slope is measured
+const WIDE: float = 60.0        ## the same, to get out of a hollow
+const LEVEL: float = 0.035      ## less slope than this is the lake
+const MOST_PARTS: int = 260
+const WIDTH: float = 5.0        ## metres of a fall with the width 1 in the card
 
 var _shape: BenchShape
-var _tool := SurfaceTool.new()
+var _known: TrueHeights = TrueHeights.shared()
 
 
 func _init(shape: BenchShape) -> void:
+	super()
 	_shape = shape
-	_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for fall: Array in shape.card.each("falls"):
-		_add_thread(_way_down(shape.card.spot(fall[0]), fall[1]), fall[2])
-	mesh = _tool.commit()
-	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var material := ShaderMaterial.new()
-	material.shader = FALL_SHADER
-	material.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
-	material_override = material
+		var way: PackedVector3Array = _way_down(shape.card.spot(fall[0]))
+		add_fall(way, float(fall[2]) * WIDTH, _slope_at(Vector2(way[-1].x, way[-1].z)).length() < LEVEL)
+	finish()
 
 
-func _way_down(from: Vector2, longest: float) -> PackedVector3Array:
+func _way_down(from: Vector2) -> PackedVector3Array:
 	var way := PackedVector3Array()
 	var at: Vector2 = from
-	for part: int in int(longest / PART):
+	var towards := Vector2.ZERO
+	for part: int in MOST_PARTS:
 		way.append(Vector3(at.x, _height(at), at.y))
-		var fall := Vector2(_height(at - Vector2(FEEL, 0)) - _height(at + Vector2(FEEL, 0)), _height(at - Vector2(0, FEEL)) - _height(at + Vector2(0, FEEL))) / (2.0 * FEEL)
-		if fall.length() < ENDS_AT and part > 2:
-			break
-		at += fall.normalized() * PART
-	# Heights 25 metres apart make it wind like a snake: water falls straighter.
-	for pass_nr: int in 3:
+		var slope: Vector2 = _slope_at(at)
+		if slope.length() < LEVEL and part > 2:
+			# A small hollow on the way is no lake: it runs over where the land around falls.
+			slope = _slope_at(at, WIDE)
+			if slope.length() < LEVEL:
+				break
+		# Water has weight: it does not turn round in every small hollow.
+		towards = (slope.normalized() + towards * 0.6).normalized()
+		at += towards * PART
+	for pass_nr: int in 2:
 		for i: int in range(1, way.size() - 1):
 			var middle: Vector3 = (way[i - 1] + way[i] * 2.0 + way[i + 1]) * 0.25
 			way[i] = Vector3(middle.x, _height(Vector2(middle.x, middle.z)), middle.z)
 	return way
 
 
+## Points downhill, as long as it is steep.
+func _slope_at(at: Vector2, feel: float = FEEL) -> Vector2:
+	return Vector2(_height(at - Vector2(feel, 0)) - _height(at + Vector2(feel, 0)), _height(at - Vector2(0, feel)) - _height(at + Vector2(0, feel))) / (2.0 * feel)
+
+
 func _height(at: Vector2) -> float:
 	var zero: Vector2 = _shape.card.middle
-	return _shape.land.smooth_height_at(zero.x + at.x, zero.y - at.y) - TrueShape.SEA_LEVEL_OF_ZERO
-
-
-## Colour red = width, green = how solid; it thins out at both ends.
-func _add_thread(way: PackedVector3Array, wide: float) -> void:
-	var along: float = 0.0
-	for i: int in way.size() - 1:
-		var next: float = along + way[i].distance_to(way[i + 1])
-		for corner: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
-			var point: int = i + corner.y
-			_tool.set_color(Color(wide, 0.0 if point == 0 or point == way.size() - 1 else 1.0, 0.0))
-			_tool.set_uv(Vector2(corner.x, next if corner.y == 1 else along))
-			_tool.add_vertex(way[point])
-		along = next
+	var height: float = _known.height_at(zero.x + at.x, zero.y - at.y, 1) if _known else NAN
+	if is_nan(height):
+		height = _shape.land.smooth_height_at(zero.x + at.x, zero.y - at.y)
+	return height - TrueShape.SEA_LEVEL_OF_ZERO

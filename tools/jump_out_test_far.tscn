@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/jump_out_test.gd" id="1"]
+
+[node name="jump_out_test_far" type="Node"]
+script = ExtResource("1")
+names = Array[String](["mountains", "lake", "beside the Lauberhorn"])
+spots = Array[Vector2]([Vector2(675500, 168500), Vector2(674500, 207500), Vector2(637300, 160300)])
+begins = 42000.0
+over_ground = 500.0
+limit = 1500.0

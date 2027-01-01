@@ -19,6 +19,10 @@ func _ready() -> void:
 	add_child(_draw())
 
 
+func grip_thick() -> float:
+	return 0.0115
+
+
 func grip() -> Transform3D:
 	return Transform3D(Basis.IDENTITY, Vector3(0, 0.155, 0.125))
 

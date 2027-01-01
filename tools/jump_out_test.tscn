@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/jump_out_test.gd" id="1"]
+
+[node name="JumpOutTest" type="Node"]
+script = ExtResource("1")

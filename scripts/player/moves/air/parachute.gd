@@ -12,6 +12,8 @@ const TONES: Array[Color] = [Color(0.86, 0.24, 0.03), Color(0.93, 0.90, 0.82)]
 
 @export var opens_in: float = 0.55
 
+## It grows in the beat of the screen; whoever hangs below moves the parachute itself.
+var _all := Node3D.new()
 var _canopy := MeshInstance3D.new()
 var _lines := MeshInstance3D.new()
 var _time: float = 0.0
@@ -30,8 +32,9 @@ func _init() -> void:
 	cord.albedo_color = Color(0.10, 0.10, 0.11)
 	_lines.mesh = _cords()
 	_lines.material_override = cord
-	add_child(_canopy)
-	add_child(_lines)
+	_all.add_child(_canopy)
+	_all.add_child(_lines)
+	add_child(_all)
 	_grow(0.0)
 
 
@@ -43,7 +46,7 @@ func _process(delta: float) -> void:
 
 
 func _grow(share: float) -> void:
-	scale = Vector3(lerpf(0.12, 1.0, share), lerpf(0.55, 1.0, minf(share * 1.4, 1.0)), lerpf(0.3, 1.0, share))
+	_all.scale = Vector3(lerpf(0.12, 1.0, share), lerpf(0.55, 1.0, minf(share * 1.4, 1.0)), lerpf(0.3, 1.0, share))
 
 
 ## across -1 to 1 along the span, back 0 to 1, above or below the wing.

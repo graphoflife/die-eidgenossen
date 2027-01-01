@@ -122,6 +122,8 @@ func _costs(tree: SceneTree, screen: RID, id: String) -> void:
 	var fittings: Array[Node] = world.find_children("*", "Node3D", true, false).filter(func(node: Node) -> bool: return node is PisteNet or node is PisteGate)
 	if not fittings.is_empty():
 		switches.append(["gates and nets", fittings, "visible", false])
+	for train: Node in world.find_children("*", "SmallTrain", true, false):
+		switches.append(["bridge and train", train.get_parent(), "visible", false])
 	var people: Array[Node] = world.find_children("*", "Node3D", true, false).filter(func(node: Node) -> bool: return node.get_parent() is Spectators)
 	if not people.is_empty():
 		switches.append(["spectators", people, "visible", false])
@@ -156,9 +158,9 @@ func _costs(tree: SceneTree, screen: RID, id: String) -> void:
 func _group_of(node: MultiMeshInstance3D) -> String:
 	if node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 		return "shadows of trees"
-	if is_equal_approx(node.visibility_range_end, Quality.values.tree_detail):
-		return "trees near"
-	return "trees far" if node.visibility_range_begin > 0.0 or node.visibility_range_end > Quality.values.tree_detail else "undergrowth"
+	if node.has_meta(TreeKinds.BY_DISTANCE):
+		return "trees near" if node.get_meta(TreeKinds.BY_DISTANCE)[0] == TreeKinds.Shape.NEAR else "trees far"
+	return "trees far" if node.visibility_range_begin > 0.0 else "undergrowth"
 
 
 func _collect(tree: SceneTree, screen: RID, into: PackedFloat32Array) -> void:

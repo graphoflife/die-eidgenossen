@@ -6,6 +6,7 @@
 [ext_resource type="Shader" path="res://shaders/mist_volume.gdshader" id="4"]
 [ext_resource type="Script" path="res://scripts/weather/mountain_shadow.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/weather/mountain_hat.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/weather/clouds.gd" id="7"]
 
 [sub_resource type="ShaderMaterial" id="sky_material"]
 shader = ExtResource("2")
@@ -84,6 +85,9 @@ mesh = SubResource("quad")
 [node name="Mist" type="FogVolume" parent="."]
 size = Vector3(420, 300, 420)
 material = SubResource("mist_material")
+
+[node name="Clouds" type="Node" parent="."]
+script = ExtResource("7")
 
 [node name="MountainShadow" type="SubViewport" parent="."]
 script = ExtResource("5")

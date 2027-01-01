@@ -38,11 +38,23 @@ func _ready() -> void:
 	Pause.menu.open(ClothesPage.new())
 	await _wait(5)
 	var clothes := Pause.menu.page() as ClothesPage
-	(clothes.column.find_children("*", "MenuValue", true, false)[0] as MenuValue).change(1)
-	var worn: StringName = OwnPerson.clothes(&"old")[&"outfit"]
-	clothes._rows[&"main_color"].change(1)
-	var color: Color = OwnPerson.look(&"old").main_color
+	var before: StringName = OwnPerson.clothes(&"old")[&"outfit"]
+	_check("the page begins at what one wears", clothes.first_focus() == clothes._tiles[before])
+	var worn: StringName = &"hoodie"
+	clothes._tiles[worn].grab_focus()
+	await _wait(2)
 	await _settled(clothes._stage)
+	_check("what one looks at is on the large figure, not yet put on", clothes._stage.figure.look.garment == FigureLook.Garment.HOODIE and OwnPerson.clothes(&"old")[&"outfit"] == before)
+	clothes._tiles[worn].pressed.emit()
+	_check("the button puts it on", OwnPerson.clothes(&"old")[&"outfit"] == worn and clothes._tiles[worn].worn and not clothes._tiles[before].worn)
+	await _by_controller(clothes, worn)
+	clothes._tiles[worn].pressed.emit()
+	await _wait(5)
+	var pieces := Pause.menu.page() as ClothesPiecesPage
+	_check("pressed again it leads to the colours", pieces != null)
+	pieces._rows[&"main_color"].change(1)
+	var color: Color = OwnPerson.look(&"old").main_color
+	await _settled(pieces._stage)
 	await Pause.close()
 	await _wait(10)
 	_check("the living figure wears it", body.look.woman and body.look.main_color == color, "%s %s" % [worn, body.look.main_color])
@@ -100,6 +112,22 @@ func _first_time() -> void:
 	menu.queue_free()
 
 
+## The cross walks from picture to picture, and back is back.
+func _by_controller(clothes: ClothesPage, from: StringName) -> void:
+	clothes._tiles[from].grab_focus()
+	await _wait(2)
+	for step: StringName in [&"ui_right", &"ui_left", &"ui_down", &"ui_up"]:
+		var press := InputEventAction.new()
+		press.action = step
+		press.pressed = true
+		get_viewport().push_input(press)
+		await _wait(2)
+		if step == &"ui_right" or step == &"ui_down":
+			var there: Control = get_viewport().gui_get_focus_owner()
+			_check("%s leads to another picture" % step, there is OutfitTile and there != clothes._tiles[from])
+	_check("and back to the first", get_viewport().gui_get_focus_owner() == clothes._tiles[from])
+
+
 ## Every outfit and every face can be made, for both.
 func _data() -> void:
 	var wrong: Array[String] = []
@@ -114,6 +142,8 @@ func _data() -> void:
 			for field: String in one.wear:
 				if FigureLook.new().get(field) == null:
 					wrong.append("%s: %s" % [one.id, field])
+			if OwnPerson.picture_of(StringName(one.id)) == null:
+				wrong.append("no picture of %s, see tools/make_outfit_pictures" % one.id)
 			OwnPerson.put_on(&"old", StringName(one.id))
 			var figure := Figure.new()
 			figure.look = OwnPerson.look(&"old")
@@ -125,6 +155,11 @@ func _data() -> void:
 		for style: StringName in OwnPerson.HAIR_STYLES:
 			if not FigureParts.shared().hair.has(StringName("painted_" + style)):
 				wrong.append(style)
+	for sheet: Array in [[OwnPerson.CUT_PICTURES[false], OwnPerson.HAIR_STYLES], [OwnPerson.CUT_PICTURES[true], OwnPerson.HAIR_STYLES], [OwnPerson.BEARD_PICTURES, OwnPerson.BEARDS]]:
+		var size: Vector2 = (load(sheet[0]) as Texture2D).get_size()
+		var rows: int = roundi(size.y / (size.x / PictureGrid.IN_A_ROW * PictureGrid.CELL.y / PictureGrid.CELL.x))
+		if rows != ceili(float(sheet[1].size()) / PictureGrid.IN_A_ROW):
+			wrong.append("%s does not fit the list, see tools/make_cut_pictures" % sheet[0])
 	_check("every outfit, face and hair exists", wrong.is_empty(), str(wrong))
 
 

@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/stream_reach.gd" id="1"]
+
+[node name="stream_memory" type="Node"]
+script = ExtResource("1")
+spots = Array[Dictionary]([{"name": "once"}])
+year = 2026
+limit = 900.0
+crossings = 6

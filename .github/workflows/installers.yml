@@ -19,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
+      - name: Room on the disk, the game with the whole country is big
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
       - uses: actions/checkout@v4
       - name: Tools
         run: sudo apt-get update -q && sudo apt-get install -yq nsis librsvg2-bin imagemagick
@@ -39,18 +41,21 @@ jobs:
           sed -i 's/^\[rendering\]/[rendering]\n\ntextures\/vram_compression\/import_etc2_astc=true/' project.godot
           # The stories lie in packages/, hidden from the editor. In the finished game they belong inside.
           rm packages/.gdignore
+          # So do the heights of the country; without them the game quietly uses coarse ones.
+          find data/land -name .gdignore -delete
           godot --headless --import && godot --headless --import
       - name: Export
         run: |
           mkdir -p build/windows build/linux build/mac build/out
           godot --headless --export-release Windows build/windows/DieEidgenossen.exe
           godot --headless --export-release Linux build/linux/DieEidgenossen.x86_64
-          godot --headless --export-release Mac build/mac/Die-Eidgenossen.zip
+          godot --headless --export-release Mac build/mac/Game-of-the-Alps.zip
           for d in windows linux; do cp LICENSE build/$d/LICENSE.txt; cp docs/ASSETS.md build/$d/CREDITS.md; cp "$RUNNER_TEMP/godot_licences.txt" build/$d/GODOT_LICENCES.txt; done
           cp LICENSE build/mac/LICENSE.txt; cp docs/ASSETS.md build/mac/CREDITS.md; cp "$RUNNER_TEMP/godot_licences.txt" build/mac/GODOT_LICENCES.txt
           ls -la build/*
           grep -aq packages/closed_road/package.json build/linux/DieEidgenossen.pck
-          test -s build/windows/DieEidgenossen.pck && test -s build/linux/DieEidgenossen.pck && test -s build/mac/Die-Eidgenossen.zip
+          for f in data/land/alti/far_4.land data/land/alti/29_21.land data/land/cover/; do grep -aq "$f" build/linux/DieEidgenossen.pck || { echo "missing: $f"; exit 1; }; done
+          test -s build/windows/DieEidgenossen.pck && test -s build/linux/DieEidgenossen.pck && test -s build/mac/Game-of-the-Alps.zip
       - name: The packed game starts
         run: |
           timeout 300 build/linux/DieEidgenossen.x86_64 --headless --quit-after 600 2>&1 | tee start.log
@@ -61,7 +66,9 @@ jobs:
           convert build/icon.png -define icon:auto-resize=256,64,48,32,16 build/icon.ico
           makensis -V2 packaging/windows.nsi
           bash packaging/make_linux.sh
-          ls -la build/out
+          ls -la build/out && df -h /
+          # GitHub takes files of less than 2 GB on a release page.
+          test -z "$(find build -type f -size +1950M)"
       - uses: actions/upload-artifact@v4
         with: {name: windows-linux, path: build/out/*, compression-level: 0}
       - uses: actions/upload-artifact@v4
@@ -77,10 +84,10 @@ jobs:
       - name: Install, start, remove
         shell: pwsh
         run: |
-          Start-Process -Wait .\Die-Eidgenossen-Windows-Setup.exe /S
-          $at = "$env:LOCALAPPDATA\Programs\Die Eidgenossen"
+          Start-Process -Wait .\Game-of-the-Alps-Windows-Setup.exe /S
+          $at = "$env:LOCALAPPDATA\Programs\Game of the Alps"
           Get-ChildItem $at
-          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Die Eidgenossen.lnk")) { exit 1 }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Game of the Alps.lnk")) { exit 1 }
           $game = Start-Process -PassThru -Wait "$at\DieEidgenossen.exe" -ArgumentList "--headless","--quit-after","600"
           if ($game.ExitCode -ne 0) { "The game ended with $($game.ExitCode)"; exit 1 }
           Start-Process -Wait "$at\Uninstall.exe" -ArgumentList "/S"
@@ -96,10 +103,10 @@ jobs:
         with: {name: windows-linux}
       - name: Install, start, remove, both ways
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq ./Die-Eidgenossen-Linux.deb
+          sudo apt-get update -q && sudo apt-get install -yq ./Game-of-the-Alps-Linux.deb
           timeout 300 die-eidgenossen --headless --quit-after 600
           sudo apt-get remove -yq die-eidgenossen && test ! -e /opt/die-eidgenossen/DieEidgenossen.x86_64
-          tar -xzf Die-Eidgenossen-Linux.tar.gz && bash Die-Eidgenossen/install.sh
+          tar -xzf Game-of-the-Alps-Linux.tar.gz && bash Game-of-the-Alps/install.sh
           timeout 300 ~/.local/share/die-eidgenossen/DieEidgenossen.x86_64 --headless --quit-after 600
           bash ~/.local/share/die-eidgenossen/uninstall.sh && test ! -e ~/.local/share/die-eidgenossen
 
@@ -112,18 +119,18 @@ jobs:
         with: {name: mac-app}
       - name: Disk image, and a start from it
         run: |
-          mkdir disk && ditto -x -k Die-Eidgenossen.zip disk && ls -la disk
+          mkdir disk && ditto -x -k Game-of-the-Alps.zip disk && ls -la disk
           APP="$(ls -d disk/*.app)"
           codesign --verify --deep --strict "$APP"
           ln -s /Applications disk/Applications
           cp LICENSE.txt CREDITS.md GODOT_LICENCES.txt disk/
-          hdiutil create -volname "Die Eidgenossen" -srcfolder disk -format UDZO Die-Eidgenossen-Mac.dmg
-          mkdir at && hdiutil attach Die-Eidgenossen-Mac.dmg -nobrowse -mountpoint at
+          hdiutil create -volname "Game of the Alps" -srcfolder disk -format UDZO Game-of-the-Alps-Mac.dmg
+          mkdir at && hdiutil attach Game-of-the-Alps-Mac.dmg -nobrowse -mountpoint at
           BIN="$(ls -d at/*.app)/Contents/MacOS"
           "$BIN/$(ls "$BIN" | head -1)" --headless --quit-after 600
           hdiutil detach at || (sleep 10 && hdiutil detach at -force)
       - uses: actions/upload-artifact@v4
-        with: {name: mac, path: Die-Eidgenossen-Mac.dmg, compression-level: 0}
+        with: {name: mac, path: Game-of-the-Alps-Mac.dmg, compression-level: 0}
 
   release:
     needs: [build, try-windows, try-linux, mac]
@@ -141,5 +148,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd out && sha256sum * > SHA256.txt && cat SHA256.txt
-          gh release create "$GITHUB_REF_NAME" * --repo "$GITHUB_REPOSITORY" --title "Die Eidgenossen ${GITHUB_REF_NAME#v}" \
+          gh release create "$GITHUB_REF_NAME" * --repo "$GITHUB_REPOSITORY" --title "Game of the Alps ${GITHUB_REF_NAME#v}" \
             --notes "An early version. How to install it stands at the top of the [first page](https://github.com/$GITHUB_REPOSITORY#download-and-install)."

@@ -2,7 +2,9 @@ class_name DownhillShape
 extends TrueShape
 ## The land around one of the great downhill courses, today: measured heights every
 ## 25 metres, every 2 metres along the course, and the piste combed over them.
-## The region names its course in `course`, a file in data/ski/.
+## The region names its course in `course`, a file in data/ski/. It may also set
+## `tree_line`, metres above the sea where the woods end, `larches`, their share, and
+## `lakes_freeze`, metres above the sea from where the lakes are frozen in winter.
 
 const FINE: String = "res://data/land/fine/%s.json"
 ## So much of the usual bumps is left on the fine ground, which brings its own.
@@ -23,6 +25,11 @@ func _prepare() -> void:
 	zero = region.middle
 	fine = FineLand.new(FINE % region.course)
 	ways_are_built = false
+	if region.has("tree_line"):
+		tree_line = (float(region.tree_line) - SEA_LEVEL_OF_ZERO) * CLIMATE_SHARE
+	larches = region.get("larches", 0.0)
+	if region.has("lakes_freeze"):
+		lakes_freeze_above = (float(region.lakes_freeze) - SEA_LEVEL_OF_ZERO) * CLIMATE_SHARE
 	course = SkiCourse.new(region.course, zero)
 	lookout = course.middle(0.0)
 	super()

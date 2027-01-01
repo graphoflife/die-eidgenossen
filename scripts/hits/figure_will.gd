@@ -50,6 +50,7 @@ var target: Node3D
 ## What is in the hand, a name of Gear.ALL; empty = a sword for who is armed, or fists.
 var weapon: StringName = &""
 var play: SwordPlay
+var _air: SwingAir
 ## 0-1, drawn by lot: who fights back.
 var courage: float = randf()
 ## 0-1 while a blow is on its way.
@@ -229,6 +230,10 @@ func _take_arms() -> void:
 	_tool = weapon if weapon != &"" else (&"sword" if _figure.look.armed else &"fist")
 	play = SwordPlay.new(WieldWeapon.make(_tool))
 	play.broad = true
+	if _air != null:
+		_air.queue_free()
+	_air = SwingAir.new(play, _tool, func() -> Vector3: return _figure.blow.held().origin + Vector3.UP * 1.3)
+	_figure.add_child(_air)
 	if _tool != &"fist":
 		_model = Gear.model(_tool)
 		_model.top_level = true
@@ -268,7 +273,7 @@ func stands_fast(hit: Hit) -> bool:
 func jerk(way_in: Vector3) -> void:
 	_jerk = 1.0
 	_jerk_side = 1.0 if way_in.x > 0.0 else -1.0
-	SkillSounds.play(_figure, &"fight_boss", _figure.blow.held().origin + Vector3.UP * 1.2, -3.0, 0.62)
+	SkillSounds.play(_figure, &"arms/blunt", _figure.blow.held().origin + Vector3.UP * 1.2, -2.0, 0.8)
 
 
 ## A blow breaks off the own one.
@@ -292,6 +297,9 @@ func _drop() -> void:
 	threat = 0.0
 	_raising = -1.0
 	play = null
+	if _air != null:
+		_air.queue_free()
+		_air = null
 	_figure.motion.lunge.follow_blow(null)
 	target = null
 	if _striker == self:
@@ -373,7 +381,6 @@ func _fight(held: Transform3D, delta: float) -> Transform3D:
 		threat = clampf(_raising / shown, 0.0, 1.0)
 		if play.held_back and _raising > shown:
 			play.held_back = false
-			SkillSounds.play(_figure, &"fight_whoosh", held.origin + Vector3.UP * 1.3, -5.0, 1.0)
 	if play.advance(delta):
 		_strike(to, reach)
 	if _raising >= 0.0 and not play.striking():
@@ -393,6 +400,7 @@ func _fight(held: Transform3D, delta: float) -> Transform3D:
 func _aside(here: Vector3, to: Vector3) -> Vector3:
 	var nearest: float = APART
 	var away := Vector3.ZERO
+	var beside: Figure
 	for node: Node in _figure.get_tree().get_nodes_in_group(Hit.GROUP):
 		var one := node as Figure
 		if one == null or one == _figure or one.blow == null or one.blow.is_down() or not one.blow.will.is_against():
@@ -401,12 +409,13 @@ func _aside(here: Vector3, to: Vector3) -> Vector3:
 		if from.length() < nearest:
 			nearest = from.length()
 			away = from
+			beside = one
 	if nearest >= APART:
 		return Vector3.ZERO
 	var round_him: Vector3 = to.normalized().cross(Vector3.UP)
 	var side: float = away.dot(round_him)
-	# One exactly behind the other: each knows a side of its own.
-	return round_him * (signf(side) if absf(side) > 0.05 else (1.0 if _figure.get_instance_id() % 4 < 2 else -1.0))
+	# One exactly behind the other: the two always take opposite sides.
+	return round_him * (signf(side) if absf(side) > 0.05 else (1.0 if _figure.get_instance_id() < beside.get_instance_id() else -1.0))
 
 
 ## In somebody's way: beside each other on the side they came from, and no
@@ -484,7 +493,7 @@ func pose(delta: float) -> void:
 	var both: bool = WieldWeapon.TABLE[_tool].both or _tool == &"sword"
 	# The body may have walked away from the place of its figure; the hands go with it.
 	var stands: Transform3D = _figure.blow.held().orthonormalized()
-	var body: Transform3D = _figure.global_transform.affine_inverse() * stands
+	var body: Transform3D = Smooth.seen(_figure).affine_inverse() * stands
 	var shaft: Transform3D = body * place
 	motion.grips = [shaft.translated_local(Vector3(0, motion.along(0, shaft, play.left_now()), 0)) if both else body * Transform3D(Basis.IDENTITY, Vector3(-0.16, 1.28, -0.34)), shaft.translated_local(Vector3(0, play.right_now(), 0))]
 	motion.grip_weight = Vector2.ONE
@@ -500,7 +509,7 @@ func _show_hands(motion: FigureMotion) -> void:
 	motion.grips = []
 	motion.grip_weight = Vector2.ZERO
 	motion.act = &"given"
-	var body: Transform3D = _figure.global_transform.affine_inverse() * _figure.blow.held().orthonormalized()
+	var body: Transform3D = Smooth.seen(_figure).affine_inverse() * _figure.blow.held().orthonormalized()
 	it.hips = body * Vector3(0.0, 0.92 - 0.12 * into, 0.05)
 	it.curl = 16.0 * into
 	it.head = 14.0 * into

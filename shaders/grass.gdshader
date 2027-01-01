@@ -35,6 +35,8 @@ varying vec3 blade_normal;
 varying vec3 lit_pos;
 #include "include/surface_light.gdshaderinc"
 
+const float IN_THE_WOOD_LESS = 0.80;  // see LEFT_IN_WOOD in grass.gd
+
 vec2 land_uv(vec2 xz) {
 	return ((xz / LAND_SIZE + 0.5) * (land_pixels - 1.0) + 0.5) / land_pixels;
 }
@@ -61,6 +63,8 @@ void vertex() {
 	}
 	// A stalk right before the eye would break up into dashes against the sky.
 	size *= UV2.x > 0.5 && painted_look > 0.5 ? smoothstep(1.2, 2.2, dist) : 1.0;
+	// Between the trees lie leaves and moss: only a few tufts stand there, the others are left out at once.
+	size *= size < 0.01 ? 0.0 : step(INSTANCE_CUSTOM.y, 1.0 - IN_THE_WOOD_LESS * smoothstep(0.25, 0.75, textureLod(forest_tex, root.xz / LAND_SIZE + 0.5, 0.0).r));
 	// Tufts that are thinned out here cost nothing more.
 	if (size < 0.01) {
 		VERTEX = root - vec3(0.0, 50.0, 0.0);
@@ -71,11 +75,13 @@ void vertex() {
 		vec2 slope = vec2(stored_height(point - ivec2(2, 0)) - stored_height(point + ivec2(2, 0)), stored_height(point - ivec2(0, 2)) - stored_height(point + ivec2(0, 2)));
 		vec3 ground_normal = normalize(vec3(slope.x, 4.0, slope.y));
 
-		vec2 grows = textureLod(forest_tex, root.xz / LAND_SIZE + 0.5, 0.0).rg;
+		vec3 grows = textureLod(forest_tex, root.xz / LAND_SIZE + 0.5, 0.0).rgb;
+		float dry_land = max(grows.b * 2.0 - 1.01, 0.0);
+		float bog = max(0.99 - grows.b * 2.0, 0.0);
 		float forest = grows.r;
 		// After a rockslide only a few tufts are left or have come up again.
 		float patches = textureLod(noise_tex, root.xz * 0.017, 0.0).r;
-		size *= step(INSTANCE_CUSTOM.y, 1.02 - smoothstep(0.15, 0.55, grows.g) * (1.0 - 0.30 * smoothstep(0.58, 0.72, patches)));
+		size *= step(INSTANCE_CUSTOM.y, 1.02 - smoothstep(0.15, 0.55, grows.g) * (1.0 - 0.30 * smoothstep(0.58, 0.72, patches) * smoothstep(480.0, 400.0, root.y * climate_share)));
 		float height = mix(0.55, 1.40, smoothstep(0.25, 0.75, patches));
 		// Full-grown before the hay harvest, short after the last one.
 		height *= dot(season, vec4(0.90, 1.22, 0.74, 0.55));
@@ -83,11 +89,13 @@ void vertex() {
 		float eaten = grazed.w * (1.0 - smoothstep(grazed.z * 0.45, max(grazed.z, 0.01), distance(root.xz, grazed.xy)));
 		eaten = max(eaten, grazed_too.w * (1.0 - smoothstep(grazed_too.z * 0.7, max(grazed_too.z, 0.01), distance(root.xz, grazed_too.xy))));
 		height *= 1.0 - eaten;
+		// Steppe: low tufts with bare ground between them. Bog: sedges.
+		height *= 1.0 - 0.35 * dry_land + 0.35 * bog;
+		size *= step(INSTANCE_CUSTOM.y, 1.0 - 0.45 * dry_land);
 		vec4 farmed = tended_at(root.xz);
 		height *= tended_height(root.xz, farmed);
 		// Woodland floor: only thin tufts.
 		height *= mix(1.0, 0.7, forest);
-		size *= step(INSTANCE_CUSTOM.y, 1.0 - smoothstep(0.25, 0.75, forest) * 0.62);
 		size *= smoothstep(0.80, 0.86, ground_normal.y + turf_holds);
 		size *= 1.0 - smoothstep(0.1, 0.5, old_snow(root.xz, ground, noise_tex));
 		float to_lane = (1.0 - textureLod(trodden_tex, root.xz / LAND_SIZE + 0.5, 0.0).r) * 6.0;
@@ -166,7 +174,7 @@ void vertex() {
 		VERTEX.xz = root.xz + side + push * tip * up;
 		VERTEX.y = ground - 0.03 + up * (1.0 - 0.45 * tip * dot(push, push));
 
-		vec3 base = tended_color(meadow_color(root.xz, ground, noise_tex), farmed);
+		vec3 base = tended_color(wild_meadow(meadow_color(root.xz, ground, noise_tex), dry_land, bog), farmed);
 		// Deep green between the blades, light tips; a gust shows their silver side.
 		float blade = fract(INSTANCE_CUSTOM.y + UV2.y);
 		// Blades only a pixel wide must look alike, or the meadow sparkles.

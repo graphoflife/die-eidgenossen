@@ -22,10 +22,11 @@ const SHADER_GLOBALS: Dictionary = {
 	"season": ["vec4", Vector4(1, 0, 0, 0)],
 	"wetness": ["float", 0.0], "rain_amount": ["float", 0.0], "player_position": ["vec3", Vector3.ZERO],
 	"sky_zenith": ["vec3", Vector3.ZERO], "sky_horizon": ["vec3", Vector3.ZERO], "sky_ambient": ["vec3", Vector3.ZERO],
-	"sun_dir": ["vec3", Vector3.UP], "air_density": ["vec2", Vector2.ZERO], "sky_pastel": ["float", 0.0], "sky_pastel_light": ["float", 1.0], "sky_fire": ["vec2", Vector2(0, 90)],
+	"sun_dir": ["vec3", Vector3.UP], "air_density": ["vec2", Vector2.ZERO], "sky_pastel": ["float", 0.0], "sky_pastel_light": ["float", 1.0], "sky_cover": ["vec4", Vector4.ZERO], "sky_fire": ["vec2", Vector2(0, 90)],
 	"room_min": ["vec3", Vector3.ZERO], "room_max": ["vec3", Vector3.ZERO], "room_turn": ["vec2", Vector2(1, 0)],
 	"snow_bands": ["sampler2D", ""], "mountain_heights": ["sampler2D", ""], "mountain_shadow": ["sampler2D", ""], "mountain_shadow_reach": ["float", 3584.0],
 	"mountain_shadow_wide": ["sampler2D", ""], "mountain_shadow_wide_reach": ["float", 0.0], "climate_share": ["float", 1.0],
+	"cloud_veil": ["sampler2D", ""], "cloud_height": ["float", 1466.0],
 }
 const KEYS: Dictionary = {
 	"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
@@ -33,7 +34,7 @@ const KEYS: Dictionary = {
 	"look_left": [], "look_right": [], "look_up": [], "look_down": [],
 	"run": [KEY_SHIFT], "jump": [KEY_SPACE], "interact": [KEY_E], "debug_panel": [KEY_F1], "fly": [KEY_F2], "remind": [KEY_TAB], "pause": [KEY_ESCAPE],
 	"sneak": [KEY_CTRL, KEY_C], "roll": [KEY_Q], "use": [], "aim": [], "put_away": [KEY_F],
-	"rest": [KEY_X], "equip": [KEY_R], "map": [KEY_M], "lab_list": [KEY_T], "whistle": [KEY_H],
+	"rest": [KEY_X], "equip": [KEY_R], "map": [KEY_M], "lab_list": [KEY_T], "creative": [KEY_G], "whistle": [KEY_H], "names": [KEY_N], "peaks": [KEY_B],
 	"closer": [KEY_PAGEUP], "wider": [KEY_PAGEDOWN],
 	"light_next": [KEY_PERIOD], "light_previous": [KEY_COMMA],
 }
@@ -47,12 +48,13 @@ const AXES: Dictionary = {
 }
 const BUTTONS: Dictionary = {"run": JOY_BUTTON_LEFT_STICK, "jump": JOY_BUTTON_A, "interact": JOY_BUTTON_X, "map": JOY_BUTTON_BACK, "pause": JOY_BUTTON_START,
 	"sneak": JOY_BUTTON_RIGHT_STICK, "roll": JOY_BUTTON_B, "put_away": JOY_BUTTON_Y,
-	"rest": JOY_BUTTON_DPAD_DOWN, "whistle": JOY_BUTTON_DPAD_UP, "fly": JOY_BUTTON_DPAD_RIGHT, "remind": JOY_BUTTON_DPAD_LEFT,
-	"equip": JOY_BUTTON_LEFT_SHOULDER, "lab_list": JOY_BUTTON_RIGHT_SHOULDER, "closer": JOY_BUTTON_RIGHT_SHOULDER, "wider": JOY_BUTTON_LEFT_SHOULDER,
+	"rest": JOY_BUTTON_DPAD_DOWN, "whistle": JOY_BUTTON_DPAD_UP, "names": JOY_BUTTON_DPAD_DOWN, "peaks": JOY_BUTTON_DPAD_UP, "fly": JOY_BUTTON_DPAD_RIGHT, "remind": JOY_BUTTON_DPAD_LEFT,
+	"equip": JOY_BUTTON_LEFT_SHOULDER, "lab_list": JOY_BUTTON_RIGHT_SHOULDER, "creative": JOY_BUTTON_RIGHT_SHOULDER, "closer": JOY_BUTTON_RIGHT_SHOULDER, "wider": JOY_BUTTON_LEFT_SHOULDER,
 	"light_next": JOY_BUTTON_DPAD_RIGHT, "light_previous": JOY_BUTTON_DPAD_LEFT}
 const MOUSE: Dictionary = {"use": MOUSE_BUTTON_LEFT, "aim": MOUSE_BUTTON_RIGHT}
 const SETTINGS: Dictionary = {
 	"physics/3d/physics_engine": "Jolt Physics",
+	"physics/common/physics_interpolation": true,
 	"rendering/anti_aliasing/quality/screen_space_aa": 2,
 	"rendering/lights_and_shadows/directional_shadow/size": 3072,
 	"rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality": 1,
@@ -60,7 +62,7 @@ const SETTINGS: Dictionary = {
 	"rendering/environment/volumetric_fog/volume_size": 80,
 	"rendering/environment/volumetric_fog/volume_depth": 64,
 	"application/boot_splash/image": "res://assets/title/dawn.png",
-	"application/boot_splash/bg_color": Color(0.56, 0.53, 0.63),
+	"application/boot_splash/bg_color": Color(0.45, 0.58, 0.55),
 	"application/boot_splash/stretch_mode": 4,
 	"display/window/stretch/mode": "canvas_items",
 	"display/window/stretch/aspect": "expand",

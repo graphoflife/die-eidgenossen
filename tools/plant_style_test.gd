@@ -39,6 +39,7 @@ func _look(place: StringName, how: String) -> void:
 	var painted: bool = PlantStyle.PAINTED_PLACES.has(place)
 	var where: String = "%s (%s), %s plants" % [place, how, "painted" if painted else "old"]
 	var world: Node = get_tree().current_scene.get_node(^"World")
+	var round_trees: bool = painted or PlantStyle.PAINTED_TREES_EVERYWHERE
 	var bunches: int = 0
 	var leafy: int = 0
 	for node: Node in world.get_node(^"Forest").find_children("*", "MultiMeshInstance3D", true, false):
@@ -47,8 +48,8 @@ func _look(place: StringName, how: String) -> void:
 			if TreeKinds.near(kind) == mesh:
 				leafy += 1
 				bunches += int(_has_bunches(mesh.surface_get_arrays(0)))
-	_check(leafy > 0 and bunches == (leafy if painted else 0), "%s: crowns of %d of %d leafy groups are round clouds" % [where, bunches, leafy])
-	_check(_has_bunches(TreeKinds.near_arrays("beech")) == painted, "%s: a tree that is cut looks like the one that stood" % where)
+	_check(leafy > 0 and bunches == (leafy if round_trees else 0), "%s: crowns of %d of %d leafy groups are round clouds" % [where, bunches, leafy])
+	_check(_has_bunches(TreeKinds.near_arrays("beech")) == round_trees, "%s: a tree that is cut looks like the one that stood" % where)
 	var grass: Node = world.get_node(^"Grass")
 	_check(is_equal_approx(grass.get(&"blade_width"), PlantStyle.BLADE.y) == painted, "%s: blades of grass" % where)
 	var ground: ShaderMaterial = null

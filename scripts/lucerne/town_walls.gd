@@ -52,6 +52,7 @@ func build_ahead() -> void:
 	for gate: Vector4 in gates:
 		_build_gate(Vector2(gate.x, gate.y), deg_to_rad(gate.z), gate.w)
 	for cell: Array in _cells.values():
+		RoofSolid.add(_body, cell[0])
 		BuildingParts.add_mesh(self, cell[0])
 		BuildingParts.add_fine(self, cell[1], fine_reach)
 

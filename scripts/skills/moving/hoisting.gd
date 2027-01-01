@@ -53,6 +53,10 @@ func stays_in_hand() -> bool:
 	return true
 
 
+func sounds() -> Array[StringName]:
+	return [&"arms/swish", &"rope"]
+
+
 func _begin() -> void:
 	_block = GearModels.hoist_block()
 	_block.top_level = true
@@ -109,11 +113,11 @@ func _buttons(delta: float) -> void:
 			_held_for = -1.0
 			# Over, away from the body.
 			_turned = Quaternion(Vector3.RIGHT, -PI * 0.5) * _turned
-			sound(&"creak", thing.global_position, -6.0, 1.2)
+			sound(&"rope", thing.global_position, -4.0, 1.0)
 	elif _held_for >= 0.0:
 		_held_for = -1.0
 		_turned = Quaternion(Vector3.UP, QUARTER) * _turned
-		sound(&"creak", thing.global_position, -8.0, 1.5)
+		sound(&"rope", thing.global_position, -6.0, 1.1)
 
 
 func _camera() -> Node3D:
@@ -179,8 +183,8 @@ func _catch() -> void:
 	_yaw = rig.rotation.y
 	_turned = _square(Quaternion(Basis(Vector3.UP, -_yaw) * thing.global_basis.orthonormalized()))
 	_throws = 1.0
-	sound(&"fight_whoosh", _chest(), -4.0, 1.3)
-	sound(&"creak", thing.global_position, 0.0, 0.8)
+	sound(&"arms/swish", _chest(), -8.0, 1.0)
+	sound(&"rope", thing.global_position, 0.0, 0.9)
 	Rumble.hit(0.35)
 	took.emit(thing)
 
@@ -210,7 +214,7 @@ func _open() -> void:
 			thing.angular_velocity = Vector3.ZERO
 		thing.show_line(false)
 		thing.be_let_go()
-		sound(&"gear", _chest(), -4.0, 0.9)
+		sound(&"tools/gear", _chest(), -4.0, 0.9)
 		let_go.emit(thing, pace)
 	thing = null
 

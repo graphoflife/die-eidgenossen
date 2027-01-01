@@ -126,7 +126,7 @@ func _start_diving() -> bool:
 
 func _start_boat() -> bool:
 	var boat: RowingBoat = get_tree().get_nodes_in_group(&"boats").filter(func(one: Node) -> bool: return one is RowingBoat)[0]
-	boat.call("_board")
+	boat.call("board")
 	Input.action_press(&"move_forward")
 	await _wait(1.0)
 	Input.action_release(&"move_forward")

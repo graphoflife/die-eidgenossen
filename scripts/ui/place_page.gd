@@ -13,7 +13,15 @@ extends MenuPage
 ## The spot in the middle is marked with this ring, pixels.
 @export var ring: float = 20.0
 
+const NAME_SIZE: int = 20
+## Names may move so many lines up or down to find room.
+const ROWS: int = 6
+## Height of the heading with its line on the left, and of the hints below, where no name goes.
+const PLATE: float = 110.0
+const FOOT: float = 100.0
+
 var _paint := PlacePaint.new(false)
+var _land: TerrainShape
 var _sheet := ColorRect.new()
 var _marks := Control.new()
 var _names: Dictionary = {}
@@ -29,8 +37,8 @@ var _moved: float = 0.0
 var _by_mouse: bool = false
 
 
-static func can_open() -> bool:
-	return not TerrainShape.is_loading and TerrainShape.shared().height_texture != null
+static func can_open(player: Player) -> bool:
+	return not TerrainShape.is_loading and PlacePaint.land_at(player.global_position).height_texture != null
 
 
 func _init() -> void:
@@ -40,9 +48,10 @@ func _init() -> void:
 
 
 func _fill() -> void:
-	var shape: TerrainShape = TerrainShape.shared()
-	_names = shape.places()
 	var player := get_tree().get_first_node_in_group(&"player") as Player
+	_land = PlacePaint.land_at(player.global_position if player != null else Vector3.ZERO)
+	var shape: TerrainShape = _land
+	_names = shape.places()
 	if player != null:
 		_you = Vector2(player.global_position.x, player.global_position.z)
 		var ahead: Vector3 = -(player.get_node(^"Body") as Node3D).global_basis.z
@@ -61,7 +70,8 @@ func _fill() -> void:
 	column.offset_top = 56.0
 	if Here.title() != "":
 		column.add_child(Ink.over_picture(Ink.label(Here.title(), Ink.HEADING, Ink.PAPER, &"light")))
-	var credit: Label = Ink.over_picture(Ink.label("©swisstopo", Ink.SMALL, Ink.SOFT))
+	_add_way_on()
+	var credit: Label = Ink.over_picture(Ink.label(LandCredit.TEXT, Ink.SMALL, Ink.SOFT))
 	credit.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT)
 	credit.grow_horizontal = GROW_DIRECTION_BEGIN
 	credit.grow_vertical = GROW_DIRECTION_BEGIN
@@ -71,8 +81,33 @@ func _fill() -> void:
 	add_child(credit)
 
 
+## For the mouse; keys and controller have a button of their own for it, see hints.
+func _add_way_on() -> void:
+	var line := MenuChoice.new("map.elsewhere", 24)
+	line.pressed.connect(_go_on)
+	line.focus_mode = FOCUS_CLICK
+	line.mouse_exited.connect(line.release_focus)
+	line.custom_minimum_size.x = 270.0
+	# The land can be as bright as the writing.
+	var ground := StyleBoxFlat.new()
+	ground.bg_color = Color(Ink.DARK, 0.72)
+	ground.set_corner_radius_all(6)
+	ground.content_margin_left = 16.0
+	ground.content_margin_right = 16.0
+	var plate := PanelContainer.new()
+	plate.add_theme_stylebox_override(&"panel", ground)
+	plate.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	plate.add_child(line)
+	column.add_child(plate)
+
+
+## All of Switzerland, the lab and the valley.
+func _go_on() -> void:
+	asked.emit(MapPage.new(MapPage.Kind.WALK))
+
+
 func _process(delta: float) -> void:
-	_paint.use(TerrainShape.shared())
+	_paint.use(_land)
 	var way: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back") + Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down")
 	if way != Vector2.ZERO:
 		_by_mouse = false
@@ -120,7 +155,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		mark(_middle)
 	elif event.is_action_pressed(&"interact"):
 		get_viewport().set_input_as_handled()
-		asked.emit(MapPage.new(MapPage.Kind.WALK))
+		_go_on()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -152,16 +187,51 @@ func _gui_input(event: InputEvent) -> void:
 
 # --- Pen ----------------------------------------------------------------------------
 
-func _draw_marks() -> void:
+## Where the names stand now: name > its box in the picture. Names that would lie on others move up or
+## down, tied to their spot by a thin line; those without any room left wait until one comes closer.
+func name_boxes() -> Dictionary[String, Rect2]:
 	var font: Font = Ink.font()
+	var tall: float = font.get_height(NAME_SIZE)
+	var taken: Array[Rect2] = [column.get_rect().grow(8.0), Rect2(0, size.y - FOOT, size.x, FOOT)]
+	taken[0].size.y = PLATE
+	taken.append(Rect2(to_picture(_you), Vector2.ZERO).grow(16.0))
+	var found: Dictionary[String, Rect2] = {}
 	for called: String in _names:
 		var at: Vector2 = to_picture(_names[called])
-		var text: String = tr(called)
-		var wide: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		if not Rect2(Vector2.ZERO, size).has_point(at):
+			continue
+		var wide: float = font.get_string_size(tr(called), HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE).x
+		for row: int in ROWS * 2:
+			@warning_ignore("integer_division")
+			var away: float = 10.0 + (row / 2) * (tall + 6.0)
+			var box := Rect2(clampf(at.x - wide * 0.5, 8.0, maxf(size.x - wide - 8.0, 8.0)), at.y - away - tall if row % 2 == 0 else at.y + away, wide, tall)
+			if not taken.any(func(other: Rect2) -> bool: return other.intersects(box.grow_individual(8.0, 1.0, 8.0, 1.0))):
+				found[called] = box
+				taken.append(box)
+				break
+	return found
+
+
+func _draw_names() -> void:
+	var font: Font = Ink.font()
+	var boxes: Dictionary[String, Rect2] = name_boxes()
+	# The lines first, so that none crosses a name.
+	for called: String in boxes:
+		var at: Vector2 = to_picture(_names[called])
+		var box: Rect2 = boxes[called]
+		_marks.draw_line(at, Vector2(at.x, box.end.y if box.end.y < at.y else box.position.y), Color(Ink.DARK, 0.55), 1.5, true)
+	for called: String in _names:
+		var at: Vector2 = to_picture(_names[called])
 		_marks.draw_circle(at, 4.5, Ink.DARK, true, -1.0, true)
 		_marks.draw_circle(at, 2.5, Ink.PAPER, true, -1.0, true)
-		_marks.draw_string_outline(font, at + Vector2(-wide * 0.5, -12), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 8, Color(Ink.DARK, 0.7))
-		_marks.draw_string(font, at + Vector2(-wide * 0.5, -12), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Ink.PAPER)
+	for called: String in boxes:
+		var foot: Vector2 = boxes[called].position + Vector2(0, font.get_ascent(NAME_SIZE))
+		_marks.draw_string_outline(font, foot, tr(called), HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE, 8, Color(Ink.DARK, 0.85))
+		_marks.draw_string(font, foot, tr(called), HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE, Ink.PAPER)
+
+
+func _draw_marks() -> void:
+	_draw_names()
 	for one: Array in _paint.signs:
 		PlacePaint.draw_sign(_marks, one[0], to_picture(one[1]), 1.3)
 	PlacePaint.draw_player(_marks, to_picture(_you), _turn, 1.5)

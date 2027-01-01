@@ -80,6 +80,7 @@ Goldau and the rockslide of 1806: see GOLDAU.md. The Ruetli, and why nobody swea
 
 ## Plausible
 - The player's clothes: felt hat with feather, wool cloak, hose in two colours, boots, sword. No source read yet.
+- Outfits to choose, 25 December 2026: halberdier with breastplate, steel hoops and iron hat; hunter with hood and horn; feast-day doublet with slashes and plumes; rich lady with fur collar, broad belt and padded roll. Meant to be plausible, **no source read yet**. Least certain: the slashes and the very full sleeves of the feast clothes may belong a few decades later. The pictures of the Lucerne and Bern chronicles should settle it.
 - Talk of a plot, and messages to Obwalden, in April 1478. HLS dates the affair 1477-1478 but does not say when the planning began.
 - Low board roofs weighed down by poles and stones. The articles we read do not describe the roof covering of the Prealps.
 - Small window holes with wooden shutters and no glass; a bundle of greenery as the inn's sign; a trough fed by a wooden pipe; tallow lights.
@@ -158,3 +159,12 @@ Code: `scripts/glarus/glarus_people.gd`, `scripts/player/figure_clothes_1890.gd`
 | Moustaches on two men out of three, blue apron, all colours | invented | |
 | Policeman, postman | not made | No source for their uniform of 1893 found. |
 | The apprentice, his face and his clothes | invented | |
+
+## Haircuts and beards by year (26 December 2026; **no source read**)
+Code: `tools/people/hair_styles.py`, `scripts/lucerne/town_people.gd`, `glarus_people.gd`, `people_1950.gd`. Everything here is general knowledge of costume and has to be checked, for 1478 best with the pictures of the Lucerne and Bern chronicles.
+| Time | Worn by the people of the game | Judgement |
+|---|---|---|
+| 1478 | men: parted long, to the jaw, page cut, bowl cut, shaggy, short; friars with a tonsure; maids: one or two braids, crown braid, knot, open to the shoulders; married women under veil or kerchief | plausible, not verified |
+| 1893 | men: side parting, short; women: knot, high bun, crown braid | plausible, not verified |
+| 1950 | men: side parting, quiff; women: water waves (older), bob, to the shoulders | plausible, not verified |
+| "Your person" | any cut and any dyed colour in any year | invented, the player's choice |

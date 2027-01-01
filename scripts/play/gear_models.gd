@@ -3,6 +3,7 @@ extends RefCounted
 ## Shapes of the things in Gear, about 1478. All stand along y, right hand at the origin.
 
 const BRIGHT_IRON := Color(0.50, 0.46, 0.40)
+const DARK_IRON := Color(0.33, 0.32, 0.31)
 
 
 static func make(id: StringName) -> Node3D:
@@ -60,20 +61,19 @@ static func halberd() -> Node3D:
 	var iron := MeshSketch.new()
 	var wood := MeshSketch.new()
 	wood.stick(Vector3(0, -0.62, 0), Vector3(0, 1.36, 0), 0.0170, 0.0160, 8, Tools.ASH, true)
-	for side: float in [-1.0, 1.0]:
-		var x: float = side * 0.008
-		var blade: Array[Vector3] = [Vector3(x, 1.02, -0.010), Vector3(x, 1.34, -0.010), Vector3(0, 1.40, -0.165), Vector3(0, 0.98, -0.150)]
-		var hook: Array[Vector3] = [Vector3(x, 1.14, 0.010), Vector3(x, 1.24, 0.010), Vector3(0, 1.150, 0.145), Vector3(0, 1.140, 0.140)]
-		if side > 0.0:
-			hook.reverse()
-		else:
-			blade.reverse()
-		iron.quad(blade[0], blade[1], blade[2], blade[3], Tools.STEEL)
-		iron.quad(hook[0], hook[1], hook[2], hook[3], Tools.STEEL)
-	iron.stick(Vector3(0, 1.34, 0), Vector3(0, 1.66, 0), 0.016, 0.002, 4, Tools.STEEL)
-	for up: float in [1.00, 1.28]:
-		iron.stick(Vector3(0, up, 0), Vector3(0, up + 0.07, 0), 0.023, 0.023, 8, Tools.IRON)
-	return Tools.assemble(iron, wood, BRIGHT_IRON, 0.4)
+	# A tall blade with a slanting edge, a strong beak behind, a long square point.
+	var edge := MeshSketch.new()
+	IronShapes.blade(iron, edge,
+			[Vector2(1.080, -0.012), Vector2(1.060, -0.080), Vector2(0.985, -0.165), Vector2(0.955, -0.200)],
+			[Vector2(1.330, -0.012), Vector2(1.345, -0.080), Vector2(1.430, -0.180), Vector2(1.462, -0.222)],
+			[0.020, 0.013, 0.010, 0.0006], [0.0, 0.004, 0.022, 0.034], Tools.IRON, Tools.STEEL)
+	IronShapes.arm(iron, [Vector3(0.012, 1.215, 0.060), Vector3(0.080, 1.208, 0.040), Vector3(0.150, 1.180, 0.024), Vector3(0.225, 1.120, 0.002)], [0.017, 0.013, 0.010, 0.0015], Tools.STEEL)
+	iron.stick(Vector3(0, 1.34, 0), Vector3(0, 1.43, 0), 0.024, 0.026, 4, Tools.STEEL)
+	iron.stick(Vector3(0, 1.43, 0), Vector3(0, 1.72, 0), 0.026, 0.002, 4, Tools.STEEL)
+	iron.stick(Vector3(0, 1.02, 0), Vector3(0, 1.36, 0), 0.025, 0.025, 8, Tools.IRON, true)
+	var tool: Node3D = Tools.assemble(iron, wood, DARK_IRON, 0.45)
+	tool.add_child(Tools.assemble(edge, null, CraftTools.EDGE, 0.3))
+	return tool
 
 
 static func spear() -> Node3D:

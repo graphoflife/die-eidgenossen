@@ -42,24 +42,34 @@ func _ready() -> void:
 	whistling.whistled.connect(func() -> void: whistling.brings = _hear())
 
 
-## Horse or car: whichever was used last hears the whistle. Whistled twice, the other one comes.
+## Horse, car, aeroplane or helicopter: whichever was used last hears the whistle. Whistled twice, the next one comes.
 func _hear() -> bool:
 	var car := OwnCar.of(_player)
 	if not car.allowed:
 		return call_it()
+	var crafts: Array[OwnCraft] = OwnCraft.all(_player)
+	var ring: Array[Node] = [null, car]
+	ring.append_array(crafts)
+	var now: int = maxi(ring.find_custom(func(one: Node) -> bool: return one != null and one.get("is_next")), 0)
 	if _since < twice_within:
-		car.is_next = not car.is_next
+		now = (now + 1) % ring.size()
+		OwnCraft.choose(_player, ring[now])
 	_since = 0.0
-	if not car.is_next:
+	if ring[now] != car:
 		car.stop()
+	for one: OwnCraft in crafts:
+		if one != ring[now]:
+			one.stop()
+	if now == 0:
 		return call_it()
 	if is_instance_valid(horse) and horse.is_coming():
 		horse.come_to(null)
-	return car.call_it()
+	return ring[now].call(&"call_it")
 
 
 func _process(delta: float) -> void:
-	_since += delta
+	# The first call takes a long picture: that is no pause between two whistles.
+	_since += minf(delta, 0.1)
 	if not is_instance_valid(horse):
 		return
 	var free: bool = _player.other_way == null and _player.is_physics_processing() and not horse.ridden
@@ -100,7 +110,7 @@ func call_it() -> bool:
 ## This one is theirs from now on: it hears the whistle and lets them mount.
 ## The one before stays where it is and belongs to nobody.
 func adopt(other: Horse) -> void:
-	OwnCar.of(_player).is_next = false
+	OwnCraft.choose(_player, null)
 	if other == horse:
 		return
 	if is_instance_valid(horse):
@@ -120,7 +130,7 @@ func adopt(other: Horse) -> void:
 
 func mount() -> void:
 	if _player.other_way == null:
-		OwnCar.of(_player).is_next = false
+		OwnCraft.choose(_player, null)
 		_player.go_by(Riding.new(horse))
 
 
@@ -142,6 +152,7 @@ func _put(distances: Array) -> bool:
 		return false
 	if horse.is_inside_tree():
 		horse.global_transform = places[0]
+		Smooth.jump(horse)
 	else:
 		horse.transform = places[0]
 	horse.velocity = Vector3.ZERO

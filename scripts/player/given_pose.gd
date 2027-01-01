@@ -23,6 +23,46 @@ var toes: Array[float] = [0.0, 0.0]
 var hands: Array[Vector3] = [Vector3(-0.3, 0.95, -0.2), Vector3(0.3, 0.95, -0.2)]
 var elbows: Array[Vector3] = [Vector3(-0.8, -0.6, 0.5), Vector3(0.8, -0.6, 0.5)]
 var closed: float = 0.35
+## Hands that lie on something: where the fingers point and where the palm looks. ZERO = hands hang as they like.
+var fingers := Vector3.ZERO
+var palm := Vector3.DOWN
+
+## The pose of the physics step before, see keep().
+var _before: GivenPose
+var _shown: GivenPose
+var _kept_at: int = -10
+
+
+## For whoever sets the pose in the beat of the physics: call this before the new values. now() then runs
+## smoothly from step to step, just as Smooth draws the figure itself.
+func keep() -> void:
+	if _before == null:
+		_before = GivenPose.new()
+		_shown = GivenPose.new()
+	_before._mix(self, self, 0.0)
+	_kept_at = Engine.get_physics_frames()
+
+
+## The pose for this picture.
+func now() -> GivenPose:
+	if Engine.get_physics_frames() - _kept_at > 1:
+		return self
+	_shown._mix(_before, self, Engine.get_physics_interpolation_fraction())
+	return _shown
+
+
+func _mix(a: GivenPose, b: GivenPose, share: float) -> void:
+	hips = a.hips.lerp(b.hips, share)
+	turn = a.turn.slerp(b.turn, share)
+	for id: StringName in [&"curl", &"head", &"twist", &"look", &"closed"]:
+		set(id, lerpf(a.get(id), b.get(id), share))
+	for i: int in 2:
+		ankles[i] = a.ankles[i].lerp(b.ankles[i], share)
+		hands[i] = a.hands[i].lerp(b.hands[i], share)
+		elbows[i] = a.elbows[i].lerp(b.elbows[i], share)
+		tilts[i] = lerpf(a.tilts[i], b.tilts[i], share)
+		yaws[i] = lerp_angle(a.yaws[i], b.yaws[i], share)
+		toes[i] = lerpf(a.toes[i], b.toes[i], share)
 
 
 ## Both feet side by side again.
@@ -33,6 +73,7 @@ func plain() -> void:
 	twist = 0.0
 	look = 0.0
 	closed = 0.35
+	fingers = Vector3.ZERO
 	for i: int in 2:
 		tilts[i] = 0.0
 		yaws[i] = 0.0

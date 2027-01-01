@@ -26,6 +26,7 @@ func begin(who: Player) -> void:
 	global_transform = Transform3D.IDENTITY
 	hud = SkillHud.new()
 	add_child(hud)
+	Sounds.prepare(sounds())
 	_begin()
 	if not hints().is_empty():
 		Prompt.hints(hints(), HINT_SECONDS)
@@ -35,6 +36,10 @@ func end() -> void:
 	_end()
 	motion.grips = []
 	motion.grip_weight = Vector2.ZERO
+	motion.grip_thick = [FigureFist.USUAL, FigureFist.USUAL]
+	motion.grip_elbows = [Vector3.ZERO, Vector3.ZERO]
+	motion.grips_lean = true
+	motion.grip_stretch = Vector2(FigureGrips.LONGEST, FigureGrips.LONGEST)
 	motion.twist = 0.0
 	motion.twist_hips = 0.15
 	motion.sword_drawn = false
@@ -78,6 +83,12 @@ func _process(delta: float) -> void:
 func hands_needed() -> int:
 	return 2
 
+
+## What will be heard, read in the background from the moment the tool is taken in hand.
+func sounds() -> Array[StringName]:
+	return []
+
+
 func _begin() -> void:
 	pass
 
@@ -98,11 +109,11 @@ func _end() -> void:
 # --- Helpers -------------------------------------------------------------------
 
 func pressed() -> bool:
-	return Input.is_action_just_pressed(&"use")
+	return Input.is_action_just_pressed(&"use") and not Reading.takes(&"use")
 
 
 func held() -> bool:
-	return Input.is_action_pressed(&"use")
+	return Input.is_action_pressed(&"use") and not Reading.takes(&"use")
 
 
 func released() -> bool:
@@ -111,13 +122,28 @@ func released() -> bool:
 
 ## From the figure's own space into the world.
 func out(local: Transform3D) -> Transform3D:
-	return figure.global_transform * local
+	return Smooth.seen(figure) * local
 
 
 ## Both hands on a tool: places along its y axis.
 func hold(tool: Transform3D, left: float, right: float) -> void:
 	motion.grips = [tool.translated_local(Vector3(0, left, 0)), tool.translated_local(Vector3(0, right, 0))]
 	motion.grip_weight = Vector2.ONE
+
+
+## The hands close as far as the model is thick there: places along its y axis, as in hold().
+func close_around(model: Node3D, left: float, right: float) -> void:
+	for i: int in 2:
+		var thick: float = FigureFist.measure(model, left if i == 0 else right)
+		motion.grip_thick[i] = thick if thick > 0.0 else FigureFist.USUAL
+
+
+## A place beside the body that a hand carries something at: it swings a little with the steps, less than an
+## empty hand, and rises and falls with the hips. i: 0 = left, 1 = right.
+func carried_beside(local: Vector3, i: int, most: float = 0.05) -> Vector3:
+	var side: float = -1.0 if i == 0 else 1.0
+	var ahead: float = cos(motion.feet.phase + 0.12) * side * motion.feet.forward * clampf(motion.moving, 0.0, 1.0)
+	return local + Vector3(0.0, 0.08 * motion.feet.run + motion.pelvis.origin.y - FigureMotion.HIP_HEIGHT, -0.05 * motion.feet.run - most * ahead)
 
 
 ## Direction the camera looks, and the point it looks at.

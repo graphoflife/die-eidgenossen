@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/cloud_film.gd" id="1"]
+
+[node name="CloudFilm" type="Node"]
+script = ExtResource("1")
+folder = "res://.godot/clouds/film"
+weather = &"fair"
+hour = 14.0
+land_wait = 8.0
+spots = Array[Dictionary]([{
+"name": "climb", "at": Vector2(668500, 204000), "height": 2150.0, "turn": 180.0, "pitch": 0.0
+}])

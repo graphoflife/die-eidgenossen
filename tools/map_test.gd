@@ -8,6 +8,10 @@ extends Node
 @export var shore := Vector2(687800, 202600)
 @export var river := Vector2(644000, 193500)
 
+## Metres a second, and how far somebody walks before the test gives up.
+const PACE: float = 4.0
+const WALKS_MOST: float = 700.0
+
 var _failures: int = 0
 
 
@@ -40,7 +44,11 @@ func _test_years() -> void:
 				var at_once: bool = int(region.get("from", -10000)) <= int(other.get("to", 10000)) and int(other.get("from", -10000)) <= int(region.get("to", 10000))
 				_check("%s and %s are never there at once" % [region.id, other.id], not at_once, "")
 	_check("a region is found at its place", Regions.at(Vector2(679600, 212300)).get("id", "") == "rigi", "")
-	_check("open land elsewhere", Regions.at(shore + Vector2(5000, 0)).is_empty(), "")
+	_check("a place is there in every year", Regions.at(Vector2(638095, 159482), 0.0, 1478).get("id", "") == "lauberhorn_2026" and Regions.at(Vector2(638095, 159482), 0.0, 2025).get("id", "") == "lauberhorn_2026", "")
+	var lucerne := Vector2(665975, 211600)
+	_check("of several the one nearest in time", Regions.at(lucerne, 0.0, 1610).get("id", "") == "lucerne_1478" and Regions.at(lucerne, 0.0, 1940).get("id", "") == "lucerne_1950" and Regions.at(lucerne, 0.0, 2025).get("id", "") == "lucerne_1993", "")
+	_check("never two versions beside each other", Regions.at(Vector2(667000, 211700), 0.0, 1478).is_empty(), "")
+	_check("open land elsewhere", Regions.at(Vector2(630000, 205000)).is_empty(), "")
 	# A patch laid over a tiny land.
 	var heights: PackedByteArray = PackedInt32Array([0, 0, 0, 0]).to_byte_array()
 	var lakes := PackedByteArray([0, 0, 0, 0, 0, 0, 0, 0])
@@ -100,28 +108,43 @@ func _test_walking_on() -> void:
 	var shape: TrueShape = TerrainShape.shared()
 	var player: CharacterBody3D = get_tree().get_first_node_in_group(&"player")
 	_check("arrives on open land", TerrainShape.place == &"open" and player.is_on_floor(), "")
-	var old_zero: Vector2 = shape.zero
-	var edge := Vector2(TerrainShape.HALF - 30.0, 0.0)
-	var before: Vector2 = shape.to_swiss(edge.x, edge.y)
-	player.global_position = Vector3(edge.x, shape.height_at(edge.x, edge.y) + 0.2, edge.y)
-	await get_tree().create_timer(1.5).timeout
-	await _arrived()
-	shape = TerrainShape.shared()
-	player = get_tree().get_first_node_in_group(&"player")
-	var after: Vector2 = shape.to_swiss(player.global_position.x, player.global_position.z)
-	_check("the next square opens at the same spot", shape.zero != old_zero and after.distance_to(before) < 40.0, "%.1f m away" % after.distance_to(before))
-	_check("not at its border", maxf(absf(player.global_position.x), absf(player.global_position.z)) < OpenShape.GRID * 0.5 + Journey.look_ahead + 10.0, "")
+	var old: TrueShape = shape
+	var found: Dictionary = await _walk(shape.to_swiss(TerrainShape.HALF - 30.0, 0.0), Vector2.RIGHT, func() -> bool: return Journey.stream.state == WorldStream.State.HOME and TerrainShape.shared() != old)
+	_check("the next square opens while one walks", found.opened, "after %.0f m" % found.walked)
+	_check("nobody is moved by it", found.leap < 0.5 and found.off < 1.5, "%.2f m to the side, %.2f m off the ground" % [found.leap, found.off])
 	# Into a modelled region.
 	Journey.visit(Vector2(679500 - 700, 212250))
 	await _arrived()
-	shape = TerrainShape.shared()
 	_check("open land beside the Rigi", TerrainShape.place == &"open", "")
-	player = get_tree().get_first_node_in_group(&"player")
-	var inside: Vector2 = shape.from_swiss(Vector2(679500 - 400, 212250 - 190))
-	player.global_position = Vector3(inside.x, shape.height_at(inside.x, inside.y) + 0.2, inside.y)
-	await get_tree().create_timer(1.5).timeout
-	await _arrived()
-	_check("walks into the region", TerrainShape.place == &"rigi", String(TerrainShape.place))
+	found = await _walk(Vector2(679500 - 560, 212250 - 190), Vector2.RIGHT, func() -> bool: return Journey.stream.state == WorldStream.State.HOME and TerrainShape.place == &"rigi")
+	_check("walks into the region", found.opened, "%s after %.0f m" % [TerrainShape.place, found.walked])
+	_check("nobody is moved by it either", found.leap < 0.5 and found.off < 1.5, "%.2f m to the side, %.2f m off the ground" % [found.leap, found.off])
+
+
+## Goes on from a spot (Swiss coordinates, way = east and north) until it is there. Trees and brooks do not count here:
+## walk_on_test really walks. leap = how far one was moved to the side, off = from the ground, both in one step.
+func _walk(from: Vector2, way: Vector2, is_there: Callable) -> Dictionary:
+	var player: Player = get_tree().get_first_node_in_group(&"player")
+	var land: TerrainShape = Journey.stream.land_now()
+	var at: Vector2 = (land as TrueShape).from_swiss(from)
+	player.global_position = land.on_ground(at, 0.2)
+	var here: Vector2 = from
+	var found: Dictionary = {opened = false, walked = 0.0, leap = 0.0, off = 0.0}
+	while found.walked < WALKS_MOST and not found.opened:
+		await get_tree().physics_frame
+		player = get_tree().get_first_node_in_group(&"player")
+		var now: TrueShape = Journey.stream.land_now()
+		var stands: Vector2 = now.to_swiss(player.global_position.x, player.global_position.z)
+		found.leap = maxf(found.leap, stands.distance_to(here) - PACE / Engine.physics_ticks_per_second)
+		here += way * PACE / Engine.physics_ticks_per_second
+		found.walked += PACE / Engine.physics_ticks_per_second
+		at = now.from_swiss(here)
+		var ground: Vector3 = now.on_ground(at, 0.1)
+		if found.walked > 1.0:
+			found.off = maxf(found.off, absf(ground.y - player.global_position.y))
+		player.global_position = ground
+		found.opened = is_there.call()
+	return found
 
 
 func _arrived() -> void:

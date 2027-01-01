@@ -81,7 +81,7 @@ func _look(angle: float, space: PhysicsDirectSpaceState3D) -> void:
 func _height(way: Vector3, distance: float) -> float:
 	var x: float = _from.x + way.x * distance
 	var z: float = _from.z + way.z * distance
-	return shape.height_at(x, z) if maxf(absf(x), absf(z)) < TerrainShape.HALF - 1.0 else shape.compute_height(x, z)
+	return shape.height_at(x, z) if maxf(absf(x), absf(z)) < shape.half - 1.0 else shape.compute_height(x, z)
 
 
 ## A wall answers only if it faces the player. Returns how far one can hear.

@@ -1,5 +1,5 @@
 class_name AeroplaneBody
-extends Node3D
+extends WingedBody
 ## What one sees of the "Heugümper" (grasshopper), a small aeroplane of about
 ## 1970 of our own design: high wings on struts, fat tyres, a big cabin of glass.
 ## Nose towards -z, the wheels stand on y = 0.
@@ -23,7 +23,6 @@ const WHEEL: float = 0.37
 
 static var _paint: StandardMaterial3D
 
-var _shell := Node3D.new()
 var _propeller := Node3D.new()
 var _disc: MeshInstance3D
 var _elevator := Node3D.new()
@@ -35,7 +34,7 @@ var _orders := Vector3.ZERO
 
 
 func _init() -> void:
-	add_child(_shell)
+	super()
 	if _paint == null:
 		_paint = StandardMaterial3D.new()
 		_paint.vertex_color_use_as_albedo = true
@@ -56,7 +55,7 @@ func _init() -> void:
 
 ## orders: roll, nose, throttle.
 func show_state(lies: Transform3D, orders: Vector3, delta: float) -> void:
-	_shell.transform = lies
+	super(lies, orders, delta)
 	_orders = _orders.lerp(orders, 1.0 - exp(-10.0 * delta))
 	_elevator.rotation.x = _orders.y * 0.42
 	_rudder.rotation.y = _orders.x * 0.35
@@ -66,10 +65,6 @@ func show_state(lies: Transform3D, orders: Vector3, delta: float) -> void:
 	_turns = lerpf(_turns, 0.0 if orders.z <= 0.0 else 14.0 + 40.0 * orders.z, 1.0 - exp(-1.6 * delta))
 	_propeller.rotate_object_local(Vector3.BACK, -_turns * delta)
 	_disc.transparency = 1.0 - 0.30 * smoothstep(8.0, 22.0, _turns)
-
-
-func seat_space() -> Transform3D:
-	return _shell.global_transform.orthonormalized()
 
 
 ## Both hands on the stick.

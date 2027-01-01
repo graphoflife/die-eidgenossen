@@ -1,7 +1,8 @@
 extends Node
 ## Checks in numbers how people move: feet that slide, knees and elbows,
 ## jerks, and cloth that comes through the body. Open tools/figure_test.tscn
-## and press F6, or run it with --headless.
+## and press F6, or run it with --headless. That is everything in one go, some minutes;
+## figure_test_01 to _12 share the same cases among them and can run side by side.
 
 ## Largest values that still pass.
 @export var slide_cm: float = 1.0
@@ -12,6 +13,10 @@ extends Node
 @export var rates: Array[int] = [60, 30]
 ## Only these tests; empty = all.
 @export var only: Array[String] = []
+## This scene runs every parts-th case, beginning with number part (from 1). A new case
+## finds its scene by itself.
+@export var part: int = 1
+@export var parts: int = 1
 
 const WATCHED: Array[int] = [FigureRig.HIPS, FigureRig.SPINE, FigureRig.CHEST, FigureRig.HEAD, FigureRig.ARM_L, FigureRig.FOREARM_L, FigureRig.ARM_R, FigureRig.FOREARM_R,
 	FigureRig.THIGH_L, FigureRig.SHIN_L, FigureRig.FOOT_L, FigureRig.THIGH_R, FigureRig.SHIN_R, FigureRig.FOOT_R]
@@ -56,20 +61,27 @@ const GRIP_DEG: float = 3.0
 
 var failures: int = 0
 var _worst_place: String = ""
+## Which rods of the body each corner of the cloak can touch.
+var _rods: Array[PackedInt32Array] = []
 
 
 func _ready() -> void:
 	Season.use(&"spring")
 	Weather.auto_change = false
+	var number: int = 0
 	for rate: int in rates:
-		print("--- %d pictures per second" % rate)
 		for test: Dictionary in TESTS:
-			if only.is_empty() or only.has(test.name):
+			if _mine(number, test.name):
 				_run(test, rate)
-	if only.is_empty() or only.has("grips"):
+			number += 1
+	if _mine(number, "grips"):
 		_check_grips()
-	print("%d failures" % failures)
+	print("figure test, part %d of %d: %d failure(s)" % [part, parts, failures])
 	get_tree().quit(mini(failures, 1))
+
+
+func _mine(number: int, case_name: String) -> bool:
+	return number % parts == part - 1 and (only.is_empty() or only.has(case_name))
 
 
 func _run(test: Dictionary, rate: int) -> void:
@@ -171,6 +183,10 @@ func _run(test: Dictionary, rate: int) -> void:
 			var rolled: float = foot.tilt - foot.ramp
 			var point: Vector3 = pose * (FigureFeet.HEEL if rolled > 0.02 else FigureFeet.BALL)
 			var kind: float = signf(rolled - 0.02)
+			if FigureActs.WHOLE.has(motion.act):  # rolling, climbing: the body carries the feet along
+				contact[i] = Vector3.INF
+				slid[i] = 0.0
+				continue
 			if foot.mode != FigureFeet.Mode.PLANTED:
 				if contact[i] != Vector3.INF:
 					if slid[i] > worst_slide:
@@ -229,7 +245,7 @@ func _run(test: Dictionary, rate: int) -> void:
 	if sharpest > test.get("jerk", jerk):
 		bad += " JERK"
 	failures += 1 if bad != "" else 0
-	print("%-20s slide %.2f/%.2f cm (%.2f s), steps %d, hip %d..%d, knee %d..%d, elbow %d..%d, pelvis %.1f cm, jerk %d (%s), cloth inside %d of %d, deepest %.2f cm %s%s" % [test.name, mean, worst_slide, slid_at, steps[0], hip.x, hip.y, knee.x, knee.y, elbow.x, elbow.y,
+	print("%-5s %-20s at %d: slide %.2f/%.2f cm (%.2f s), steps %d, hip %d..%d, knee %d..%d, elbow %d..%d, pelvis %.1f cm, jerk %d (%s), cloth inside %d of %d, deepest %.2f cm %s%s" % ["FAIL" if bad != "" else "ok", test.name, rate, mean, worst_slide, slid_at, steps[0], hip.x, hip.y, knee.x, knee.y, elbow.x, elbow.y,
 			(hips_high.y - hips_high.x) * 100.0, sharpest, sharpest_at, inside, checked, depth * 100.0, _worst_place, bad])
 	figure.free()
 
@@ -254,7 +270,7 @@ func _check_grips() -> void:
 				turned = maxf(turned, rad_to_deg(motion.hand_place(i).basis.y.angle_to(motion.grips[i].basis.y)))
 	var bad: bool = off > GRIP_CM or turned > GRIP_DEG
 	failures += 1 if bad else 0
-	print("%-20s off by %.2f cm, %.1f degrees%s" % ["grips", off, turned, " GRIP" if bad else ""])
+	print("%-5s %-20s off by %.2f cm, %.1f degrees%s" % ["FAIL" if bad else "ok", "grips", off, turned, " GRIP" if bad else ""])
 	figure.free()
 
 
@@ -265,6 +281,9 @@ func _check_cloth(cloak: Cloak) -> Vector3:
 	var worst: float = 0.0
 	var inside: int = 0
 	var count: int = 0
+	if _rods.is_empty():
+		for i: int in Cloak.ACROSS * Cloak.DOWN:
+			_rods.append(cloak.body.rods_for(float(i % Cloak.ACROSS) / Cloak.ACROSS, floorf(float(i) / Cloak.ACROSS) / Cloak.DOWN, 0.0))
 	for y: int in range(3, Cloak.DOWN):
 		for x: int in Cloak.ACROSS:
 			var i: int = y * wide + x
@@ -272,8 +291,9 @@ func _check_cloth(cloak: Cloak) -> Vector3:
 			var b: Vector3 = points[i + 1]
 			var c: Vector3 = points[i + wide]
 			var column: float = float(x) / Cloak.ACROSS
+			var rods: PackedInt32Array = _rods[y * Cloak.ACROSS + x]
 			for p: Vector3 in [a, (a + b) * 0.5, (a + c) * 0.5, (b + c) * 0.5, (a + b + c) / 3.0]:
-				var deep: float = cloak.body.depth(p, column, float(y) / Cloak.DOWN)
+				var deep: float = cloak.body.depth(p, rods)
 				count += 1
 				if deep > 0.0:
 					inside += 1

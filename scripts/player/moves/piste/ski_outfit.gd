@@ -19,6 +19,10 @@ const COLORS: Dictionary = {
 	Kind.JACKET: [Color(0.560, 0.270, 0.030), Color(0.050, 0.070, 0.090), Color(0.640, 0.600, 0.500), Color(0.050, 0.072, 0.095), Color(0.060, 0.090, 0.110), Color(0.05, 0.12, 0.16)],
 }
 const EYES: float = 1.682
+## Lower and upper edge of the light band of the race suit, metres.
+const STRIPE := Vector2(1.225, 1.345)
+## Height of the coloured edge at the hem of the warm jacket, metres.
+const JACKET_HEM: float = 0.070
 
 var kind: Kind = Kind.RACE
 
@@ -30,6 +34,28 @@ var _hidden: Dictionary = {}
 var _s := BodySketch.new()
 var _woman: bool = false
 var _w: float = 1.0
+
+
+## The race suit as clothes one walks about in, in the colours of this look.
+static func draw_suit(sketch: BodySketch, look: FigureLook) -> void:
+	var one := SkiOutfit.new()
+	one._s = sketch
+	one._woman = look.woman
+	one._w = clampf(look.stoutness, 0.85, 1.5)
+	for side: float in [-1.0, 1.0]:
+		one._boot(side, look.leather, look.trim_color)
+		one._leg(side, look.hose_left, look.second_color)
+		one._arm(side, look.main_color, look.second_color)
+		one._glove(side)
+	one._trunk(look.main_color, look.second_color, look.trim_color)
+	one._neck(look.main_color)
+
+
+static func draw_helmet(sketch: BodySketch, shell: Color, accent: Color) -> void:
+	var one := SkiOutfit.new()
+	one._s = sketch
+	one._helmet(shell, accent)
+	one._goggles(COLORS[Kind.RACE][5], accent)
 
 
 func put_on(figure: Figure, p_kind: Kind) -> void:
@@ -110,14 +136,14 @@ func _boot(side: float, c: Color, dark: Color) -> void:
 	for p: Array in [[0.074, 0.022, 0.032, 0.036], [0.062, 0.037, 0.043, 0.066], [0.018, 0.041, 0.045, 0.092], [-0.040, 0.043, 0.045, 0.082], [-0.090, 0.046, 0.045, 0.054], [-0.145, 0.045, 0.044, 0.036], [-0.188, 0.036, 0.042, 0.027], [-0.207, 0.022, 0.038, 0.016]]:
 		shell.append(BodySketch.Ring.new(Vector3(x, 0.040, p[0]), p[1], p[2], p[3], c, 0.0, turn))
 	_s.loft(shell, 18, BodySketch.Stuff.LEATHER, true, 2)
-	for z: float in [-0.055, -0.125]:  # buckles
-		_s.rope([Vector3(x - 0.044, 0.070, z), Vector3(x - 0.026, 0.098 + (z + 0.125) * 0.35, z), Vector3(x + 0.026, 0.098 + (z + 0.125) * 0.35, z), Vector3(x + 0.044, 0.070, z)], [0.007, 0.007, 0.007, 0.007], 6, BodySketch.Stuff.METAL, Color(0.35, 0.36, 0.38), 0.6)
+	for z: float in [-0.090]:  # one large buckle
+		_s.rope([Vector3(x - 0.044, 0.070, z), Vector3(x - 0.026, 0.098 + (z + 0.125) * 0.35, z), Vector3(x + 0.026, 0.098 + (z + 0.125) * 0.35, z), Vector3(x + 0.044, 0.070, z)], [0.013, 0.013, 0.013, 0.013], 6, BodySketch.Stuff.METAL, Color(0.35, 0.36, 0.38), 0.6)
 	_s.part = foot - 1
 	_s.boxy = 2.2
 	_s.loft([_ring(0.085, 0.045, 0.055, 0.054, c * 0.9, x, 0.012), _ring(0.140, 0.046, 0.053, 0.055, c * 0.95, x, 0.010), _ring(0.230, 0.052, 0.055, 0.064, c, x, 0.006), _ring(0.315, 0.062, 0.064, 0.074, c, x, 0.004),
 			_ring(0.340, 0.061, 0.064, 0.073, dark, x, 0.004), _ring(0.345, 0.053, 0.056, 0.064, dark * 0.4, x, 0.004)], 20, BodySketch.Stuff.LEATHER, false, 2)
-	for y: float in [0.205, 0.285]:
-		_s.rope([Vector3(x - 0.054, y, -0.026), Vector3(x - 0.028, y + 0.004, -0.056), Vector3(x + 0.028, y + 0.004, -0.056), Vector3(x + 0.054, y, -0.026)], [0.007, 0.007, 0.007, 0.007], 6, BodySketch.Stuff.METAL, Color(0.35, 0.36, 0.38), 0.6)
+	for y: float in [0.245]:
+		_s.rope([Vector3(x - 0.054, y, -0.026), Vector3(x - 0.028, y + 0.004, -0.056), Vector3(x + 0.028, y + 0.004, -0.056), Vector3(x + 0.054, y, -0.026)], [0.013, 0.013, 0.013, 0.013], 6, BodySketch.Stuff.METAL, Color(0.35, 0.36, 0.38), 0.6)
 	_s.boxy = 2.0
 
 
@@ -137,19 +163,15 @@ func _leg(side: float, c: Color, band: Color) -> void:
 		_ring(0.850, 0.093 * _w + t * 0.7, 0.093 * _w + t, 0.099 * _w + t, c, side * 0.090, 0.008),
 		_ring(0.920, 0.092 * _w + t * 0.5, 0.089 * _w + t, 0.121 * _w + t, c, side * 0.080, 0.010),
 		_ring(0.985, 0.082 * _w + t * 0.4, 0.083 * _w + t, 0.108 * _w + t, c, side * 0.070, 0.008)]
-	_s.creases = _wrinkles.bind(0.0012 if kind == Kind.RACE else 0.0052)
+	if kind == Kind.JACKET:  # the waistband lies flat under the jacket
+		rings[8].back -= 0.012
+		rings[9].back -= 0.045
 	_s.loft(rings, 22, BodySketch.Stuff.CLOTH, false, 3)
-	_s.creases = Callable()
 	if kind == Kind.RACE:  # a light stripe down the outside
 		var stripe: Array[Vector3] = []
-		for p: Vector2 in [Vector2(0.36, 0.160), Vector2(0.45, 0.152), Vector2(0.56, 0.161), Vector2(0.66, 0.171), Vector2(0.76, 0.176), Vector2(0.86, 0.174), Vector2(0.95, 0.164)]:
-			stripe.append(Vector3(side * (p.y + (_w - 1.0) * 0.07) * 1.0, p.x, 0.0))
+		for r: BodySketch.Ring in rings.slice(1, 8):
+			stripe.append(Vector3(r.at.x + side * (r.wide + 0.002), r.at.y, r.at.z))
 		_s.rope(stripe, [0.004, 0.006, 0.006, 0.007, 0.007, 0.007, 0.006], 8, BodySketch.Stuff.FELT, band, 3.6, 2)
-
-
-func _wrinkles(p: Vector3, a: float, _t: float, deep: float) -> float:
-	var knee: float = exp(-pow((p.y - 0.48) / 0.07, 2.0)) + exp(-pow((p.y - 1.15) / 0.07, 2.0))
-	return deep * (0.35 + knee) * sin(p.y * 88.0 + sin(a * 2.0) * 1.7) + deep * 0.3 * sin(a * 3.0 + p.y * 21.0)
 
 
 func _trunk(c: Color, second: Color, accent: Color) -> void:
@@ -167,26 +189,37 @@ func _trunk(c: Color, second: Color, accent: Color) -> void:
 		_ring(1.055, 0.141 * _w * n + t, 0.106 * _w + t, 0.101 * _w + t, c),
 		_ring(1.110, (0.139 if not _woman else 0.122) * _w + t, 0.108 * _w + t, 0.097 * _w + t, c),
 		_ring(1.180, 0.150 * n * lerpf(1.0, _w, 0.7) + t, 0.114 * _w + bust * 0.3 + t, 0.104 + t, c),
-		_ring(1.255, 0.166 * n + t, 0.118 + bust + t, 0.117 + t, second if kind == Kind.RACE else c),
-		_ring(1.320, 0.177 * n + t, 0.116 + bust * 0.75 + t, 0.126 + t, second if kind == Kind.RACE else c),
+		_ring(1.255, 0.166 * n + t, 0.118 + bust + t, 0.117 + t, c),
+		_ring(1.320, 0.177 * n + t, 0.116 + bust * 0.75 + t, 0.126 + t, c),
 		_ring(1.375, 0.181 * n + t, 0.105 + bust * 0.2 + t, 0.128 + t, c),
 		_ring(1.415, 0.171 * n + t, 0.089 + t, 0.122 + t, c),
 		_ring(1.447, 0.147 * n + t, 0.076 + t, 0.108 + t, c),
 		_ring(1.474, 0.109 + t * 0.6, 0.062 + t, 0.092 + t, c),
 		_ring(1.500, 0.074 + t * 0.4, 0.060 + t * 0.6, 0.074 + t * 0.6, c)]
+	if kind == Kind.JACKET:  # it hangs loosely over the seat of the trousers
+		for i: int in 3:
+			rings[i].back += 0.020
 	for r: BodySketch.Ring in rings:
 		r.at.z = 0.012 * smoothstep(1.2, 1.45, r.at.y)
-	_s.creases = _wrinkles.bind(0.0010 if kind == Kind.RACE else 0.0045)
+	if kind == Kind.RACE:
+		_stripe(rings, c, second)
+	else:  # a clear broad edge
+		FigureClothesToday.split(rings, low + JACKET_HEM, hem, c)
 	_s.loft(rings, 40, BodySketch.Stuff.CLOTH, false, 3)
-	_s.creases = Callable()
 	_s.boxy = 2.0
 	# Zip, or a thin accent line, down the front.
 	var zip: Array[Vector3] = []
 	var wide: Array[float] = []
-	for p: Vector2 in [Vector2(low + 0.02, 0.110 * _w), Vector2(1.055, 0.106 * _w), Vector2(1.18, 0.114 * _w + bust * 0.3), Vector2(1.255, 0.118 + bust), Vector2(1.375, 0.105 + bust * 0.2 - 0.008), Vector2(1.447, 0.066), Vector2(1.49, 0.050)]:
+	for p: Vector2 in [Vector2(low + 0.02, 0.110 * _w), Vector2(1.055, 0.106 * _w), Vector2(1.18, 0.114 * _w + bust * 0.3), Vector2(1.255, 0.118 + bust), Vector2(1.32, 0.116 + bust * 0.75), Vector2(1.375, 0.105 + bust * 0.2 - 0.008), Vector2(1.447, 0.066), Vector2(1.49, 0.050)]:
 		zip.append(Vector3(0, p.x, -p.y - t))
-		wide.append(0.006)
+		wide.append(0.011)
 	_s.rope(zip, wide, 6, BodySketch.Stuff.FELT, accent, 0.5, 2)
+
+
+## A band of the second colour round chest and arms, with clean edges.
+static func _stripe(rings: Array[BodySketch.Ring], c: Color, second: Color) -> void:
+	FigureClothesToday.split(rings, STRIPE.x, c, second)
+	FigureClothesToday.split(rings, STRIPE.y, second, c)
 
 
 func _arm(side: float, c: Color, second: Color) -> void:
@@ -201,11 +234,11 @@ func _arm(side: float, c: Color, second: Color) -> void:
 		var ahead: Vector3 = (way[mini(i + 1, way.size() - 1)] - way[maxi(i - 1, 0)]) * Vector3(side, 1, 1)
 		var y: Vector3 = ahead.normalized()
 		var x: Vector3 = y.cross(Vector3.BACK).normalized()
-		var color: Color = second if kind == Kind.RACE and i in [4, 5] else c
+		var color: Color = c
 		rings.append(BodySketch.Ring.new(way[i] * Vector3(side, 1, 1), size[i].x * slim + t, size[i].y * slim + t, size[i].y * slim + t, color, 0.0, Basis(x, y, x.cross(y))))
-	_s.creases = _wrinkles.bind(0.0010 if kind == Kind.RACE else 0.0045)
+	if kind == Kind.RACE:
+		_stripe(rings, c, second)
 	_s.loft(rings, 22, BodySketch.Stuff.CLOTH, false, 3)
-	_s.creases = Callable()
 
 
 ## A padded fist-shaped glove: palm and fingers bend with the hand.
@@ -220,15 +253,17 @@ func _glove(side: float) -> void:
 	rows.reverse()
 	_s.loft(rows, 16, BodySketch.Stuff.LEATHER, true, 2)
 	_s.boxy = 2.0
-	_s.part = FigureRig.THUMB_L if side < 0.0 else FigureRig.THUMB_R
+	_s.part = FigureRig.Part.THUMB
 	_s.rope([Vector3(side * 0.214, 0.872, -0.024), Vector3(side * 0.208, 0.838, -0.044), Vector3(side * 0.206, 0.806, -0.050)], [0.017, 0.017, 0.012], 10, BodySketch.Stuff.LEATHER, g, 1.0, 2)
 
 
 func _neck(c: Color) -> void:
 	_s.part = FigureRig.Part.NECKLINE
 	var t: float = 0.0 if kind == Kind.RACE else 0.012
-	_s.loft([_ring(1.468, 0.076 + t, 0.062 + t, 0.080 + t, c, 0.0, 0.012), _ring(1.500, 0.068 + t, 0.062 + t, 0.070 + t, c, 0.0, 0.010), _ring(1.545, 0.066 + t, 0.066 + t, 0.066 + t, c, 0.0, 0.004),
-			_ring(1.543, 0.060 + t, 0.060 + t, 0.060 + t, c * 0.4, 0.0, 0.004), _ring(1.500, 0.058, 0.054, 0.060, c * 0.3, 0.0, 0.010)], 24, BodySketch.Stuff.FELT, false, 2)
+	# A man's nape is broader.
+	var nape: float = t + (0.0 if _woman else 0.020)
+	_s.loft([_ring(1.468, 0.076 + t, 0.062 + t, 0.080 + nape, c, 0.0, 0.012), _ring(1.500, 0.068 + t, 0.062 + t, 0.070 + nape, c, 0.0, 0.010), _ring(1.545, 0.066 + t, 0.066 + t, 0.066 + nape, c, 0.0, 0.004),
+			_ring(1.543, 0.060 + t, 0.060 + t, 0.060 + nape, c * 0.4, 0.0, 0.004), _ring(1.500, 0.058, 0.054, 0.060, c * 0.3, 0.0, 0.010)], 24, BodySketch.Stuff.FELT, false, 2)
 
 
 ## A smooth shell that leaves the face free and covers the ears.

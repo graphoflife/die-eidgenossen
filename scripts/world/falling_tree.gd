@@ -145,7 +145,7 @@ static func show_wood(part: MultiMeshInstance3D, mesh: ArrayMesh, custom: Color)
 	one.set_instance_transform(0, Transform3D.IDENTITY)
 	one.set_instance_custom_data(0, custom)
 	part.multimesh = one
-	part.material_override = TreeKinds.material()
+	part.material_override = TreeKinds.lasting_material()
 
 
 func _place_parts() -> void:
@@ -412,8 +412,8 @@ func _let_go() -> void:
 	_find_catch()
 	_tear()
 	_stand_stump()
-	SkillSounds.play(self, &"creak", heart(), 14.0, 0.42)
-	SkillSounds.play(self, &"chop", heart(), 6.0, 0.5)
+	SkillSounds.play(self, &"tools/tree_creak", heart(), 10.0, 0.9)
+	SkillSounds.play(self, &"tools/tree_crack", heart(), 10.0, 0.95)
 	began_to_fall.emit(way)
 
 
@@ -479,7 +479,7 @@ func _groan(delta: float) -> void:
 	_next_creak -= delta
 	if _next_creak <= 0.0:
 		_next_creak = lerpf(2.6, 0.7, now) * _chance.randf_range(0.7, 1.3)
-		SkillSounds.play(self, &"creak", heart() + Vector3.UP, lerpf(-6.0, 9.0, now), lerpf(0.8, 0.5, now))
+		SkillSounds.play(self, &"tools/tree_creak", heart() + Vector3.UP, lerpf(-8.0, 6.0, now), lerpf(1.2, 0.95, now))
 	var bent: float = _strain * _strain * (0.016 + 0.004 * sin(_seconds * 2.3))
 	_pose = _turned(heart() + Vector3.DOWN * CUT_HEIGHT, would_fall(), bent)
 	_place_parts()
@@ -508,13 +508,13 @@ func _fall(delta: float) -> void:
 		_seconds = 0.0
 		_speed = 0.0
 		_rush(tip().lerp(heart(), 0.3), 40)
-		SkillSounds.play(self, &"chop", tip().lerp(heart(), 0.4), 10.0, 0.4)
+		SkillSounds.play(self, &"tools/log_lands", tip().lerp(heart(), 0.4), 8.0, 0.75)
 		hung_up.emit()
 	_pose = _turned(_hinge, way, angle)
 	_place_parts()
 	if _next_creak < _seconds and angle < 0.5:
 		_next_creak = _seconds + 0.5
-		SkillSounds.play(self, &"creak", heart(), 10.0, 0.5)
+		SkillSounds.play(self, &"tools/tree_creak", heart(), 7.0, 0.9)
 	elif angle >= 0.5 and _next_creak < 900.0:
 		_next_creak = 999.0
 		SkillSounds.play(self, &"wind_leaves", tip(), 12.0, 1.35, 3.0)
@@ -530,7 +530,7 @@ func _hang(delta: float) -> void:
 	_next_creak -= delta
 	if _next_creak <= 0.0 or _next_creak > 900.0:
 		_next_creak = 0.55
-		SkillSounds.play(self, &"creak", heart().lerp(tip(), 0.6), 8.0, 0.6)
+		SkillSounds.play(self, &"tools/tree_creak", heart().lerp(tip(), 0.6), 5.0, 1.0)
 	_pose = _turned(_hinge, way, angle + 0.008 * sin(_seconds * 5.0) * exp(-_seconds))
 	_place_parts()
 	if _seconds < HANG_SECONDS:
@@ -584,10 +584,9 @@ func _touch_ground() -> void:
 	_seconds = 0.0
 	_landed_from = _pose
 	var middle: Vector3 = heart().lerp(tip(), 0.55)
-	SkillSounds.play(self, &"thunder_near", middle, 6.0, 1.7, 1.6)
-	SkillSounds.play(self, &"land_dirt", middle, 16.0, 0.45)
-	SkillSounds.play(self, &"land_leaves", tip(), 14.0, 0.6)
-	SkillSounds.play(self, &"chop", middle, 8.0, 0.45)
+	SkillSounds.play(self, &"tools/tree_lands", middle, 14.0, 0.85)
+	SkillSounds.play(self, &"tools/leaves", tip(), 9.0, 0.7)
+	SkillSounds.play(self, &"tools/tree_crack", middle, 5.0, 0.85)
 	for i: int in 4:
 		_rush(heart().lerp(tip(), 0.35 + 0.2 * i), 26)
 		var at: Vector3 = heart().lerp(tip(), 0.2 + 0.22 * i)

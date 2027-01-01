@@ -184,10 +184,3 @@ func _key(code: int, down: bool) -> void:
 	Input.parse_input_event(event)
 	for i: int in 3:
 		await get_tree().process_frame
-
-
-func _until(done: Callable, longest: float) -> void:
-	var seconds: float = 0.0
-	while not done.call() and seconds < longest:
-		await get_tree().physics_frame
-		seconds += 1.0 / 60.0

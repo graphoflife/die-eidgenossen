@@ -12,10 +12,18 @@ const ON_GROUND: Array[StringName] = [&"roll", &"kneel", &"rest"]
 const FADES: Dictionary = {&"hit": 0.06, &"kneel": 0.38, &"rest": 0.35, &"given": 0.30, &"swim": 0.30, &"slide": 0.20, &"": 0.20}
 const FADE: float = 0.12
 ## The swimmer's origin is this deep under water, metres.
+## Rolling, the arms follow the body with this rate.
+const ARM_FOLLOWS: float = 24.0
+## Hands stay at least so far in front of the chest while rolling, metres.
+const HANDS_BEFORE: float = 0.24
 const SWIM_DEPTH: float = 1.35
 ## Edge of a wall to climb: this far ahead of the feet at the start.
 const EDGE_AHEAD: float = 0.42
 const STROKE_SECONDS: float = 1.55
+## Hands that hang at an edge: the palm seen from it, where the fingers point, where the palm looks.
+const EDGE_HAND := Vector3(0.0, 0.03, 0.0)
+const EDGE_FINGERS := Vector3(0.0, 0.45, -0.90)
+const EDGE_PALM := Vector3(0.0, -0.90, -0.45)
 
 ## Second, then pitch of the hips, bend of the trunk, of the head, hip, knee (degrees, forward = positive).
 const ROLL: Array[Array] = [[0.0, 15, 12, 0, 25, 40], [0.15, 62, 50, 35, 80, 88], [0.32, 135, 76, 55, 105, 118], [0.50, 205, 82, 55, 118, 128],
@@ -57,6 +65,9 @@ var _start := Transform3D.IDENTITY
 var _time_before: float = 0.0
 ## How much of the movement passes per second.
 var _rate: float = 1.0
+var _delta: float = 0.0
+## Upper arm and forearm of both sides in a roll.
+var _rolled: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY, Quaternion.IDENTITY, Quaternion.IDENTITY]
 var _place_before := Vector3.ZERO
 ## Real speed of the figure in its own space, m/s.
 var _going := Vector3.ZERO
@@ -84,8 +95,12 @@ func prepare(delta: float) -> void:
 		_start = _m.feet.place
 		_time_before = _m.act_time
 		if not whole() and not walked:
+			for foot: FigureFeet.Foot in _m.feet.feet:
+				foot.lay = foot.ankle
 			_m.feet.stand_still()
 			if left in [&"roll", &"vault", &"climb"]:
+				if left == &"climb" or _m.velocity.length() < 1.0:
+					_m.feet.resume()
 				for one: bool in [true, false]:
 					_m.feet.touched.emit(one, 1.5, 0.15)
 	elif delta > 0.0 and _m.act_time > _time_before:
@@ -160,7 +175,15 @@ func soften(delta: float) -> void:
 		var q: Vector4 = _before[bone]
 		_bones.set_bone_pose_rotation(bone, Quaternion(q.x, q.y, q.z, q.w).slerp(_bones.get_bone_pose_rotation(bone), share))
 	_bones.set_bone_pose_position(FigureRig.HIPS, _hips_before.lerp(_bones.get_bone_pose_position(FigureRig.HIPS), share))
+	var stands: Array[Vector3] = [_m.feet.feet[0].ankle, _m.feet.feet[1].ankle]
 	_read_back()
+	if _act != &"":
+		return
+	for i: int in 2:  # a foot that already stands again stays there while the body still rises
+		var foot: FigureFeet.Foot = _m.feet.feet[i]
+		if foot.mode == FigureFeet.Mode.PLANTED and foot.kept:
+			foot.ankle = stands[i]
+			_m.place_leg(i, _m.pelvis.basis.transposed(), foot.ankle, foot.tilt, foot.yaw, foot.toes)
 
 
 ## Pelvis, chest and ankles as they are now, for clothes and hands.
@@ -172,6 +195,7 @@ func _read_back() -> void:
 
 
 func pose(delta: float) -> void:
+	_delta = delta
 	var t: float = _m.act_time
 	match _act:
 		&"roll": _roll(clampf(t, 0.0, 1.0))
@@ -180,7 +204,7 @@ func pose(delta: float) -> void:
 		&"swim": _swim(delta)
 		&"slide": _slide()
 		&"kneel": _kneel(t)
-		&"given": _given(_m.given)
+		&"given": _given(_m.given.now())
 		&"rest": _m.seated.pose(_m, _bones, delta)
 
 
@@ -212,22 +236,33 @@ func _roll(t: float) -> void:
 	_leg(1, key[3] - 16.0 * apart, key[4] - 10.0 * apart, 6.0, 0.0)
 	var middle: Vector3 = (_m.pelvis.origin + _m.chest.origin) * 0.5
 	_shift(Vector3(-middle.x * apart, -_lowest(), -0.10 * apart - middle.z))
-	var reach: float = smoothstep(0.42, 0.24, t)
+	var reach: float = smoothstep(0.30, 0.10, t)
 	for i: int in 2:
 		var side: float = -1.0 if i == 0 else 1.0
 		var ground := Vector3(side * 0.20, 0.06, middle.z - 0.55 - 0.05 * side)
 		var shin: Vector3 = _bones.get_bone_global_pose(FigureRig.SHIN_L if i == 0 else FigureRig.SHIN_R) * Vector3(side * 0.06, -0.12, -0.10)
 		var out: Vector3 = _m.chest * Vector3(side * 0.26, -0.08, -0.36)
-		_m.hands().guide(i, ground.lerp(shin, 1.0 - reach).lerp(out, smoothstep(0.76, 1.0, t)), Vector3(side, -0.3, 0.5), 1.0, 0.45)
+		var arm: int = FigureRig.ARM_L if i == 0 else FigureRig.ARM_R
+		var before: Array[Quaternion] = [_rolled[i * 2], _rolled[i * 2 + 1]]
+		var aim: Vector3 = _m.chest.affine_inverse() * ground.lerp(shin, 1.0 - reach).lerp(out, smoothstep(0.76, 1.0, t))
+		# The body rolls on over the hands: they come along in front of the chest, never behind it.
+		aim.z = minf(aim.z, -HANDS_BEFORE)
+		_m.hands().guide(i, _m.chest * aim, _m.chest.basis * Vector3(side, -0.3, 0.5), 1.0, 0.45)
+		# Arms have weight: they follow the turning body, they never flip over.
+		for k: int in 2:
+			var now: Quaternion = _bones.get_bone_pose_rotation(arm + k)
+			_rolled[i * 2 + k] = now if _age <= 0.0 else before[k].slerp(now, 1.0 - exp(-ARM_FOLLOWS * _delta))
+			_m.turn(arm + k, _rolled[i * 2 + k])
 
 
 func _climb(t: float) -> void:
 	# The edge stays where it is in the world while the owner lifts the figure.
-	var edge: Vector3 = _m.feet.inside * (_start * Vector3(0, _m.act_height, -EDGE_AHEAD))
+	var edge: Vector3 = _m.feet.inside * _from_start(Vector3(0, _m.act_height, -EDGE_AHEAD))
 	var stands: float = smoothstep(0.78, 1.0, t)
 	var low: float = FigureMotion.HIP_HEIGHT - _m.act_height
 	var key: PackedFloat32Array = _keys(CLIMB, maxf(t, 0.35))
 	var first: float = smoothstep(0.0, 0.35, t)
+	var hangs: bool = _m.act_hangs
 	var high: float = lerpf(low, maxf(key[0], minf(low, 0.0)), first) if t < 0.35 else maxf(key[0], minf(low + (t - 0.35) * 2.0, key[0]))
 	var hips := Vector3(0.0, edge.y + high, edge.z + lerpf(EDGE_AHEAD, key[1], first))
 	hips = hips.lerp(Vector3(0, FigureMotion.HIP_HEIGHT, 0), stands)
@@ -237,20 +272,32 @@ func _climb(t: float) -> void:
 		var at: PackedFloat32Array = _keys(CLIMB_LEFT if i == 0 else CLIMB_RIGHT, maxf(t, 0.30))
 		var foot: Vector3 = edge + Vector3(at[0], at[1], at[2])
 		var stood := Vector3(side * 0.105, FigureFeet.ANKLE, 0.03 * side)
+		if hangs and t < 0.5:
+			stood = edge + Vector3(side * 0.12, -1.45 - 0.07 * (side + 1.0), 0.145)
 		foot = stood.lerp(foot, smoothstep(0.0, 0.30, t)).lerp(stood, stands)
-		var on_wall: float = smoothstep(0.05, 0.25, t) * smoothstep(edge.y + 0.12, edge.y - 0.05, foot.y)
-		_foot(i, foot, 0.35 * on_wall, side)
-		var hand: Vector3 = edge + Vector3(side * 0.21, 0.03, -0.05)
+		var on_wall: float = (1.0 if hangs else smoothstep(0.05, 0.25, t)) * smoothstep(edge.y + 0.12, edge.y - 0.05, foot.y)
+		_foot(i, _soft(i, foot, smoothstep(0.0, 0.2, t) * (1.0 - stands)), 0.35 * on_wall, side)
+		# Fingers over the edge while it hangs, then the palm presses down on top.
+		var press: float = smoothstep(0.24, 0.48, t)
+		var hand: Vector3 = edge + EDGE_HAND.lerp(Vector3(0.0, 0.035, -0.03), press) + Vector3(side * 0.21, 0, 0)
 		var beside: Vector3 = _m.chest * Vector3(side * 0.27, -0.42, -0.12)
-		var holds: float = smoothstep(0.0, 0.14, t) * smoothstep(0.92, 0.76, t)
-		_m.hands().guide(i, beside.lerp(hand, holds), Vector3(side * 0.8, lerpf(-0.7, 0.35, smoothstep(0.35, 0.55, t) * holds), 0.7), 1.0, 0.5)
+		var holds: float = (1.0 if hangs else smoothstep(0.0, 0.14, t)) * smoothstep(0.92, 0.76, t)
+		var elbow := Vector3(side * 0.8, lerpf(-0.7, 0.35, smoothstep(0.35, 0.55, t) * holds), 0.7)
+		_m.hands().guide(i, beside.lerp(hand, holds), elbow, 1.0, 0.5)
+		if holds > 0.0:
+			_m.hands().lay(i, beside.lerp(hand, holds), elbow, holds, EDGE_FINGERS.lerp(Vector3(-side * 0.15, -0.15, -1.0), press), EDGE_PALM.lerp(Vector3.DOWN, press), 0.55 - 0.35 * press)
+
+
+## A place in the world, in real metres from where the move began: tall people are drawn larger, walls are not.
+func _from_start(local: Vector3) -> Vector3:
+	return _start.origin + _start.basis.orthonormalized() * local
 
 
 ## One hand on the wall, the legs swing past beside it.
 func _vault(t: float) -> void:
 	var local: Vector3 = _going
 	var rest: float = (0.5 - t) / maxf(_rate, 0.5)
-	var top: float = (_m.feet.inside * (_start * Vector3(0, _m.act_height, 0))).y
+	var top: float = (_m.feet.inside * _from_start(Vector3(0, _m.act_height, 0))).y
 	var edge := Vector3(-0.30, top + 0.03, clampf(local.z, -7.0, -1.0) * rest)
 	var over: float = smoothstep(0.10, 0.44, t) * smoothstep(0.94, 0.60, t)
 	var hips := Vector3(0.14 * over, lerpf(FigureMotion.HIP_HEIGHT - 0.04, maxf(top + 0.36, 0.70), over), 0.0)
@@ -325,14 +372,17 @@ func _given(g: GivenPose) -> void:
 		var half := Quaternion(Vector3.UP, g.twist * 0.5) * Quaternion(Vector3.RIGHT, -deg_to_rad(g.curl) * 0.5)
 		_m.turn(FigureRig.SPINE, half)
 		_m.turn(FigureRig.CHEST, half)
-		_m.chest = _m.pelvis * Transform3D(Basis(half), FigureRig.offset(FigureRig.SPINE)) * Transform3D(Basis(half), FigureRig.offset(FigureRig.CHEST))
+		_m.chest = _m.pelvis * Transform3D(Basis(half), FigureRig.offset(FigureRig.SPINE)) * Transform3D(Basis(half), _bones.get_bone_pose_position(FigureRig.CHEST))
 		var bow: float = -deg_to_rad(g.head)
 		_m.set_head(Quaternion(Vector3.UP, g.look * 0.45) * Quaternion(Vector3.RIGHT, bow * 0.45), Quaternion(Vector3.UP, g.look * 0.55) * Quaternion(Vector3.RIGHT, bow * 0.55))
 	for i: int in 2:
 		var ankle: Vector3 = into * g.ankles[i]
 		_m.feet.feet[i].ankle = ankle
 		_m.place_leg(i, _m.pelvis.basis.transposed(), ankle, g.tilts[i], g.yaws[i], g.toes[i])
-		_m.hands().guide(i, into * g.hands[i], g.elbows[i], 1.0, g.closed)
+		if g.fingers == Vector3.ZERO:
+			_m.hands().guide(i, into * g.hands[i], g.elbows[i], 1.0, g.closed)
+		else:
+			_m.hands().lay(i, into * g.hands[i], g.elbows[i], 1.0, g.fingers, g.palm, g.closed)
 
 
 # --- helpers
@@ -362,7 +412,7 @@ func _trunk(hips: Vector3, how: Quaternion, curl: float, head: float) -> void:
 	var half := Quaternion(Vector3.RIGHT, -deg_to_rad(curl) * 0.5)
 	_m.turn(FigureRig.SPINE, half)
 	_m.turn(FigureRig.CHEST, half)
-	_m.chest = _m.pelvis * Transform3D(Basis(half), FigureRig.offset(FigureRig.SPINE)) * Transform3D(Basis(half), FigureRig.offset(FigureRig.CHEST))
+	_m.chest = _m.pelvis * Transform3D(Basis(half), FigureRig.offset(FigureRig.SPINE)) * Transform3D(Basis(half), _bones.get_bone_pose_position(FigureRig.CHEST))
 	_m.set_head(Quaternion(Vector3.RIGHT, -deg_to_rad(head) * 0.45), Quaternion(Vector3.RIGHT, -deg_to_rad(head) * 0.55))
 	for i: int in 2:
 		_m.turn(FigureRig.COLLAR_L if i == 0 else FigureRig.COLLAR_R, Quaternion.IDENTITY)
@@ -381,9 +431,16 @@ func _leg(i: int, hip: float, knee: float, toes: float, apart: float) -> void:
 	_m.feet.feet[i].ankle = shin * FigureRig.offset(thigh + 2)
 
 
+## A leg that hangs or climbs stretches softly, it does not snap straight. share: 0 = as told.
+func _soft(i: int, ankle: Vector3, share: float) -> Vector3:
+	var hip: Vector3 = _m.pelvis * FigureRig.offset(FigureRig.THIGH_L if i == 0 else FigureRig.THIGH_R)
+	return ankle.lerp(hip + FigureFeet.soft_reach(ankle - hip), share)
+
+
 ## A leg whose ankle is at a certain place.
 func _foot(i: int, ankle: Vector3, tilt: float, side: float) -> void:
 	_m.feet.feet[i].ankle = ankle
+	_m.feet.feet[i].yaw = -side * 0.14
 	_m.place_leg(i, _m.pelvis.basis.transposed(), ankle, tilt, -side * 0.14, 0.0)
 
 

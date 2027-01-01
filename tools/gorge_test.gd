@@ -154,7 +154,8 @@ func _cross() -> void:
 	_look_to(_at("over"), -0.30)
 	await _wait(0.6)
 	await _shot("middle")
-	await _go([_at("over")], 14.0, false, 3.0)
+	# Right down from the trunk: beside its end the rim falls away.
+	await _go([_at("over")], 18.0, false, 1.0)
 	await _until(func() -> bool: return _run.facts.has("was_across"), 3.0)
 	_check("on the other side", _run.facts.has("was_across"), "%.1f m" % _off("over"))
 	_look_to(_at("powder_store"), -0.05)
@@ -356,6 +357,9 @@ func _go(way: Array, most: float, runs: bool = true, near: float = NEAR) -> void
 		if left <= 0.0:
 			var here := _player.global_position
 			print("      stuck at %s on the way to %s, ground %.2f, water %.2f" % [here, at, TerrainShape.shared().height_at(here.x, here.z), TerrainShape.shared().water_level_at(here.x, here.z)])
+			for i: int in _player.get_slide_collision_count():
+				var hit: KinematicCollision3D = _player.get_slide_collision(i)
+				print("      against %s at %s, leaning %s" % [(hit.get_collider() as Node).get_path(), hit.get_position(), hit.get_normal()])
 			break
 	Input.action_release(&"move_forward")
 	Input.action_release(&"run")
@@ -381,12 +385,26 @@ func _hear(name: String, answer: int) -> void:
 			talking._answers.pick(answer)
 		elif talking.who == null:
 			break
-		elif not talking._closing and not talking.line.has("answers") and i % 60 == 59:
+		elif i % 60 == 59:
 			await _press(&"interact")
 	await _wait(0.3)
 
 
+## Reads everything that waits, as a player would.
+func _read_all() -> void:
+	for i: int in 40:
+		if Prompt.reading.is_empty():
+			return
+		await _push(&"interact")
+
+
 func _press(action: StringName) -> void:
+	if action == &"interact":
+		await _read_all()
+	await _push(action)
+
+
+func _push(action: StringName) -> void:
 	# At the beginning of a frame, or nobody sees it.
 	await get_tree().process_frame
 	Input.action_press(action)

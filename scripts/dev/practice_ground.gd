@@ -122,7 +122,7 @@ func _judge_basket() -> void:
 		Prompt.tell("The basket is empty.")
 		return
 	var worth: Vector2i = skill.judge()
-	Lines.say("herb_bad" if worth.y > 0 else "herb_good", 4.0)
+	Lines.tell("herb_bad" if worth.y > 0 else "herb_good")
 	skill.eat()
 
 

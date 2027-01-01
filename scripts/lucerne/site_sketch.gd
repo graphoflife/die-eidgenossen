@@ -19,6 +19,8 @@ var pile_tops := PackedVector3Array()
 var meshes: Array[ArrayMesh] = []
 var near_mesh: ArrayMesh
 var leaf_mesh: ArrayMesh
+## Roofs and gables as they are drawn, for the bodies.
+var roof_faces := PackedVector3Array()
 
 
 func _init(at: Vector3, land: TerrainShape) -> void:
@@ -92,10 +94,22 @@ func leaves(at: Vector3, out: Vector3, size: float, color: Color) -> void:
 	TreeMeshes.flat_bough(green, root, root + up, side, n, tone, 2.0)
 
 
+## All solid boxes and the roofs, without a node for each. `zero` = where the body stands.
+func add_solids(body: StaticBody3D, zero := Vector3.ZERO) -> void:
+	for i: int in box_places.size():
+		var box := BoxShape3D.new()
+		box.size = box_sizes[i]
+		var holder: int = body.create_shape_owner(body)
+		body.shape_owner_set_transform(holder, box_places[i].translated(-zero))
+		body.shape_owner_add_shape(holder, box)
+	RoofSolid.add_faces(body, roof_faces, Transform3D(Basis.IDENTITY, origin - zero))
+
+
 ## Turns the sketches into meshes. May run on a worker thread too.
 ## Without `with_base` the large shapes belong to a neighbour as well.
 func finish(with_base: bool = true) -> void:
 	if with_base and not base.is_empty():
+		roof_faces = RoofSolid.faces_of(base, Transform3D(Basis.IDENTITY, origin))
 		meshes.append(base.commit())
 	if not near.is_empty():
 		near_mesh = near.commit()

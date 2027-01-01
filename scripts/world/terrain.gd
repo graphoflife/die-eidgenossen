@@ -19,6 +19,9 @@ extends Node3D
 ## Shadows of the land are drawn up to this distance, a little more than the sun's shadows reach.
 @export var shadow_reach: float = 260.0
 
+## The walls that nobody sees stand so far inside the end, metres: less than WorldStream.into_inside, or whoever comes
+## in would be pushed on.
+const WALLS_IN: float = 2.0
 const GROUND_SHADER: Shader = preload("res://shaders/terrain.gdshader")
 
 var _shape: TerrainShape
@@ -34,7 +37,12 @@ func build_ahead() -> void:
 	_material = _make_material()
 	_build_chunks()
 	if _shape.is_true_size():
-		add_child(FarLand.new())
+		var far := FarLand.new()
+		_material.set_shader_parameter(&"melt", TrueShape.MELT)
+		_material.set_shader_parameter(&"melt_winds", TrueShape.RAGGED)
+		_material.set_shader_parameter(&"maps_inside", 1.0 if _shape is OpenShape else 0.0)
+		far.paint_also(_material)
+		add_child(far)
 	elif not _shape.stands_alone():
 		add_child(Backdrop.new())
 	_build_collision()
@@ -65,6 +73,9 @@ func _make_material() -> ShaderMaterial:
 	material.set_shader_parameter(&"bank_tex", _shape.bank_texture)
 	material.set_shader_parameter(&"skirt_depth", skirt_depth)
 	material.set_shader_parameter(&"turf_holds", _shape.turf_holds)
+	var rock: Dictionary = _shape.rock_look()
+	for part: String in rock:
+		material.set_shader_parameter(part, rock[part])
 	material.set_shader_parameter(&"painted_look", 1.0 if PlantStyle.painted() else 0.0)
 	material.set_shader_parameter(&"ways_built", 1.0 if _shape.ways_are_built else 0.0)
 	return material
@@ -161,13 +172,14 @@ func _build_collision() -> void:
 	for side: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK] if not _shape.stands_alone() else []:
 		var wall := CollisionShape3D.new()
 		var plane := WorldBoundaryShape3D.new()
-		plane.plane = Plane(-side, -(TerrainShape.HALF - 12.0))
+		plane.plane = Plane(-side, -(TerrainShape.HALF - WALLS_IN))
 		wall.shape = plane
 		# The engine gives such a wall only 1000 metres up and down.
 		@warning_ignore("integer_division")
 		wall.position.y = _shape.heights[_shape.heights.size() / 2]
 		body.add_child(wall)
 	if body.get_child_count() > 0:
+		body.name = "Walls"
 		add_child(body)
 	else:
 		body.free()

@@ -52,7 +52,7 @@ func pose(delta: float, motion: FigureMotion, voice: InstrumentVoice) -> void:
 	_time += delta
 	_struck = move_toward(_struck, 0.0, delta * 5.0)
 	var place: Transform3D = _place(motion, voice)
-	global_transform = skill_figure.global_transform * place
+	global_transform = Smooth.seen(skill_figure) * place
 	motion.grips = _hands(place, motion)
 	motion.grip_weight = Vector2.ONE
 

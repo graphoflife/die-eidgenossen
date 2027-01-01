@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/jet_down_test.gd" id="1"]
+
+[node name="jet_down_test" type="Node"]
+script = ExtResource("1")
+names = Array[String](["plain"])
+spots = Array[Vector2]([Vector2(668600, 233500)])
+begins = 15000.0
+over_ground = 180.0

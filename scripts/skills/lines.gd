@@ -31,13 +31,40 @@ static func say_new(group: String, said: Array[String], seconds: float = 3.4) ->
 	return ""
 
 
-## One certain line.
+## One line of a group, said to the player: it waits until a button is pressed.
+static func tell(group: String) -> void:
+	_read()
+	var choice: Array = _lines.get(group, [])
+	if not choice.is_empty():
+		Prompt.read_line(choice.pick_random())
+
+
+## All lines of a group in their order; each waits for a button.
+static func tell_all(group: String) -> void:
+	_read()
+	for line: Dictionary in _lines.get(group, []):
+		Prompt.read_line(line)
+
+
+## One certain line of a teacher.
 static func say_id(id: String, seconds: float = 3.4) -> void:
 	_read()
 	for group: String in _lines:
 		for line: Dictionary in _lines[group]:
 			if line.id == id:
-				_show(line, seconds, 0.0)
+				Prompt.teach(line, seconds)
+
+
+## A line of a teacher while the hands are busy, see Prompt.teach().
+static func teach(group: String, seconds: float = 3.4) -> void:
+	_read()
+	Prompt.teach((_lines[group] as Array).pick_random(), seconds)
+
+
+## All lines of a group in the order of the file.
+static func of(group: String) -> Array:
+	_read()
+	return _lines.get(group, [])
 
 
 ## The ids of a group in the order of the file.

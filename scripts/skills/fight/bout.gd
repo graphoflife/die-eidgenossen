@@ -42,6 +42,7 @@ func begin(player: Combatant, figure: Figure, against: Array[Opponent]) -> void:
 		one.blade_arrives.connect(_on_blade)
 		one.gave_up.connect(_on_gave_up)
 		one.challenge(hero, self)
+		feel.hear(one.me)
 
 
 func finish() -> void:
@@ -128,10 +129,6 @@ func hero_has_left() -> bool:
 
 
 # --- Blows -----------------------------------------------------------------------
-
-func swung(who: Combatant) -> void:
-	feel.swing(who.at() + Vector3.UP * 1.3, who.play.is_heavy, who.weapon())
-
 
 func _on_blade(who: Opponent) -> void:
 	if over:

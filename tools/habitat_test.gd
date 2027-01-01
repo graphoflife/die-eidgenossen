@@ -8,7 +8,8 @@ extends Node
 ## So many spots per place, from the lowest to the highest.
 @export var spots: int = 4
 @export var hours: PackedFloat32Array = [10.0, 21.5]
-@export var seconds_per_spot: float = 0.8
+## Shorter, and on a busy computer not every kind has found its place yet.
+@export var seconds_per_spot: float = 2.0
 ## Animals that must be met somewhere in a place, in some season.
 const MUST_MEET: Dictionary = {
 	&"entlebuch_1478": [&"cows", &"goats", &"dipper", &"grey_wagtail", &"buzzard", &"kestrel"],

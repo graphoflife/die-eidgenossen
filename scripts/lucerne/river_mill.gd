@@ -36,8 +36,7 @@ func build_ahead() -> void:
 		add_child(instance)
 	var body := StaticBody3D.new()
 	add_child(body)
-	for i: int in site.box_places.size():
-		BuildingParts.add_box(body, site.box_places[i].origin - position, site.box_sizes[i], site.box_places[i].basis)
+	site.add_solids(body, position)
 	_make_wheel()
 
 
@@ -72,7 +71,7 @@ func _draw_house(site: SiteSketch, place: Transform3D) -> void:
 		for x: float in [-0.25, 0.25]:
 			FarmBuildings._opening(site, house, house.basis.inverse() * (turn * Vector3(x * wide * 1.0 + 0.45, 3.35, out)), Vector2(0.7, 0.8), side, false)
 	StreetProps.sacks(site.near, site.local(place * Transform3D(Basis.IDENTITY, Vector3(3.9, 0.08, 1.2))), site.rng)
-	site.solid(place * Vector3(0, 1.0, 0), Vector3(8.2, 8.0, 6.8), place.basis)
+	site.solid(place * Vector3(0, 0.8, 0), Vector3(8.2, 7.6, 6.8), place.basis)
 	_draw_gangway(site, place)
 	# Beams that carry the axle of the wheel.
 	for x: float in [-0.95, 0.95]:

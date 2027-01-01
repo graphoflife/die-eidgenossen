@@ -48,6 +48,7 @@ var _listened: bool = false
 func _ready() -> void:
 	# After tools and hands have looked at the buttons.
 	process_priority = 10
+	Sounds.prepare(ArmsSounds.IN_HAND)
 
 
 static func info(id: StringName) -> Dictionary:
@@ -59,8 +60,11 @@ static func model(id: StringName) -> Node3D:
 	return GearModels.make(id)
 
 
-## False while the mouse is free, for example over the F1 panel: a click is then no blow.
+## False while the mouse is free, for example over the F1 panel, and while words wait to be read:
+## a click is then no blow.
 static func listens() -> bool:
+	if Reading.takes(&"use"):
+		return false
 	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or Device.kind == Device.Kind.PAD or DisplayServer.get_name() == "headless"
 
 

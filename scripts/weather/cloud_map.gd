@@ -1,8 +1,8 @@
 class_name CloudMap
 extends RefCounted
 ## Where heaped clouds stand and how high they grow, seen from above, seamless,
-## made once. Each cloud is a big dome with smaller ones around it, so bases
-## are flat and tops are round. Values are kilometres above the base at full
+## made once. Each cloud is a big dome with smaller ones around it, so tops
+## are round. The lower side is made in clouds_march.glsl. Values are kilometres above the base at full
 ## growth, negative in the open sky; see cloud_field.gdshaderinc.
 
 const PIXELS: int = 256

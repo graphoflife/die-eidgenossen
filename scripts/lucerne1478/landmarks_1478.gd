@@ -20,6 +20,7 @@ func build_ahead() -> void:
 	WaterTower.build(_sketch, _body, Plan1478.site("wasserturm"), tower_roof)
 	add_child(preload("res://scripts/lucerne1478/tower_sheds.gd").new())
 	add_child(preload("res://scripts/lucerne1478/council_hall.gd").new())
+	RoofSolid.add(_body, _sketch)
 	BuildingParts.add_mesh(self, _sketch)
 	add_child(preload("res://scripts/lucerne/fields.gd").new())
 	add_child(preload("res://scripts/lucerne1478/grounds_1478.gd").new())
@@ -73,5 +74,4 @@ func _church(at: Vector2, size: Vector3, towers: bool) -> void:
 		instance.position = site.origin
 		instance.visibility_range_end = 110.0 if mesh == site.near_mesh else 0.0
 		add_child(instance)
-	for i: int in site.box_places.size():
-		BuildingParts.add_box(_body, site.box_places[i].origin, site.box_sizes[i], site.box_places[i].basis)
+	site.add_solids(_body)

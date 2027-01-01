@@ -122,7 +122,7 @@ func pose(m: FigureMotion, bones: Skeleton3D, delta: float) -> void:
 	var ribs := Quaternion(Vector3.UP, look.x * 0.14) * Quaternion(Vector3.RIGHT, -it.curl * settled * 0.5 + FigureMotion.CHEST_OUT + breath * lerpf(0.009, 0.028, m.strain))
 	m.turn(FigureRig.SPINE, spine)
 	m.turn(FigureRig.CHEST, ribs)
-	m.chest = m.pelvis * Transform3D(Basis(spine), FigureRig.offset(FigureRig.SPINE)) * Transform3D(Basis(ribs), FigureRig.offset(FigureRig.CHEST))
+	m.chest = m.pelvis * Transform3D(Basis(spine), FigureRig.offset(FigureRig.SPINE)) * Transform3D(Basis(ribs), bones.get_bone_pose_position(FigureRig.CHEST))
 	# The head stays level and looks where it is told.
 	var wanted := Quaternion(Vector3.UP, look.x) * Quaternion(Vector3.RIGHT, look.y * 0.8 + it.nod * settled - bow * 0.35)
 	var local: Quaternion = (hips * spine * ribs).inverse() * wanted

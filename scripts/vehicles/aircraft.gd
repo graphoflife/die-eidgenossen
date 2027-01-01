@@ -5,10 +5,24 @@ extends Vehicle
 
 ## An empty one is back at its place after so long, seconds.
 @export var comes_home_in: float = 2.5
+## So many seconds before the end of the place the open country is made ready.
+@export var leaves_ahead: float = 1.2
+## Whoever gets out higher than this falls freely first; lower the parachute opens at once, metres.
+@export var falls_from: float = 160.0
+## Getting out throws one up so fast, clear of the tail, m/s.
+@export var throws_up: float = 0.0
 
 ## Where one may fly; null = as the place says.
 var room: FlightRoom
 var home: Transform3D
+## Room it needs where it stands, metres.
+var stands_on: float = 5.0
+## Over open country it rises so high over the land, metres.
+var highest: float = FlightRoom.COUNTRY_TOP
+## Speed widens the view by so many degrees.
+var view_widens: float = 20.0
+## Whoever jumps out takes along at most this speed, metres per second.
+var flings_most: float = INF
 ## Orders of the driver: 1 = nose down, -1 = nose up; more and less gas, or up and down.
 var nose: float = 0.0
 var more: bool = false
@@ -23,14 +37,21 @@ var frame := Basis.IDENTITY
 var dip: float = 0.0
 var bank: float = 0.0
 
-var _shape: TerrainShape
+## Without a home of its own nobody finds it again where it took off: it is simply gone.
+var stays_home: bool = true
+
+## Zero moves and places change under whatever flies: always the land of now.
+var _shape: TerrainShape:
+	get:
+		return TerrainShape.shared()
+## The mouse leads it, see aim(); as long as nobody touches stick or keys.
+var aims: bool = false
 var _empty: float = 0.0
 var _query := PhysicsRayQueryParameters3D.new()
 
 
 func _ready() -> void:
 	super()
-	_shape = TerrainShape.shared()
 	if room == null:
 		room = FlightRoom.here()
 	home = global_transform
@@ -53,7 +74,33 @@ func put_at(at: Vector3, yaw: float) -> void:
 
 
 func go_home() -> void:
+	if not stays_home:
+		queue_free()
+		return
 	put_at(home.origin, home.basis.get_euler().y)
+
+
+## Zero has moved, see WorldStream.
+func shift(by: Vector3) -> void:
+	super(by)
+	home.origin += by
+
+
+## Where the place ends the open country begins. The walls there stop walkers; whatever flies is so quick that it would
+## bump into them before WorldStream takes them away, so it passes, and says in time that it goes. Call it every step.
+func _pass_the_end() -> void:
+	if flying and driver != null and room.is_country:
+		PlaceEnd.pass_through(self, velocity, leaves_ahead)
+
+
+## May the mouse fly it, and not only turn the view?
+func flies_by_mouse() -> bool:
+	return false
+
+
+## The nose shall go where somebody looks: direction and height of their view, radians.
+func aim(_view_yaw: float, _view_pitch: float) -> void:
+	pass
 
 
 ## How far the camera looks up or down behind it, radians.
@@ -70,6 +117,11 @@ func let_go() -> void:
 func above() -> float:
 	var here: Vector3 = global_position
 	return here.y - _floor(here)
+
+
+## How much this speed rushes past the eye, 0-1.
+func rush_at(speed: float) -> float:
+	return smoothstep(18.0, fastest, speed)
 
 
 ## Ground or water, whichever lies higher.

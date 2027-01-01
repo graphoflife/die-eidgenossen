@@ -16,6 +16,12 @@ const SMALL: float = 0.25
 
 var _bomb: Bomb
 var _arc := ThrowArc.new()
+## The middle of the pot, so high above its bottom, and half as thick as the hand feels it.
+const POT := Vector3(0.25, 1.05, -0.33)
+const POT_MIDDLE: float = 0.11
+const POT_THICK: float = 0.118
+
+var _thumb := Follower.new(3.4, 0.8)
 var _hand := Follower.new(3.6, 0.8)
 var _held_for: float = -1.0
 var _wait_for: float = 0.0
@@ -31,9 +37,14 @@ func hints() -> Array:
 	return [[&"use", "throw, hold to aim"], [&"aim", "lay down"], [&"put_away", "put away"]]
 
 
+func sounds() -> Array[StringName]:
+	return [&"arms/swish_heavy", &"clay_clink", &"bomb_burst"]
+
+
 func _begin() -> void:
 	add_child(_arc)
-	_hand.set_to(Vector3(0.27, 0.90, -0.30))
+	_hand.set_to(POT)
+	_thumb.set_to(Vector3.RIGHT)
 	_next()
 
 
@@ -55,7 +66,7 @@ func _next() -> void:
 	_bomb.be_taken(player.hands)
 	_bomb.scale = Vector3.ONE * SMALL
 	_place(1.0)
-	sound(&"gear", _bomb.global_position, -12.0, 1.2)
+	sound(&"tools/gear", _bomb.global_position, -12.0, 1.2)
 
 
 func _work(delta: float) -> void:
@@ -111,7 +122,7 @@ func _throw() -> void:
 	_bomb.scale = Vector3.ONE
 	_give(_bomb)
 	_bomb.be_thrown(ThrowArc.velocity_for(_bomb, player, throw_reach), figure)
-	sound(&"fight_whoosh", _bomb.global_position, -4.0, 1.0)
+	SwingAir.at(self, &"arms/swish_heavy", _bomb.global_position, -7.0, 1.0)
 	Rumble.string()
 	_follow = 1.0
 	_gone()
@@ -152,14 +163,19 @@ func _gone() -> void:
 
 
 func _place(delta: float) -> void:
-	var goal := Vector3(0.27, 0.90, -0.30)
+	# The pot stands on the open hand, the fingers up in front of it.
+	var goal: Vector3 = carried_beside(POT, 1, 0.02)
+	var thumb := Vector3(1.0, 0.0, 0.0)
 	if _held_for >= 0.0 and has_bomb():
-		goal = Vector3(0.34, 1.60, 0.12)
+		goal = Vector3(0.36, 1.72, 0.10)
+		thumb = Vector3(-1.0, 0.0, 0.25)
 	elif _follow > 0.0:
 		goal = Vector3(0.06, 1.15, -0.62)
+		thumb = Vector3(-1.0, 0.0, 0.0)
 	var hand: Vector3 = _hand.follow(goal, delta)
-	motion.grips = [Transform3D(Basis.IDENTITY, Vector3(-0.27, 0.90, -0.10)), Transform3D(Basis.IDENTITY, hand)]
-	motion.grip_weight = Vector2(0.0, 1.0)
+	motion.grips = [Transform3D(Basis.IDENTITY, Vector3(-0.27, 0.90, -0.10)), Skill.pointing(hand, _thumb.follow(thumb, delta), Vector3.UP)]
+	motion.grip_thick[1] = POT_THICK
+	motion.grip_weight = Vector2(0.0, 1.0 if has_bomb() or _follow > 0.0 else 0.0)
 	if has_bomb():
 		var size: float = move_toward(_bomb.scale.x, 1.0, delta * 6.0)
-		_bomb.global_transform = out(Transform3D(Basis.IDENTITY, hand) * _bomb.grip().inverse()).scaled_local(Vector3.ONE * size)
+		_bomb.global_transform = out(Transform3D(Basis.IDENTITY, hand + Vector3.DOWN * POT_MIDDLE)).scaled_local(Vector3.ONE * size)

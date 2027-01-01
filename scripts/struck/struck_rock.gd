@@ -73,8 +73,7 @@ func take_hit(hit: Hit) -> StringName:
 ## done: how much of the work is behind one, 0-1.
 func _show_blow(hit: Hit, worth: float, done: float) -> void:
 	shake(hit.way, done)
-	SkillSounds.play(self, &"anvil", hit.at, lerpf(-12.0, -3.0, minf(worth, 1.0)), lerpf(0.85, 0.55, done))
-	SkillSounds.play(self, &"land_stone", hit.at, lerpf(-2.0, 5.0, minf(worth, 1.0)), lerpf(1.3, 0.8, done))
+	SkillSounds.play(self, &"tools/pick_stone", hit.at, lerpf(-4.0, 3.0, minf(worth, 1.0)), lerpf(1.08, 0.88, done))
 	WoodChips.burst(self, hit.at, -hit.way + Vector3.UP * 0.6, WoodChips.Shape.GRIT, GREY, 8 + int(16.0 * minf(worth, 1.0)), 4.0, 1.2, 50.0, 1.6)
 	WoodChips.burst(self, hit.at, -hit.way, WoodChips.Shape.DUST, Color(0.60, 0.57, 0.50, 0.4), 4, 1.2, 0.8, 60.0, 0.8)
 
@@ -99,9 +98,8 @@ func _burst(way: Vector3) -> void:
 	health = 0.0
 	var size: float = _one.radius()
 	var middle: Vector3 = global_position
-	SkillSounds.play(self, &"thunder_near", middle, 0.0, 2.1, 1.0)
-	SkillSounds.play(self, &"land_stone", middle, 11.0, 0.42)
-	SkillSounds.play(self, &"far_rockfall", middle, 2.0, 1.5, 1.6)
+	SkillSounds.play(self, &"tools/stone_breaks", middle, 8.0, 0.9)
+	SkillSounds.play(self, &"tools/stone_lands", middle, 2.0, 0.8)
 	WoodChips.burst(get_parent(), middle, Vector3.UP, WoodChips.Shape.DUST, Color(0.62, 0.59, 0.52, 0.6), 22, 3.0, 1.8, 90.0, 1.4 + size)
 	WoodChips.burst(get_parent(), middle, Vector3.UP, WoodChips.Shape.GRIT, GREY, 40, 6.0, 1.4, 70.0, 2.2)
 	for i: int in mini(clampi(int(6.0 + size * 7.0), 7, 14), most_pieces):

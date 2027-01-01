@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cti8p2cuygsij"
+path="res://.godot/imported/alps.png-30216629e43c40fa62f7951b87d6aefa.image"
+
+[deps]
+
+source_file="res://data/land/alps.png"
+dest_files=["res://.godot/imported/alps.png-30216629e43c40fa62f7951b87d6aefa.image"]
+
+[params]
+

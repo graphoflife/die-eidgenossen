@@ -149,7 +149,6 @@ static func _clothes(hair: Color, coat: Color, hose: Color, hat: FigureLook.Head
 	it.main_color = coat
 	it.hose_left = hose
 	it.hose_right = hose
-	it.slashed_sleeves = false
 	it.headwear = hat
 	it.has_cloak = false
 	it.armed = false

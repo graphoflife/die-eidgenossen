@@ -18,6 +18,10 @@ func _ready() -> void:
 	_mark_benches()
 
 
+func place_changed() -> void:
+	_mark_benches()
+
+
 ## The benches that WayWorks builds at good views.
 func _mark_benches() -> void:
 	var shape: TerrainShape = TerrainShape.shared()

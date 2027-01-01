@@ -56,6 +56,11 @@ func _ready() -> void:
 	layer.add_child(_dark)
 
 
+func land_changed(by: Vector3) -> void:
+	for i: int in _quiet.size():
+		_quiet[i] += by
+
+
 func is_down() -> bool:
 	return _down >= 0.0
 

@@ -2,6 +2,7 @@ shader_type canvas_item;
 render_mode unshaded, blend_disabled;
 // For every spot of the land: up to which height do mountains block the light?
 // Walks from the spot towards the light and keeps the highest shadow edge.
+#include "include/stored_height.gdshaderinc"
 uniform sampler2D land_height : repeat_disable, filter_linear;
 uniform vec2 step_dir;        // horizontal direction to the light, unit length
 uniform float light_slope;    // height the light ray gains per metre
@@ -23,7 +24,7 @@ uniform vec2 wide_scale = vec2(1.0, 0.0);
 const int STEPS = 56;
 
 float look(sampler2D heights, vec2 at, float side, vec4 frame, vec2 scale) {
-	return textureLod(heights, frame.z > 0.0 ? (at - frame.xy) / frame.zw : at / side * 0.5 + 0.5, 0.0).r * scale.x + scale.y;
+	return frame.z > 0.0 ? stored_height(heights, at, frame, scale) : textureLod(heights, at / side * 0.5 + 0.5, 0.0).r * scale.x + scale.y;
 }
 
 void fragment() {

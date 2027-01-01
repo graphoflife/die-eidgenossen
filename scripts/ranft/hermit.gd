@@ -22,7 +22,6 @@ func _init() -> void:
 	look.armed = false
 	look.feather = false
 	look.tall_boots = false
-	look.slashed_sleeves = false
 	look.has_cloak = false
 	look.garment = FigureLook.Garment.HABIT
 	look.headwear = FigureLook.Headwear.NONE

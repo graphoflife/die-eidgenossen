@@ -21,10 +21,11 @@ const CEILING_DB: float = -1.0
 static var _paths: Dictionary = {}
 static var _counts: Dictionary = {}
 static var _last: Dictionary = {}
-## Paths being loaded in the background, and path > sound that stays ready.
+## Paths being loaded in the background (false = somebody already waits for it), and path > sound that stays ready.
 static var _asked: Dictionary[String, bool] = {}
 static var _held: Dictionary[String, AudioStream] = {}
-## Parts of a place may be built on several cores at once.
+## Parts of a place may be built on several cores at once. Never read from the disk while holding it:
+## the player's next step or blow would wait for all of that.
 static var _lock := Mutex.new()
 
 
@@ -32,24 +33,51 @@ static var _lock := Mutex.new()
 ## first reading from the disk may stop the picture for 20 ms.
 static func prepare(ids: Array[StringName]) -> void:
 	for id: StringName in ids:
-		for i: int in variants(id):
-			var path: String = _path("%s_%d" % [id, i + 1])
-			if not _held.has(path) and not _asked.has(path) and ResourceLoader.load_threaded_request(path) == OK:
+		for i: int in maxi(variants(id), 1):
+			var path: String = _path("%s_%d" % [id, i + 1] if variants(id) > 0 else String(id))
+			_lock.lock()
+			if not _held.has(path) and not _asked.has(path) and ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path) == OK:
 				_asked[path] = true
+			_lock.unlock()
+
+
+## False while a sound without versions is still being read in the background.
+static func is_read(id: StringName) -> bool:
+	_lock.lock()
+	var busy: bool = _is_busy(_path(id))
+	_lock.unlock()
+	return not busy
+
+
+static func _is_busy(path: String) -> bool:
+	return _asked.has(path) and (not _asked[path] or ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS)
 
 
 static func forget_prepared() -> void:
-	for path: String in _asked:
-		ResourceLoader.load_threaded_get(path)
-	_asked.clear()
+	for path: String in _asked.keys():
+		_open(path)
+	_lock.lock()
 	_held.clear()
+	_lock.unlock()
 
 
 static func _open(path: String) -> AudioStream:
-	if _asked.has(path):
-		_asked.erase(path)
-		_held[path] = ResourceLoader.load_threaded_get(path)
-	return _held[path] if _held.has(path) else load(path)
+	_lock.lock()
+	var held: AudioStream = _held.get(path)
+	var mine: bool = held == null and _asked.get(path, false)
+	if mine:
+		_asked[path] = false
+	_lock.unlock()
+	if held != null:
+		return held
+	if not mine:
+		return load(path)
+	held = ResourceLoader.load_threaded_get(path)
+	_lock.lock()
+	_held[path] = held
+	_asked.erase(path)
+	_lock.unlock()
+	return held
 
 
 static func load_sound(id: StringName, looped: bool = false) -> AudioStream:
@@ -75,9 +103,26 @@ static func pick(id: StringName, _count: int = 0) -> AudioStream:
 	if many > 1 and now == _last.get(id, 0):
 		now = now % many + 1
 	_last[id] = now
-	var found: AudioStream = load_sound("%s_%d" % [id, now])
 	_lock.unlock()
-	return found
+	return load_sound("%s_%d" % [id, now])
+
+
+## The same for whoever must not wait: only a version that has been read, else null. While a whole place is
+## being read, a sound asked for in that moment comes last, and the picture once stood still for 1.7 s.
+static func pick_ready(id: StringName) -> AudioStream:
+	_lock.lock()
+	var ready: Array[int] = []
+	for i: int in variants(id):
+		var path: String = _path("%s_%d" % [id, i + 1])
+		if not _is_busy(path):
+			ready.append(i + 1)
+	if ready.size() > 1:
+		ready.erase(_last.get(id, 0))
+	var now: int = 0 if ready.is_empty() else ready.pick_random()
+	if now > 0:
+		_last[id] = now
+	_lock.unlock()
+	return load_sound("%s_%d" % [id, now]) if now > 0 else null
 
 
 static func variants(id: StringName) -> int:

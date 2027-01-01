@@ -18,7 +18,9 @@ func _build() -> void:
 	height_texture = _grid_texture(heights)
 	water_texture = _grid_texture(_water_levels)
 	bank_texture = ImageTexture.create_from_image(Image.create_empty(4, 4, false, Image.FORMAT_R8))
-	forest_texture = ImageTexture.create_from_image(Image.create_empty(4, 4, false, Image.FORMAT_RG8))
+	var no_forest: Image = Image.create_empty(4, 4, false, Image.FORMAT_RGB8)
+	no_forest.fill(Color(0.0, 0.0, 0.5))
+	forest_texture = ImageTexture.create_from_image(no_forest)
 	trodden_image = Image.create_empty(4, 4, false, Image.FORMAT_RG8)
 	trodden_image.fill(Color(1, 1, 0))
 	trodden_texture = ImageTexture.create_from_image(trodden_image)
@@ -59,6 +61,11 @@ func trodden_distance(_x: float, _z: float) -> float:
 
 func is_paved(_x: float, _z: float) -> bool:
 	return true
+
+
+## The floor and the white shapes on it.
+func floor_kind_at(_x: float, _z: float) -> StringName:
+	return &"lab"
 
 
 func has_farm_life(_x: float, _z: float) -> bool:

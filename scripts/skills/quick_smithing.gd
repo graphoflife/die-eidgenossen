@@ -49,11 +49,16 @@ var _model: Node3D
 var _yaw: float = NAN
 
 
+func sounds() -> Array[StringName]:
+	return [&"arms/swish_heavy", &"rain_roof", &"tools/anvil", &"tools/fish", &"tools/gear", &"tools/bellows"]
+
+
 func _begin() -> void:
 	what = ORDER[_next % ORDER.size()]
 	_next += 1
 	_hammer = Tools.hammer()
 	_tongs = Tools.tongs()
+	motion.grip_thick = [maxf(FigureFist.measure(_tongs, 0.0), 0.012), maxf(FigureFist.measure(_hammer, 0.0), 0.012)]
 	for tool: Node3D in [_hammer, _tongs]:
 		tool.top_level = true
 		add_child(tool)
@@ -115,7 +120,7 @@ func _forge() -> void:
 		_asked = false
 		_swing = 0.0
 		_struck = false
-		sound(&"fight_whoosh", place.anvil.origin + Vector3.UP * 0.4, -12.0, 1.2)
+		SwingAir.at(self, &"arms/swish_heavy", place.anvil.origin + Vector3.UP * 0.4, -14.0, 1.2, falls_in - SwingAir.BEFORE_HIT)
 	if not _struck and _swing >= falls_in:
 		_struck = true
 		_blow()
@@ -131,8 +136,7 @@ func _blow() -> void:
 	var at: Vector3 = _iron_place * Vector3(0, HotShape.length(what, share) * 0.45, 0)
 	_sparks.fly(at, 1.5 if last else 0.75 + 0.4 * share)
 	# Every blow sounds a little higher: one hears that it goes on.
-	sound(&"anvil", at, 3.0 if last else 0.0, lerpf(0.86, 1.12, share))
-	sound(&"fight_thud", at, 0.0 if last else -5.0, 0.7)
+	sound(&"tools/anvil", at, 3.0 if last else 0.0, lerpf(0.86, 1.12, share))
 	_bright = 1.6
 	_turned += PI
 	player.hands.felt.emit(1.0 if last else 0.6, 0.18 if last else 0.09)
@@ -148,7 +152,7 @@ func done() -> float:
 func _quench() -> void:
 	const IN: float = 0.30
 	if _time >= IN and _time - get_process_delta_time() < IN:
-		sound(&"splash", place.tub.origin, -2.0, 1.3)
+		sound(&"tools/fish", place.tub.origin, -2.0, 1.15)
 		SkillSounds.play(self, &"rain_roof", place.tub.origin, 10.0, 1.6, 1.4)
 		_steam.global_position = place.tub.origin + Vector3.UP * 0.05
 		_steam.restart()
@@ -160,15 +164,15 @@ func _quench() -> void:
 		_model = Gear.model(what)
 		_model.top_level = true
 		add_child(_model)
-		sound(&"splash", place.tub.origin, 0.0, 1.1)
-		sound(&"fight_whoosh", place.tub.origin, 0.0, 0.8)
+		sound(&"tools/fish", place.tub.origin, 0.0, 1.0)
+		sound(&"arms/swish_heavy", place.tub.origin, -4.0, 0.95)
 		state = State.FLY
 		_time = 0.0
 
 
 func _fly() -> void:
 	var t: float = minf(_time / fly_seconds, 1.0)
-	var hand: Vector3 = figure.to_global(Vector3(0.28, 1.45, -0.35))
+	var hand: Vector3 = Smooth.seen(figure) * (Vector3(0.28, 1.45, -0.35))
 	_model.global_position = place.tub.origin.lerp(hand, t) + Vector3.UP * 1.5 * sin(PI * t)
 	var ahead: Vector3 = -figure.global_basis.z
 	_model.global_basis = Basis(ahead.cross(Vector3.UP).normalized(), TAU * 2.0 * (1.0 - t))
@@ -181,7 +185,7 @@ func _fly() -> void:
 func _give() -> void:
 	var who: Player = player
 	var name_of: String = tr(Gear.info(what).name)
-	sound(&"anvil", who.global_position + Vector3.UP * 1.4, -10.0, 1.9)
+	sound(&"tools/gear", who.global_position + Vector3.UP * 1.4, -4.0, 1.0)
 	finished.emit(what)
 	who.hands.felt.emit(0.7, 0.12)
 	who.put_away()
@@ -230,7 +234,7 @@ func _draw_iron(delta: float) -> void:
 
 
 func _pose() -> void:
-	var inside: Transform3D = figure.global_transform.affine_inverse()
+	var inside: Transform3D = Smooth.seen(figure).affine_inverse()
 	var iron: Transform3D = inside * _iron_place
 	var tongs: Transform3D = Skill.pointing(iron * Vector3(0, -0.52, 0), iron.basis.y, Vector3.UP)
 	_tongs.global_transform = out(tongs)
@@ -240,12 +244,12 @@ func _pose() -> void:
 	if state == State.FORGE:
 		up = smoothstep(falls_in, 0.0, _swing) if _swing < falls_in else smoothstep(falls_in + 0.03, falls_in + 0.24, _swing)
 	var strike: Vector3 = iron * Vector3(0, HotShape.length(what, done()) * 0.4, 0)
-	var hand: Vector3 = strike + Vector3(0.10, lerpf(0.06, 0.66, up), 0.30 + 0.06 * up)
+	var hand: Vector3 = strike + Vector3(0.10, lerpf(Tools.HAMMER_FACE * _hammer.scale.x + Tools.HOT_IRON, 0.66, up), 0.30 + 0.06 * up)
 	var way := Vector3(-0.12, lerpf(-0.02, 1.0, up), lerpf(-1.0, 0.25, up))
 	if state != State.FORGE:
 		hand = Vector3(0.30, 0.95, -0.15)
 		way = Vector3(0.1, -0.7, -0.5)
-	var hammer: Transform3D = Skill.pointing(hand, way, Vector3.UP if absf(way.normalized().y) < 0.7 else Vector3.FORWARD)
+	var hammer: Transform3D = Skill.pointing(hand, way, Vector3.DOWN if absf(way.normalized().y) < 0.7 else Vector3.FORWARD)
 	_hammer.visible = state != State.FLY
 	_hammer.global_transform = out(hammer)
 	motion.grips = [tongs, hammer]

@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/hold_look.gd" id="1"]
+
+[node name="HoldLook" type="Node"]
+script = ExtResource("1")
+output_folder = "res://.godot/legs"
+things = Array[StringName]([&"sword", &"two_hander", &"axe"])
+row = 6
+apart = 6
+holds_a_blow = true

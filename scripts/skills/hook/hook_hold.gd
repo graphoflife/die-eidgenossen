@@ -26,6 +26,13 @@ const TRUNK_FROM: float = 1.6
 const TRUNK_TO: float = 0.72
 const BESIDE_TRUNK: float = 0.035
 const THIN_TREE: float = 6.0
+## Looking for the edge: steps outwards from the place where one stands, and how
+## far at most; so much deeper from one step to the next, there it is.
+const EDGE_STEP: float = 0.12
+const EDGE_FAR: float = 2.6
+const EDGE_DROP: float = 0.30
+## Hands at the edge, metres to the left and right of the middle.
+const HANDS_APART: float = 0.21
 ## A ceiling as wide as this is a beam, metres.
 const BEAM: float = 1.6
 
@@ -35,6 +42,11 @@ var normal := Vector3.UP
 ## Where one stands when pulled up, INF = one hangs.
 var stand := Vector3.INF
 var narrow: bool = false
+## The edge to hang from, INF = there is none; and level into the wall below it.
+var edge := Vector3.INF
+var into := Vector3.FORWARD
+## Leans back so much that one cannot hang there, share of straight up.
+var leans: float = 0.0
 
 
 ## Null = nothing holds there. from: the shoulder of whoever throws.
@@ -80,8 +92,8 @@ static func _of(player: Player, seen: Dictionary) -> HookHold:
 		if _has_room(player, hold.at):
 			hold.stand = hold.at
 		return hold
-	var into := Vector3(-hold.normal.x, 0.0, -hold.normal.z)
-	if into.length() < 0.2:
+	var inward := Vector3(-hold.normal.x, 0.0, -hold.normal.z)
+	if inward.length() < 0.2:
 		# From below at a beam: its side that faces the thrower is meant.
 		var on: Vector3 = (hold.at - player.global_position) * Vector3(1, 0, 1)
 		if on.length() > 1.0:
@@ -90,13 +102,13 @@ static func _of(player: Player, seen: Dictionary) -> HookHold:
 			if not face.is_empty() and absf(face.normal.y) < FLAT:
 				return _of(player, face)
 		return hold
-	into = into.normalized()
-	var behind: Vector3 = hold.at + into * DEEP + Vector3.UP * UP_TO_EDGE
+	inward = inward.normalized()
+	var behind: Vector3 = hold.at + inward * DEEP + Vector3.UP * UP_TO_EDGE
 	hold.narrow = _ray(player, behind, behind + Vector3.DOWN * (UP_TO_EDGE + 0.6)).is_empty()
 	for far: float in INWARDS:
 		if hold.narrow and far == INWARDS[0]:
 			continue
-		var above: Vector3 = hold.at + into * far + Vector3.UP * UP_TO_EDGE
+		var above: Vector3 = hold.at + inward * far + Vector3.UP * UP_TO_EDGE
 		var top: Dictionary = _ray(player, above, above + Vector3.DOWN * (UP_TO_EDGE + 0.1))
 		if not top.is_empty() and top.normal.y >= FLAT and _has_room(player, top.position):
 			hold.stand = top.position
@@ -106,6 +118,82 @@ static func _of(player: Player, seen: Dictionary) -> HookHold:
 	if hold.at.y < player.global_position.y + ABOVE:
 		return null
 	return hold
+
+
+## Looks for the edge below the place where one would stand: walks outwards from there
+## until it goes down steeply. Not for every ring, only for the throw. The hook then
+## sits on that edge.
+func find_edge(player: Player) -> void:
+	if stand == Vector3.INF:
+		return
+	var out: Vector3 = Vector3(normal.x, 0.0, normal.z)
+	if normal.y >= FLAT or out.length() < 0.2:
+		out = (player.global_position - stand) * Vector3(1, 0, 1)
+	if out.length() < 0.05:
+		return
+	out = out.normalized()
+	var last: Vector3 = stand
+	var found: bool = false
+	for i: int in int(EDGE_FAR / EDGE_STEP):
+		var next: Dictionary = _ray(player, last + out * EDGE_STEP + Vector3.UP * 0.5, last + out * EDGE_STEP + Vector3.DOWN * EDGE_DROP)
+		if next.is_empty() or next.normal.y < 0.5:
+			found = true
+			break
+		last = next.position
+	if not found:
+		return
+	# Its face, seen from outside.
+	var face: Dictionary = {}
+	for low: float in [0.03, 0.08, 0.14, 0.20, 0.27]:
+		var level: Vector3 = last + Vector3.DOWN * low
+		var there: Dictionary = _ray(player, level + out * (EDGE_STEP + 0.35), level - out * 0.05)
+		if not there.is_empty():
+			face = there
+			# Still the top itself, which slopes down to the edge: a little lower.
+			if there.normal.y < 0.5:
+				break
+	if face.is_empty():
+		return
+	var lip: Dictionary = _ray(player, face.position - out * 0.02 + Vector3.UP * 0.3, face.position - out * 0.02 + Vector3.DOWN * 0.1)
+	if not lip.is_empty():
+		last.y = lip.position.y
+	var straight := Vector3(face.normal.x, 0.0, face.normal.z)
+	if straight.length() < 0.3 or straight.normalized().dot(out) < 0.35:
+		straight = out
+	into = -straight.normalized()
+	leans = maxf(face.normal.y, 0.0)
+	edge = Vector3(face.position.x, last.y, face.position.z)
+	_both_hands(player)
+	_room_above(player)
+	at = edge
+	normal = -into
+
+
+## Near a corner one hand would hold on to nothing: a little to the side.
+func _both_hands(player: Player) -> void:
+	var side: Vector3 = into.cross(Vector3.UP)
+	for aside: float in [0.0, 0.15, -0.15, 0.3, -0.3, 0.45, -0.45]:
+		var middle: Vector3 = edge + side * aside
+		if hand_at(player, middle, -1.0) != Vector3.INF and hand_at(player, middle, 1.0) != Vector3.INF:
+			edge = middle
+			return
+
+
+## Where a hand lies on the edge, INF = nothing there.
+func hand_at(player: Player, middle: Vector3, side: float) -> Vector3:
+	var over: Vector3 = middle + into.cross(Vector3.UP) * side * HANDS_APART + into * 0.05
+	var top: Dictionary = _ray(player, over + Vector3.UP * 0.35, over + Vector3.DOWN * 0.30)
+	return top.position if not top.is_empty() else Vector3.INF
+
+
+## Where one stands after climbing over this edge.
+func _room_above(player: Player) -> void:
+	for far: float in [0.34, 0.25, 0.16]:
+		var over: Vector3 = edge + into * far
+		var top: Dictionary = _ray(player, over + Vector3.UP * 0.6, over + Vector3.DOWN * 0.4)
+		if not top.is_empty() and top.normal.y >= 0.5 and _has_room(player, top.position):
+			stand = top.position
+			return
 
 
 ## Only the lowest metres of a trunk have a body; a hook goes higher.

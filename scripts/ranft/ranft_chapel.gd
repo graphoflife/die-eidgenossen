@@ -42,6 +42,7 @@ func _ready() -> void:
 	_roof()
 	_inside()
 	_steps()
+	RoofSolid.add(_body, _sketch, Transform3D.IDENTITY, global_transform)
 	BuildingParts.add_mesh(self, _sketch)
 	BuildingParts.add_fine(self, _fine, DETAIL_REACH)
 	RoofSnow.add_to(self, _snow, Vector3.ZERO)
@@ -117,7 +118,7 @@ func _roof() -> void:
 	var tip := Vector3(0, top + ROOF_RISE + 0.10, size.y * 0.5 + 0.22)
 	_sketch.box(tip + Vector3(0, 0.36, 0), Vector3(0.07, 0.86, 0.07), BuildingParts.OLD_LOG)
 	_sketch.box(tip + Vector3(0, 0.50, 0), Vector3(0.44, 0.07, 0.07), BuildingParts.OLD_LOG)
-	BuildingParts.add_box(_body, Vector3(0, top + 0.3, 0), Vector3(size.x, 0.6, size.y))
+	BuildingParts.add_box(_body, Vector3(0, top + 0.03, 0), Vector3(size.x, 0.06, size.y))
 
 
 ## Floor of slabs, a boarded ceiling, the altar with its painted panels, a bench.

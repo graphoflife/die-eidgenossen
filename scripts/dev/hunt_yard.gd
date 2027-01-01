@@ -56,7 +56,6 @@ func _hunter() -> void:
 	look.main_color = Color(0.085, 0.095, 0.050)
 	look.hose_left = Color(0.13, 0.085, 0.050)
 	look.hose_right = look.hose_left
-	look.slashed_sleeves = false
 	look.headwear = FigureLook.Headwear.HOOD
 	look.has_cloak = true
 	look.armed = false
@@ -71,7 +70,7 @@ func _hunter() -> void:
 	talk.text = "Ask the hunter"
 	talk.position = hunter.position
 	talk.radius = 2.0
-	talk.used.connect(func() -> void: Lines.say(["hunt_start", "hunt_leave", "hunt_wind"].pick_random(), 5.0))
+	talk.used.connect(func() -> void: Lines.tell(["hunt_start", "hunt_leave", "hunt_wind"].pick_random()))
 	add_child(talk)
 	var body := StaticBody3D.new()
 	add_child(body)

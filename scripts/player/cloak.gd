@@ -31,7 +31,13 @@ const LIFT: float = 0.015
 @export var lying_edges := Vector2(50.0, -58.0)
 @export var stiff_lying: float = 0.50
 ## There the cloth keeps this much more room, metres; rolling and swimming limbs cut corners.
-@export var loose_lying: float = 0.034
+@export var loose_lying: float = 0.044
+## Seconds until that room is gone after getting up.
+@export var room_after: float = 0.6
+## Share of it that a swimmer has from the start: the arms reach out before the body lies.
+@export var room_swimming: float = 0.5
+## Seconds until it is there.
+@export var room_before: float = 0.15
 ## Thickness of the wool between body and cloth, metres.
 @export var gap: float = 0.017
 
@@ -40,6 +46,8 @@ var bones: Skeleton3D
 var wind := Vector3.ZERO
 ## Lowest height for the cloth in the figure's space: the ground when the body rolls or kneels on it.
 var floor_height: float = -100.0
+## In the water, also while the body still stands.
+var swims: bool = false
 var body: BodyCapsules
 
 var _rest := PackedVector3Array()
@@ -51,12 +59,18 @@ var _drop := PackedFloat32Array()
 var _side := PackedFloat32Array()
 ## Rods of the body each point can touch.
 var _rods: Array[PackedInt32Array] = []
+## How much of the room of a lying body there is now, 0-1.
+var _room: float = 0.0
+## A stretched cloth pulls itself together by at most this much, metres.
+var _together: float = 0.09
 var _left_over: float = 0.0
 var _time: float = 0.0
 var _material := ShaderMaterial.new()
 var _sent := PackedVector3Array()
 var _last_chest := Transform3D.IDENTITY
 var _last_origin := Vector3.ZERO
+## Rods each corner of the drawn cloth can touch, see drawn_points().
+var _drawn_rods: Array[PackedInt32Array] = []
 
 
 func _init(p_bones: Skeleton3D, look: FigureLook) -> void:
@@ -68,6 +82,7 @@ func _init(p_bones: Skeleton3D, look: FigureLook) -> void:
 	_material.set_shader_parameter(&"outer_color", Vector3(look.cloak_color.r, look.cloak_color.g, look.cloak_color.b))
 	_material.set_shader_parameter(&"lining_color", Vector3(look.lining_color.r, look.lining_color.g, look.lining_color.b))
 	_material.set_shader_parameter(&"thick", body.thick)
+	_material.set_shader_parameter(&"elbow", BodyCapsules.ELBOW)
 	material_override = _material
 	custom_aabb = AABB(Vector3(-1.2, -0.3, -1.2), Vector3(2.4, 2.4, 2.4))
 	_cut()
@@ -135,10 +150,10 @@ func _cut() -> void:
 
 ## Hang straight down again, after a jump to another place.
 func reset() -> void:
-	var chest: Transform3D = bones.global_transform * bones.get_bone_global_pose(FigureRig.CHEST)
-	_now = Transform3D(bones.global_transform.basis, chest.origin) * _rest
+	var chest: Transform3D = Smooth.seen(bones) * bones.get_bone_global_pose(FigureRig.CHEST)
+	_now = Transform3D(Smooth.seen(bones).basis, chest.origin) * _rest
 	_last_chest = chest
-	_last_origin = bones.global_position
+	_last_origin = Smooth.place(bones)
 	_before = _now.duplicate()
 	body.follow(bones)
 	_send()
@@ -146,12 +161,14 @@ func reset() -> void:
 
 ## Call after the bones of this picture are in place.
 func advance(delta: float) -> void:
-	var whole: Transform3D = bones.global_transform
+	var whole: Transform3D = Smooth.seen(bones)
 	var chest: Transform3D = whole * bones.get_bone_global_pose(FigureRig.CHEST)
 	if chest.origin.distance_squared_to(_last_chest.origin) > 1.0 or delta > 0.5:
 		reset()
 		return
 	body.follow(bones)
+	var wanted: float = maxf(room_swimming if swims else 0.0, minf(body.tilted * 2.0, 1.0))
+	_room = minf(wanted, _room + delta / room_before) if wanted > _room else maxf(wanted, _room - delta / room_after)
 	_left_over = minf(_left_over + delta, STEP * 4.0)
 	var steps: int = int(_left_over / STEP)
 	_left_over -= steps * STEP
@@ -168,7 +185,7 @@ func advance(delta: float) -> void:
 
 
 func _send() -> void:
-	var whole: Transform3D = bones.global_transform
+	var whole: Transform3D = Smooth.seen(bones)
 	global_transform = Transform3D(Basis.IDENTITY, whole.origin)
 	for i: int in _now.size():
 		_sent[i] = _now[i] - whole.origin
@@ -180,7 +197,7 @@ func _send() -> void:
 	_material.set_shader_parameter(&"chest", whole.basis * body.chest)
 	_material.set_shader_parameter(&"along", (whole.basis * body.along).normalized())
 	_material.set_shader_parameter(&"tilted", body.tilted)
-	_material.set_shader_parameter(&"loose", loose_lying * body.tilted)
+	_material.set_shader_parameter(&"loose", loose_lying * _room)
 	_material.set_shader_parameter(&"floor_height", floor_height)
 
 
@@ -196,7 +213,7 @@ func _fall(chest: Transform3D, whole: Transform3D, carried: Vector3) -> void:
 	var weight := Vector3(0, -gravity * STEP * STEP, 0)
 	var drag: float = air * STEP * STEP
 	var glided: float = STEP * glide
-	var out_of: float = gap + 0.004 + loose_lying * body.tilted
+	var out_of: float = gap + 0.004 + loose_lying * _room
 	for row: int in range(FIXED_ROWS, ROWS):
 		var stiff: float = lerpf(stiff_top, stiff_hem, (row - 2.0) / (ROWS - 3.0)) + stiff_lying * body.tilted
 		for column: int in COLUMNS:
@@ -221,7 +238,7 @@ func _keep_length(p: Vector3, i: int, column: int) -> Vector3:
 	if column > 0:
 		var beside: Vector3 = p - _now[i - 1]
 		var wide: float = beside.length()
-		p -= beside * (clampf(wide - _side[i], -0.03, 0.05) / maxf(wide, 0.001) * 0.5)
+		p -= beside * (clampf(wide - _side[i], -0.03, _together) / maxf(wide, 0.001) * 0.5)
 	return p
 
 
@@ -229,7 +246,10 @@ func _keep_length(p: Vector3, i: int, column: int) -> Vector3:
 ## the skeleton. Only for tests.
 func drawn_points() -> PackedVector3Array:
 	var result := PackedVector3Array()
-	var inside: Transform3D = bones.global_transform.affine_inverse()
+	var inside: Transform3D = Smooth.seen(bones).affine_inverse()
+	if _drawn_rods.is_empty():
+		for i: int in (DOWN + 1) * (ACROSS + 1):
+			_drawn_rods.append(body.rods_for(float(i % (ACROSS + 1)) / ACROSS, floorf(float(i) / (ACROSS + 1)) / DOWN))
 	for y: int in DOWN + 1:
 		for x: int in ACROSS + 1:
 			var uv := Vector2(float(x) / ACROSS, float(y) / DOWN)
@@ -239,9 +259,9 @@ func drawn_points() -> PackedVector3Array:
 			var low: Vector3 = _cloth_at(uv + Vector2(0, GAP)) - _cloth_at(uv - Vector2(0, GAP))
 			p += right.cross(low).normalized() * _folds(uv) * 0.019
 			p = inside * p
-			var rods: PackedInt32Array = body.rods_for(uv.x, uv.y)
+			var rods: PackedInt32Array = _drawn_rods[y * (ACROSS + 1) + x]
 			for turn: int in 6:
-				p = body.push_out(p, rods, gap + loose_lying * body.tilted)
+				p = body.push_out(p, rods, gap + loose_lying * _room)
 				p.y = maxf(p.y, floor_height + LIFT)
 			result.append(p)
 	return result
@@ -273,13 +293,11 @@ static func draw_top(look: FigureLook) -> BodySketch:
 	for i: int in 17:
 		var a: float = TAU * i / 16.0 + 2.2
 		points.append(Vector3(sin(a) * 0.092, 1.497 + cos(a) * 0.022 - 0.010 * maxf(-cos(a), 0.0), cos(a) * 0.090 + 0.014))
-		radii.append(0.023 + 0.003 * sin(a * 3.0) + 0.007 * maxf(cos(a), 0.0))
-	sketch.creases = func(p: Vector3, a: float, _t: float) -> float: return 0.0030 * sin(atan2(p.x, p.z) * 11.0 + a * 2.0) + 0.0015 * sin(atan2(p.x, p.z) * 23.0 - a)
+		radii.append(0.025 + 0.007 * maxf(cos(a), 0.0))
 	# The cape of a hood lies over the neck; then only the brooch shows.
 	var hooded: bool = look.headwear == FigureLook.Headwear.HOOD
 	if not hooded:
 		sketch.rope(points, radii, 14, BodySketch.Stuff.CLOTH, wool, 0.9, 3)
-	sketch.creases = func(p: Vector3, a: float, _t: float) -> float: return 0.0045 * sin(a * 5.0 + p.y * 45.0) + 0.0025 * sin(a * 9.0 - p.y * 80.0)
 	sketch.loft([
 		BodySketch.ring(1.205, 0.014, 0.010, 0.014, wool * 0.95, 0.0, -0.010, 0.196),
 		BodySketch.ring(1.250, 0.052, 0.022, 0.026, wool, 0.0, -0.008, 0.196),
@@ -289,8 +307,6 @@ static func draw_top(look: FigureLook) -> BodySketch:
 		BodySketch.ring(1.498, 0.108, 0.046, 0.040, wool * 1.1, 0.0, 0.0, 0.090),
 		BodySketch.ring(1.500, 0.092, 0.030, 0.026, wool * 0.7, 0.0, 0.0, 0.086),
 		BodySketch.ring(1.450, 0.078, 0.020, 0.016, look.lining_color * 0.35, 0.0, 0.0, 0.104)], 36, BodySketch.Stuff.CLOTH, false, 2)
-	sketch.creases = Callable()
 	var out := Vector3(0.0, -0.022, -0.026) if hooded else Vector3.ZERO
-	sketch.ball(Vector3(0.062, 1.474, -0.086) + out, Vector3(0.017, 0.017, 0.008), 16, BodySketch.Stuff.METAL, FigureGear.BRASS * 1.2)
-	sketch.ball(Vector3(0.063, 1.474, -0.093) + out, Vector3(0.008, 0.008, 0.005), 10, BodySketch.Stuff.METAL, Color(0.30, 0.02, 0.02))
+	sketch.ball(Vector3(0.062, 1.474, -0.086) + out, Vector3(0.027, 0.027, 0.010), 16, BodySketch.Stuff.METAL, FigureGear.BRASS * 1.2)
 	return sketch

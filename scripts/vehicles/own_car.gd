@@ -43,7 +43,7 @@ func _ready() -> void:
 
 
 func adopt(other: Car) -> void:
-	is_next = true
+	OwnCraft.choose(_player, self)
 	if other == car:
 		return
 	stop()

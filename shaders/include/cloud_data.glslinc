@@ -1,0 +1,57 @@
+// What clouds.gd tells the compute shaders of the clouds in every picture. The order is the one
+// of CloudEffect._values() and of Clouds.LOOK.
+layout(set = 0, binding = 0, std140) uniform Data {
+	mat4 to_view;          // from the picture to a direction before the camera
+	mat4 to_world;         // turns that direction into the world
+	mat4 before;           // from a place seen from the old camera to the old picture
+	vec3 eye;              // km: place among the clouds, height above the sea
+	float beat;            // number of the picture
+	vec3 moved;            // km that the camera went among the clouds since the last picture
+	float has_past;
+	vec2 small_size;       // pixels of the clouds
+	vec2 full_size;        // pixels of the picture
+	vec2 turn;             // which pixel of each block of 2 x 2 is looked at in this picture
+	vec2 drift;            // km that the wind has carried the clouds
+	vec4 floor_frame;
+	vec3 sun_dir;
+	float night;
+	vec3 moon_dir;
+	float sky_pastel;
+	vec3 sky_zenith;
+	float sky_pastel_light;
+	vec3 sky_horizon;
+	float share;           // 0 = no clouds at all
+	vec3 glow_color;
+	float heap_cover;
+	vec3 cloud_light;      // side towards the sun
+	float layered;
+	vec3 cloud_shadow;     // belly
+	float closed;          // the closed cover of grey days
+	vec3 cover_light;      // its thin places
+	float scraps;
+	vec3 cover_dark;       // its heavy places
+	float clearing;        // km around the eye where no cloud comes in
+	vec3 ground_light;     // what the sunny land throws up at the bellies: green from meadows, white from snow
+	float unused;
+	vec2 sky_fire;
+	float steps;
+	float stride;          // length of the steps, 1 = usual
+};
+
+const int BLOCK = 2;       // one ray for so many pixels of the clouds each way; also in cloud_effect.gd
+const float FAR = 1000.0;  // km, stands for the open sky
+
+// The projection of the engine fits its depth buffer as it is: y downwards, 1 = near, 0 = far.
+vec3 seen_at(vec2 uv, float depth) {
+	vec4 seen = to_view * vec4(uv * 2.0 - 1.0, depth, 1.0);
+	return seen.xyz / seen.w;
+}
+
+vec3 ray_of(vec2 uv) {
+	return normalize(mat3(to_world) * seen_at(uv, 0.5));
+}
+
+// Kilometres along the ray to whatever stands there.
+float way_to(float depth, vec2 uv) {
+	return depth <= 0.0000001 ? FAR : length(seen_at(uv, depth)) * 0.001;
+}

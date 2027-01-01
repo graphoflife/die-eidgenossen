@@ -14,7 +14,7 @@
 [ext_resource type="Script" path="res://scripts/world/rocks.gd" id="12"]
 [ext_resource type="Script" path="res://scripts/world/flowers.gd" id="13"]
 [ext_resource type="Script" path="res://scripts/world/small_life.gd" id="14"]
-[ext_resource type="Script" path="res://scripts/play/downhill/downhill_place.gd" id="18"]
+[ext_resource type="Script" path="res://scripts/play/downhill/lauberhorn_place.gd" id="18"]
 [ext_resource type="Script" path="res://scripts/play/downhill/downhill_run.gd" id="19"]
 
 [node name="Lauberhorn2026" type="Node3D"]
@@ -31,7 +31,7 @@ script = ExtResource("3")
 [node name="Forest" type="Node3D" parent="World"]
 script = ExtResource("4")
 outer_spacing = 15.0
-tiny_distance = 150.0
+tiny_distance = 110.0
 simple_shadow_distance = 70.0
 shadow_reach = 190.0
 orchard_share = 0.0

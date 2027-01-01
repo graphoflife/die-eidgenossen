@@ -112,7 +112,13 @@ func _climb(what: String, next: String, from: Array[Vector2], to: Array[Vector2]
 			Input.action_press(&"use")
 			await _wait(0.05)
 			Input.action_release(&"use")
-			await _wait(3.5)
+			await _wait(3.0)
+			# The hands hold the edge now: one more press climbs over it.
+			if not _player.is_on_floor():
+				Input.action_press(&"jump")
+				await _wait(0.05)
+				Input.action_release(&"jump")
+				await _wait(1.8)
 			var up: float = _player.global_position.y - goal.y
 			if up > -0.3 and _player.is_on_floor():
 				good += 1

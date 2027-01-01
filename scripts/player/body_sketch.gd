@@ -4,8 +4,14 @@ extends RefCounted
 ## for things; this one is for bodies, clothes and gear. Holds only data, so
 ## several people can be drawn at the same time in threads.
 
-## What a surface is made of; shaders/figure.gdshader reads it from UV2.x.
-enum Stuff {CLOTH, LEATHER, SKIN, HAIR, EYE, METAL, SLASHED, WICKER, LINEN, FUR, HAND, FELT, KNIT}
+## What a surface is made of; shaders/figure.gdshader reads it from UV2.x. The numbers also stand in
+## the prepared heads of assets/people, so none may move.
+enum Stuff {CLOTH, LEATHER, SKIN, HAIR, EYE, METAL, UNUSED, WICKER, LINEN, FUR, HAND, FELT, KNIT}
+
+## No shape has fewer sides than this: buttons and knobs stay round.
+const LEAST_SIDES: int = 10
+## A piece shorter than this share of the ones beside it is an edge, not a curve.
+const EDGE: float = 0.25
 
 
 ## One cross-section of a round shape.
@@ -38,6 +44,8 @@ var fold_start: float = 0.0
 var boxy: float = 2.0
 ## Share of the usual number of sides and rows; townspeople need fewer.
 var detail: float = 1.0
+## Moves points of trunk and sleeves onto one soft surface, or null.
+var melt: FigureMelt
 ## Creases: func(point, angle, share of the way) -> metres outwards.
 var creases := Callable()
 
@@ -56,7 +64,7 @@ static func ring(y: float, wide: float, front: float, back: float, color: Color,
 
 
 func sides(wanted: int) -> int:
-	return maxi(int(round(wanted * detail)), 6)
+	return maxi(int(round(wanted * detail)), LEAST_SIDES)
 
 
 ## Rows between two given ones, so that the outline runs in curves.
@@ -68,6 +76,9 @@ func _smooth(rings: Array[Ring], between: int) -> Array[Ring]:
 		var c: Ring = rings[i + 1]
 		var d: Ring = rings[mini(i + 2, rings.size() - 1)]
 		result.append(b)
+		# Two rings close together are an edge on purpose; a curve through them would fold back and show as a ridge.
+		if b.at.distance_to(c.at) < EDGE * maxf(a.at.distance_to(b.at), c.at.distance_to(d.at)):
+			continue
 		for k: int in range(1, between):
 			var t: float = float(k) / between
 			result.append(Ring.new(b.at.cubic_interpolate(c.at, a.at, d.at, t), maxf(cubic_interpolate(b.wide, c.wide, a.wide, d.wide, t), 0.0002),
@@ -129,18 +140,6 @@ func loft(rings: Array[Ring], around: int, stuff: int, capped: bool = false, bet
 	surface(rows, tints, stuff, true)
 
 
-## Where cloth gathers in small folds, 0-1: elbow, wrist, knee, ankle, waist, armpit.
-func _wrinkled(p: Vector3) -> float:
-	match part:
-		FigureRig.Part.ARM:
-			return clampf(exp(-pow((p.y - 1.150) / 0.085, 2.0)) + 0.8 * exp(-pow((p.y - 0.945) / 0.045, 2.0)) + 0.15, 0.0, 1.0)
-		FigureRig.Part.LEG:
-			return clampf(0.8 * exp(-pow((p.y - 0.480) / 0.070, 2.0)) + 0.8 * exp(-pow((p.y - 0.150) / 0.055, 2.0)) + 0.7 * smoothstep(0.76, 0.90, p.y), 0.0, 1.0)
-		FigureRig.Part.TORSO:
-			return clampf(0.9 * exp(-pow((p.y - 1.095) / 0.060, 2.0)) + 0.7 * exp(-pow((p.y - 1.340) / 0.080, 2.0)) * smoothstep(0.08, 0.15, absf(p.x)) + 0.12, 0.0, 1.0)
-	return 0.0
-
-
 ## Any grid of points: rows from bottom to top, points counter-clockwise seen from above.
 func surface(rows: Array[PackedVector3Array], tints: Array[PackedColorArray], stuff: int, closed: bool, uv_size := Vector2.ZERO) -> void:
 	var count: int = rows[0].size()
@@ -151,7 +150,6 @@ func surface(rows: Array[PackedVector3Array], tints: Array[PackedColorArray], st
 	for i: int in count - 1:
 		around += middle[i].distance_to(middle[i + 1])
 	var along: float = 0.0
-	var woven: bool = stuff in [Stuff.CLOTH, Stuff.LINEN, Stuff.SLASHED]
 	for y: int in height:
 		var row: PackedVector3Array = rows[y]
 		var below: PackedVector3Array = rows[maxi(y - 1, 0)]
@@ -168,12 +166,17 @@ func surface(rows: Array[PackedVector3Array], tints: Array[PackedColorArray], st
 			var n: Vector3 = across.cross(above[i] - below[i])
 			if n.length_squared() < 0.000000000001:
 				n = row[i] - below[i] if y > 0 else row[i] - above[i]
-			_vertices.append(row[i])
-			_normals.append(n.normalized())
+			var p: Vector3 = row[i]
+			n = n.normalized()
+			if melt != null and (part == FigureRig.Part.TORSO or part == FigureRig.Part.ARM):
+				p = melt.point(p, n, part == FigureRig.Part.ARM)
+				n = melt.normal
+			_vertices.append(p)
+			_normals.append(n)
 			_colors.append(tints[y][i])
-			_uvs.append(Vector2(around * i / (count - 1), along) if uv_size == Vector2.ZERO else Vector2(float(i) / (count - 1), float(y) / (height - 1)) * uv_size)
-			_stuffs.append(Vector2(stuff, 1.0 + (_wrinkled(row[i]) if woven else 0.0)))
-			FigureRig.hold(part, row[i], _bones, _weights)
+			_uvs.append(Vector2(around * float(i) / (count - 1), along) if uv_size == Vector2.ZERO else Vector2(float(i) / (count - 1), float(y) / (height - 1)) * uv_size)
+			_stuffs.append(Vector2(stuff, 1.0))
+			FigureRig.hold(part, p, _bones, _weights)
 	for y: int in height - 1:
 		for i: int in count - 1:
 			var a: int = base + y * count + i
@@ -192,6 +195,16 @@ func rope(path: Array[Vector3], radii: Array[float], around: int, stuff: int, co
 	loft(rings, around, stuff, true, between)
 
 
+## Flat strap along a path; outs: the way off the body at every point, so that it never turns over.
+func strap(path: Array[Vector3], outs: Array[Vector3], half: float, thick: float, stuff: int, color: Color) -> void:
+	var rings: Array[Ring] = []
+	for i: int in path.size():
+		var way: Vector3 = (path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]).normalized()
+		var x: Vector3 = way.cross(outs[i]).normalized()
+		rings.append(Ring.new(path[i], half, thick, thick, color, 0.0, Basis(x, way, x.cross(way))))
+	loft(rings, 10, stuff, true)
+
+
 func ball(at: Vector3, size: Vector3, around: int, stuff: int, color: Color) -> void:
 	var rings: Array[Ring] = []
 	var rows: int = maxi(sides(around) >> 1, 3)
@@ -202,29 +215,28 @@ func ball(at: Vector3, size: Vector3, around: int, stuff: int, color: Color) -> 
 	loft(rings, around, stuff)
 
 
-## Adds a finished hand from assets/people. mirror: made for the right side,
-## wanted on the left.
-func hand(shape: Dictionary, color: Color, mirror: bool, at := Transform3D.IDENTITY) -> void:
-	var base: int = _vertices.size()
-	var from: PackedVector3Array = shape.points
-	var normals: PackedVector3Array = shape.normals
-	var holds: PackedFloat32Array = shape.holds
-	var flip := Vector3(-1, 1, 1) if mirror else Vector3.ONE
-	var bone: int = FigureRig.HAND_L if mirror else FigureRig.HAND_R
-	for i: int in from.size():
-		_vertices.append((at * from[i]) * flip)
-		_normals.append((at.basis * normals[i]) * flip)
-		_colors.append(color)
-		_stuffs.append(Vector2(Stuff.HAND, 1.0))
-		for k: int in 4:
-			_bones.append(bone + k)
-			_weights.append(holds[i * 4 + k])
-	_uvs.append_array(shape.uvs)
-	var order: PackedInt32Array = shape.order
-	for i: int in range(0, order.size(), 3):
-		_indices.append(base + order[i])
-		_indices.append(base + order[i + (2 if mirror else 1)])
-		_indices.append(base + order[i + (1 if mirror else 2)])
+## Bare skin round the neck catches the light like the neck itself: no line where shoulders and throat
+## meet the head. Its normals turn level between these distances from the middle of the neck, metres.
+func soften_neck() -> void:
+	const NEAR := Vector2(0.058, 0.105)
+	const LOWEST: float = 1.425
+	for i: int in _vertices.size():
+		var p: Vector3 = _vertices[i]
+		if p.y > LOWEST and int(_stuffs[i].x) == Stuff.SKIN:
+			var out := Vector3(p.x, 0.0, p.z - 0.012)
+			_normals[i] = _normals[i].lerp(out.normalized(), smoothstep(NEAR.y, NEAR.x, out.length())).normalized()
+
+
+## Everything drawn since corner `first` gets thinner round a leg, from `hem` upwards: the bent knee stays under the cloth.
+func slim_leg(first: int, side: float, hem: float) -> void:
+	const LEFT_OVER: float = 0.62
+	const WITHIN: float = 0.035
+	const BACK: float = 0.024
+	for i: int in range(first, _vertices.size()):
+		var p: Vector3 = _vertices[i]
+		var middle := Vector3(side * 0.092, p.y, 0.0)
+		var covered: float = smoothstep(hem - 0.040, hem + WITHIN, p.y)
+		_vertices[i] = middle + (p - middle) * lerpf(1.0, LEFT_OVER, covered) + Vector3.BACK * BACK * covered
 
 
 func triangles() -> int:

@@ -17,8 +17,7 @@ extends Node
 @export var dry_seconds: float = 300.0
 @export var fire_dry_seconds: float = 40.0
 @export_group("Stamina")
-## Running, climbing and swimming never tire. Only the short breath of fights,
-## wrestling and rolls is still spent, and it comes back quickly.
+## Nothing tires the player: no running, no fight, no work. The user, 26 December 2026.
 @export var endless_stamina: bool = true
 ## Seconds of running on level ground until exhausted, warm and rested.
 @export var run_seconds: float = 55.0
@@ -26,6 +25,8 @@ extends Node
 ## Stamina that remains reachable when frozen through.
 @export var frozen_stamina: float = 0.3
 @export var frozen_speed: float = 0.6
+## Does the cold make slow? One sees it on the body and in the breath either way.
+@export var cold_slows: bool = false
 
 var warmth: float = 1.0
 var dampness: float = 0.0
@@ -67,11 +68,14 @@ func _physics_process(delta: float) -> void:
 
 ## How much slower the body moves, 1 = normal.
 func speed_factor() -> float:
-	return lerpf(frozen_speed, 1.0, smoothstep(0.0, 0.45, warmth)) * (0.85 if exhausted else 1.0)
+	var by_cold: float = lerpf(frozen_speed, 1.0, smoothstep(0.0, 0.45, warmth)) if cold_slows else 1.0
+	return by_cold * (0.85 if exhausted else 1.0)
 
 
 ## A roll or a pull-up costs strength at once.
 func spend(amount: float) -> void:
+	if endless_stamina:
+		return
 	stamina = maxf(stamina - amount, 0.0)
 
 
@@ -85,7 +89,7 @@ func strain() -> float:
 
 
 func most_stamina() -> float:
-	return lerpf(frozen_stamina, 1.0, warmth)
+	return 1.0 if endless_stamina else lerpf(frozen_stamina, 1.0, warmth)
 
 
 func _swims() -> bool:

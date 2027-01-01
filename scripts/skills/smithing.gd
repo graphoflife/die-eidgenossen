@@ -50,9 +50,14 @@ var _steam: CPUParticles3D
 var _warned: float = 0.0
 
 
+func sounds() -> Array[StringName]:
+	return [&"rain_roof", &"tools/anvil", &"tools/bellows", &"tools/iron"]
+
+
 func _begin() -> void:
 	_hammer = Tools.hammer()
 	_tongs = Tools.tongs()
+	motion.grip_thick = [maxf(FigureFist.measure(_tongs, 0.0), 0.012), maxf(FigureFist.measure(_hammer, 0.0), 0.012)]
 	for tool: Node3D in [_hammer, _tongs]:
 		tool.top_level = true
 		add_child(tool)
@@ -97,7 +102,7 @@ func _work(delta: float) -> void:
 func _at_fire(delta: float) -> void:
 	_bellows = lerpf(_bellows, 1.0 if held() else 0.0, 1.0 - exp(-4.0 * delta))
 	if pressed():
-		sound(&"breath_out", place.fire.origin, 6.0, 0.55)
+		sound(&"tools/bellows", place.fire.origin, -2.0)
 	heat += delta * (heat_per_second + bellows_per_second * _bellows) * smoothstep(1420.0, 900.0, heat)
 	place.blow(_bellows)
 	if heat > burns_at:
@@ -118,7 +123,7 @@ func _at_anvil(delta: float) -> void:
 	if Input.is_action_just_pressed(&"aim"):
 		_turned = not _turned
 		_same_side = 0
-		sound(&"gear", place.anvil.origin, -8.0, 1.4)
+		sound(&"tools/iron", place.anvil.origin, -12.0, 1.2)
 	if pressed() and _swing > 0.26:
 		_blow()
 	var finished_shape: bool = shape_done >= 1.0
@@ -154,7 +159,7 @@ func _blow() -> void:
 func _strike_sound(warmth: float) -> void:
 	if not is_inside_tree():
 		return
-	sound(&"anvil", place.anvil.origin, 0.0, lerpf(1.12, 0.94, warmth))
+	sound(&"tools/anvil", place.anvil.origin, 0.0, lerpf(1.12, 0.94, warmth))
 	_sparks.global_position = _iron_place.origin
 	_sparks.restart()
 	_sparks.emitting = warmth > 0.4
@@ -242,7 +247,7 @@ static func _knife(done: float, crooked: float) -> ArrayMesh:
 
 
 func _pose(_delta: float) -> void:
-	var inside: Transform3D = figure.global_transform.affine_inverse()
+	var inside: Transform3D = Smooth.seen(figure).affine_inverse()
 	var iron: Transform3D = inside * _iron_place
 	# Tongs hold the tang.
 	var grip: Vector3 = iron * Vector3(0, -0.52, 0)
@@ -253,7 +258,7 @@ func _pose(_delta: float) -> void:
 	var up: float = 1.0
 	if spot == Spot.ANVIL:
 		up = smoothstep(0.10, 0.0, _swing) if _swing < 0.10 else smoothstep(0.12, 0.42, _swing)
-	var hand: Vector3 = strike + Vector3(0.10, lerpf(0.06, 0.44, up), 0.30 - 0.05 * up)
+	var hand: Vector3 = strike + Vector3(0.10, lerpf(Tools.HAMMER_FACE + Tools.HOT_IRON, 0.44, up), 0.30 - 0.05 * up)
 	var way: Vector3 = Vector3(-0.15, lerpf(-0.02, 0.92, up), lerpf(-1.0, -0.35, up))
 	if spot == Spot.FIRE:
 		var pump: float = 0.13 * sin(Time.get_ticks_msec() * 0.006) * _bellows
@@ -262,7 +267,7 @@ func _pose(_delta: float) -> void:
 	elif spot == Spot.TUB:
 		hand = Vector3(0.30, 0.90, -0.12)
 		way = Vector3(0.1, -0.7, -0.5)
-	var hammer: Transform3D = Skill.pointing(hand, way, Vector3.UP if absf(way.normalized().y) < 0.7 else Vector3.FORWARD)
+	var hammer: Transform3D = Skill.pointing(hand, way, Vector3.DOWN if absf(way.normalized().y) < 0.7 else Vector3.FORWARD)
 	_hammer.visible = spot != Spot.FIRE
 	_hammer.global_transform = out(hammer)
 	motion.grips = [tongs, hammer]

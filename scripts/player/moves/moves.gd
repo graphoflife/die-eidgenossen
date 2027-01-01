@@ -3,11 +3,19 @@ extends RefCounted
 ## Everything the player's body can do besides walking: roll, vault, climb,
 ## slide and swim. One at a time; player.gd asks before it walks.
 
+## Up an edge, for sounds: "caught" = the hands take it, "pulls" = the arms pull the body up,
+## "foot" = the first foot stands on it, "up" = done. `at` is the edge, for "up" the feet.
+signal edge(what: StringName, at: Vector3)
+
 enum Kind {NONE, ROLL, VAULT, CLIMB, SLIDE, SWIM, SPIN}
 
 ## Names of the poses, see FigureMotion.act.
 const POSES: Dictionary = {Kind.NONE: &"", Kind.ROLL: &"roll", Kind.VAULT: &"vault", Kind.CLIMB: &"climb", Kind.SLIDE: &"slide", Kind.SWIM: &"swim", Kind.SPIN: &""}
 const GROUND_REACH: float = 0.7
+## On level ground a slide ends after so many seconds, whatever pushes.
+const SLIDES_ON: float = 2.0
+## When in a climb each part comes, share of its time, see `edge`.
+const EDGE_BEATS: Array[Array] = [[0.12, &"caught"], [0.16, &"pulls"], [0.60, &"foot"]]
 
 var kind: Kind = Kind.NONE
 ## 0-1 for moves with an end, seconds for the others.
@@ -15,6 +23,11 @@ var time: float = 0.0
 ## Direction the body faces during the move, level.
 var ahead := Vector3.FORWARD
 var edge_height: float = 0.0
+## The climb begins with the hands on the edge already and the feet at the wall.
+var hangs: bool = false
+var _ends_with: float = 0.6
+## So many of EDGE_BEATS have been told.
+var _told: int = 0
 ## Side of a spin: 1 = to the left.
 var turned: float = 1.0
 
@@ -123,6 +136,20 @@ func try_ledge(direction: Vector3, highest: float, may_vault: bool) -> bool:
 	return true
 
 
+## The same climb for whoever hangs at an edge already: over it and onto `stand`.
+func climb_over(stand: Vector3, into: Vector3, height: float, ends_with: float = 0.6) -> void:
+	_begin(Kind.CLIMB, into, (0.42 + 0.33 * height) * _player.climb_time)
+	hangs = true
+	# The hands have it already, whoever hung there has told so.
+	_told = 1
+	_ends_with = ends_with
+	edge_height = height
+	_from = _player.global_position
+	_to = stand
+	_speed = 0.0
+	_player.velocity = Vector3.ZERO
+
+
 ## With a full hand everything takes longer.
 func slow_down(times: float) -> void:
 	_seconds *= times
@@ -142,8 +169,13 @@ func _pull_up(delta: float) -> void:
 	var at: Vector3 = _from.lerp(_to, forward)
 	at.y = _from.y + high
 	_player.global_position = at
+	while kind == Kind.CLIMB and _told < EDGE_BEATS.size() and time >= float(EDGE_BEATS[_told][0]):
+		_told += 1
+		edge.emit(EDGE_BEATS[_told - 1][1], _from + ahead * 0.42 + Vector3.UP * edge_height)
 	if time >= 1.0:
-		_player.velocity = ahead * (maxf(_speed * 0.85, 1.2) if kind == Kind.VAULT else 0.6)
+		if kind == Kind.CLIMB:
+			edge.emit(&"up", _to)
+		_player.velocity = ahead * (maxf(_speed * 0.85, 1.2) if kind == Kind.VAULT else _ends_with)
 		stop()
 
 
@@ -155,7 +187,11 @@ func steepness() -> float:
 	return acos(clampf(hit.normal.y, -1.0, 1.0)) if not hit.is_empty() else -1.0
 
 
+var _level_for: float = 0.0
+
+
 func slide() -> void:
+	_level_for = 0.0
 	_begin(Kind.SLIDE, ahead, 0.0)
 	_player.floor_max_angle = deg_to_rad(74.0)
 
@@ -170,8 +206,16 @@ func _slide(delta: float, wish: Vector3) -> void:
 	var down: Vector3 = (Vector3.DOWN - n * Vector3.DOWN.dot(n))
 	var pull: Vector3 = down * _player.gravity
 	var v: Vector3 = _player.velocity
-	v = v - n * v.dot(n)
+	# move_and_slide() leaves nothing of the way down on a floor. The level part is right: along the slope belongs so
+	# much down to it. Taking away what goes into the ground instead would cost a third of the speed at every step.
+	if _player.is_on_floor() and n.y > 0.1:
+		v.y = -(v.x * n.x + v.z * n.z) / n.y
+	else:
+		v = v - n * v.dot(n)
 	v += pull * delta
+	if not _player.is_on_floor():
+		# Over an edge or a hollow one falls: the slope below pulls only whoever touches it, and level land not at all.
+		v.y = minf(v.y, _player.velocity.y) - _player.gravity * delta
 	v = v.move_toward(Vector3.ZERO, _player.slide_friction * n.y * delta)
 	# Steering with the heels.
 	var side: Vector3 = down.normalized().cross(n)
@@ -183,7 +227,8 @@ func _slide(delta: float, wish: Vector3) -> void:
 	_player.velocity = v
 	_player.move_and_slide()
 	var slope: float = acos(clampf(n.y, -1.0, 1.0))
-	if slope < deg_to_rad(_player.slide_ends_deg) and v.length() < _player.run_speed * 0.8 or time > 0.4 and v.length() < 0.8:
+	_level_for = _level_for + delta if slope < deg_to_rad(_player.slide_ends_deg) else 0.0
+	if _level_for > SLIDES_ON or slope < deg_to_rad(_player.slide_ends_deg) and v.length() < _player.run_speed * 0.8 or time > 0.4 and v.length() < 0.8:
 		stop()
 
 
@@ -227,6 +272,9 @@ func _swim(delta: float, wish: Vector3) -> void:
 
 func _begin(what: Kind, direction: Vector3, seconds: float) -> void:
 	kind = what
+	hangs = false
+	_told = 0
+	_ends_with = 0.6
 	time = 0.0
 	ahead = Vector3(direction.x, 0.0, direction.z).normalized()
 	_seconds = seconds

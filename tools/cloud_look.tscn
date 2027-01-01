@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/cloud_look.gd" id="1"]
+
+[node name="CloudLook" type="Node"]
+script = ExtResource("1")
+folder = "res://.godot/clouds"
+prefix = "new_"
+hour = 12.5
+weather = &"fair"
+spots = Array[Dictionary]([{
+"name": "ground_noon", "at": Vector2(668500, 207500), "over": 45.0, "turn": 200.0, "pitch": 12.0
+}, {
+"name": "ground_dusk", "at": Vector2(668500, 207500), "over": 45.0, "turn": 270.0, "pitch": 12.0, "hour": 19.4, "fire": 1.0
+}, {
+"name": "rigi", "at": Vector2(679500, 212250), "height": 1810.0, "turn": 235.0, "pitch": -2.0
+}, {
+"name": "pilatus", "at": Vector2(661900, 203500), "height": 2140.0, "turn": 70.0, "pitch": -4.0
+}, {
+"name": "plane_inside", "at": Vector2(668500, 200500), "height": 2300.0, "turn": 170.0, "pitch": 0.0
+}, {
+"name": "plane_above", "at": Vector2(668500, 207500), "height": 3900.0, "turn": 170.0, "pitch": -14.0
+}])

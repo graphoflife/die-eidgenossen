@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/open_wood_cost.gd" id="1"]
+
+[node name="OpenWoodCost" type="Node"]
+script = ExtResource("1")
+scene = "res://scenes/open.tscn"
+tag = "open_wood"
+level = &"high"
+alone = false
+settle_seconds = 8.0
+rounds = 3
+looks = Array[Array]([["wood", Vector3(0, 1.7, 0), Vector3(-60, 2, -30), &"summer", 12.0, &"clear", 62.0]])
+cost_at = Array[String](["wood"])
+parts = Array[String](["Forest", "Grass", "Flowers", "SmallLife", "Rocks", "Terrain", "Hamlet", "FarTowns"])

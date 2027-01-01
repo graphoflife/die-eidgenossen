@@ -110,7 +110,7 @@ func _look_at_table() -> void:
 	add_child(egg)
 	egg.global_position = hen.global_position + hen.global_basis.z * 0.24
 	SkillSounds.play(self, &"life_hen", hen.global_position, 4.0, 1.15)
-	SkillSounds.play(self, &"life_flutter", hen.global_position, -4.0)
+	SkillSounds.play(self, &"life/wings_pigeon", hen.global_position, -5.0, 0.92)
 	Lines.say("hands_egg", 4.0)
 
 

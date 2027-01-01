@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bopejkt83vu52"
+path="res://.godot/imported/water_3_7.png-c4f80190e3a7bafe28760525b7d7a803.image"
+
+[deps]
+
+source_file="res://data/land/water/water_3_7.png"
+dest_files=["res://.godot/imported/water_3_7.png-c4f80190e3a7bafe28760525b7d7a803.image"]
+
+[params]
+

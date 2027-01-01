@@ -35,11 +35,9 @@ static func dress(kind: Kind, rng: RandomNumberGenerator) -> FigureLook:
 	# The child comes as girl or boy by chance.
 	while base == TownPeople.Kind.CHILD and look.woman != (kind == Kind.GIRL):
 		look = TownPeople.dress(base, rng)
-	look.trimmed = false
 	look.apron = false
 	look.cape = false
 	look.tall_boots = false
-	look.slashed_sleeves = false
 	look.carries = FigureLook.Carries.NOTHING
 	look.leather = Color(0.055, 0.030, 0.018)
 	look.headwear = FigureLook.Headwear.NONE
@@ -54,9 +52,8 @@ static func _woman(look: FigureLook, kind: Kind, rng: RandomNumberGenerator) -> 
 	look.garment = _garment("SUMMER_DRESS", FigureLook.Garment.TUNIC)
 	look.main_color = DRESSES[rng.randi() % DRESSES.size()] * rng.randf_range(0.85, 1.15)
 	look.second_color = Color(0.620, 0.600, 0.540)
-	look.trimmed = rng.randf() < 0.3
 	look.stoutness = rng.randf_range(0.94, 1.06)
-	look.hair_style = [&"tied", &"tail", &"curls"][rng.randi() % 3]
+	look.hair_style = [&"water_waves", &"bob", &"shoulder"][rng.randi() % 3]
 	look.hose_left = Color(0.440, 0.290, 0.200)
 	look.hose_right = look.hose_left
 	if kind == Kind.LADY and rng.randf() < 0.45:
@@ -73,7 +70,7 @@ static func _man(look: FigureLook, kind: Kind, rng: RandomNumberGenerator) -> vo
 	look.second_color = suit * 0.92
 	look.hose_left = suit * 0.95
 	look.beard = 0.0
-	look.hair_style = [&"short", &"parted"][rng.randi() % 2]
+	look.hair_style = [&"side_parting", &"quiff"][rng.randi() % 2]
 	look.hair_length = 0.03
 	match kind:
 		Kind.GENTLEMAN, Kind.ELDER:

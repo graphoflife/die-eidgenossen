@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/cloud_look.gd" id="1"]
+
+[node name="CloudLook" type="Node"]
+script = ExtResource("1")
+folder = "res://.godot/clouds"
+prefix = "base_"
+hour = 12.5
+weather = &"fair"
+settle_frames = 40
+spots = Array[Dictionary]([{
+"name": "below_noon", "at": Vector2(668500, 202500), "over": 45.0, "turn": 180.0, "pitch": 32.0
+}, {
+"name": "oeschinen", "at": Vector2(622000, 149800), "over": 60.0, "turn": 120.0, "pitch": 24.0, "hour": 13.0, "weather": &"clear"
+}, {
+"name": "side", "at": Vector2(668500, 206500), "height": 1960.0, "turn": 180.0, "pitch": 3.0
+}, {
+"name": "flying_below", "at": Vector2(668500, 202800), "height": 1700.0, "turn": 180.0, "pitch": 14.0
+}, {
+"name": "flying_on", "at": Vector2(668500, 202500), "height": 1700.0, "turn": 180.0, "pitch": 14.0
+}, {
+"name": "below_dusk", "at": Vector2(668500, 202500), "over": 45.0, "turn": 270.0, "pitch": 26.0, "hour": 19.3
+}, {
+"name": "layers", "at": Vector2(668500, 207500), "over": 45.0, "turn": 200.0, "pitch": 26.0, "weather": &"broken_layers"
+}, {
+"name": "rain", "at": Vector2(668500, 207500), "over": 45.0, "turn": 200.0, "pitch": 24.0, "weather": &"overcast"
+}, {
+"name": "night", "at": Vector2(668500, 202500), "over": 45.0, "turn": 180.0, "pitch": 28.0, "hour": 23.0
+}, {
+"name": "winter", "at": Vector2(668500, 202500), "over": 45.0, "turn": 180.0, "pitch": 28.0, "season": &"winter"
+}])

@@ -52,7 +52,7 @@ func _path_distance(at: Vector2) -> float:
 
 ## Far above the last trees. A few spruces hold out low in the south.
 func forest_at(x: float, z: float, height: float) -> float:
-	return smoothstep(1390.0, 1320.0, height + _forest.get_noise_2d(x, z) * 60.0) * smoothstep(12.0, 34.0, building_distance(x, z))
+	return melted(x, z, height, smoothstep(1390.0, 1320.0, height + _forest.get_noise_2d(x, z) * 60.0)) * smoothstep(12.0, 34.0, building_distance(x, z))
 
 
 func lone_tree_chance(x: float, z: float) -> float:

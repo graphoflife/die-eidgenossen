@@ -128,7 +128,7 @@ func _plant_group(kind: int, at: Vector2, rng: RandomNumberGenerator, into: Arra
 		return
 	for i: int in 1 + rng.randi() % (MATES[kind] + 1) + (MATES[kind] >> 1):
 		var p: Vector2 = at if i == 0 else at + Vector2(rng.randfn(), rng.randfn()) * 0.75
-		if (i == 0 or (_shape.is_free(p.x, p.y, 1.2) and not _shape.is_wet(p.x, p.y, wet_feet))) and not RockField.shared().stands_at(p.x, p.y, 0.05):
+		if (i == 0 or (_shape.is_free(p.x, p.y, 1.2) and not _shape.is_wet(p.x, p.y, wet_feet))) and not RockField.of(_shape).stands_at(p.x, p.y, 0.05):
 			_plant(kind, p, rng, into)
 
 
@@ -176,7 +176,7 @@ func _grow_on_dead_wood(from: Vector2, rng: RandomNumberGenerator, into: Array) 
 
 
 func _plant_beside(kind: int, at: Vector2, rng: RandomNumberGenerator, into: Array) -> void:
-	if _lives_at(kind, _shape.sea_height(_shape.height_at(at.x, at.y))) and _shape.is_free(at.x, at.y, 1.2) and not _shape.is_wet(at.x, at.y, 0.05) and not RockField.shared().stands_at(at.x, at.y):
+	if _lives_at(kind, _shape.sea_height(_shape.height_at(at.x, at.y))) and _shape.is_free(at.x, at.y, 1.2) and not _shape.is_wet(at.x, at.y, 0.05) and not RockField.of(_shape).stands_at(at.x, at.y):
 		_plant(kind, at, rng, into)
 
 
@@ -203,7 +203,7 @@ func _strew_leaves(from: Vector2, rng: RandomNumberGenerator, into: Array) -> vo
 
 ## How thick the crowns of broad-leaved trees are above this spot, 0-1.
 func _leaves_at(at: Vector2) -> float:
-	var pixel := Vector2i(((at / TerrainShape.SIZE + Vector2.ONE * 0.5) * _leaf_image.get_width()).floor())
+	var pixel := Vector2i(((at / (_shape.half * 2.0) + Vector2.ONE * 0.5) * _leaf_image.get_width()).floor())
 	return _leaf_image.get_pixelv(pixel.clampi(0, _leaf_image.get_width() - 1)).r
 
 

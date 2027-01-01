@@ -32,6 +32,16 @@ extends Node3D
 @export var run_field_of_view: float = 74.0
 ## The eye keeps so many metres above a water surface, unless somebody dives.
 @export var above_water: float = 0.30
+## Higher = the eye comes below the surface more quickly after somebody who dives.
+@export var dives_after: float = 7.0
+## Walls push the camera in quickly but softly, and let it out again slowly: seconds.
+@export var push_seconds: float = 0.13
+@export var let_out_seconds: float = 0.8
+## Who stands or walks, slower than this, metres per second, is not left behind a trunk: the eye goes round it, in so many seconds.
+@export var goes_round_below: float = 4.6
+@export var round_seconds: float = 0.65
+## While one walks it goes no further aside than this, metres: a wider swing is worse than a trunk that passes.
+@export var round_walking: float = 0.8
 @export_group("Breathing")
 ## Off: always the same distance.
 @export var breathes: bool = true
@@ -75,6 +85,10 @@ var aim: float = 0.0
 ## Added by drink and tired arms, radians.
 var sway := Vector2.ZERO
 var roll: float = 0.0
+## The same for whoever is drunk or ill; apart, because Influence sets it in every picture.
+var sway_roll: float = 0.0
+## So far the hand has turned the view, with mouse or stick, radians, always growing: whoever flies by the view asks it.
+var by_hand: float = 0.0
 ## Degrees added to the field of view, so that speed can be felt.
 var rush: float = 0.0
 ## Metres the camera looks lower, for a body that lies in the water or sits on a horse (negative).
@@ -117,6 +131,20 @@ var _width_goal: float = 0.0
 var _slope: float = 0.0
 var _run_share: float = 0.0
 var _still: float = 0.0
+var _goal_before := Vector3.INF
+## Physics step in which zero moved or other land came last.
+var _shifted_in: int = -10
+var _way: CameraWay
+## Metres of the arm that a wall takes away, and what is left of it.
+var _pushed: Vector2 = Vector2.ZERO  # with its speed, as the next ones
+var free_length: float = 0.0
+## The step aside that a wall beside the player takes away, and the one that goes round a trunk, with its speed.
+var _narrowed: Vector2 = Vector2.ZERO
+var _round: Vector2 = Vector2.ZERO
+var _round_goal: float = 0.0
+var _next_round: float = 0.0
+var _at_once: bool = true
+var _under_less: float = 0.0
 var _opened: float = 0.0
 var _way_turn: float = 0.0
 var _next_look: float = 0.0
@@ -133,7 +161,9 @@ func _ready() -> void:
 	yaw = _player.rotation.y
 	_player.rotation.y = 0.0
 	_arm.spring_length = distance
-	_arm.add_excluded_object(_player.get_rid())
+	# The arm only holds the camera; what is in its way is felt by CameraWay.
+	_arm.set_physics_process_internal(false)
+	_way = CameraWay.new(_player)
 	_query.exclude = [_player.get_rid()]
 	_camera.fov = field_of_view
 	global_position = _goal()
@@ -155,6 +185,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	_seconds += delta
 	idle += delta
+	if _player.other_way != null:
+		_player.other_way.turn_camera(delta)
 	var stick: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down")
 	_wide = lerpf(_wide, 1.0 if _is_now(_shown_left) else 0.0, 1.0 - exp(-4.0 * delta))
 	if stick != Vector2.ZERO and not _is_now(_led):
@@ -180,23 +212,72 @@ func _process(delta: float) -> void:
 	if frame != null:
 		aside = lerpf(aside, frame.aside, smoothstep(0.0, 1.0, _framed))
 		far = lerpf(far, frame.distance, smoothstep(0.0, 1.0, _framed))
-	_arm.position.x = aside
-	_arm.spring_length = far
+	_arm.position.x = _step_aside(aside, speed, far, delta)
 	var rises: float = sin(-_arm.rotation.x)
-	if ceiling < INF and rises > 0.05:
-		_arm.spring_length = clampf((ceiling - global_position.y) / rises, 1.1, _arm.spring_length)
-	_camera.rotation.z = roll
+	var under: float = clampf((ceiling - global_position.y) / rises, minf(1.1, far), far) if ceiling < INF and rises > 0.05 else far
+	# The eye dives softly after the body, not from one picture to the next.
+	_under_less = lerpf(_under_less, far - under, 1.0 - exp(-dives_after * delta))
+	_arm.spring_length = far - _under_less
+	_camera.rotation.z = roll + sway_roll
 	_quake *= exp(-5.0 * delta)
 	_camera.h_offset = _quake * 0.6 * sin(_seconds * 41.0)
 	_camera.v_offset = _quake * sin(_seconds * 53.0)
 	var goal: Vector3 = _goal()
-	var level: Vector3 = global_position.lerp(goal, 1.0 - exp(-follow_speed * delta))
-	global_position = Vector3(level.x, lerpf(global_position.y, goal.y, 1.0 - exp(-follow_height * delta)), level.z)
+	# Further than it can have gone in this picture: it was set down elsewhere. A jet does 6 metres in one.
+	if _goal_before == Vector3.INF or goal.distance_to(_goal_before) > 6.0 + _player.velocity.length() * delta * 2.0:
+		_goal_before = goal
+	if Engine.get_physics_frames() - _shifted_in <= 2:
+		# After a reset a body is drawn one step ahead and then stands still for one: no reason to swing after it.
+		global_position += goal - _goal_before
+	else:
+		var at: Vector3 = global_position
+		global_position = Vector3(Smooth.follow(at.x, _goal_before.x, goal.x, follow_speed, delta), Smooth.follow(at.y, _goal_before.y, goal.y, follow_height, delta),
+			Smooth.follow(at.z, _goal_before.z, goal.z, follow_speed, delta))
+	_goal_before = goal
 	if not dives and ceiling == INF:
 		_stay_dry()
+	_reach_back(delta)
 	# Pressed against a wall the camera would sit inside the head.
-	_body.visible = _arm.get_hit_length() > 0.8
+	_body.visible = free_length > 0.8 and not (_player.other_way != null and _player.other_way.hides_figure())
 	_camera.fov = lerpf(_camera.fov, lerpf(lerpf(field_of_view, run_field_of_view, wide), aim_field_of_view, _aiming) + rush - (frame.narrow * _framed if frame != null else 0.0), 1.0 - exp(-4.0 * delta))
+
+
+## Felt anew in every picture, not in the beat of the physics, or the camera would move in jerks.
+func _reach_back(delta: float) -> void:
+	var long: float = _arm.spring_length
+	var taken: float = long - _way.free_back(get_world_3d().direct_space_state, _arm.global_position, _arm.global_basis, long)
+	_pushed = Vector2(taken, 0.0) if _at_once else _spring(_pushed, taken, push_seconds if taken > _pushed.x else let_out_seconds, delta)
+	_at_once = false
+	free_length = clampf(long - _pushed.x, 0.05, long)
+	_camera.position = Vector3(0, 0, free_length)
+
+
+## Over the shoulder, but not into the wall beside it, and not behind a trunk that hides the player.
+func _step_aside(usual: float, speed: float, far: float, delta: float) -> float:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var calm: float = (1.0 - smoothstep(goes_round_below * 0.65, goes_round_below, speed)) * (1.0 - _aiming)
+	_next_round -= delta
+	if calm < 0.01 or frame != null or off_wall != 0.0:
+		_round_goal = 0.0
+	elif _next_round <= 0.0:
+		_next_round = 0.1
+		_round_goal = _way.round_thin(space, global_position, global_basis.x, _arm.global_basis.z, far, usual, usual + _round.x) - usual
+		if speed > 0.8 and absf(_round_goal) > round_walking:
+			_round_goal = 0.0
+	_round = _spring(_round, _round_goal * calm, round_seconds, delta)
+	var wanted: float = usual + _round.x
+	var lost: float = wanted - _way.free_aside(space, global_position, global_basis.x, wanted)
+	_narrowed = Vector2(lost, 0.0) if _at_once else _spring(_narrowed, lost, push_seconds if absf(lost) > absf(_narrowed.x) else let_out_seconds, delta)
+	return wanted - _narrowed.x
+
+
+## A spring that does not swing: it starts and ends softly, whatever the time between two pictures. now = place and speed.
+static func _spring(now: Vector2, goal: float, seconds: float, delta: float) -> Vector2:
+	var quick: float = 2.0 / seconds
+	var off: float = now.x - goal
+	var push: float = (now.y + quick * off) * delta
+	var fades: float = exp(-quick * delta)
+	return Vector2(goal + (off + push) * fades, (now.y - quick * push) * fades)
 
 
 ## Half a picture under water is ugly, and nobody asked for it: whoever stands
@@ -205,7 +286,7 @@ func _stay_dry() -> void:
 	var shape: TerrainShape = TerrainShape.shared()
 	var eye: Vector3 = _arm.global_transform * Vector3(0, 0, _arm.spring_length)
 	var level: float = -INF
-	for at: Vector3 in [_player.global_position, eye]:
+	for at: Vector3 in [Smooth.place(_player), eye]:
 		var here: float = shape.water_level_at(at.x, at.z)
 		if here > shape.height_at(at.x, at.z):
 			level = maxf(level, here)
@@ -224,7 +305,7 @@ func ignore(body: CollisionObject3D) -> void:
 	# A quest may begin before the camera stands.
 	if not is_node_ready():
 		await ready
-	_arm.add_excluded_object(body.get_rid())
+	_way.ignore(body.get_rid())
 
 
 ## Mouse and stick are needed for something else: the camera looks after itself
@@ -252,8 +333,24 @@ func show_left() -> void:
 
 ## Jump to the player at once, for teleports.
 func snap() -> void:
+	Smooth.jump(_player)
+	_goal_before = Vector3.INF
 	global_position = _goal()
 	_slope = 0.0
+	_at_once = true
+
+
+## Zero has moved, or the player was put a little aside: the camera comes along as if nothing had happened.
+func shift(by: Vector3) -> void:
+	_shifted_in = Engine.get_physics_frames()
+	global_position += by
+	if _goal_before != Vector3.INF:
+		_goal_before += by
+
+
+## Other land holds, and the player is drawn anew where they are, even if zero has not moved. shift() has done the rest.
+func land_changed(_by: Vector3) -> void:
+	_shifted_in = Engine.get_physics_frames()
 
 
 ## The picture is over; the camera goes back behind the player.
@@ -265,10 +362,11 @@ func end_frame() -> void:
 
 
 func _goal() -> Vector3:
-	return _player.global_position + Vector3.UP * (lerpf(pivot_height, sneak_height, _low) - _sinking - lower + stop_rise * _opened)
+	return Smooth.place(_player) + Vector3.UP * (lerpf(pivot_height, sneak_height, _low) - _sinking - lower + stop_rise * _opened)
 
 
 func _turn(amount: Vector2) -> void:
+	by_hand += amount.length()
 	hand_seen = true
 	idle = 0.0
 	yaw = wrapf(yaw + amount.x, -PI, PI)

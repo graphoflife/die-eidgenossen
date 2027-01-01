@@ -22,7 +22,10 @@ const TRUNK_GRID: float = 4.0
 const TRUNK_GAP: float = 0.75
 
 ## Standing trees, filled by forest.gd: square of 4 m -> their places.
-static var standing: Dictionary[Vector2i, PackedVector2Array] = {}
+## The last two lands are kept: the old place still stands while the next one is planted.
+static var _lands: Array[TerrainShape] = []
+static var _standing: Array[Dictionary] = []
+static var _lock := Mutex.new()
 
 
 class Site:
@@ -41,7 +44,28 @@ class Site:
 		return at + way * float(LENGTHS.get(kind, 0.0)) * size
 
 
-static func add_standing(at: Vector3) -> void:
+## The trees of this land, none yet. forest.gd fills it before anybody asks.
+static func begin(land: TerrainShape) -> Dictionary:
+	var trees: Dictionary[Vector2i, PackedVector2Array] = {}
+	_lock.lock()
+	_lands.append(land)
+	_standing.append(trees)
+	if _lands.size() > 2:
+		_lands.pop_front()
+		_standing.pop_front()
+	_lock.unlock()
+	return trees
+
+
+static func _trees_of(land: TerrainShape) -> Dictionary:
+	_lock.lock()
+	var at: int = _lands.rfind(land)
+	var trees: Dictionary = _standing[at] if at >= 0 else {}
+	_lock.unlock()
+	return trees
+
+
+static func add_standing(standing: Dictionary, at: Vector3) -> void:
 	var here := Vector2(at.x, at.z)
 	var key := Vector2i((here / TRUNK_GRID).floor())
 	var known: PackedVector2Array = standing.get(key, PackedVector2Array())
@@ -120,27 +144,28 @@ static func _try_shore(at: Vector2, shape: TerrainShape, rng: RandomNumberGenera
 
 static func _fits(tree: Site, shape: TerrainShape) -> bool:
 	var end: Vector2 = tree.end()
-	if absf(end.x) > TerrainShape.HALF - 3.0 or absf(end.y) > TerrainShape.HALF - 3.0:
+	if absf(end.x) > shape.half - 3.0 or absf(end.y) > shape.half - 3.0:
 		return false
 	var from: float = DrawnGround.near_height(shape, tree.at)
 	var to: float = DrawnGround.near_height(shape, end)
 	if absf(to - from) > tree.at.distance_to(end) * 0.55:
 		return false
+	var trees: Dictionary = _trees_of(shape)
 	for i: int in 9:
 		var t: float = i / 8.0
 		var p: Vector2 = tree.at.lerp(end, t)
 		# The ground must neither fall away below the trunk nor bury it.
 		var above: float = lerpf(from, to, t) - DrawnGround.near_height(shape, p)
-		if above > 0.16 or above < -0.30 or not _is_open(p, shape, 1.8) or _hits_trunk(p):
+		if above > 0.16 or above < -0.30 or not _is_open(p, shape, 1.8) or _hits_trunk(p, trees):
 			return false
 	return true
 
 
 static func _is_open(at: Vector2, shape: TerrainShape, margin: float) -> bool:
-	return maxf(absf(at.x), absf(at.y)) < TerrainShape.HALF - 2.0 and shape.is_free(at.x, at.y, margin) and not shape.is_wet(at.x, at.y, 0.08) and not RockField.shared().stands_at(at.x, at.y, 0.2)
+	return maxf(absf(at.x), absf(at.y)) < shape.half - 2.0 and shape.is_free(at.x, at.y, margin) and not shape.is_wet(at.x, at.y, 0.08) and not RockField.of(shape).stands_at(at.x, at.y, 0.2)
 
 
-static func _hits_trunk(at: Vector2) -> bool:
+static func _hits_trunk(at: Vector2, standing: Dictionary) -> bool:
 	var key := Vector2i((at / TRUNK_GRID).floor())
 	for z: int in range(-1, 2):
 		for x: int in range(-1, 2):

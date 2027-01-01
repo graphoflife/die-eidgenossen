@@ -76,7 +76,7 @@ static func _leafy_dome(sketch: PlantSketch, rng: RandomNumberGenerator, twigs: 
 		var out := Vector3(cos(angle) * away, sqrt(1.0 - away * away * 0.92), sin(angle) * away)
 		sketch.phase = rng.randf()
 		sketch.clump(Vector3(out.x * wide * 0.86, out.y * high * 0.80, out.z * wide * 0.86), (out + Vector3.UP * 0.3).normalized(),
-				Color(0.22 + 0.62 * out.y, rng.randf_range(0.88, 1.12), rng.randf(), 0.6), size * rng.randf_range(0.55, 0.80), Vector2.ZERO, 0.02, rng.randf())
+				Color(0.22 + 0.62 * out.y, rng.randf_range(0.88, 1.12), rng.randf(), 0.6), size * rng.randf_range(0.55, 0.80), Vector2.ZERO, 0.02, rng.randf(), PlantSketch.clump_parts.y)
 
 
 ## Leafy twigs, each a flat piece.
@@ -101,7 +101,7 @@ static func low_bush(twigs: int, wide: float, high: float, size: float, berries:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 60 + twigs
 	var sketch := PlantSketch.new()
-	if PlantStyle.painted():
+	if PlantStyle.trees_painted():
 		_leafy_dome(sketch, rng, twigs, wide, high, size)
 	else:
 		_sprays(sketch, rng, twigs, wide, high, size)

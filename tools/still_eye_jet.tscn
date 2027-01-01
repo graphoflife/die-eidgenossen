@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/walk_on_test.gd" id="1"]
+[ext_resource type="Script" path="res://tools/still_eye.gd" id="2"]
+
+[node name="StillEyeTest" type="Node"]
+script = ExtResource("1")
+region = &"open"
+season = &"summer"
+from = Vector2(668600, 212000)
+way = Vector2(0.1, -1)
+begins = 200.0
+ride = &"jet"
+metres = 14000.0
+pace = 250.0
+needs_changes = 0
+seconds_most = 90.0
+
+[node name="StillEye" type="Camera3D" parent="."]
+script = ExtResource("2")
+into = "res://.godot/still_eye/still_eye_jet"
+above = 5.0
+hold_seconds = 3.0

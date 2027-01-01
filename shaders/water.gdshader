@@ -7,30 +7,24 @@ render_mode cull_disabled, depth_draw_never, ambient_light_disabled;
 #include "include/sun_light.gdshaderinc"
 
 uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear;
+global uniform sampler2D cloud_veil : repeat_disable, filter_linear;   // clouds before this spot: how much, how far
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
 global uniform sampler2D mountain_heights : repeat_disable, filter_linear;
 global uniform float rain_amount;
 global uniform vec2 wind_vector;
 global uniform vec2 wind_travel;
 global uniform vec3 sky_ambient;
-global uniform vec2 air_density;  // haze and valley fog, per metre
 global uniform vec3 sun_dir;
 
 uniform float current_speed = 1.15;                          // m/s
-uniform vec3 absorb = vec3(0.62, 0.150, 0.185);              // light lost per metre
-uniform vec3 deep_color = vec3(0.006, 0.048, 0.072);         // light the water throws back
-uniform vec3 shallow_color = vec3(0.012, 0.125, 0.112);
 uniform vec3 crest_color = vec3(0.030, 0.230, 0.170);        // sun shining through a crest
 uniform vec3 foam_color = vec3(0.74, 0.79, 0.80);
 uniform float caustic_strength = 0.85;
-uniform float glitter = 0.8;
 // On the big map the water bends with the round earth, metres per square metre.
 uniform float earth_drop = 0.0;
 // The bed of far land is a tray FAR_TRAY metres deep. Between these distances from the middle
 // of the place the true bed ends; beyond, the colour is that of water growing ever deeper.
 uniform vec2 true_bed = vec2(1000000.0, 1000001.0);
-const float FAR_TRAY = 6.4;       // as TrueShape.FAR_BED
-const float FAR_DEEP = 16.0;      // as TrueShape.LAKE_DEPTH
 
 // White water behind stones, piles and mill wheels, in the river's UV.
 uniform sampler2D wake_tex : repeat_disable, filter_linear, hint_default_black;
@@ -42,6 +36,21 @@ uniform vec4 ripple_area = vec4(0.0);                        // middle x, z, siz
 #include "include/water_waves.gdshaderinc"
 #include "include/cloud_mirror.gdshaderinc"
 #include "include/season.gdshaderinc"
+#include "include/snow.gdshaderinc"
+
+// The heights of the whole country, as far_land.gdshader reads them. Without them only those around the place.
+uniform float knows_land = 0.0;
+uniform sampler2D middle_heights : repeat_disable, filter_linear;
+uniform sampler2D wide_heights : repeat_disable, filter_linear;
+uniform vec4 middle_frame = vec4(0.0, 0.0, 1.0, 1.0);
+uniform vec4 wide_frame = vec4(0.0, 0.0, 1.0, 1.0);
+const float middle_share = 1.0;
+#include "include/map_heights.gdshaderinc"
+
+float mirror_ground(vec2 xz) {
+	return knows_land > 0.5 ? map_height(xz) : textureLod(mountain_heights, xz / mountain_shadow_reach * 0.5 + 0.5, 0.0).r;
+}
+#include "include/water_look.gdshaderinc"
 #include "include/water_mirror.gdshaderinc"
 
 // Long waves under boats, see swell.gd: metres high, and seconds. 0 = none.
@@ -50,14 +59,6 @@ uniform float swell_seconds = 0.0;
 // Inside of a boat that must stay dry: x, z, sine and cosine of its turn; half width and length.
 uniform vec4 dry_hull = vec4(0.0);
 uniform vec2 dry_half = vec2(0.0);
-
-// Between these heights above the lake, and these metres per pixel, its waves
-// melt into one even surface.
-const vec2 EVEN_ABOVE = vec2(40.0, 160.0);
-const vec2 EVEN_PIXEL = vec2(0.12, 0.60);
-const float GLINT_PIXELS = 2.6;  // size of a spark
-const vec2 STEEP = vec2(0.22, 0.48);  // sine of the angle down to the water where sparks fade out
-const float GLOW_MOST = 1.6;     // the middle of the sun's path never gets brighter, or it burns out
 
 varying vec3 world_pos;
 varying float swell_here;
@@ -70,6 +71,7 @@ varying float glitter_width; // GGX alpha squared
 varying float foam_cover;
 varying float glints;        // sparks of far waves, 1 on average
 varying float seen_even;
+varying vec3 sunlit_land;    // mountains in the mirror, lit by the sun
 
 // Height and slope along x and z, for a height of one metre.
 vec3 swell_wave(vec2 p) {
@@ -103,27 +105,6 @@ float bed_caustics(vec2 p) {
 	return min(texture(mark_tex, a).r, texture(mark_tex, b).r) * 7.6;
 }
 
-// Wave tops that flash for a moment: one round spark per cell of the lake, two
-// or three pixels large at every distance, so they show no pattern.
-float far_glints(vec2 p, float covered) {
-	float level = log2(covered * GLINT_PIXELS);
-	float share = fract(level);
-	float sum = 0.0;
-	// Turned, every row pushed aside, every spark at its own place and some
-	// missing: or they would stand in rows and columns.
-	p = mat2(vec2(0.788, 0.616), vec2(-0.616, 0.788)) * p;
-	for (int i = 0; i < 2; i++) {
-		vec2 at = p / exp2(floor(level) + float(i));
-		at.x += fract(sin(mod(floor(at.y), 4096.0) * 91.345) * 47453.5453) * 7.0;
-		vec2 cell = mod(floor(at), 4096.0);
-		vec2 rnd = fract(sin(vec2(dot(cell, vec2(12.9898, 78.233)), dot(cell, vec2(39.346, 11.135)))) * 43758.5453);
-		float flash = max(sin(TIME * (0.9 + rnd.y * 0.9) + rnd.x * TAU), 0.0) * step(0.35, fract(rnd.x * 57.31 + rnd.y * 23.17));
-		vec2 off = fract(at) - 0.5 - (fract(rnd * 31.7) - 0.5) * 0.34;
-		sum += flash * flash * 22.0 * smoothstep(0.36, 0.04, length(off)) * (i == 0 ? 1.0 - share : share);
-	}
-	return sum;
-}
-
 void fragment() {
 	vec2 current = normalize(COLOR.rg * 2.0 - 1.0);
 	float lake = COLOR.b;
@@ -149,15 +130,16 @@ void fragment() {
 	Waves waves = Waves(vec2(0.0), 0.0, 0.0);
 	float ruffle = 0.0;
 	float even = 0.0;
-	float covered = 1.0;
+	float covered = away * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);  // metres in one pixel
 	if (lake > 0.01) {
-		// Metres of lake that one pixel covers, only seen from a hill or mountain.
+		// Single waves melt together only seen from a hill or mountain.
 		// Whoever stands at the shore or sits in a boat sees every wave as before.
-		covered = away * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
-		even = smoothstep(EVEN_ABOVE.x, EVEN_ABOVE.y, to_eye.y) * smoothstep(EVEN_PIXEL.x, EVEN_PIXEL.y, covered) * lake;
-		ruffle = ruffled(xz, wind_travel, even);
+		even = evened(to_eye.y, covered) * lake;
+		vec2 dx = dFdx(xz);
+		vec2 dy = dFdy(xz);
+		ruffle = ruffled(xz, dx, dy, wind_travel, even);
 		ruffle = mix(ruffle, mix(1.1, 0.65 + 0.55 * ruffle, even), smoothstep(5.0, 12.0, wind));
-		waves = lake_waves(xz, wind, ruffle, away, even);
+		waves = lake_waves(xz, dx, dy, wind, ruffle, away, even);
 	}
 	if (swell_here > 0.0) {
 		vec3 rise = swell_wave(xz) * swell_here;
@@ -216,27 +198,21 @@ void fragment() {
 	float bent_depth = path * max(eye.y, 0.02);
 	float in_tray = smoothstep(true_bed.x, true_bed.y, max(abs(xz.x), abs(xz.y))) * lake;
 	if (in_tray > 0.0 && bent_depth > 0.01) {
-		float full = bent_depth / FAR_TRAY;
-		float deeper = mix(1.0, clamp(bent_depth + full * full * full * (FAR_DEEP - FAR_TRAY), bent_depth, max(FAR_DEEP, bent_depth)) / bent_depth, in_tray);
+		float deeper = mix(1.0, tray_deeper(bent_depth), in_tray);
 		path *= deeper;
 		bent_depth *= deeper;
 	}
-	// Light goes down to the bed and comes back up to the eye.
-	vec3 through = exp(-absorb * min(path * 0.75 + bent_depth * 0.55, 40.0));
+	vec3 through = water_through(path, bent_depth);
 	vec3 bed = textureLod(screen_tex, bent_uv, 0.0).rgb * through;
-	vec3 body = mix(shallow_color, deep_color, 1.0 - exp(-bent_depth * 0.33)) * (1.0 - through);
+	vec3 body = water_body(bent_depth, through);
 
-	// Waves too small to see still turn the mirror away at a flat angle.
 	float facing = clamp(dot(n, eye), 0.0, 1.0);
-	float fresnel = 0.02 + 0.98 * pow(1.0 - facing, 5.0 * exp(-2.69 * spread)) / (1.0 + 22.7 * pow(spread, 1.5));
+	float fresnel = water_fresnel(facing, spread);
 
-	// Slopes that lean away from a flat eye are hidden behind the next wave.
-	vec3 calm = normalize(mix(vec3(0.0, 1.0, 0.0), n, mix(0.80, 0.45, smoothstep(0.35, 0.04, eye.y))));
-	vec3 ray = reflect(-eye, calm);
-	ray.y = max(ray.y, 0.012) + spread * 0.35 * (1.0 - eye.y);
-	ray = normalize(ray);
+	vec3 ray = mirrored_ray(eye, n, spread);
 	float blur = min(spread * 0.55 * abs(PROJECTION_MATRIX[1][1]) * 0.5, 0.10);
-	vec3 mirrored = mirror_image(world_pos, VERTEX, ray, SCREEN_UV, FRAGCOORD.xy, blur, fresnel, even * spread, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+	vec3 lit_land;
+	vec3 mirrored = mirror_image(world_pos, VERTEX, ray, SCREEN_UV, FRAGCOORD.xy, blur, fresnel, even * spread, spread, covered, lit_land, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
 
 	// Foam: at the edge, around stones, on rapids, on storm waves.
 	float t = TIME * current_speed;
@@ -278,12 +254,13 @@ void fragment() {
 	// Thin water at the shore laps up and down and lets the gravel through.
 	float lap = 0.018 * sin(TIME * 0.9 + (sin(xz.x * 0.31) + sin(xz.y * 0.37 + xz.x * 0.11)) * 1.7) + 0.018;
 	float cover = smoothstep(0.0, 0.055, depth - lap);
+	// The clouds are in the picture already; water behind them must not wipe them away.
+	vec2 clouded = textureLod(cloud_veil, SCREEN_UV, 0.0).rg;
+	cover *= 1.0 - clouded.r * step(clouded.g, length(VERTEX));
 
 	body = mix(body, vec3(0.075, 0.215, 0.205), milk);
 	bed *= 1.0 - milk;
-	vec3 glow = body * sky_ambient * 2.3 + crest_color * sky_ambient * max(waves.height, 0.0) * 0.25 * (1.0 - through.g);
-	// Under a rosy sky little green comes back out of the depth.
-	glow *= mix(vec3(1.0), vec3(0.95, 0.42, 0.56), sky_pastel);
+	vec3 glow = water_glow(body) + crest_color * sky_ambient * max(waves.height, 0.0) * 0.25 * (1.0 - through.g) * mix(vec3(1.0), vec3(0.95, 0.42, 0.56), sky_pastel);
 	vec3 water = mix(bed + glow, mirrored, fresnel);
 	water = mix(water, foam_color * sky_ambient * 1.05, foam);
 	EMISSION = mix(textureLod(screen_tex, SCREEN_UV, 0.0).rgb, water, cover);
@@ -298,14 +275,11 @@ void fragment() {
 		vec2 bed_xz = CAMERA_POSITION_WORLD.xz - eye.xz * (away + path) - sun_dir.xz * bent_depth * 0.6;
 		bed_glow = bed * (bed_caustics(bed_xz) - 0.75) * caustic_strength * clear_view * wet_part;
 	}
-	// Never narrower than the sun looks through the softest waves.
-	// From above gusts of all sizes lie in one pixel: the edge of the path frays out.
-	glitter_width = 0.0011 + 2.0 * waves.spread * (1.0 + 0.7 * even);
+	glitter_width = sun_path_width(waves.spread, even);
+	sunlit_land = lit_land * fresnel * (1.0 - foam) * cover;
 	foam_cover = foam * cover;
 	seen_even = even;
-	// Looking steeply down one sees them as single dots: there the even glow stays.
-	float flat_view = 1.0 - smoothstep(STEEP.x, STEEP.y, eye.y);
-	glints = even * flat_view > 0.0 ? mix(1.0, far_glints(xz, covered / sqrt(max(eye.y, 0.05))), even * flat_view) : 1.0;
+	glints = sparks(xz, covered, eye.y, even);
 	ALBEDO = vec3(1.0);
 	ROUGHNESS = 0.2;
 	SPECULAR = cover * (1.0 - foam);
@@ -327,18 +301,6 @@ void light() {
 	float strength = dot(incoming, vec3(0.333)) / PI;
 	DIFFUSE_LIGHT += bed_glow * strength * strength / (strength * strength + 1.0) * 1.15 * height;
 
-	vec3 halfway = normalize(VIEW + LIGHT);
-	float nh = clamp(dot(NORMAL, halfway), 0.0, 1.0);
-	float d = nh * nh * (glitter_width - 1.0) + 1.0;
-	float fresnel = 0.02 + 0.98 * pow(1.0 - clamp(dot(LIGHT, halfway), 0.0, 1.0), 5.0);
-	float seen = max(max(facing, 0.05) * max(dot(NORMAL, VIEW), 0.05), 0.02);
-	float shine = glitter_width / (PI * d * d) * fresnel * facing / (4.0 * seen);
-	if (seen_even > 0.0) {
-		// The middle glows, towards the edge the path breaks up into glints.
-		float middle = glitter_width / d;
-		float soft = GLOW_MOST * (1.0 - exp(-shine / GLOW_MOST));
-		float broken = smoothstep(0.04, 0.22, middle) * (1.0 - 0.75 * smoothstep(0.35, 0.95, middle));
-		shine = mix(shine, soft * mix(1.0, glints, broken), seen_even);
-	}
-	SPECULAR_LIGHT += incoming / PI * SPECULAR_AMOUNT * min(shine, 120.0) * glitter;
+	DIFFUSE_LIGHT += incoming * sunlit_land / PI;
+	SPECULAR_LIGHT += shine_color(incoming, height, seen_even) / PI * SPECULAR_AMOUNT * water_shine(NORMAL, VIEW, LIGHT, glitter_width, seen_even, glints);
 }

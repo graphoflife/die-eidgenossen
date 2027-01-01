@@ -17,6 +17,15 @@ var _seconds: float = 0.0
 
 func _init(ship: Nauen) -> void:
 	boat = ship
+	runs_smooth = true
+
+
+func goes_far() -> bool:
+	return true
+
+
+func carries() -> Array[Node3D]:
+	return [boat]
 
 
 func _begin() -> void:
@@ -54,11 +63,11 @@ func _advance(delta: float) -> void:
 	if Input.is_action_just_pressed(&"jump") or Input.is_action_just_pressed(&"use"):
 		boat.toggle_sail()
 	_stand(delta)
-	rig.set("extra_distance", lerpf(float(rig.get("extra_distance")), camera_far, 1.0 - exp(-1.6 * delta)))
-	rig.set("lower", lerpf(float(rig.get("lower")), -camera_high, 1.0 - exp(-1.6 * delta)))
+	ease_camera(delta, &"extra_distance", camera_far, 1.6)
+	ease_camera(delta, &"lower", -camera_high, 1.6)
 	lead_camera(delta, boat.global_rotation.y, -0.20, 0.35)
 	survival.effort = 0.15
-	if _seconds > 0.6 and (Input.is_action_just_pressed(&"interact") or Input.is_action_just_pressed(&"put_away")):
+	if _seconds > 0.6 and (Input.is_action_just_pressed(&"interact") and not Reading.takes(&"interact") or Input.is_action_just_pressed(&"put_away")):
 		_go_ashore()
 
 

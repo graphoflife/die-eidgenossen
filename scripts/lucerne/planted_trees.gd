@@ -4,8 +4,6 @@ extends Node3D
 ## churchyard, hedges. The same meshes, material and seasons as the forest
 ## (tree_kinds.gd), one MultiMesh for each kind in each part of the town.
 
-const DETAIL: float = 75.0
-const FAR: float = 700.0
 const CELL: float = 64.0
 ## Mesh of leaf_trees.gd, brightness, warmth, size, width.
 const KINDS: Dictionary = {
@@ -15,8 +13,6 @@ const KINDS: Dictionary = {
 
 var _places: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
-var _near: Array[MultiMeshInstance3D] = []
-var _far: Array[MultiMeshInstance3D] = []
 var _trunk := CylinderShape3D.new()
 
 
@@ -44,50 +40,47 @@ func add(kind: StringName, at: Vector3, size: float = 1.0) -> void:
 ## Call after all trees are added.
 func grow() -> void:
 	var material: ShaderMaterial = TreeKinds.material()
-	var hazel: ArrayMesh = LeafTrees.near("hazel")
 	var body := StaticBody3D.new()
 	add_child(body)
 	for key: Vector2i in _places:
 		var origin: Vector3 = TerrainShape.shared().on_ground((Vector2(key) + Vector2.ONE * 0.5) * CELL)
 		var bounds := AABB(Vector3(-CELL * 0.5, -2.0, -CELL * 0.5), Vector3(CELL, 4.0, CELL))
-		var near: Array[MultiMeshInstance3D] = []
-		var far: Array[MultiMeshInstance3D] = []
+		# Instance, shape, and do near and simple look the same.
+		var shapes: Array[Array] = []
+		var all: Array[Transform3D] = []
 		for mesh: String in _places[key]:
 			var bush: bool = mesh == "hazel"
 			var number: float = LeafTrees.KINDS[mesh].number
-			var far_group: String = "maple" if bush else String(TreeKinds.KINDS[mesh][0])
-			var far_size: Vector3 = LeafTrees.far_scale(mesh, far_group)
 			var shadow_size: Vector3 = LeafTrees.far_scale(mesh, "beech")
 			var places: Array[Transform3D] = []
-			var far_places: Array[Transform3D] = []
+			var tiny_places: Array[Transform3D] = []
 			var shadow_places: Array[Transform3D] = []
 			var customs: Array[Color] = []
 			for tree: Array in _places[key][mesh]:
 				var place: Transform3D = tree[0]
 				var values: Array = tree[1]
 				places.append(place)
-				far_places.append(place.scaled_local(far_size))
+				tiny_places.append(place.scaled_local(TreeKinds.tiny_scale(mesh)))
 				shadow_places.append(place.scaled_local(shadow_size))
 				customs.append(Color(_rng.randf_range(0.82, 1.18) * float(values[1]), _rng.randf_range(0.85, 1.12) * float(values[2]), _rng.randf(), number))
 				bounds = bounds.expand(place.origin - origin - Vector3.UP).expand(place.origin - origin + Vector3.UP * 13.0)
 				if not bush:
 					_add_trunk(body, place.origin)
-			near.append(Planting.make(hazel if bush else TreeKinds.near(mesh), places, customs, origin, material))
-			far.append(Planting.make(TreeKinds.far(far_group), far_places, customs, origin, material))
+			all.append_array(places)
+			var same: bool = TreeKinds.is_same_tree(mesh)
+			shapes.append([Planting.make(TreeKinds.near(mesh), places, customs, origin, material), TreeKinds.Shape.NEAR, same])
+			shapes.append([Planting.make(TreeKinds.far(TreeKinds.KINDS[mesh][0]), places, customs, origin, material), TreeKinds.Shape.SIMPLE, same])
+			shapes.append([Planting.make(TreeKinds.far(TreeKinds.tiny_group(mesh)), tiny_places, customs, origin, material), TreeKinds.Shape.TINY, same])
 			# As in forest.gd: one simple shape casts the shadow, near and far.
 			var shadow: MultiMeshInstance3D = Planting.make(TreeKinds.far("shade_beech"), shadow_places, customs, origin, material)
 			shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			_show(shadow, bounds)
-		for instance: MultiMeshInstance3D in near:
-			_near.append(instance)
-			_show(instance, bounds)
-		for instance: MultiMeshInstance3D in far:
-			instance.visibility_range_end = FAR
-			_far.append(instance)
-			_show(instance, bounds)
+		var spread: float = TreeKinds.spread_of(all, origin, bounds)
+		for one: Array in shapes:
+			_show(one[0], bounds)
+			TreeKinds.show_by_distance(one[0], one[1], one[2], spread)
 	_places.clear()
 	Ahead.listen(Quality.changed, _apply_quality)
-	_apply_quality()
 
 
 func _show(instance: MultiMeshInstance3D, bounds: AABB) -> void:
@@ -96,11 +89,8 @@ func _show(instance: MultiMeshInstance3D, bounds: AABB) -> void:
 
 
 func _apply_quality() -> void:
-	var border: float = minf(DETAIL, Quality.values.tree_detail)
-	for instance: MultiMeshInstance3D in _near:
-		instance.visibility_range_end = border
-	for instance: MultiMeshInstance3D in _far:
-		instance.visibility_range_begin = border
+	if is_inside_tree():
+		TreeKinds.apply_quality(get_tree())
 
 
 func _add_trunk(body: StaticBody3D, at: Vector3) -> void:

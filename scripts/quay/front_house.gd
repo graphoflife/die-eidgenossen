@@ -59,6 +59,9 @@ func _ready() -> void:
 		&"casino": _casino()
 		&"hotel": _plain_hotel()
 		_: _town_roof()
+	var body := StaticBody3D.new()
+	RoofSolid.add(body, _big, Transform3D.IDENTITY, global_transform)
+	add_child(body)
 	ModernParts.add_mesh(self, _big)
 	ModernParts.add_mesh(self, _fine, Vector3.ZERO, DETAIL_REACH, false)
 

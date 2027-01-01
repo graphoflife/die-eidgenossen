@@ -21,6 +21,7 @@ varying vec3 rest;
 varying vec3 rest_normal;
 varying float luck;
 varying float barred;
+#define SNOWY_SURFACE
 #include "include/surface_light.gdshaderinc"
 
 void vertex() {

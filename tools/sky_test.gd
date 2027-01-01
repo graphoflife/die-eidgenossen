@@ -27,9 +27,75 @@ func _ready() -> void:
 	_test_high_fog()
 	_test_hat(main)
 	_test_burning_sky()
+	_test_bright_nights(main)
+	_test_haze_comes_along(main)
 	await _test_blends()
 	print("sky test: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
+
+
+## Whoever flies far away from the middle of the land still has haze before the eyes.
+func _test_haze_comes_along(main: Node) -> void:
+	var eye := Camera3D.new()
+	main.add_child(eye)
+	var before: Camera3D = get_viewport().get_camera_3d()
+	eye.make_current()
+	eye.global_position = Vector3(19000.0, 1600.0, -24000.0)
+	var quad := main.find_children("FogQuad", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	quad.get_parent().call("_update")
+	_check("the haze comes along", quad.global_position.distance_to(eye.global_position) < 1.0, str(quad.global_position))
+	before.make_current()
+	eye.free()
+
+
+## The brighter dusk and night change nothing by day, and make no jump on the way through the evening.
+func _test_bright_nights(main: Node) -> void:
+	var sky: Node = main.find_children("*", "", true, false).filter(func(node: Node) -> bool: return "bright_nights" in node)[0]
+	var chosen: int = sky.get("bright_nights")
+	var night: Array[float] = []
+	for way: int in 3:
+		var other: int = 0
+		var largest: float = 0.0
+		var before: float = -1.0
+		var hours: float = 12.0
+		while hours < 23.0:
+			DayClock.set_hours(hours)
+			sky.set("bright_nights", 0)
+			sky.call("_update")
+			var usual: Array = _light(sky)
+			sky.set("bright_nights", way)
+			sky.call("_update")
+			var now: Array = _light(sky)
+			other += int(DayClock.sun_height() > 8.0 and now != usual)
+			var sum: float = now[0].get_luminance() * now[1] + now[2] * 0.3 + now[3] * 0.3
+			largest = maxf(largest, absf(sum - before) if before >= 0.0 else 0.0)
+			before = sum
+			hours += 0.05
+		night.append((_light(sky)[0] as Color).get_luminance())
+		_check("bright nights %d: the day stays as it was" % way, other == 0, "%d moments differ" % other)
+		_check("bright nights %d: the evening comes evenly" % way, largest < 0.12, "at most %.3f in three minutes" % largest)
+	DayClock.set_hours(DayClock.sunset() + 0.3)
+	sky.call("_update")
+	_check("the light after sunset costs no shadows", (sky.get_node(^"Sun") as DirectionalLight3D).visible and not (sky.get_node(^"Sun") as DirectionalLight3D).shadow_enabled, "")
+	sky.set("_outdoors", 0.0)
+	sky.call("_update")
+	var indoors: Array = _light(sky)
+	sky.set("bright_nights", 0)
+	sky.call("_update")
+	_check("in a room dusk stays as it was", indoors.slice(0, 5) == _light(sky).slice(0, 5), "%s" % [indoors])
+	sky.set("_outdoors", 1.0)
+	_check("each step is brighter at night", night[0] < night[1] and night[1] < night[2], "%s" % [night])
+	sky.set("bright_nights", chosen)
+	DayClock.set_hours(12.0)
+
+
+## Light from all sides and its strength, sun, moon, exposure, where the sun shines from.
+func _light(sky: Node) -> Array:
+	var sun: DirectionalLight3D = sky.get_node(^"Sun")
+	var moon: DirectionalLight3D = sky.get_node(^"Moon")
+	var air: Environment = (sky.get_node(^"WorldEnvironment") as WorldEnvironment).environment
+	return [air.ambient_light_color, air.ambient_light_energy, sun.light_energy if sun.visible else 0.0, moon.light_energy if moon.visible else 0.0,
+			air.tonemap_exposure, sun.light_color, sun.global_basis.z]
 
 
 func _test_tables() -> void:

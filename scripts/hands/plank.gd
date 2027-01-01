@@ -116,7 +116,7 @@ func work(_delta: float) -> void:
 			return
 	else:
 		_hide_shade()
-	if Input.is_action_just_pressed(&"use") or Input.is_action_just_pressed(&"aim"):
+	if Input.is_action_just_pressed(&"use") and not Reading.takes(&"use") or Input.is_action_just_pressed(&"aim"):
 		_learned()
 		hands.put_down(hand)
 

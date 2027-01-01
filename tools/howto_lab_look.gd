@@ -12,6 +12,8 @@ extends Node
 var _hall: LabHall
 var _player: Player
 var _eye := Camera3D.new()
+## So the hand turns the view, radians each second.
+var _view_turns := Vector2.ZERO
 var _from := Vector3.ZERO
 var _looks_at: float = 0.9
 
@@ -37,13 +39,15 @@ func _ready() -> void:
 		if node is CanvasLayer:
 			(node as CanvasLayer).hide.call_deferred())
 	await _wait(1.0)
-	for card: String in ["sliding", "driving", "driving_new", "boating", "dolphin", "acrobat", "wingsuit", "wingsuit_dive", "aeroplane", "aeroplane_b", "helicopter", "helicopter_b"]:
+	for card: String in ["sliding", "driving", "driving_new", "boating", "dolphin", "acrobat", "wingsuit", "wingsuit_dive", "aeroplane", "aeroplane_b", "helicopter", "helicopter_b", "jet", "jet_b"]:
 		if only.is_empty() or card in only:
 			await call("_" + card)
 	get_tree().quit()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _view_turns != Vector2.ZERO:
+		_player.get_node(^"CameraRig").call("_turn", _view_turns * delta)
 	if _from == Vector3.ZERO:
 		return
 	_eye.global_position = _player.global_position + _from
@@ -195,6 +199,42 @@ func _aeroplane_b() -> void:
 	await _wait(0.12)
 	await _series("aeroplane_b", 7.0)
 	_out_of(plane)
+
+
+## Flown by the mouse: the view goes to the left and up, and the jet after it.
+func _jet() -> void:
+	var jet: Jet = await _in_jet(&"easy", Vector3(-20, 45, -430), Vector3(9.0, 3.0, 17.0))
+	Input.action_press(&"run")
+	await _wait(0.3)
+	_view_turns = Vector2(1.5, 0.35)
+	await _wait(0.15)
+	await _series("jet", 7.0)
+	_view_turns = Vector2.ZERO
+	_out_of(jet)
+
+
+## A loop.
+func _jet_b() -> void:
+	var jet: Jet = await _in_jet(&"feeling", Vector3(0, 70, -300), Vector3(16.0, 4.0, 14.0))
+	jet.nose = -1.0
+	jet.trick(1.0)
+	await _series("jet_b", 3.0)
+	_out_of(jet)
+
+
+func _in_jet(version: StringName, at: Vector3, eye: Vector3) -> Jet:
+	_hall.go_to(&"jet")
+	_hall.choose(&"jet", version)
+	var lane: LabLane = _hall.lane(&"jet")
+	await _wait(2.0)
+	lane.call("start")
+	await _wait(0.8)
+	var jet: Jet = lane.get("jet")
+	jet.put_at(at + Vector3(lane.position.x, 0, 0), 0.0)
+	jet.flying = true
+	jet.pace = 90.0
+	_look(eye, 1.5)
+	return jet
 
 
 func _in_plane(version: StringName, at: Vector3, eye: Vector3) -> Aeroplane:

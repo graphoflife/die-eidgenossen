@@ -136,7 +136,7 @@ func take_hit(hit: Hit) -> StringName:
 	_shaken_way = direction
 	_shed(6 + int(22.0 * minf(worth, 1.0)))
 	if worth <= 0.0:
-		SkillSounds.play(self, &"land_wood", hit.at, -6.0, 1.2)
+		SkillSounds.play(self, &"arms/clack", hit.at, -6.0, 0.8)
 		return Hit.SILENT
 	health -= worth
 	_sound_of_blow(hit.at, worth)
@@ -147,7 +147,7 @@ func take_hit(hit: Hit) -> StringName:
 	if not is_sapling():
 		_notch(direction)
 	if health <= 1.0:
-		SkillSounds.play(self, &"creak", hit.at + Vector3.UP, 3.0, 0.65)
+		SkillSounds.play(self, &"tools/tree_creak", hit.at + Vector3.UP, 0.0, 1.1)
 	return Hit.SILENT
 
 
@@ -180,7 +180,7 @@ func _away_from(who: Node3D, otherwise: Vector3) -> Vector3:
 ## The deeper the cut, the deeper the tone.
 func _sound_of_blow(at: Vector3, worth: float) -> void:
 	var left: float = clampf(health / _full, 0.0, 1.0)
-	SkillSounds.play(self, &"chop", at, lerpf(-3.0, 5.0, minf(worth, 1.0)), lerpf(0.74, 1.0, left))
+	SkillSounds.play(self, &"tools/axe_wood", at, lerpf(-4.0, 3.0, minf(worth, 1.0)), lerpf(0.82, 1.0, left))
 
 
 func _chips(at: Vector3, back: Vector3, worth: float) -> void:
@@ -283,7 +283,7 @@ func _fall(direction: Vector3) -> void:
 		_hinge = _point(_split) + way * _thick(_split) * 0.8
 		_draw_ends()
 		_stand_stump()
-		SkillSounds.play(self, &"creak", _hinge, 13.0, 0.5)
+		SkillSounds.play(self, &"tools/tree_crack", _hinge, 9.0, 1.0)
 		SkillSounds.play(self, &"wind_leaves", _point(_top), 10.0, 1.3, 2.4)
 	_remember(0)
 	began_to_fall.emit(way)
@@ -320,7 +320,7 @@ func _tip(delta: float) -> void:
 	if is_sapling():
 		if _angle > 1.3:
 			_burst_leaves()
-			SkillSounds.play(self, &"land_leaves", _stand.origin, 5.0, 1.2)
+			SkillSounds.play(self, &"tools/leaves", _stand.origin, 2.0, 1.15)
 			_whole.hide()
 			state = State.GONE
 		return
@@ -357,10 +357,9 @@ func _crash() -> void:
 	var a: Vector3 = _point(_split)
 	var b: Vector3 = _point(_trunk.top())
 	var middle: Vector3 = a.lerp(b, 0.55)
-	SkillSounds.play(self, &"thunder_near", middle, 5.0, 1.7, 1.4)
-	SkillSounds.play(self, &"land_dirt", middle, 15.0, 0.45)
-	SkillSounds.play(self, &"land_wood", middle, 12.0, 0.5)
-	SkillSounds.play(self, &"land_leaves", b, 13.0, 0.6)
+	SkillSounds.play(self, &"tools/tree_lands", middle, 13.0, 0.9)
+	SkillSounds.play(self, &"tools/tree_crack", middle, 3.0, 0.85)
+	SkillSounds.play(self, &"tools/leaves", b, 8.0, 0.7)
 	_burst_leaves()
 	for i: int in 5:
 		var at: Vector3 = a.lerp(b, 0.1 + 0.2 * i)
@@ -444,8 +443,8 @@ func _hit_log(worth: float, direction: Vector3, at: Vector3) -> void:
 func _break_up(direction: Vector3) -> void:
 	var long: float = _point(_split).distance_to(_point(_top))
 	var count: int = clampi(roundi(long / PIECE_LONG), 2, MOST_PIECES)
-	SkillSounds.play(self, &"land_wood", _point(lerpf(_split, _top, 0.5)), 10.0, 0.7)
-	SkillSounds.play(self, &"chop", _point(lerpf(_split, _top, 0.3)), 5.0, 0.6)
+	SkillSounds.play(self, &"tools/log_lands", _point(lerpf(_split, _top, 0.5)), 6.0, 0.9)
+	SkillSounds.play(self, &"tools/tree_crack", _point(lerpf(_split, _top, 0.3)), 4.0, 1.15)
 	for i: int in count:
 		var a: Vector3 = _point(lerpf(_split, _top, float(i) / count))
 		var b: Vector3 = _point(lerpf(_split, _top, (i + 1.0) / count))

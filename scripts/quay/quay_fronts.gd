@@ -17,7 +17,7 @@ func _ready() -> void:
 	for front: Dictionary in QuayPlan.fronts():
 		var house := FrontHouse.new(front)
 		add_child(house)
-		BuildingParts.add_box(_body, house.position + house.basis * Vector3(0, house.high * 0.5, 0), Vector3(front.size.x, house.high + 6.0, front.size.y), house.basis)
+		BuildingParts.add_box(_body, house.position + house.basis * Vector3(0, house.high * 0.5 - 1.5, 0), Vector3(front.size.x, house.high + 3.0, front.size.y), house.basis)
 	_quiet_rows()
 
 
@@ -41,9 +41,11 @@ func _quiet_rows() -> void:
 		if at.length() < windows_within:
 			_quiet_windows(part, foot, turn, size, int(house.floors))
 		if not outside:
-			BuildingParts.add_box(_body, Vector3(at.x, ground + high * 0.5, at.y), Vector3(size.x, high + 3.0, size.y), turn)
+			BuildingParts.add_box(_body, Vector3(at.x, ground + high * 0.5 - 1.5, at.y), Vector3(size.x, high + 3.0, size.y), turn)
 	for key: Vector2i in cells:
 		var middle := (Vector2(key) + Vector2(0.5, 0.5)) * cell
+		if maxf(absf(middle.x), absf(middle.y)) < TerrainShape.HALF + cell:
+			RoofSolid.add(_body, cells[key], Transform3D(Basis.IDENTITY, Vector3(middle.x, 0, middle.y)), Transform3D.IDENTITY, false)
 		ModernParts.add_mesh(self, cells[key], Vector3(middle.x, 0, middle.y))
 
 

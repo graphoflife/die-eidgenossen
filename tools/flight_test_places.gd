@@ -199,7 +199,11 @@ func _look_around(id: String, stop: Dictionary, year: int, season: StringName) -
 	if shape is TrueShape and stop.kind != &"region" and stop.get("point", Vector2.INF) != Vector2.INF:
 		var off: float = (shape as TrueShape).to_swiss(at.x, at.z).distance_to(stop.point)
 		_check(off < TerrainShape.HALF * 1.5, "%s: near the goal (%.0f m)" % [id, off])
-	if stop.kind == &"card":
+	if stop.kind == &"card" and stop.card.get("scene", "") == "":
+		# A descent has no scene of its own to look at: one stands on the skis at the start.
+		var run := get_tree().get_first_node_in_group(&"downhill") as DownhillRun
+		_check(run != null and run.skis != null and player.other_way == run.skis, "%s: the descent begins, on skis" % id)
+	elif stop.kind == &"card":
 		_check(Landscape.running() != null and Landscape.running().card == stop.card, "%s: the landscape runs" % id)
 
 
@@ -279,7 +283,7 @@ func _leave_by(how: StringName) -> StringName:
 			boat.position = ground + Vector3(0, 0.2, 0)
 			place.add_child(boat)
 			await get_tree().physics_frame
-			boat.call(&"_board")
+			boat.board()
 	for i: int in 20:
 		await get_tree().physics_frame
 	_errors.take()

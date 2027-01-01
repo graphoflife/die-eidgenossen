@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/jump_out_test.gd" id="1"]
+
+[node name="jump_out_test_steer" type="Node"]
+script = ExtResource("1")
+names = Array[String](["steering round"])
+spots = Array[Vector2]([Vector2(640500, 206500)])
+begins = 5000.0
+over_ground = 900.0
+turns_below = Array[float]([800.0, 450.0])

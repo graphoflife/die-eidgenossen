@@ -1,11 +1,16 @@
 class_name MapButton
 extends Node
-## The map button. A tap opens the large map of the place, and closes it again.
+## The map button. A tap always opens a map with oneself in the middle, and closes it again: the large one of the
+## place, or all of Switzerland for whoever sits in an aircraft or is between two places. During a journey it waits for its end.
 ## On the controller the same button, held, opens the panel of the maker.
 
 const HOLD_SECONDS: float = 0.55
 
+## A tap that came while nothing could be opened counts so long, seconds.
+const WAITS: float = 6.0
+
 var _held: float = -1.0
+var _wanted_for: float = 0.0
 
 
 func _ready() -> void:
@@ -13,6 +18,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _wanted_for > 0.0:
+		_wanted_for -= delta
+		if _can_open():
+			_open()
 	if _held < 0.0:
 		return
 	# Letting go counts first, and one slow frame is no holding.
@@ -34,10 +43,24 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _tap() -> void:
 	if Pause.menu != null:
-		if Pause.menu.page() is PlacePage:
+		if Pause.menu.page() is PlacePage or Pause.menu.page() is MapPage:
 			Pause.close()
-	elif Pause.can_open() and not DebugPanel.is_open and PlacePage.can_open():
-		Pause.open("", PlacePage.new())
+	elif _can_open():
+		_open()
+	elif get_tree().get_first_node_in_group(&"player") != null:
+		_wanted_for = 0.0 if _wanted_for > 0.0 else WAITS
+
+
+func _can_open() -> bool:
+	return Pause.menu == null and Pause.can_open() and not DebugPanel.is_open and not TerrainShape.is_loading
+
+
+func _open() -> void:
+	_wanted_for = 0.0
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	var flies: bool = player.other_way is Piloting or player.other_way is Flying or player.other_way is WingSuit
+	var on_the_map: bool = TerrainShape.shared() is TrueShape
+	Pause.open("", MapPage.new(MapPage.Kind.WALK) if not PlacePage.can_open(player) or flies and on_the_map else PlacePage.new())
 
 
 func _send(action: StringName) -> void:

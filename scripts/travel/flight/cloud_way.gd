@@ -17,6 +17,8 @@ extends Node
 const BRIGHT := Vector3(0.86, 0.87, 0.88)
 const SHADE := Vector3(0.50, 0.55, 0.62)
 
+## Did the time of day run before the journey? Whoever stopped it finds it stopped.
+var _time_ran: bool = true
 var loader := PlaceLoader.new()
 var _camera := Camera3D.new()
 var _cloud := MeshInstance3D.new()
@@ -91,12 +93,32 @@ func leave(shortly: bool = false) -> void:
 		if old.has_method(&"greet"):
 			await loader.take_down(old)
 		else:
+			await _let_it_stop()
 			get_tree().unload_current_scene()
 			await get_tree().process_frame
 			await get_tree().process_frame
 	TerrainShape.between = null
 	Prompt.clear()
+	_time_ran = DayClock.running
 	DayClock.running = false
+
+
+## Everything that was handed to the other cores until now has had its turn.
+func _pool_is_free() -> void:
+	var last: int = WorkerThreadPool.add_task(func() -> void: pass, true, "pool is free")
+	while not WorkerThreadPool.is_task_completed(last):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(last)
+
+
+## The title may still be building its picture. It ends after the part in work, and the
+## cloud wanders on meanwhile: whoever frees it at once waits for that without a picture.
+func _let_it_stop() -> void:
+	var others: Array[Node] = get_tree().get_nodes_in_group(PlaceLoader.GROUP).filter(func(one: Node) -> bool: return one != loader)
+	for one: PlaceLoader in others:
+		one.stop()
+	while not LandLoader.is_done() or others.any(func(one: PlaceLoader) -> bool: return is_instance_valid(one) and one.is_working()):
+		await get_tree().process_frame
 
 
 ## False if the place could not be opened.
@@ -108,10 +130,15 @@ func arrive(trip: Trip, scene: String) -> bool:
 	if loader.place == null:
 		return false
 	_hidden.clear()
+	# Nothing moves yet. The physics would only stand in line behind what the graphics card
+	# prepares for the new parts, and the cloud with it.
+	PhysicsServer3D.set_active(false)
 	await loader.put_up(_before)
+	await _pool_is_free()
+	PhysicsServer3D.set_active(true)
 	_hide_words(loader.place)
 	loader.show_up()
-	DayClock.running = true
+	DayClock.running = _time_ran
 	if trip.hour >= 0.0:
 		DayClock.set_hours(trip.hour)
 	Journey.begin_card(loader.place)

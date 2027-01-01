@@ -40,7 +40,16 @@ const PLACES: Dictionary = {
 ## Side of such a place if it is not the usual one, metres.
 const SIZES: Dictionary = {&"lab": 1024.0, &"lab_meadow": 64.0, &"lab_high": 64.0, &"lab_shore": 64.0, &"lab_gorge": 64.0, &"lab_village": 64.0, &"lab_collection": 1024.0}
 
-static var place: StringName = &"entlebuch_1478"
+## The place one stands in. While the next one is built around somebody who walks on, the game still hears the old
+## name; whoever builds, on another core or for WorldStream, hears the new one. As with `between`.
+static var place: StringName:
+	get:
+		return stands_in if between != null and stands_in != &"" and Ahead.is_game() else _chosen
+	set(id):
+		_chosen = id
+static var _chosen: StringName = &"entlebuch_1478"
+## Set by WorldStream as long as `between` counts.
+static var stands_in: StringName = &""
 static var _shared: TerrainShape
 ## A journey is building the next land on another core: until it is done nobody on the main thread may ask for it.
 static var is_loading: bool = false
@@ -52,7 +61,7 @@ var half: float = HALF
 var res: int = RES
 var heights := PackedFloat32Array()
 var height_texture: ImageTexture
-## Red: forest. Green: bare rubble and earth, see bare_at().
+## Red: forest. Green: bare rubble and earth, see bare_at(). Blue: 0 = bog, 0.5 = usual meadow, 1 = dry steppe.
 var forest_texture: ImageTexture
 ## The same as numbers, once it is there.
 var forest_image: Image
@@ -96,9 +105,9 @@ var _rows: Array[PackedFloat32Array] = []
 
 ## Chooses the place. Called by the root of its scene while it is created.
 static func use(id: StringName) -> void:
-	if id != place:
+	if id != _chosen:
 		forget()
-	place = id
+	_chosen = id
 	SIZE = Regions.find(id).get("size", SIZES.get(id, USUAL_SIZE))
 	HALF = SIZE * 0.5
 	RES = int(SIZE) + 1
@@ -110,6 +119,13 @@ static func use(id: StringName) -> void:
 ## The year or the spot has changed: build again on next use.
 static func forget() -> void:
 	_shared = null
+
+
+## The next place is not needed after all: the land that still stands is the one of the game again.
+static func take_back(land: TerrainShape, id: StringName) -> void:
+	use(id)
+	_shared = land
+	is_loading = false
 
 
 ## The land of the place itself, also while one flies between places; may be null.
@@ -192,7 +208,7 @@ func _build() -> void:
 	_setup_noise(_ridges, 0.0011, 4, 2)
 	_ridges.fractal_type = FastNoiseLite.FRACTAL_RIDGED
 	_prepare()
-	var store: LandStore = LandStore.open([place, WorldTime.year, OpenShape.middle if self is OpenShape else Vector2.ZERO, SIZE])
+	var store: LandStore = LandStore.open([place, variant(), WorldTime.year, OpenShape.middle if self is OpenShape else Vector2.ZERO, SIZE, TrueHeights.shared() != null])
 	heights = store.recall(&"heights", func() -> PackedFloat32Array: return _refine(_coarse_heights()))
 	banks.resize(RES * RES)
 	_shape_land()
@@ -293,28 +309,30 @@ func _make_forest_image() -> Image:
 	if is_true_size():
 		# Woods of the big map cost more to work out: all cores help.
 		var values: PackedFloat32Array = _run_rows(_compute_forest_row.bind(PIXELS), PIXELS)
-		var image: Image = Image.create_from_data(PIXELS, PIXELS, false, Image.FORMAT_RGF, values.to_byte_array())
-		image.convert(Image.FORMAT_RG8)
+		var image: Image = Image.create_from_data(PIXELS, PIXELS, false, Image.FORMAT_RGBF, values.to_byte_array())
+		image.convert(Image.FORMAT_RGB8)
 		return image
 	var bytes := PackedByteArray()
-	bytes.resize(PIXELS * PIXELS * 2)
+	bytes.resize(PIXELS * PIXELS * 3)
 	for pz: int in PIXELS:
 		for px: int in PIXELS:
 			var x: float = (px + 0.5) / PIXELS * SIZE - HALF
 			var z: float = (pz + 0.5) / PIXELS * SIZE - HALF
-			bytes[(pz * PIXELS + px) * 2] = int(forest_at(x, z, height_at(x, z)) * 255.0)
-			bytes[(pz * PIXELS + px) * 2 + 1] = int(bare_at(x, z) * 255.0)
-	return Image.create_from_data(PIXELS, PIXELS, false, Image.FORMAT_RG8, bytes)
+			bytes[(pz * PIXELS + px) * 3] = int(forest_at(x, z, height_at(x, z)) * 255.0)
+			bytes[(pz * PIXELS + px) * 3 + 1] = int(bare_at(x, z) * 255.0)
+			bytes[(pz * PIXELS + px) * 3 + 2] = 128
+	return Image.create_from_data(PIXELS, PIXELS, false, Image.FORMAT_RGB8, bytes)
 
 
 func _compute_forest_row(row: int, pixels: int) -> void:
 	var line := PackedFloat32Array()
-	line.resize(pixels * 2)
+	line.resize(pixels * 3)
 	var z: float = (row + 0.5) / pixels * SIZE - HALF
 	for i: int in pixels:
 		var x: float = (i + 0.5) / pixels * SIZE - HALF
-		line[i * 2] = clampf(forest_at(x, z, height_at(x, z)), 0.0, 1.0)
-		line[i * 2 + 1] = bare_at(x, z)
+		line[i * 3] = clampf(forest_at(x, z, height_at(x, z)), 0.0, 1.0)
+		line[i * 3 + 1] = bare_at(x, z)
+		line[i * 3 + 2] = 0.5 + 0.5 * (dry_at(x, z) - bog_at(x, z))
 	_rows[row] = line
 
 
@@ -385,6 +403,11 @@ func footprints() -> Array[Array]:
 	return found
 
 
+## Beyond the square, where no water level is stored: does open water lie here, or within so many metres?
+func is_open_water(_x: float, _z: float, _margin: float = 0.0) -> bool:
+	return false
+
+
 ## Bridges that are none of `ways`, for the maps: course and half breadth.
 func crossings() -> Array[Array]:
 	return []
@@ -441,6 +464,16 @@ func wind_share() -> float:
 	return 1.0
 
 
+## Which of several forms this land has now, if it can choose. Kept lands know it by this.
+func variant() -> StringName:
+	return &""
+
+
+## How the rock of this land looks, for uniforms of terrain.gdshader; empty = grey-brown beds.
+func rock_look() -> Dictionary:
+	return {}
+
+
 ## Haze between here and the far land, if it differs: share of the usual one,
 ## metres of height over which it thins out, distance of the sky, between
 ## which distances it turns blue, how much higher valley fog lies and how much
@@ -462,6 +495,21 @@ func forest_at(_x: float, _z: float, _height: float) -> float:
 ## Bare rubble and earth after a rockslide, 0-1: no grass, no flowers.
 func bare_at(_x: float, _z: float) -> float:
 	return 0.0
+
+
+## Sunny slopes of the driest valleys, where the grass is thin and golden all summer, 0-1.
+func dry_at(_x: float, _z: float) -> float:
+	return 0.0
+
+
+## Wet ground of a bog, 0-1.
+func bog_at(_x: float, _z: float) -> float:
+	return 0.0
+
+
+## What a map says lies here, as CoverMap.Kind; -1 = no map counts.
+func mapped_kind(_x: float, _z: float) -> int:
+	return -1
 
 
 ## Metres to the nearest wall, 0 inside a building.
@@ -563,11 +611,16 @@ func barns() -> Array[Vector3]:
 	return []
 
 
-## Town streets with stone paving?
+## Town streets with stone paving? Asked for the old place too while the next one, of another size, is there already.
 func is_paved(x: float, z: float) -> bool:
-	var px: int = clampi(int((x + HALF) * Trodden.PER_METRE), 0, Trodden.PIXELS - 1)
-	var pz: int = clampi(int((z + HALF) * Trodden.PER_METRE), 0, Trodden.PIXELS - 1)
+	var px: int = clampi(int((x + half) * Trodden.PER_METRE), 0, trodden_image.get_width() - 1)
+	var pz: int = clampi(int((z + half) * Trodden.PER_METRE), 0, trodden_image.get_width() - 1)
 	return trodden_image.get_pixel(px, pz).g > 0.5
+
+
+## A floor of its own that steps sound of, whatever its height, "" = none. See Footsteps.
+func floor_kind_at(_x: float, _z: float) -> StringName:
+	return &""
 
 
 ## Shortcuts for the debug panel.

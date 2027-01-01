@@ -456,7 +456,7 @@ func _help_hand(delta: float) -> void:
 		hands.lend(1, Transform3D(Basis.IDENTITY, near), 1.0)
 	elif steady:
 		var rim: Vector3 = Vector3(board.radius - 0.01, 0.0, 0.05)
-		hands.lend(1, figure.global_transform.affine_inverse() * global_transform * Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), rim), 1.0)
+		hands.lend(1, Smooth.seen(figure).affine_inverse() * global_transform * Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), rim), 1.0)
 	else:
 		hands.lend(1, Transform3D.IDENTITY, 0.0)
 

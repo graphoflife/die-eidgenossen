@@ -18,7 +18,7 @@ func compute_height(x: float, z: float) -> float:
 
 
 func building_distance(x: float, z: float) -> float:
-	var away: float = hamlet.building_distance(x, z) if hamlet != null else 1000.0
+	var away: float = minf(hamlet.building_distance(x, z), real_distance(x, z)) if hamlet != null else real_distance(x, z)
 	return minf(away, maxf(Vector2(x, z).distance_to(shelter_at) - 3.9, 0.0)) if shelter_at != Vector2.INF else away
 
 
@@ -28,7 +28,7 @@ func may_dig(x: float, z: float, height: float) -> float:
 
 
 func forest_at(x: float, z: float, height: float) -> float:
-	return woods_at(x, z, height) * smoothstep(CLEARING.x, CLEARING.y, building_distance(x, z)) * smoothstep(1.0, 5.0, shores.river_at(x, z).x) \
+	return melted(x, z, height, woods_at(x, z, height)) * smoothstep(CLEARING.x, CLEARING.y, building_distance(x, z)) * smoothstep(1.0, 5.0, shores.river_at(x, z).x) \
 			* smoothstep(2.0, 14.0, shores.lake_distance(x, z))
 
 
@@ -38,7 +38,7 @@ func woods_at(x: float, z: float, height: float) -> float:
 
 
 func outer_forest_at(x: float, z: float) -> bool:
-	return is_dry_far(x, z) and woods_at(x, z, compute_height(x, z)) > 0.5
+	return is_dry_far(x, z) and wood_outside(x, z, compute_height(x, z)) > 0.5
 
 
 func bell_position() -> Vector3:

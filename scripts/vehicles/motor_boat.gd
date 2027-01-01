@@ -100,6 +100,16 @@ func put_at(at: Vector3, yaw: float) -> void:
 	_surface = at.y
 
 
+func shift(by: Vector3) -> void:
+	super(by)
+	_surface += by.y
+	wake.shift(by)
+
+
+func land_changed(_by: Vector3) -> void:
+	_shape = Journey.stream.land_now()
+
+
 func seat_space() -> Transform3D:
 	return body.seat_space()
 
@@ -119,7 +129,6 @@ func is_wet() -> bool:
 
 func _process(delta: float) -> void:
 	super(delta)
-	body.show_state(_at, _steer, delta)
 	# Only under the seats: there the hull is always in the water.
 	if driver != null or absf(speed) > 0.5 or not _shown:
 		_shown = true
@@ -181,6 +190,7 @@ func _physics_process(delta: float) -> void:
 	_meet_people()
 	_leave_wake(delta)
 	_spring(delta, (velocity - before) / delta)
+	body.show_state(_at, _steer, delta)
 
 
 func _rise() -> float:

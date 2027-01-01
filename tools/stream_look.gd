@@ -17,6 +17,10 @@ extends Node
 @export var weather: StringName = &"clear"
 ## 0 = only the heights every 100 metres, everywhere.
 @export var middle_counts: float = 1.0
+## false = without the measured heights every 2 m, to compare.
+@export var true_heights: bool = true
+## false = woods, rock and meadows only by the old rules.
+@export var true_cover: bool = true
 @export var limit: float = 145.0
 
 var _player: Player
@@ -25,6 +29,8 @@ var _stream: WorldStream
 
 func _ready() -> void:
 	Options.for_tools = true
+	TrueHeights.is_wanted = true_heights
+	CoverMap.is_wanted = true_cover
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_priority = 50
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
@@ -45,7 +51,7 @@ func _ready() -> void:
 	_stream = Journey.stream
 	_stream.is_on = true
 	Flying.toggle(_player)
-	_player.get_node(^"Body").set(&"visible", false)
+	_player.visible = false
 	var land: SwissLand = (TerrainShape.shared() as TrueShape).land
 	land.middle_counts = middle_counts
 	_leap(Vector3(0, 700, TerrainShape.HALF + 400.0))
@@ -56,7 +62,7 @@ func _ready() -> void:
 	for spot: Dictionary in spots:
 		await _look(spot)
 	print("stream look: done")
-	get_tree().quit()
+	Journey.farewell.quit()
 
 
 func _watch() -> void:
@@ -83,11 +89,20 @@ func _stand(spot: Dictionary) -> void:
 	rig.call(&"snap")
 	for i: int in 5:
 		await get_tree().process_frame
-	var relief: int = _stream._relief.shown
-	while not _stream._squares.is_complete() or _stream._relief.shown <= relief or not _stream._wide_towns.visible or not _stream._wide_towns.is_filled():
+	# From the same spot, only higher, no new relief is painted.
+	var relief: int = _stream._relief.shown if _stream._relief._is_old() else -1
+	var began: int = Time.get_ticks_msec()
+	while (_is_waiting_for_heights() and Time.get_ticks_msec() < began + 25000) or not _stream._squares.is_complete() or _stream._relief.shown <= relief or not _stream._wide_towns.visible or not _stream._wide_towns.is_filled():
 		_stream._slow_for = 0.0
 		await get_tree().process_frame
 	print("%s: %d towns, %d houses, empty %s" % [spot.name, _stream._wide_towns.count(), _stream._wide_towns.houses(), _stream._wide_towns.empty_towns()])
+
+
+## Until the tiles are there, have faded in, and the relief has been painted out of them.
+func _is_waiting_for_heights() -> bool:
+	var layers: TrueLayers = _stream._far_land.true_layers()
+	var cover: CoverLayers = _stream._far_land.cover_layers()
+	return cover != null and not cover.is_complete() or layers != null and (not layers.is_complete() or _stream._relief._is_old() or _stream._relief._busy)
 
 
 func _leap(to: Vector3) -> void:

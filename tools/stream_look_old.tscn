@@ -1,0 +1,12 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/stream_look.gd" id="1"]
+
+[node name="StreamLookOld" type="Node"]
+script = ExtResource("1")
+spots = Array[Dictionary]([{"at": Vector2(681000, 166700), "name": "goeschenen", "over": 220.0, "pitch": -7.0, "turn": 262.0}, {"at": Vector2(678200, 165600), "name": "damma", "over": 60.0, "pitch": 2.0, "turn": 285.0}, {"at": Vector2(619600, 93800), "name": "matterhorn", "over": 150.0, "pitch": 6.0, "turn": 229.0}, {"at": Vector2(642300, 161300), "name": "eiger", "over": 200.0, "pitch": 6.0, "turn": 157.0}])
+folder = "res://.godot/show/a1"
+prefix = "before_"
+true_heights = false
+true_cover = false
+limit = 170.0

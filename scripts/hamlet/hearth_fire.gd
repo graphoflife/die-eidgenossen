@@ -1,6 +1,6 @@
 class_name HearthFire
 extends Node3D
-## Open fire: flames, embers, flickering light with shadows, and crackling.
+## Open fire: flames, embers, a softly living light with calm shadows, and crackling.
 
 const GROUP: StringName = &"fires"
 
@@ -11,12 +11,11 @@ const GROUP: StringName = &"fires"
 @export var on_logs: bool = true
 @export var light_color := Color(1.0, 0.80, 0.58)
 
-## How far the light moves, so that shadows dance on the walls.
-var sway: float = 1.0
+## How much the light swells and sinks, a share of its strength.
+@export var flicker: float = 0.13
 
 var _light := OmniLight3D.new()
-var _next_move: float = 0.0
-var _seconds: float = 0.0
+var _seconds: float = randf() * 40.0
 
 
 func _ready() -> void:
@@ -49,6 +48,8 @@ func _ready() -> void:
 	_light.distance_fade_begin = 32.0
 	_light.distance_fade_shadow = 42.0
 	_light.distance_fade_length = 9.0
+	# It stands still for good: see FireFlicker.
+	_light.position.y = 0.62
 	add_child(_light)
 	var sound: AudioStreamPlayer3D = Sounds.player_3d(self, &"fire", -3.0, 2.6, Sounds.INSIDE, true)
 	sound.max_distance = 16.0
@@ -57,13 +58,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_seconds += delta
-	var flicker: float = 1.0 + 0.11 * sin(_seconds * 8.1) + 0.08 * sin(_seconds * 13.7 + 1.0) + 0.09 * sin(_seconds * 3.3 + 2.0)
-	_light.light_energy = light_energy * flicker
-	# Every move draws all shadows of the room anew, so not in every frame.
-	if _seconds < _next_move:
-		return
-	_next_move = _seconds + 0.1
-	_light.position = Vector3(0.05 * sway * sin(_seconds * 5.1), 0.62 + 0.05 * sway * sin(_seconds * 7.7), 0.05 * sway * cos(_seconds * 4.3))
+	var bright: float = FireFlicker.brightness(_seconds, flicker)
+	_light.light_energy = light_energy * bright
+	_light.light_color = FireFlicker.color(light_color, bright)
 
 
 func _build_logs() -> void:

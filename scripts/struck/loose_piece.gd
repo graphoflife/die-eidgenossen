@@ -144,5 +144,5 @@ func pick_up() -> void:
 
 func _pick_up() -> void:
 	Pockets.add(id)
-	SkillSounds.play(self, &"land_wood" if id == &"wood" else &"clay_clink", global_position, -4.0, 1.3)
+	SkillSounds.play(self, &"arms/clack" if id == &"wood" else &"clay_clink", global_position, -4.0, 1.3)
 	queue_free()

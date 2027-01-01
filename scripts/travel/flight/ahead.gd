@@ -24,10 +24,20 @@ static var _lock := Mutex.new()
 static var side_by_side: bool = DisplayServer.get_name() != "headless"
 static var _doing_for_others: int = 0
 const KEEPS_FREE: int = 2
+const LEAVES_FOR_NEAR: int = 1
+## Work that can wait takes at most this share of all cores together. In the build one plays with, the engine looks up
+## every object a script touches in one list with one lock. Scripts on many cores wait for each other there, and the
+## main thread with them: asking an object took 5 to 40 times as long, single pictures 100 to 200 ms (smooth_test.gd).
+const SHARE: float = 0.25
 ## While somebody flies and looks about, a place is built gently: whoever builds a part does
 ## all of it alone. With all cores taken the picture hardly got a turn and stood for half a
 ## second at a time. See PlaceLoader.gently.
 static var gently: bool = false
+## An old place goes after the next one stands: what both share must stay.
+static var next_stands: bool = false
+## The next place is put up while the old one is still seen: whatever all shaders read
+## belongs to the old one until take_over_light() is called.
+static var old_is_seen: bool = false
 ## Tasks of add() that wait or are being done.
 static var _running: int = 0
 
@@ -48,10 +58,17 @@ static func add(job: Callable, urgent: bool = false, what: String = "") -> int:
 ## The same for add_group_task(): job(i) for each i below count.
 static func add_group(job: Callable, count: int, urgent: bool = false) -> int:
 	if side_by_side:
-		return WorkerThreadPool.add_group_task(job, count, -1, urgent)
+		return WorkerThreadPool.add_group_task(job, count, _few() if gently else -1, urgent)
 	for i: int in count:
 		do_here(job.bind(i))
 	return WorkerThreadPool.add_group_task(_nothing.unbind(1), 1)
+
+
+## So many workers of the pool one group may take while somebody moves about. Physics and drawing
+## need the pool as well: when the houses and people of Lucerne had all of it, the picture stood
+## for 9 seconds. Up to three groups are at work at once, and some workers stay free.
+static func _few() -> int:
+	return maxi(floori((OS.get_processor_count() - KEEPS_FREE) / 3.0), 1)
 
 
 ## Mere arithmetic for a part that is being built: job(i) for each i below count, back when
@@ -64,10 +81,16 @@ static func compute(job: Callable, count: int) -> void:
 		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, count))
 
 
-## For work that can wait (woods and towns below a flier): is there a core for it? Two always
-## stay free, for the physics and for whatever is needed at once, on small computers too.
-static func has_room() -> bool:
-	return _running < maxi(OS.get_processor_count() - KEEPS_FREE, 1)
+## For work that can wait (woods and towns below a flier): is there a core for it?
+## for_later: for things far away. They leave one for what somebody stands on and sees beside them.
+static func has_room(for_later: bool = false) -> bool:
+	var most: int = maxi(ceili(OS.get_processor_count() * SHARE), 1 + LEAVES_FOR_NEAR)
+	return _running < most - (LEAVES_FOR_NEAR if for_later else 0)
+
+
+## Is any task of add() still waiting or being done? They ask autoloads, so the game must not take itself apart yet.
+static func is_busy() -> bool:
+	return _running > 0
 
 
 static func _count_running(more: int) -> void:
@@ -194,7 +217,7 @@ static func build(from: Node) -> void:
 	var before: Array[Node] = from.get_children()
 	# By number: building one part may take away another.
 	for i: int in before.size():
-		if is_instance_valid(before[i]):
+		if _stays(before[i]):
 			build(before[i])
 	if from.has_meta(BUILT) or not from.has_method(&"build_ahead"):
 		return
@@ -207,8 +230,13 @@ static func build(from: Node) -> void:
 	_lock.unlock()
 	var after: Array = from.get_children().filter(func(child: Node) -> bool: return not child in before)
 	for i: int in after.size():
-		if is_instance_valid(after[i]):
+		if _stays(after[i]):
 			build(after[i])
+
+
+## A part that is to be freed may vanish at any moment: the main thread does it, while another core builds here.
+static func _stays(part: Variant) -> bool:
+	return is_instance_valid(part) and not (part as Object).is_queued_for_deletion()
 
 
 ## Signals of nodes that are in the scene belong to the main thread: from another

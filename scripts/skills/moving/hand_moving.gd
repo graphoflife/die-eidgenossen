@@ -83,9 +83,10 @@ func _begin() -> void:
 		var wood := MeshSketch.new()
 		wood.stick(Vector3(0, -0.35, 0), Vector3(0, LEVER_LONG - 0.35, 0), 0.026, 0.034, 8, BuildingParts.CUT_WOOD, true)
 		_lever = Tools.assemble(null, wood)
+		close_around(_lever, 0.05, 0.42)
 		_lever.top_level = true
 		add_child(_lever)
-	sound(&"gear", thing.global_position, -4.0, 0.8)
+	sound(&"tools/gear", thing.global_position, -4.0, 0.8)
 
 
 func _end() -> void:
@@ -276,7 +277,7 @@ func _grate(pace: float, delta: float) -> void:
 	_scrape -= delta * pace
 	if _scrape < 0.0 and pace > 0.3:
 		_scrape = 0.85
-		SkillSounds.play(self, &"creak" if thing.kind == HeavyThing.Kind.CART else (&"step_stone" if thing.kind == HeavyThing.Kind.STONE else &"clay_slide"), thing.global_position, -9.0, randf_range(0.62, 0.78))
+		SkillSounds.play(self, &"tools/scrape", thing.global_position, -9.0, 0.8 if thing.kind == HeavyThing.Kind.STONE else 1.0)
 
 
 # --- Over it goes ----------------------------------------------------------------------
@@ -348,7 +349,7 @@ func _carry_up(delta: float) -> void:
 		thing.freeze = false
 		thing.linear_velocity = Vector3.ZERO
 		thing.angular_velocity = Vector3.ZERO
-		SkillSounds.play(self, &"land_wood", at, 0.0, 0.7)
+		SkillSounds.play(self, &"tools/log_lands", at, -2.0, 1.0)
 		Rumble.landing(4.0)
 		moved.emit(&"heave")
 		_leave()
@@ -357,7 +358,7 @@ func _carry_up(delta: float) -> void:
 # --- Looks --------------------------------------------------------------------------------
 
 func _pose(delta: float) -> void:
-	var chest: Vector3 = figure.global_transform.affine_inverse() * thing.near_point(player.global_position + Vector3.UP * 1.05)
+	var chest: Vector3 = Smooth.seen(figure).affine_inverse() * thing.near_point(player.global_position + Vector3.UP * 1.05)
 	var high: float = clampf(chest.y, 0.70, 1.20)
 	var far: float = clampf(-chest.z, 0.26, 0.62)
 	if _heaves >= 0.0:

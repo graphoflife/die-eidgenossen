@@ -15,6 +15,8 @@ func _ready() -> void:
 	intensity = 0.15
 	blend_distance = 0.05
 	max_distance = 12.0
+	# As in RoomHouse: only the light counts, the room is not drawn six times.
+	cull_mask = 0
 
 
 func _process(_delta: float) -> void:

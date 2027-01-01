@@ -54,10 +54,10 @@ func build_ahead() -> void:
 	_material.set_shader_parameter(&"pattern_tex", Patterns.stack())
 	_material.set_shader_parameter(&"leaf_tex", Patterns.stack())
 	_material.set_shader_parameter(&"tree_height", 5.0)
-	_material.set_shader_parameter(&"dissolve_distance", 0.9)
 	_material.set_shader_parameter(&"shrink_distance", reach)
 	DrawnGround.use(_material, _shape)
 	add_to_group(&"plant_cells")
+	add_to_group(NewGrowth.GROUP)
 	_row = int(TerrainShape.SIZE / cell_size)
 	_found.resize(_row * _row)
 	_numbers.resize(_row * _row)
@@ -111,7 +111,8 @@ func _process(_delta: float) -> void:
 	if camera == null or not visible:
 		return
 	var at := Vector2(camera.global_position.x, camera.global_position.z)
-	if at.distance_to(_seen_from) > cell_size:
+	var passes: bool = Passing.is_on(get_tree())
+	if at.distance_to(_seen_from) > cell_size and not passes:
 		_hurry = true
 	_seen_from = at
 	for cell: int in _tasks.keys():
@@ -127,7 +128,7 @@ func _process(_delta: float) -> void:
 				break
 	_put_up(time_after_jump if _hurry else time_per_frame)
 	# From high above none of them can be seen.
-	if camera.global_position.y - _shape.height_at(at.x, at.y) > reach * 1.5:
+	if camera.global_position.y - _shape.height_at(at.x, at.y) > reach * (0.6 if passes else 1.5):
 		return
 	var here := Vector2i(floori(at.x / cell_size), floori(at.y / cell_size)) + Vector2i.ONE * (_row >> 1)
 	var ring: int = ceili(reach / cell_size)
@@ -144,6 +145,21 @@ func _process(_delta: float) -> void:
 ## True while plants around the camera are still missing.
 func is_growing() -> bool:
 	return not (_waiting.is_empty() and _tasks.is_empty())
+
+
+## See NewGrowth.
+func grow_to(metres: float) -> void:
+	_material.set_shader_parameter(&"shrink_distance", minf(reach, metres))
+	_low_material.set_shader_parameter(&"shrink_distance", minf(reach * low_reach, metres))
+
+
+func grows_until() -> float:
+	return reach
+
+
+## Have the first cells been put up?
+func stands_ready() -> bool:
+	return _seen_from != Vector2.INF and not is_growing()
 
 
 ## Runs on another thread; every cell has its own random numbers.

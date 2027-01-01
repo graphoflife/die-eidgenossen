@@ -21,6 +21,27 @@ func forest_at(x: float, z: float, height: float) -> float:
 	return wood if hamlet == null else wood * smoothstep(CLEARING.x, CLEARING.y, building_distance(x, z))
 
 
+func wood_at(x: float, z: float, height: float) -> float:
+	return wood_outside(x, z, height)
+
+
+## No grass and no flowers where terrain.gdshader paints the rock, rubble and ice of the maps.
+func bare_at(x: float, z: float) -> float:
+	return maxf(super(x, z), mapped_bare(x, z))
+
+
+func mapped_kind(x: float, z: float) -> int:
+	return kind_of_map(x, z)
+
+
+func dry_at(x: float, z: float) -> float:
+	return mapped_dry(x, z)
+
+
+func bog_at(x: float, z: float) -> float:
+	return mapped_bog(x, z)
+
+
 func lone_tree_chance(x: float, z: float) -> float:
 	return 0.006 * (1.0 - bare_at(x, z)) if height_at(x, z) * CLIMATE_SHARE < 370.0 else 0.0
 
@@ -31,10 +52,15 @@ func outer_forest_at(x: float, z: float) -> bool:
 
 func _prepare() -> void:
 	zero = middle
+	known = TrueHeights.shared()
 	super()
 	hamlet = LoneHutsPlan.around(self)
 	if hamlet != null:
 		hamlet.level_plots(_wild_height)
+
+
+func has_streams() -> bool:
+	return true
 
 
 func has_valley_life() -> bool:

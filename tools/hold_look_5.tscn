@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/hold_look.gd" id="1"]
+
+[node name="HoldLook" type="Node"]
+script = ExtResource("1")
+output_folder = "res://.godot/hold_big"
+things = Array[StringName]([&"axe", &"pickaxe", &"halberd"])

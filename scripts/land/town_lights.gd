@@ -16,16 +16,18 @@ const WHITE := Color(1.0, 0.80, 0.52)
 var _lit: float = 0.0
 
 
-## sinks: behind the round earth as seen from the eye, see FarTowns.
-func _init(houses: Array[Transform3D], sinks: bool = false) -> void:
+## sinks: behind the round earth as seen from the eye, see FarTowns. fades_in: from so many metres to so many, for houses
+## whose windows are lit themselves near by.
+func _init(houses: Array[Transform3D], sinks: bool = false, fades_in: Vector2 = Vector2.ZERO) -> void:
 	var point := QuadMesh.new()
 	point.size = Vector2.ONE
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("res://shaders/town_lights.gdshader")
 	paint.set_shader_parameter(&"round_earth", 1.0 if sinks else 0.0)
+	paint.set_shader_parameter(&"fades_in", fades_in)
 	if sinks:
 		# A flier sees whole towns at once: smaller and dimmer, or they melt into one white field.
-		paint.set_shader_parameter(&"strength", 0.45)
+		paint.set_shader_parameter(&"strength", 0.45 if fades_in == Vector2.ZERO else 1.3)
 		paint.set_shader_parameter(&"least_pixels", 2.2)
 	# After the haze, or it would cover them.
 	paint.render_priority = 20
@@ -44,7 +46,8 @@ func _init(houses: Array[Transform3D], sinks: bool = false) -> void:
 	for i: int in houses.size():
 		places.append(Transform3D(Basis.IDENTITY, houses[i].origin + Vector3.UP * (3.0 + houses[i].basis.get_scale().y * 0.3)))
 		tints.append(WARM.lerp(WHITE, rng.randf()) * rng.randf_range(0.5, 1.4))
-		times.append(Color(rng.randf_range(0.02, 1.0), 0, 0))
+		var size: Vector3 = houses[i].basis.get_scale()
+		times.append(Color(rng.randf_range(0.02, 1.0), maxf(6.0, Vector2(size.x, size.z).length() * 0.5), 0))
 	multimesh.buffer = preload("res://scripts/land/far_towns.gd").as_buffer(places, tints, times)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visible = false
@@ -59,6 +62,11 @@ func _process(_delta: float) -> void:
 	_lit = lit
 	visible = lit > 0.0
 	((multimesh.mesh as QuadMesh).material as ShaderMaterial).set_shader_parameter(&"lit", lit)
+
+
+## None within so many metres of zero to each side, see far_house.gdshader.
+func leave_out(half: float) -> void:
+	((multimesh.mesh as QuadMesh).material as ShaderMaterial).set_shader_parameter(&"left_out", half)
 
 
 ## Colour and strength of all windows, on top of their own.

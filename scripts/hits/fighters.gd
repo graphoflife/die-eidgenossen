@@ -44,7 +44,6 @@ static func dress(kind: Kind, rng: RandomNumberGenerator) -> FigureLook:
 	match kind:
 		Kind.MERCENARY:
 			look.armed = true
-			look.slashed_sleeves = true
 			look.feather = true
 			look.headwear = FigureLook.Headwear.FELT_HAT
 			var first: int = rng.randi() % STRONG.size()
@@ -56,7 +55,6 @@ static func dress(kind: Kind, rng: RandomNumberGenerator) -> FigureLook:
 		Kind.ROBBER:
 			look.armed = false
 			look.garment = FigureLook.Garment.TUNIC
-			look.trimmed = false
 			look.main_color = DULL[rng.randi() % DULL.size()]
 			look.hose_left = DULL[rng.randi() % DULL.size()] * 0.7
 			look.hose_right = look.hose_left
@@ -71,7 +69,6 @@ static func dress(kind: Kind, rng: RandomNumberGenerator) -> FigureLook:
 			look.second_color = TOWN_WHITE
 			look.hose_left = TOWN_BLUE
 			look.hose_right = TOWN_WHITE
-			look.trimmed = true
 			look.headwear = FigureLook.Headwear.CAP
 			look.hat_color = TOWN_BLUE * 0.6
 	return look

@@ -54,11 +54,16 @@ func marked() -> int:
 	return _marks.size()
 
 
+func sounds() -> Array[StringName]:
+	return [&"arms/swish", &"arms/swish_light", &"arms/clack", &"arms/cut", &"arms/blunt", &"clay_clink"]
+
+
 func _begin() -> void:
 	_wood = Boomerang.model()
 	_wood.top_level = true
 	add_child(_wood)
-	_hand.set_to(Vector3(0.30, 0.86, -0.12))
+	_hand.set_to(Vector3(0.285, 0.87, -0.08))
+	motion.grip_thick[1] = 0.018
 
 
 func _end() -> void:
@@ -119,7 +124,7 @@ func _buttons(delta: float, steers: bool) -> void:
 			_flying.come_back()
 	if Input.is_action_just_pressed(&"aim") and not _marks.is_empty() and not is_out():
 		_marks.clear()
-		sound(&"fight_clack", player.global_position + Vector3.UP * 1.4, -14.0, 0.8)
+		sound(&"arms/grab", player.global_position + Vector3.UP * 1.4, -12.0)
 
 
 func _throw(steered: bool) -> void:
@@ -144,7 +149,7 @@ func _throw(steered: bool) -> void:
 			hud.hit_flash = 1.0
 			Rumble.hit(0.25))
 	_follow = 1.0
-	sound(&"fight_whoosh", _hand_place(), 0.0, 1.0)
+	SwingAir.at(self, &"arms/swish", _hand_place(), -3.0, 1.0)
 	Rumble.string()
 	thrown.emit(_flying)
 
@@ -160,7 +165,7 @@ func _steer() -> void:
 func _caught() -> void:
 	_marks.clear()
 	_catch = 1.0
-	sound(&"land_wood", _hand_place(), -2.0, 1.5)
+	sound(&"arms/clack", _hand_place(), -6.0, 1.1)
 	Rumble.hit(0.4)
 	var brought: Array[Node3D] = _flying.hand_over()
 	_flying.queue_free()
@@ -269,7 +274,7 @@ func _hand_place() -> Vector3:
 
 
 func _show(delta: float) -> void:
-	var goal := Vector3(0.30, 0.86, -0.12)
+	var goal: Vector3 = carried_beside(Vector3(0.285, 0.87, -0.08), 1)
 	if _follow > 0.0:
 		goal = Vector3(0.02, 1.25, -0.62)
 	elif is_out():

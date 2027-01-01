@@ -17,6 +17,9 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"creative"):
+		_creative(event)
+		return
 	if not event.is_action_pressed(&"pause"):
 		return
 	if menu != null:
@@ -25,6 +28,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif can_open():
 		get_viewport().set_input_as_handled()
 		open()
+
+
+## The same button opens and closes it. In the lab RB belongs to the list of lanes.
+func _creative(event: InputEvent) -> void:
+	if event is InputEventJoypadButton and LabLine.hall_of(get_tree()) != null or DebugPanel.is_open:
+		return
+	if menu != null:
+		if menu.page() is CreativePage:
+			get_viewport().set_input_as_handled()
+			close()
+	elif can_open() and CreativePage.can_open(get_tree()):
+		get_viewport().set_input_as_handled()
+		open("", CreativePage.new())
 
 
 ## Only where somebody walks about; the title has its own menu.

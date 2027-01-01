@@ -5,7 +5,7 @@ extends MenuPage
 
 const ON_FOOT: Array = [
 	[[&"move_forward", &"move_left", &"move_back", &"move_right"], "foot.walk"], [&"run", "foot.run"], [&"jump", "foot.jump"],
-	[&"sneak", "foot.sneak"], [&"roll", "foot.roll"], [&"interact", "foot.use"], [&"equip", "foot.equip"], [&"rest", "foot.rest"], [&"whistle", "foot.whistle"], [&"remind", "foot.remind"], [&"map", "foot.map"], [&"fly", "foot.fly"]]
+	[&"sneak", "foot.sneak"], [&"roll", "foot.roll"], [&"interact", "foot.use"], [&"equip", "foot.equip"], [&"creative", "foot.creative"], [&"rest", "foot.rest"], [&"whistle", "foot.whistle"], [&"remind", "foot.remind"], [&"map", "foot.map"], [&"fly", "foot.fly"]]
 
 
 ## Why the game stopped by itself, "" = somebody pressed the button.
@@ -30,6 +30,8 @@ func _fill() -> void:
 		text_block(_notice, Ink.TEXT, Ink.GOLD)
 		space(18.0)
 	choice("menu.go_on", done.emit)
+	if CreativePage.can_open(get_tree()):
+		choice("menu.creative", func() -> void: asked.emit(CreativePage.new()))
 	if Landscape.running() != null and not Landscape.running().moods().is_empty():
 		choice("menu.light", func() -> void: asked.emit(LightPage.new()))
 	var hall: LabHall = LabLine.hall_of(get_tree())
@@ -52,7 +54,7 @@ func _fill() -> void:
 
 
 func _open_map() -> void:
-	if PlacePage.can_open():
+	if PlacePage.can_open(get_tree().get_first_node_in_group(&"player") as Player):
 		asked.emit(PlacePage.new())
 	else:
 		asked.emit(MapPage.new(MapPage.Kind.WALK))

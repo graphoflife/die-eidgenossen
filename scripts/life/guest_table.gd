@@ -164,6 +164,5 @@ static func grey_look(rng: RandomNumberGenerator) -> FigureLook:
 	look.armed = false
 	look.feather = false
 	look.has_cloak = false
-	look.slashed_sleeves = false
 	look.tall_boots = false
 	return look

@@ -34,21 +34,21 @@ static func forget() -> void:
 ## Height of the finest net, which shows near the player. Lying things follow
 ## its triangles.
 static func near_height(shape: TerrainShape, at: Vector2) -> float:
-	var last: float = TerrainShape.RES - 1.001
-	var grid: Vector2 = (at + Vector2.ONE * TerrainShape.HALF).clamp(Vector2.ZERO, Vector2(last, last))
+	var last: float = shape.res - 1.001
+	var grid: Vector2 = (at + Vector2.ONE * shape.half).clamp(Vector2.ZERO, Vector2(last, last))
 	var part: Vector2 = grid - grid.floor()
-	var i: int = int(grid.y) * TerrainShape.RES + int(grid.x)
+	var i: int = int(grid.y) * shape.res + int(grid.x)
 	var right: float = shape.heights[i + 1]
-	var below: float = shape.heights[i + TerrainShape.RES]
+	var below: float = shape.heights[i + shape.res]
 	if part.x + part.y < 1.0:
 		var here: float = shape.heights[i]
 		return here + (right - here) * part.x + (below - here) * part.y
-	var far: float = shape.heights[i + TerrainShape.RES + 1]
+	var far: float = shape.heights[i + shape.res + 1]
 	return far + (below - far) * (1.0 - part.x) + (right - far) * (1.0 - part.y)
 
 
 static func _make_table(shape: TerrainShape) -> ImageTexture:
-	var pieces: int = roundi(TerrainShape.SIZE / PIECE_SIZE)
+	var pieces: int = roundi((shape.half * 2.0) / PIECE_SIZE)
 	var image: Image = Image.create_empty(pieces, pieces, false, Image.FORMAT_RF)
 	for row: int in pieces:
 		for column: int in pieces:
@@ -61,7 +61,7 @@ static func _middle_height(shape: TerrainShape, column: int, row: int) -> float:
 	var low: float = INF
 	var high: float = -INF
 	for z: int in range(0, PIECE_SIZE + 1, 2):
-		var start: int = (row * PIECE_SIZE + z) * TerrainShape.RES + column * PIECE_SIZE
+		var start: int = (row * PIECE_SIZE + z) * shape.res + column * PIECE_SIZE
 		for x: int in range(0, PIECE_SIZE + 1, 2):
 			var y: float = shape.heights[start + x]
 			low = minf(low, y)

@@ -274,13 +274,13 @@ func _process(delta: float) -> void:
 		if not fights:
 			held = Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-0.34, 0.86, -0.02))
 		motion.grips = [held, place]
-		_shield.global_transform = figure.global_transform * held
+		_shield.global_transform = Smooth.seen(figure) * held
 		motion.grip_weight = Vector2.ONE
 	else:
 		var both: bool = me.weapon().two_handed and (fights or me.weapon().kind == FightWeapon.Kind.HALBERD)
 		motion.grips = [place.translated_local(Vector3(0, me.weapon().left_hand, 0)), place]
 		motion.grip_weight = Vector2(1.0 if both and state != State.DOWN else 0.0, 1.0)
-	_weapon.global_transform = figure.global_transform * place
+	_weapon.global_transform = Smooth.seen(figure) * place
 
 
 ## Falls back onto the seat, and stays there for a while.

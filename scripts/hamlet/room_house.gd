@@ -141,4 +141,7 @@ func _add_probe() -> void:
 	_probe.intensity = 0.15
 	_probe.blend_distance = 0.05
 	_probe.max_distance = 15.0
+	# It is here for its light. To draw the room from six sides too, for a faint shine on the pots, stopped the
+	# picture for 70 ms as soon as the house was seen, however far away.
+	_probe.cull_mask = 0
 	add_child(_probe)

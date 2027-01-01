@@ -11,6 +11,8 @@ uniform float land_pixels = 1025.0;
 uniform float conglomerate = 0.0;
 // 1 = the beds lie as each block fell, 0 = level, as in the living rock.
 uniform float tumbled = 0.0;
+// In a new place rocks come up near ones first; no rock beyond this many metres. See new_growth.gd.
+uniform float grown_to = 100000.0;
 global uniform float wetness;
 
 varying vec3 lit_pos;
@@ -25,6 +27,10 @@ varying flat vec3 axis_z;
 #include "surface_light.gdshaderinc"
 
 void vertex() {
+	if (grown_to < 99999.0) {
+		vec3 root = MODEL_MATRIX[3].xyz;
+		VERTEX = mix(root, VERTEX, 1.0 - smoothstep(grown_to * 0.72, grown_to, distance(root.xz, MAIN_CAM_INV_VIEW_MATRIX[3].xz)));
+	}
 	lit_pos = VERTEX;
 	face = NORMAL;
 	own = INSTANCE_CUSTOM;

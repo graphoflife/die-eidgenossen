@@ -7,6 +7,8 @@ signal stuck
 
 @export var quickest: float = 17.0
 @export var stops_at: float = 4.6
+## If something small holds it up so near, a step in the ground for example, it is there too.
+@export var near_enough: float = 7.5
 @export var feels_ahead: float = 5.0
 @export var stuck_after: float = 1.3
 ## Metres up or down for each metre ahead.
@@ -74,6 +76,9 @@ func _physics_process(delta: float) -> void:
 	_car.gas = clampf(limit / _car.usual, 0.12, 1.0) if _car.speed < limit else 0.0
 	_car.brake = 0.6 if _car.speed > limit * 1.25 else 0.0
 	_still = _still + delta if pace < 0.6 else 0.0
+	if _still > 0.4 and far < near_enough:
+		arrived = true
+		return
 	if _still > stuck_after:
 		_still = 0.0
 		stuck.emit()

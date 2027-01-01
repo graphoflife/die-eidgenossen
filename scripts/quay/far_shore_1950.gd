@@ -23,8 +23,10 @@ func _ready() -> void:
 			_station(sketch, turn, size)
 		else:
 			_congress(sketch, turn, size)
+		var high: float = wing_height if one[0] == "station" else hall_height
+		RoofSolid.add(_body, sketch, Transform3D(Basis.IDENTITY, foot))
 		ModernParts.add_mesh(self, sketch, foot)
-		BuildingParts.add_box(_body, foot + Vector3.UP * 7.0, Vector3(size.x, 18.0, size.y), turn)
+		BuildingParts.add_box(_body, foot + Vector3.UP * (high * 0.5 - 1.0), Vector3(size.x, high + 2.0, size.y), turn)
 
 
 func _station(sketch: MeshSketch, turn: Basis, size: Vector2) -> void:

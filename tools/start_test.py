@@ -22,6 +22,8 @@ QUIT_AFTER_ARRIVING = [0, 2, 5]
 # A game that was told to end must be gone after so many seconds.
 END_WITHIN = 30
 AT_ONCE = 3
+# With V-Sync the desktop gives a window nobody sees one picture a second, and no journey arrives.
+UNSEEN = ["--disable-vsync", "--max-fps", "60"]
 # Put before each command, for example to wait for a free place.
 BEFORE: list[str] = []
 # What the engine still holds when it is ended in the middle, and a mouse the window did not get.
@@ -41,7 +43,7 @@ def play(pool: int, cases: list[str]) -> list[str]:
         limit = 600 if not leaves else 600 if BEFORE else 60 + END_WITHIN
         with log.open("w") as out:
             environment = os.environ | {"START_TEST": ",".join(cases)}
-            game = subprocess.Popen([*BEFORE, "godot", "--audio-driver", "Dummy", "--path", ".", "tools/start_test.tscn"],
+            game = subprocess.Popen([*BEFORE, "godot", "--audio-driver", "Dummy", *UNSEEN, "--path", ".", "tools/start_test.tscn"],
                                     stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=environment)
             asked = 0.0
             began = time.time()

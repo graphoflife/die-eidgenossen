@@ -85,9 +85,9 @@ func arm() -> Vector3:
 	return _shell.global_transform * ARM
 
 
-## Whoever was fetched sits behind the crew.
+## Whoever was fetched sits behind the crew. In the beat of the screen, too.
 func bench() -> Transform3D:
-	return _shell.global_transform.orthonormalized() * Transform3D(Basis.IDENTITY, Vector3(0.36, 0.0, 0.62))
+	return Smooth.seen(_shell).orthonormalized() * Transform3D(Basis.IDENTITY, Vector3(0.36, 0.0, 0.62))
 
 
 # --- Parts -------------------------------------------------------------------------------

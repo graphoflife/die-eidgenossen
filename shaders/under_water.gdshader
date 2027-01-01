@@ -71,7 +71,7 @@ void fragment() {
 		float wind = length(wind_vector);
 		vec2 slope = vec2(0.0);
 		if (to_top < 60.0) {
-			Waves waves = lake_waves(p, wind, mix(ruffled(p, wind_travel, 0.0), 1.1, smoothstep(5.0, 12.0, wind)), to_top, 0.0);
+			Waves waves = lake_waves(p, dFdx(p), dFdy(p), wind, mix(ruffled(p, dFdx(p), dFdy(p), wind_travel, 0.0), 1.1, smoothstep(5.0, 12.0, wind)), to_top, 0.0);
 			slope = waves.slope * 0.75;
 			slope += rain_amount * 0.6 * (rain_rings(p, 1.7) + rain_rings(p.yx + 4.7, 2.6));
 		}

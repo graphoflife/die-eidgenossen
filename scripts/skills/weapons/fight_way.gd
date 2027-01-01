@@ -64,9 +64,10 @@ static func _make(which: StringName) -> FightWay:
 			it.says = "Point at the next one and strike: you leap there."
 			it.guards = false
 			it.steps = false
-			it.leap = 6.5
+			# 6.5 m and nearly half a circle turned one to people far away.
+			it.leap = 3.0
 			it.leap_speed = 14.0
-			it.looks_wide = 0.1
+			it.looks_wide = 0.5
 			it.beat = 0.85
 			it.push = 1.5
 			it.wide = 1.5

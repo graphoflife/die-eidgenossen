@@ -59,7 +59,7 @@ func find(distances: Array) -> Array[Transform3D]:
 ## Open ground there to stand on, INF = none.
 func ground(at: Vector3) -> Vector3:
 	var shape: TerrainShape = TerrainShape.shared()
-	if maxf(absf(at.x), absf(at.z)) > TerrainShape.HALF - 6.0 or shape.building_distance(at.x, at.z) < 1.5:
+	if maxf(absf(at.x), absf(at.z)) > shape.half - 6.0 or shape.building_distance(at.x, at.z) < 1.5:
 		return Vector3.INF
 	var high: float = shape.height_at(at.x, at.z)
 	if shape.water_level_at(at.x, at.z) - high > wades or shape.normal_at(at.x, at.z).y < flattest:

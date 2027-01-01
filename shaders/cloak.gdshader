@@ -8,6 +8,8 @@ const int RODS = 21;
 uniform vec3 rod_from[21];
 uniform vec3 rod_to[21];
 uniform vec2 thick[21];
+// More room at a pointed elbow, see BodyCapsules.ELBOW.
+uniform float elbow = 0.0;
 uniform vec3 hips;
 uniform vec3 chest;
 uniform vec3 along = vec3(0.0, 1.0, 0.0);
@@ -30,6 +32,8 @@ varying float fold;
 const int COLUMNS = 9;
 const int ROWS = 7;
 const float WOOL = 0.017;
+// Width of the coloured edge, metres.
+const float EDGE = 0.055;
 
 vec4 curve(float t) {
 	float t2 = t * t;
@@ -86,7 +90,7 @@ vec3 push_out(vec3 p, vec2 uv) {
 			continue;
 		}
 		vec3 axis = rod_to[i] - rod_from[i];
-		if (tilted < 0.5 && (i == 20 || i == 16 && axis.y * axis.y < 0.3 * dot(axis, axis))) {  // blanket roll, flat scabbard: cloth lies on top
+		if (tilted < 0.5 && (i == 20 || i == 16 && axis.y * axis.y < 0.3 * dot(axis, axis))) {  // lid of the bag, flat scabbard: cloth lies on top
 			vec2 beside = p.xz - rod_from[i].xz;
 			float share = clamp(dot(beside, axis.xz) / dot(axis.xz, axis.xz), 0.0, 1.0);
 			float most = mix(thick[i].x, thick[i].y, share) + WOOL + loose + 0.006;
@@ -99,7 +103,7 @@ vec3 push_out(vec3 p, vec2 uv) {
 		}
 		float s = clamp(dot(p - rod_from[i], axis) / dot(axis, axis), 0.0, 1.0);
 		vec3 d = p - rod_from[i] - axis * s;
-		float r = mix(thick[i].x, thick[i].y, s) + WOOL + loose + (i == 7 || i == 8 || i == 10 || i == 11 || i == 16 ? 0.006 : 0.0);  // thin rods
+		float r = mix(thick[i].x, thick[i].y, s) + WOOL + loose + (i == 7 || i == 8 || i == 10 || i == 11 || i == 16 ? 0.006 : (i == 6 || i == 9 ? elbow : 0.0));  // thin rods
 		float c = dot(d, d) - r * r;
 		float b = dot(d, out_way);
 		// Never between the body and the scabbard, the left arm or the bag of somebody who lies.
@@ -143,34 +147,16 @@ void vertex() {
 void fragment() {
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
 	vec2 metres = UV * vec2(1.35, 0.80);
-	float near = 1.0 - smoothstep(2.0, 6.0, length(VERTEX));
 	float edge = min(min(UV.x, 1.0 - UV.x) * 1.35, (1.0 - UV.y) * 0.80);
 	vec3 color = outer_color;
 	if (FRONT_FACING) {
-		// Woven border, frayed hem, dust from the road.
-		float border = smoothstep(0.036, 0.040, edge) - smoothstep(0.066, 0.070, edge);
-		float beads = 0.55 + 0.45 * step(0.0, sin(metres.x * 210.0) * sin(metres.y * 210.0));
-		color = mix(color, lining_color * beads, border * 0.85);
-		float dusty = smoothstep(0.62, 1.05, UV.y + (texture(noise_tex, metres * 1.3).r - 0.5) * 0.7);
-		color = mix(color, vec3(0.30, 0.17, 0.09), dusty * 0.42);
-		// Two mended places with coarse stitches.
-		for (int i = 0; i < 2; i++) {
-			vec4 patch = i == 0 ? vec4(0.310, 0.760, 0.050, 0.095) : vec4(0.60, 0.60, 0.034, 0.062);
-			vec2 q = (UV - patch.xy) * mat2(vec2(0.98, 0.14), vec2(-0.10, 0.99)) / patch.zw;
-			float far = max(abs(q.x), abs(q.y));
-			if (far < 1.0) {
-				color = i == 0 ? vec3(0.17, 0.075, 0.042) : outer_color * vec3(0.80, 1.3, 1.2);
-				float stitch = step(0.80, far) * step(far, 0.90) * step(0.0, sin((abs(q.x) > abs(q.y) ? q.y : q.x) * 26.0));
-				color = mix(color, vec3(0.55, 0.43, 0.25), stitch * 0.35);
-				color *= 0.75 + 0.25 * smoothstep(1.0, 0.94, far);
-			}
-		}
+		// A broad edge in the colour of the lining.
+		color = mix(color, lining_color, 1.0 - smoothstep(EDGE, EDGE + 0.003, edge));
 	} else {
 		color = lining_color * 0.8;
 	}
 	color *= 0.80 + 0.26 * fold * (FRONT_FACING ? 1.0 : -1.0);
-	color = cloth(color, metres, near, noise_tex, 0.0);
-	n = bumped(n, VERTEX, metres, noise_slope(noise_tex, metres, vec2(2.4, 1.0), 0.013));
+	n = bumped(n, VERTEX, metres, noise_slope(noise_tex, metres, vec2(2.4, 1.0), 0.003));
 	float rim = pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 3.0);
 	color *= 1.0 + 0.45 * rim;
 	float soaked = wetness * (in_room(lit_pos) ? 0.4 : 1.0);

@@ -6,6 +6,13 @@ extends Button
 const MOVES: float = 26.0
 
 var note: String = ""
+## Stays gold, also while something else has the focus.
+var chosen: bool = false:
+	set(now):
+		chosen = now
+		queue_redraw()
+## The focus comes from the mouse that only passes over: a list may wait for the click.
+var is_passed_over: bool = false
 var _in: float = 0.0
 var _big: int
 
@@ -29,7 +36,9 @@ func _init(words: String, big: int = Ink.BIG, small_note: String = "") -> void:
 	# Mouse and keys always mean the same line.
 	mouse_entered.connect(func() -> void:
 		if not disabled and Device.kind == Device.Kind.KEYS:
-			grab_focus())
+			is_passed_over = true
+			grab_focus()
+			is_passed_over = false)
 
 
 func _notification(what: int) -> void:
@@ -48,7 +57,7 @@ func _draw() -> void:
 	var ease_in: float = smoothstep(0.0, 1.0, _in)
 	var font: Font = Ink.font(&"light")
 	var line: float = (size.y + font.get_ascent(_big) - font.get_descent(_big)) * 0.5
-	var color: Color = Ink.FAINT if disabled else Ink.PAPER.lerp(Ink.GOLD, ease_in)
+	var color: Color = Ink.FAINT if disabled else Ink.PAPER.lerp(Ink.GOLD, 1.0 if chosen else ease_in)
 	if ease_in > 0.0:
 		var y: float = size.y * 0.5 + 1.0
 		var long: float = 15.0 * ease_in

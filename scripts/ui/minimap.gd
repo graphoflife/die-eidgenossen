@@ -15,6 +15,8 @@ const LINGERS: float = 2.5
 
 ## Tools take pictures of the land, not of the map on it. A test may ask for it.
 static var in_tools: bool = false
+## So much of the lower right corner the map takes, pixels from below; 0 while it is away.
+static var takes: float = 0.0
 
 @export var wide: float = 196.0
 @export var from_edge := Vector2(44, 44)
@@ -59,9 +61,10 @@ func _process(delta: float) -> void:
 	var wanted: bool = _is_wanted(camera, delta)
 	_sheet.modulate.a = move_toward(_sheet.modulate.a, 1.0 if wanted else 0.0, delta / fade_seconds)
 	_sheet.visible = _sheet.modulate.a > 0.0 and _player != null and camera != null and not TerrainShape.is_loading
+	takes = (_sheet.size.y + from_edge.y) * _sheet.modulate.a if _sheet.visible else 0.0
 	if not _sheet.visible:
 		return
-	var shape: TerrainShape = TerrainShape.shared()
+	var shape: TerrainShape = PlacePaint.land_at(_player.global_position)
 	if _paint.use(shape):
 		_renew_signs()
 	var at := Vector2(_player.global_position.x, _player.global_position.z)
@@ -77,6 +80,11 @@ func _process(delta: float) -> void:
 	_paint.show(at, Vector2.ONE * _reach, _turned, view - _turned)
 	_paint.material.set_shader_parameter(&"light", lerpf(night_light, 1.0, smoothstep(-8.0, 6.0, DayClock.sun_height())))
 	_place_signs()
+
+
+## For words that stand `above_edge` pixels over the lower edge on the right: how far they must go up to stand over the map.
+static func lifts(above_edge: float, gap: float = 14.0) -> float:
+	return maxf(takes + gap - above_edge, 0.0) if takes > 0.0 else 0.0
 
 
 func _speed() -> float:

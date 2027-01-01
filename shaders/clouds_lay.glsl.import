@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://ch6od1wqkrn1l"
+path="res://.godot/imported/clouds_lay.glsl-5dac2a7f1a85eea785eb20bc330f6e8b.res"
+
+[deps]
+
+source_file="res://shaders/clouds_lay.glsl"
+dest_files=["res://.godot/imported/clouds_lay.glsl-5dac2a7f1a85eea785eb20bc330f6e8b.res"]
+
+[params]
+

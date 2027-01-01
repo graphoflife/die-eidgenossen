@@ -1,0 +1,22 @@
+{
+ "id": "corviglia",
+ "name": "Corviglia downhill",
+ "name_de": "Corviglia-Abfahrt",
+ "text": "The downhill course above St. Moritz: 41 degrees right from the start, then the wall, Alp Giop and the larch jump down to Salastrains. Where the way lies between start and finish is our guess.",
+ "text_de": "Die Abfahrt über St. Moritz: 41 Grad gleich am Start, dann die Mauer, Alp Giop und der Lärchensprung hinab nach Salastrains. Wo die Strecke zwischen Start und Ziel liegt, ist unsere Vermutung.",
+ "middle": [
+  781160,
+  153420
+ ],
+ "region": "corviglia_2026",
+ "year": 2026,
+ "season": "winter",
+ "hour": 12.2,
+ "weather": "clear",
+ "scene": "",
+ "minutes": 2,
+ "status": 1,
+ "skills": [
+  "ski"
+ ]
+}

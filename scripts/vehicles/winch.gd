@@ -80,6 +80,11 @@ func _from() -> Vector3:
 	return _of.body.arm()
 
 
+## Zero has moved, see WorldStream.
+func shift(by: Vector3) -> void:
+	_at += by
+
+
 func hook_at() -> Vector3:
 	return _at
 
@@ -98,6 +103,7 @@ func _physics_process(delta: float) -> void:
 	if state == State.IN:
 		_at = _from()
 		return
+	var begins: bool = not visible
 	visible = true
 	var from: Vector3 = _from()
 	if state == State.DOWN:
@@ -121,6 +127,8 @@ func _physics_process(delta: float) -> void:
 	if state == State.UP and length <= 0.9:
 		_take_in()
 	_draw(from)
+	if begins:
+		Smooth.jump(self)
 
 
 func _deep(from: Vector3) -> float:

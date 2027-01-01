@@ -1,10 +1,11 @@
 # Assets
 
-Only self-made or CC0, with one exception: the height data of swisstopo. Ask the user before downloading anything.
+Only self-made or CC0, with two exceptions: the height data of swisstopo and of Copernicus. Ask the user before downloading anything.
 
 | File | What | Source | Licence |
 |---|---|---|---|
 | `assets/audio/*.wav` | All sounds: wind, rain, water, fire, thunder, bells, doors, tools, voices of the town, whistling (tunes made up for the game), steps on twelve grounds, breath, coughing, and animals (`life_*`) | self-made, calculated by `tools/make_sounds.py` and `tools/sounds/` | ours |
+| `assets/audio/feet/*.wav` | Steps of the player: walk, run and sneak on thirteen grounds, and cloth. Body, sole and floor calculated by `tools/make_steps.py`; the voice of the ground mixed in from the recordings below: leaves (also in grass and tall grass), gravel (also in earth), stone (also in cobbles), wood, bridge, snow (also in sand), mud. The rest is calculated only | self-made, with public domain and CC0 recordings listed below | ours |
 | `clay_clink_*`, `clay_slide`, `crowd_oh_*`, `crowd_laugh_*`, `pour_*.wav` | Clay on clay, clay on wood, a table that says "oh" or laughs, a jug being filled | self-made, calculated by `tools/make_room_sounds.py` | ours |
 | `applause_*.wav` | A handful of people clap at the edge of a ring | self-made, `tools/sounds/applause.py` | ours |
 | `assets/howto/felling_*`, `rock_*`, `wrestling_*`, `bow_*`, `fight_*`, `hook_*`, `plank_*`, `bomb_*`, `boomerang_*`, `moving_*.webp` | Pictures of the cards | stills of the game itself (`tools/howto_crafts.tscn`) | ours |
@@ -25,6 +26,16 @@ Only self-made or CC0, with one exception: the height data of swisstopo. Ask the
 | `data/land/squares/aletsch_ice.webp` | Where the Aletsch glacier lies and along which lines it flows, worked out from the heights above by `tools/make_ice.py` | self-made from swisstopo DHM25, ©swisstopo | as above |
 | `data/land/measured.png` | Which part of the big map is measured, for its soft edge in the menu | out of `wide.png` by `tools/make_map_edge.py` | as `wide.png` |
 | `data/land/fine/*` | Real ground of three ski runs: a strip of about 260 m to each side of the course, every 2 m; for Corviglia and Piste Nationale also the land around, every 26 m | cut out of swissALTI3D, 2 m, by `tools/make_ski_runs.py`: Lauberhorn (E 2636-2641, N 1158-1163, state 2025), Corviglia (E 2779-2784, N 1151-1155, 2023), Piste Nationale (E 2601-2606, N 1127-1133, 2024); 75 tiles of 1 km, not kept | swisstopo, [free geodata terms](https://www.swisstopo.admin.ch/en/conditions-geodata), **credit required: ©swisstopo** |
+| `data/land/alti/*.land` (not in git) | Real heights of the whole country, every 2 m where the land needs it, thinned with a bound on the error by `tools/alti/thin_blocks.py`. Without them the game uses the coarser heights above | swisstopo swissALTI3D 2 m, newest year of each km2, 43 650 tiles, 47.9 GB, fetched from [data.geo.admin.ch](https://data.geo.admin.ch/api/stac/v0.9/collections/ch.swisstopo.swissalti3d) from 25 December 2026 on by `tools/alti/fetch_heights.py`; ©swisstopo | [terms read 25 December 2026](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices): use, passing on, change and sale are free, naming the source is a duty |
+| `data/land/alps.png`, `alps_water.png`, the land abroad in `wide.png`, tiles abroad in `alti/far_4.land` and `far_5.land` | Heights of the whole Alps with a band around them: every 32 and 64 m near by, every 100 to 200 m far away; lakes and sea. Forests and roofs are measured with them. Made by `tools/cover/make_alps.py` and `tools/alti/thin_blocks.py`, fitted to swisstopo's heights at the border | Copernicus DEM GLO-30 (public tiles, 55 files, https://copernicus-dem-30m.s3.amazonaws.com/), downloaded 30 December 2026: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved | COP-DEM-GLO-30-F, full, free and open licence: the notice must stay visible and be passed on. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30. |
+| `data/land/cover/today_*.png` | What lies where today, every 25 m: wood, rock, scree, glacier, bog, orchards, vines, settlements, lakes, reservoirs; made by `tools/cover/make_cover.py`, 7.3 MB | swisstopo swissTLMRegio 2026, 141 MB, fetched 25 December 2026 from [data.geo.admin.ch](https://data.geo.admin.ch/api/stac/v0.9/collections/ch.swisstopo.swisstlmregio); ©swisstopo | as above |
+| `data/land/water/*` | Shores, levels and names of 3844 standing waters from 1000 m2 on, 2.3 MB; made by `tools/cover/make_waters.py` | out of swissALTI3D 2 m and swissTLMRegio 2026, both listed here, nothing new fetched; ©swisstopo | as above |
+| `data/land/lake_years.json` | From which year a reservoir (and Lac de Derborence) stands, full level of three; "unverified" where no year was found | facts read 26 December 2026 on de.wikipedia.org: "Liste der Speicherseen in der Schweiz" and the pages of single lakes; no text taken over | facts, own table |
+| `data/land/streams.land` | 42 600 km of rivers and streams with 5392 names, also some way beyond the border, 3.2 MB; made by `tools/cover/make_streams.py`, which moves the lines of the map into the channels of the measured heights. Widths are guesses from the classes of the map | the same swissTLMRegio 2026 and swissALTI3D 2 m, nothing new fetched; ©swisstopo | as above |
+| `data/land/buildings.land` | Every building of today as rectangles: place, size, turn, ground, kind; heights are our guess. Made by `tools/cover/make_buildings.py` | swisstopo swissTLM3D 2026-02, only the layer `TLM_GEBAEUDE_FOOTPRINT`, 0.94 GB of the file `swisstlm3d_2026-02_2056_5728.shp.zip`, fetched 30 December 2026 from data.geo.admin.ch with the user's yes; ©swisstopo | free use with the source named (open federal data) |
+| `data/land/flight_net.json` | net of the way-finding flight: passes, towns, mountains, valleys, 0.5 MB; made by `tools/cover/make_flight_net.py` from the files of this list | swissTLMRegio 2026, heights and buildings below; ©swisstopo | as above |
+| `data/land/names.json` | 20 400 names of towns, villages, mountains, passes and rivers, 0.8 MB; made by `tools/cover/make_names.py` | the same swissTLMRegio 2026; ©swisstopo | as above |
+| `data/land/switzerland.png` | The national border, inside white, every 200 m; made by `tools/cover/make_country.py`, 33 KB | the same swissTLMRegio 2026; ©swisstopo | as above |
 | (no files) | All terrain, plants, buildings, people, furniture, the sky and the noise textures are generated by code in `scripts/world/`, `scripts/hamlet/`, `scripts/lucerne/`, `scripts/player/`, `scripts/mountain/` and `shaders/` | self-made | ours |
 | `assets/people/*` | Faces with expressions, skin, hair, beards and hands of all people | hair and beards self-made (`tools/people/locks.py`); the rest mixed for this game by `tools/make_faces.py` and `tools/make_people.gd` out of parts of MakeHuman, see the table below | CC0 |
 
@@ -42,6 +53,15 @@ No face is meant to look like a real person.
 
 To bake again: put the `data` folder as `mh` and each unpacked pack as `src/<pack name>` into `.godot/makehuman/`,
 run `python3 tools/make_faces.py`, `python3 tools/grow_hair.py`, `python3 tools/retouch_faces.py`, then `godot --headless --path . --script res://tools/make_people.gd`, then `--import`.
+
+## Movements
+| Used | Source | Author | Licence |
+|---|---|---|---|
+| `data/movements.json`: turns of the joints in `Walk_Loop` and `Jog_Fwd_Loop`, one stride each; how far the chest is bent in `Idle_Loop` | [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html), standard version 1.0, fetched 24 December 2026 from store.godotengine.org/asset/quaternius/universal-animation-library | Quaternius | CC0 1.0 (`License.txt` in the pack) |
+
+Made by an animator, not measured from people. Nothing of the library's figure is used, and its file is not in the repository.
+To convert again: put its glTF file at `.godot/library/animations.glb`, run `python3 -I tools/convert_movements.py`.
+The leg angles of our own walk and run (`scripts/player/gait_curves.gd`) are rounded textbook values, no file.
 
 ## Recordings
 Downloaded on 2026-12-22 with the user's permission. archive.org: Public Domain Mark 1.0, read from the item's data. National Park Service: public domain, credit "NPS" asked for. Checked by spectrogram only; nobody has listened to them yet.
@@ -139,6 +159,114 @@ Second batch, cut by `tools/cut_voices.py` (rumble and steady hiss lowered, cut,
 | `twig` | Snapping twig | stephan | [page](https://commons.wikimedia.org/wiki/File:Snapping_twig.ogg) | Public domain, 2026-12-23 |
 | `waterfall` | Zakopane, Poland, Siklawica waterfall | alas23/sala | [page](https://archive.org/details/aporee_70170_81768) | Public Domain Mark 1.0, 2026-12-22 |
 
+### Recordings of movement
+Downloaded on 2026-12-25 with the user's permission, cut by `tools/cut_moves.py` into `assets/audio/recorded/feet/`; only the cut pieces are in the project. Licence as marked on archive.org: CC0 1.0. One doubt: the CC0 mark was set by the uploader of the tapes (Jason Scott, tapes from Craig Smith, USC), not by each recordist. "Red" = Red Library, "SSE" = SSE Library, sound effects from the USC Cinema and/or the Sunset Editorial Collection; no recordist is named.
+
+| Sounds | Made from | Page |
+|---|---|---|
+| `stroke`, `wade`, `water_walk`, `water_sneak`, `float` | R29-23-Rhythmic Movement of Water | [Red: Water 2](https://archive.org/details/Red_Library_Water_2) |
+| `water_walk`, `water_run`, `water_land` | R23-25-Water Splash | [Red: Water 2](https://archive.org/details/Red_Library_Water_2) |
+| `water_run`, `water_land` | R23-15-Several Water Splashes | [Red: Water 1](https://archive.org/details/Red_Library_Water_1) |
+| `water_land` | R23-06-Man Splashing, R23-09-Water Splashes | [Red: Water 1](https://archive.org/details/Red_Library_Water_1) |
+| `plunge`, `come_up` | R27-11-Water Splash Into and Out of Tub. | [Red: Water 2](https://archive.org/details/Red_Library_Water_2) |
+| dark part under all of them except `water_sneak` and `come_up` | R23-45-Jumping Into Water, R27-11-Water Splash Into and Out of Tub. | [Red: Water 2](https://archive.org/details/Red_Library_Water_2) |
+| `swim_bed` | R23-24-Person Swimming | [Red: Water 2](https://archive.org/details/Red_Library_Water_2) |
+| `jump` | R26-10-Shaking Heavy Cloth, R12-62-Bridle and Leather Foley | [Red: Foley Props 3](https://archive.org/details/Red_Library_Foley_Props_3), [1](https://archive.org/details/Red_Library_Foley_Props_1) |
+| `weight` | R15-19-Muffled Body Fall, Body falls on dirt; grunts, R18-13-Heavy Clothing Movement in Room | [Red: Fights](https://archive.org/details/Red_Library_Fights), [SSE: FIGHT](https://archive.org/details/SSE_Library_FIGHT), [Red: Foley Props 2](https://archive.org/details/Red_Library_Foley_Props_2) |
+| `tumble` | Body falls on dirt; grunts, R18-13, R23-18-Movement on Dirt | SSE: FIGHT, Red: Foley Props 2 and [3](https://archive.org/details/Red_Library_Foley_Props_3) |
+| `tumble_hard` | Two body falls on wood, R09-81-Someone Falling Down, R18-13 | SSE: FIGHT, Red: Fights, Red: Foley Props 2 |
+| `hand` | R15-21-Soft Slaps, R23-18 | Red: Fights, Red: Foley Props 3 |
+| `haul` | R18-13, Mountain climbing; much dirt debris & clothing | Red: Foley Props 2, [SSE: FOOTSTEPS](https://archive.org/details/SSE_Library_FOOTSTEPS) |
+| `rustle` | R18-13, R12-62 | Red: Foley Props 2 and 1 |
+| `slide_soft`, `slide_rough`, `slide_smooth` | R10-52-Large Object Dragged on Ground, R10-10-Sliding Steps on Gravel, R18-34-Drag Body Across Floor | Red: Foley Props 1, [Red: Footsteps 1](https://archive.org/details/Red_Library_Footsteps_1), Red: Foley Props 2 |
+| `breath_in`, `gasp`, `breath_out` | Panting Medium, Panting Slow; here the author Nicholas A. Judy set the CC0 mark for his own recordings | [Designer's Choice: Human](https://archive.org/details/Designers-Choice-Collection-Human) |
+
+### Recordings of weapons
+Same download, licence and doubt as above; cut by `tools/cut_arms.py` into `assets/audio/recorded/arms/`. Pages: [SSE: WEAPONS](https://archive.org/details/SSE_Library_WEAPONS), [Red: Weapons Swords](https://archive.org/details/Red_Library_Weapons_Swords), [Red: Fights](https://archive.org/details/Red_Library_Fights), [Red: Creaks](https://archive.org/details/Red_Library_Creaks), [Red: Tools](https://archive.org/details/Red_Library_Tools), Red: Foley Props 1-3 and SSE: FIGHT as above.
+
+| Sounds | Made from |
+|---|---|
+| `blade_draw`, `blade_away` | R26-25-Drawing Swords From Sheaths, R27-06-Draw Sword from Sheath (Red: Weapons Swords), R12-62 |
+| `grab` | R12-62, R15-21-Soft Slaps, R18-13-Heavy Clothing Movement in Room |
+| `falls` | Body falls on dirt; grunts, R18-13 |
+
+### Blows, tools and bows in one style
+Same licence and doubt as above, downloaded on 2026-12-25 with the user's permission. Built by `tools/cut_style.py` into `assets/audio/recorded/arms/` and `tools/`: several recordings on top of each other, cut tight, glided in pitch, filtered and pressed; the clear tones (`ring`, `clash`, `pick_stone`, `anvil`, `hook_bites`) are recorded knocks from which only a few narrow bands are let through. No calculated noise or tones.
+
+Pages: [Red: Weapons Swords](https://archive.org/details/Red_Library_Weapons_Swords), [Red: Fights](https://archive.org/details/Red_Library_Fights), [Red: Impacts](https://archive.org/details/Red_Library_Impacts), [Red: Foley Props 1](https://archive.org/details/Red_Library_Foley_Props_1), [3](https://archive.org/details/Red_Library_Foley_Props_3), [4](https://archive.org/details/Red_Library_Foley_Props_4), [5](https://archive.org/details/Red_Library_Foley_Props_5), [Red: Creaks](https://archive.org/details/Red_Library_Creaks), [Red: Tools](https://archive.org/details/Red_Library_Tools), [Red: Metal](https://archive.org/details/Red_Library_Metal), [SSE: WEAPONS](https://archive.org/details/SSE_Library_WEAPONS), [SSE: FIGHT](https://archive.org/details/SSE_Library_FIGHT), [SSE: METAL](https://archive.org/details/SSE_Library_METAL), [SSE: ROCKS](https://archive.org/details/SSE_Library_ROCKS), [SSE: WOOD](https://archive.org/details/SSE_Library_WOOD), [SSE: TOOLS](https://archive.org/details/SSE_Library_TOOLS), [SSE: DIRT SAND](https://archive.org/details/SSE_Library_DIRT_SAND), [Designer's Choice: Rocks](https://archive.org/details/Designers-Choice-Collection-Rocks) (author Nicholas A. Judy, who set the CC0 mark himself).
+
+In many of them, called "body" below: R24-08-Single Thumps or Whacks, R15-20-Padded Hits, R15-21-Soft Slaps (Red: Fights), R27-08-Snap and Break Large Stick or Limb (Red: Foley Props 4). "Sword" is R26-32-Single Sword Hits, "wood" R19-45-Sword or Metal Objects hit Wood (Red: Weapons Swords).
+
+| Sounds | Made from |
+|---|---|
+| `swish`, `swish_strong`, `swish_light`, `swish_fist`, `gathers` | R26-27-Sword Whooshes, R26-29-Sword Whooshes (Red: Weapons Swords), Five arrows whoosh by (SSE: WEAPONS) |
+| `swish_club`, `swish_heavy`, `swish_broad` | the same with R26-31-Large Sword Whooshes (Red: Weapons Swords) |
+| `cut` | body, sword |
+| `blunt` | R15-03-Boxing Punches (Red: Fights), body |
+| `club` | body, wood |
+| `deep` | body, R15-19-Muffled Body Fall (Red: Fights) |
+| `blade_wood` | wood, body, sword, R27-16-Wood Splinters and Creaks (Red: Creaks) |
+| `blade_stone` | R26-21-Metal Hand Tools on Stone (Red: Tools), body, sword, CU Small Stones, Kicked (Designer's Choice: Rocks) |
+| `clash`, `guard`, `ring` | sword, body |
+| `shield` | R28-55-Thumps on Large Hollow Wooden Surface (Red: Impacts), wood, sword, body |
+| `clack` | wood, Striking chisel with wooden hammer (SSE: TOOLS), body |
+| `bow_draw` | R04-51-Creaky Wood (Red: Creaks), R12-62-Bridle and Leather Foley (Red: Foley Props 1) |
+| `bow_shot` | R25-12-Large Plucked Bow on Wood (Red: Foley Props 3), Five arrows whoosh by, body |
+| `arrow_wood` | wood, Arrow being shot into hard wood (SSE: WEAPONS), body |
+| `arrow_body` | body, Shooting person with arrow (SSE: WEAPONS) |
+| `arrow_earth` | No recording of an arrow in earth was found: Body falls on dirt; grunts (SSE: FIGHT), body |
+| `arrow_stone` | No recording of an arrow on stone was found: R26-21, Arrow being shot into hard wood, Shooting gallery or anvil (SSE: METAL), body |
+| `crossbow_click`, `crossbow_shot` | Cross bow load and shot (SSE: WEAPONS), R28-55, Five arrows whoosh by, body |
+| `pick_stone` | R26-21, Shooting gallery or anvil, CU Small Stones, body |
+| `stone_breaks` | Heavy stone falling onto stone (SSE: ROCKS), CU Small Stones, Falling rock & dirt debris (SSE: DIRT SAND), body |
+| `axe_wood` | Two people chopping a tree with axes (SSE: WOOD), wood, R27-16, body |
+| `anvil` | Blacksmith hitting anvil with hammer (SSE: METAL), body |
+| `iron` | Shooting gallery or anvil, body |
+| `hook_throw`, `hook_bites`, `hook_misses` | No recording of a grapnel was found: Whip whoosh (SSE: WEAPONS), R27-41-Metal Gear Rattles on Army (Red: Foley Props 5), R27-37-Metal Clanks and Hits (Red: Metal), R26-21, Shooting gallery or anvil, body |
+
+### Recordings of tools, wood, stone and iron
+Same download, licence and doubt as above; cut by `tools/cut_tools.py` into `assets/audio/recorded/tools/`. Pages: [Red: Tools](https://archive.org/details/Red_Library_Tools), [SSE: WOOD](https://archive.org/details/SSE_Library_WOOD), [SSE: ROCKS](https://archive.org/details/SSE_Library_ROCKS), [SSE: METAL](https://archive.org/details/SSE_Library_METAL), [Red: Metal](https://archive.org/details/Red_Library_Metal), [Red: Creaks](https://archive.org/details/Red_Library_Creaks), [Red: Foley Props 5](https://archive.org/details/Red_Library_Foley_Props_5), Red: Foley Props 1-4, Fights, Weapons Swords, SSE: FIGHT and the water recordings as above.
+
+| Sounds | Made from |
+|---|---|
+| `axe_out`, `tree_creak`, `rod_bends` | R04-51-Creaky Wood (Red: Creaks), R27-16, R12-62-Bridle and Leather Foley |
+| `branch`, `tree_crack` | R27-08-Snap and Break Large Stick or Limb (Red: Foley Props 4), Two people chopping, R15-09-Axe Hits (Red: Tools), R27-16 |
+| `leaves` | R22-38-Crush Leaves and Twigs (Red: Foley Props 3) |
+| `tree_lands`, `log_lands` | No clean recording of a falling tree was found: Body falls on dirt; grunts, much slower, with R15-09, R22-38, R27-08, Two people chopping |
+| `stone_lands` | Heavy stone falling onto stone (SSE: ROCKS), R28-57, R26-21, R24-08 |
+| `bellows` | No recording of bellows was found: R26-31-Large Sword Whooshes, much slower, R12-62 |
+| `plop`, `fish` | R23-25, R29-23, R23-15, R23-09, the approved recordings of water |
+| `scrape` | R30-08-Big Wooden Scrape and Quick Movement (Red: Foley Props 5) |
+| `gear` | R12-62, R27-41, R15-21-Soft Slaps |
+
+### Recordings of wings
+Downloaded on 2026-12-26 from archive.org with the user's permission; cut by `tools/cut_wings.py` into `assets/audio/recorded/life/`. Each file is one whole, unbroken piece of a recording, only faded at both ends, freed of rumble and partly played faster or slower. The originals are not in the repository.
+**Doubt:** the CC0 mark of the first three was set by the person who uploaded the tapes (collection of Craig Smith, USC), not by each recordist. The last three were marked as public domain on their own pages (Public Domain Mark 1.0).
+
+| Sounds | Made from | Author | Licence | Page |
+|---|---|---|---|---|
+| `wings_pigeon`, `wings_big`, `wings_small_3` | R21-40b-Bird Wings Flapping | unknown (USC tapes) | CC0 1.0 | [Red: Animals Birds](https://archive.org/details/Red_Library_Animals_Birds) |
+| `wings_small_1`, `_2`, `wings_small_flock_1` | Birds lightly flying and chirping | unknown (USC tapes) | CC0 1.0 | [SSE: BIRDS](https://archive.org/details/SSE_Library_BIRDS) |
+| `wings_water` | Goose wing flaps indoors; or indoor fight | unknown (USC tapes) | CC0 1.0 | [SSE: BIRDS](https://archive.org/details/SSE_Library_BIRDS) |
+| `wings_pigeon_flock`, `wings_small_flock_2`, `_3` | piegionstru | maciej janasik | Public Domain Mark 1.0 | [aporee 64613](https://archive.org/details/aporee_64613_74566) |
+| not used: too quiet and dull | ZOOM000820210327203817 (pigeons on wet plywood) | giantgorilla991 | Public Domain Mark 1.0 | [aporee 52691](https://archive.org/details/aporee_52691_60202) |
+| not used: the geese call through all of it | GeeseTakeoffBredenbury | david.j.pitt | Public Domain Mark 1.0 | [aporee 53156](https://archive.org/details/aporee_53156_60742) |
+
+### Recordings of the horse
+Same download, licence and doubt as above; cut by `tools/cut_horse.py` into `assets/audio/recorded/horse/`. Pages: [Red: Animals Horses 1](https://archive.org/details/Red_Library_Animals_Horses_1), [Red: Animals Horses 2](https://archive.org/details/Red_Library_Animals_Horses_2), Red: Foley Props 1 and SSE: FIGHT as above.
+
+| Sounds | Made from |
+|---|---|
+| `hoof_grass` | R13-50-Horse Heavy Gallop (Horses 2), R13-32-Horse in Tall Grass (Horses 1) |
+| `hoof_dirt`, `hoof_gravel`, `hoof_wood` | R13-13-Horse Steady on Dirt, R13-21-Horse on Gravel, R13-07-Horse on Wood (Horses 1), each with the low part of R13-50 |
+| `hoof_stone` | R13-53-Horse Trotting on Stone (Horses 2), R13-17-Horse on Stone (Horses 1), R13-50 |
+| `hoof_snow` | R13-64-Horses Through Snow or Brush (Horses 2), R13-50 |
+| `hoof_water` | R23-15 and R23-25, the approved recordings of water, R13-50 |
+| `lands` | R13-50, slower, Body falls on dirt; grunts |
+| `snort` | R12-57-Horses Snorting, R13-04-Horse Snort (Horses 1) |
+| `neigh`, `breath` | R12-55-Small Horse Whinnies, R13-05-Horse Breathing (Horses 1); too few takes, so some come back lower |
+| `saddle` | R12-59-Saddle and Tack Foley (Red: Foley Props 1) |
+
 ## Instruments
 Fetched and made by `tools/make_music.py`, checked by `tools/check_music.py`; downloaded on 2026-12-22 and 23, licences read on the pages. Links to listen: MUSIC_CHECK.md. Nobody has listened yet.
 
@@ -153,6 +281,8 @@ Fetched and made by `tools/make_music.py`, checked by `tools/check_music.py`; do
 | `recorded/life_howl_1-2.wav` | "Jem howls", a chihuahua, slowed down to a bigger dog | amethysta | [page](https://commons.wikimedia.org/wiki/File:Jem_howls.ogg) | public domain |
 | `far_whistle_1-2.wav`, `far_train_1-2.wav`, `far_rockfall_1-3.wav` | nothing: whistle of a steamer, train and falling stone, heard from far above (`tools/sounds/far_valley.py`), calculated | self-made | | ours |
 | `coin_1-2.wav` | nothing: a small silver coin, calculated | self-made | | ours |
+| `assets/people/cuts_man.png`, `cuts_woman.png`, `beards.png` | small pictures of all haircuts and beards for the page "Your person", taken from our own figures (`tools/make_cut_pictures.tscn`) | self-made | | ours |
+| `assets/outfits/*.png` | small pictures of all outfits for the page "Choose clothes", taken from our own figures (`tools/make_outfit_pictures.tscn`) | self-made | | ours |
 | `assets/howto/*.webp` | moving pictures of the cards "How it works", taken from the game itself (`tools/howto_look.tscn`, `tools/howto_lab_look.tscn`, `tools/howto_play.tscn`) | self-made | | ours |
 
 Tunes (`data/tunes.json`): "L'homme armé" is a song of the 15th century, free of rights; its second voice and the "Evening call" are our own.

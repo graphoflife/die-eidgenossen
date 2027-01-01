@@ -70,12 +70,20 @@ static func chosen() -> Swimmer:
 	return Dolphin.new() if PlayWays.of(LEVEL, &"quick") == Dolphin.WAY else Swimmer.new()
 
 
+func _init() -> void:
+	runs_smooth = true
+
+
 func in_water() -> bool:
 	return true
 
 
 func hands_needed() -> int:
 	return 0
+
+
+func goes_far() -> bool:
+	return true
 
 
 func _begin() -> void:
@@ -146,11 +154,11 @@ func _on_surface(delta: float) -> void:
 	if Input.is_action_just_pressed(&"jump"):
 		_leap(flat, leap_speed * lerpf(1.0, speed_share, 0.5))
 		return
-	if Input.is_action_just_pressed(&"sneak"):
+	# Lakes that are only painted have nothing below, see StreamShape.
+	if Input.is_action_just_pressed(&"sneak") and not shape is StreamShape:
 		at = At.UNDER
 		_under_time = 0.0
 		player.velocity = flat + Vector3.DOWN * dive_speed * speed_share
-		SkillSounds.play(self, &"land_water", player.global_position, -8.0, 1.1)
 		WaterRipples.touch(player.global_position, 0.5, -0.05)
 		did.emit(&"dived")
 		return
@@ -188,10 +196,10 @@ func _stand_up() -> bool:
 	return true
 
 
-func _go_on_foot(feet: Vector3) -> void:
+func _go_on_foot(shore: Vector3) -> void:
 	var going: Vector3 = player.velocity
 	player.on_foot()
-	player.global_position = feet + Vector3.UP * 0.03
+	player.global_position = shore + Vector3.UP * 0.03
 	player.velocity = level(going)
 
 
@@ -230,7 +238,6 @@ func _come_up() -> void:
 			_leap(level(player.velocity), minf(player.velocity.y, fastest_leap), false)
 		elif player.velocity.y > -0.5:
 			at = At.SURFACE
-			SkillSounds.play(self, &"breath_in", player.global_position, 0.0, 0.95)
 			WaterRipples.touch(player.global_position, 0.5, 0.04)
 			did.emit(&"surfaced")
 	elif depth < 1.0:
@@ -246,7 +253,6 @@ func _leap(flat: Vector3, up: float, from_surface: bool = true) -> void:
 	player.velocity = flat * (1.08 if from_surface else 1.0) + Vector3.UP * up
 	player.global_position.y = maxf(player.global_position.y, _surface() - MIDDLE)
 	_spray.splash(_at_surface(), 0.5 + up * 0.07)
-	SkillSounds.play(self, &"lift_water", player.global_position, 3.0, 0.9)
 	WaterRipples.touch(player.global_position, 0.7, 0.10)
 	did.emit(&"leapt")
 
@@ -272,14 +278,19 @@ func _in_air(delta: float) -> void:
 
 
 func _plunge(v: Vector3) -> void:
-	at = At.UNDER
-	_under_time = 0.0
-	player.global_position.y = minf(player.global_position.y, _surface() - MIDDLE - 0.25)
-	player.velocity = Vector3(v.x, maxf(v.y * 0.75, -9.0), v.z)
+	if shape is StreamShape:
+		# Nothing to see below: flat onto the water.
+		at = At.SURFACE
+		player.global_position.y = _surface() - MIDDLE - LIES
+		player.velocity = level(v)
+	else:
+		at = At.UNDER
+		_under_time = 0.0
+		player.global_position.y = minf(player.global_position.y, _surface() - MIDDLE - 0.25)
+		player.velocity = Vector3(v.x, maxf(v.y * 0.75, -9.0), v.z)
 	var hard: float = clampf(-v.y / 9.0, 0.3, 1.4)
 	_spray.splash(_at_surface(), hard)
 	WaterRipples.touch(player.global_position, 0.8, -0.14 * hard)
-	SkillSounds.play(self, &"land_water", player.global_position, 1.0 + 3.0 * hard, 0.9)
 	Rumble.landing(-v.y)
 	did.emit(&"plunged")
 
@@ -302,8 +313,6 @@ func _start_dash() -> void:
 	dash = 1.0
 	_dash_wait = dash_seconds + dash_pause
 	_pose.spin()
-	SkillSounds.play(self, &"run_water", player.global_position, 4.0, 0.8)
-	SkillSounds.play(self, &"lift_water", player.global_position, 1.0, 0.75)
 	did.emit(&"dashed")
 
 
@@ -365,11 +374,10 @@ func _use_air(delta: float) -> void:
 
 
 func _look_after_camera(delta: float) -> void:
-	var soft: float = 1.0 - exp(-5.0 * delta)
 	var going: float = player.velocity.length()
 	rig.set("dives", at != At.SURFACE)
-	rig.set("lower", lerpf(float(rig.get("lower")), 0.42 if at == At.SURFACE else 0.95, soft))
-	rig.set("extra_distance", lerpf(float(rig.get("extra_distance")), (0.2 if at == At.SURFACE else -0.9) + 0.07 * minf(going, 9.0), soft * 0.6))
+	ease_camera(delta, &"lower", 0.42 if at == At.SURFACE else 0.95, 5.0)
+	ease_camera(delta, &"extra_distance", (0.2 if at == At.SURFACE else -0.9) + 0.07 * minf(going, 9.0), 3.0)
 	rig.set("rush", 11.0 * smoothstep(5.0, 11.0, going))
 	rig.set("ceiling", _surface() - 0.15 if at == At.UNDER and surface_above() > 0.9 else INF)
 

@@ -21,10 +21,27 @@ var _lean: float = 0.0
 
 func _init(vehicle: Vehicle) -> void:
 	what = vehicle
+	runs_smooth = true
 
 
 func hands_needed() -> int:
 	return 2
+
+
+func hides_figure() -> bool:
+	return what.closed and state == State.DRIVES
+
+
+func goes_far() -> bool:
+	return true
+
+
+func carries() -> Array[Node3D]:
+	return [what]
+
+
+func is_steady() -> bool:
+	return state == State.DRIVES and not what.flying
 
 
 var _rig_follow: float = 14.0
@@ -40,6 +57,10 @@ func _begin() -> void:
 	what.driver = player
 	if what is Car:
 		OwnCar.of(player).adopt(what)
+	elif what is Aircraft:
+		for one: OwnCraft in OwnCraft.all(player):
+			if one.is_kind(what):
+				one.boarded(what)
 	# After the figure has taken its pose, for the sword.
 	process_priority = 5
 	camera_waits = 0.35
@@ -116,9 +137,8 @@ func _ask() -> void:
 func _look(delta: float) -> void:
 	var pace: float = absf(what.speed)
 	var fast: float = smoothstep(8.0, what.fastest, pace)
-	var soft: float = 1.0 - exp(-3.0 * delta)
-	rig.set("extra_distance", lerpf(float(rig.get("extra_distance")), what.camera_far - 0.35 * fast, soft))
-	rig.set("lower", lerpf(float(rig.get("lower")), what.camera_low, soft))
+	ease_camera(delta, &"extra_distance", what.camera_far - 0.35 * fast, 3.0)
+	ease_camera(delta, &"lower", what.camera_low, 3.0)
 	rig.set("rush", fast_view * fast)
 	# Never left behind, however fast.
 	rig.set("follow_speed", _rig_follow + pace * 1.6)
@@ -191,8 +211,8 @@ func _sit(share: float) -> void:
 	_pose.twist = 0.0
 	for i: int in 2:
 		var side: float = -1.0 if i == 0 else 1.0
-		var stands := Vector3(_from.x + side * 0.1, _from.y + 0.09, _from.z)
-		_pose.ankles[i] = stands.lerp(what.feet + Vector3(0.05 if i == 0 else 0.13, 0, 0.0), share) + Vector3.UP * 0.62 * over
+		var beside := Vector3(_from.x + side * 0.1, _from.y + 0.09, _from.z)
+		_pose.ankles[i] = beside.lerp(what.feet + Vector3(0.05 if i == 0 else 0.13, 0, 0.0), share) + Vector3.UP * 0.62 * over
 		_pose.tilts[i] = lerpf(0.0, 0.75, share)
 		_pose.yaws[i] = 0.0
 		_pose.toes[i] = 0.0

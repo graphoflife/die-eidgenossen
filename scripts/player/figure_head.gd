@@ -8,19 +8,38 @@ const LONG_HAIR: float = 0.09
 const BOBBED: float = 0.045
 ## From this value of FigureLook.beard on it is grown, not a shadow.
 const GROWN: float = 0.2
-## From here on it is long.
+## From here on it is full, from there on long.
 const FULL_BEARD: float = 0.65
+const LONG_BEARD: float = 0.95
 const OLD: float = 0.6
 ## What FigureLook.eyes is when nobody changes it.
 const PLAYER_EYES := Color(0.105, 0.150, 0.185)
-const HATS: Array[int] = [FigureLook.Headwear.FELT_HAT, FigureLook.Headwear.STRAW_HAT, FigureLook.Headwear.CAP, FigureLook.Headwear.CHAPERON, FigureLook.Headwear.PEAKED_CAP, FigureLook.Headwear.KNIT_CAP, FigureLook.Headwear.BOWLER, FigureLook.Headwear.LADY_HAT]
+const HATS: Array[int] = [FigureLook.Headwear.FELT_HAT, FigureLook.Headwear.STRAW_HAT, FigureLook.Headwear.CAP, FigureLook.Headwear.CHAPERON, FigureLook.Headwear.PEAKED_CAP, FigureLook.Headwear.KNIT_CAP, FigureLook.Headwear.BOWLER, FigureLook.Headwear.LADY_HAT, FigureLook.Headwear.BALL_CAP, FigureLook.Headwear.IRON_HAT, FigureLook.Headwear.FLAT_HAT, FigureLook.Headwear.RAIN_HAT]
 const CLOTHS: Array[int] = [FigureLook.Headwear.COIF, FigureLook.Headwear.VEIL, FigureLook.Headwear.KERCHIEF, FigureLook.Headwear.HOOD, FigureLook.Headwear.HEADSCARF]
 ## No hair shows under these.
-const COVERING: Array[int] = [FigureLook.Headwear.COIF, FigureLook.Headwear.HOOD, FigureLook.Headwear.VEIL]
+const COVERING: Array[int] = [FigureLook.Headwear.COIF, FigureLook.Headwear.HOOD, FigureLook.Headwear.VEIL, FigureLook.Headwear.SKI_HELMET, FigureLook.Headwear.ROLL_VEIL]
+## Of these the ones that leave the temples free: no tone of hair on the skin there.
+const OPEN_CLOTHS: Array[int] = [FigureLook.Headwear.VEIL, FigureLook.Headwear.ROLL_VEIL]
+## Hair that lies over the ears: they would show through it.
+const OVER_THE_EARS: Array[StringName] = [&"page", &"parted", &"shaggy", &"bob", &"shoulder", &"loose", &"long_waves", &"water_waves", &"over_ears"]
+## Hair that hangs over the neck or lower.
+const SWINGING: Array[StringName] = [&"parted", &"shaggy", &"shoulder", &"loose", &"long_waves", &"one_plait", &"two_plaits", &"tail", &"queue"]
+## Cuts that had another name before, in stories and in what a player has kept.
+const OLD_NAMES: Dictionary[StringName, StringName] = {&"short": &"swept", &"wavy": &"jaw", &"long": &"shoulder", &"tied": &"knot"}
+## Sit close to the head: their shadow on the face would be nothing but grains.
+const CAPS: Array[int] = [FigureLook.Headwear.CAP, FigureLook.Headwear.CHAPERON, FigureLook.Headwear.PEAKED_CAP, FigureLook.Headwear.KNIT_CAP, FigureLook.Headwear.BOWLER, FigureLook.Headwear.LADY_HAT, FigureLook.Headwear.BALL_CAP, FigureLook.Headwear.IRON_HAT, FigureLook.Headwear.FLAT_HAT, FigureLook.Headwear.RAIN_HAT]
 ## Under a hat the hair is flat from here upwards, metres over the eyes.
 const HAT_EDGE: float = 0.048
+## So far below that it begins, metres; thick curls need more, or they stand out like a brim.
+const HAT_SOFT: float = 0.022
+const HAT_SOFT_THICK: float = 0.110
+const THICK: Array[StringName] = [&"painted_curls", &"painted_afro"]
 ## Room for hair between the skull and a hat or cloth, metres.
 const FLAT: float = 0.004
+
+## Hair swings from so far under the eyes on, and most of all so far below that, metres. Alpha of the colour tells the shader, 1 = still.
+const HANGS: float = 0.06
+const HANGING: float = 0.24
 
 ## Long hair hangs this far off the back, metres.
 const OFF_THE_BACK: float = 0.022
@@ -37,6 +56,10 @@ const OWN_CHILD: float = 0.5
 ## Their large iris is calmer than a real one, and never black.
 const PAINTED_EYES := Color(0.62, 0.66, 0.70)
 const EYES_LEAST := Color(0.034, 0.026, 0.020)
+
+## How a beard differs from the hair of the head: coloured hair and grey hair.
+const BEARD_TONE := Color(0.58, 0.54, 0.50)
+const GREY_BEARD := Color(0.82, 0.82, 0.82)
 
 static var _made: Dictionary = {}
 static var _lock := Mutex.new()
@@ -79,27 +102,58 @@ static func _face_of(look: FigureLook) -> StringName:
 	return look.face
 
 
+## A beard is darker than the hair of the head, or fair and light brown ones have the colour of the skin.
+## Grey and white ones, with little colour in them, stay lighter.
+static func beard_tone(look: FigureLook) -> Color:
+	var least: float = minf(minf(look.hair.r, look.hair.g), look.hair.b)
+	var most: float = maxf(maxf(look.hair.r, look.hair.g), maxf(look.hair.b, 0.001))
+	return look.hair * BEARD_TONE.lerp(GREY_BEARD, smoothstep(0.66, 0.86, least / most))
+
+
 static func style_of(look: FigureLook) -> StringName:
-	var style: StringName = _style_of(look)
-	return StringName("painted_" + style) if style != &"" else style
+	return StringName("painted_" + cut_of(look))
 
 
-static func _style_of(look: FigureLook) -> StringName:
+## The cut this person wears, by the name of tools/people/hair_styles.py.
+static func cut_of(look: FigureLook) -> StringName:
+	var cut: StringName = _cut_of(look)
+	return OLD_NAMES.get(cut, cut)
+
+
+## moustache, goatee, short, full, long, or empty for none.
+static func beard_of(look: FigureLook) -> StringName:
+	if look.woman or look.childlike > 0.5:
+		return &""
+	if look.beard_style != &"":
+		return look.beard_style
+	if look.beard > GROWN:
+		return &"long" if look.beard >= LONG_BEARD else (&"full" if look.beard > FULL_BEARD else &"short")
+	return &"moustache" if look.moustache else &""
+
+
+static func _cut_of(look: FigureLook) -> StringName:
 	if look.hair_style != &"":
 		return look.hair_style
 	if look.face == &"player":
-		return &"wavy"
+		return &"jaw"
 	if look.garment == FigureLook.Garment.HABIT:
 		return &"ring"
 	if look.woman:
-		return &"tied"
+		return &"knot"
 	if look.hair_length >= LONG_HAIR:
 		return &"parted"
-	return &"page" if look.hair_length >= BOBBED else &"short"
+	return &"page" if look.hair_length >= BOBBED else &"swept"
 
 
 static func hides_ears(look: FigureLook) -> bool:
-	return look.headwear in COVERING
+	if look.headwear in OPEN_CLOTHS:
+		return false
+	return cut_of(look) in OVER_THE_EARS or look.headwear in COVERING
+
+
+## Long enough to swing.
+static func swings(look: FigureLook) -> bool:
+	return cut_of(look) in SWINGING
 
 
 ## Hair as it lies on this head under this headwear, or null.
@@ -107,9 +161,9 @@ static func hair(look: FigureLook) -> ArrayMesh:
 	if look.headwear in COVERING or (look.childlike > 0.5 and look.headwear in CLOTHS):
 		return null
 	var style: StringName = style_of(look)
-	if style == &"":
-		return null
 	var pressed: int = 1 if look.headwear in HATS else (2 if look.headwear in CLOTHS else 0)
+	if pressed == 1 and style == &"painted_rim":
+		style = &"painted_buzz"  # nobody sees that he is bald, and its thin rim would flicker on the skin
 	var key: String = "%s %s %d" % [name_of(look), style, pressed]
 	_lock.lock()
 	var mesh: ArrayMesh = _made.get(key)
@@ -143,12 +197,11 @@ static func _lay(on: FigureFace, style: StringName, pressed: int) -> ArrayMesh:
 		var w: Vector3 = shares[i]
 		var p: Vector3 = skull[where[i * 3]] * w.x + skull[where[i * 3 + 1]] * w.y + skull[where[i * 3 + 2]] * w.z + off[i] * size
 		if pressed > 0:
-			p = _press(p, pressed)
-		if style == &"painted_long" and p.z > 0.0:
-			p.z += OFF_THE_BACK * smoothstep(1.52, 1.44, p.y)
+			p = _press(p, pressed, HAT_SOFT_THICK if style in THICK else HAT_SOFT)
+		p.z += OFF_THE_BACK * smoothstep(1.52, 1.44, p.y) * smoothstep(0.0, 0.05, p.z)
 		points[i] = p
 		stuffs[i] = Vector2(BodySketch.Stuff.HAIR, form.get("layer", 0.0))
-		colors[i] = Color(tones[i].x, tones[i].y, tones[i].z)
+		colors[i] = Color(tones[i].x, tones[i].y, tones[i].z, 1.0 - clampf((FigureHats.EYES - HANGS - p.y) / HANGING, 0.0, 1.0))
 		FigureRig.hold(FigureRig.Part.NECKLINE, p, bones, weights)
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -167,9 +220,9 @@ static func _lay(on: FigureFace, style: StringName, pressed: int) -> ArrayMesh:
 
 
 ## Hair lies flat under a hat (1) or a cloth (2).
-static func _press(p: Vector3, how: int) -> Vector3:
+static func _press(p: Vector3, how: int, soft: float) -> Vector3:
 	var up: float = p.y - FigureHats.EYES
-	var flat: float = smoothstep(HAT_EDGE - 0.022, HAT_EDGE, up) if how == 1 else 1.0
+	var flat: float = smoothstep(HAT_EDGE - soft, HAT_EDGE - 0.25 * (soft - HAT_SOFT), up) if how == 1 else 1.0
 	if flat == 0.0:
 		return p
 	var size: Vector3 = FigureHats._outline(minf(up, 0.112))

@@ -113,7 +113,7 @@ static func _read_folder(folder: String, lines: PackedStringArray) -> void:
 		var path: String = "%s/%s" % [folder, file]
 		if file.ends_with(".gd") or (file.ends_with(".json") and not file.contains("_lines") and not file in NOT_LAND_DATA):
 			lines.append(path + FileAccess.get_md5(path))
-		elif file.ends_with(".png") or file.ends_with(".webp") or file.ends_with(".res"):
+		elif file.ends_with(".png") or file.ends_with(".webp") or file.ends_with(".res") or file.ends_with(".land"):
 			lines.append("%s %d %d" % [path, FileAccess.get_modified_time(path), FileAccess.get_size(path)])
 	for inner: String in DirAccess.get_directories_at(folder):
 		if inner != "dialogue":

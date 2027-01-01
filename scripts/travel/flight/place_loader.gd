@@ -49,7 +49,7 @@ const GROUP: StringName = &"place_loaders"
 @export var hands: int = Ahead.hands()
 ## Somebody flies about meanwhile: few cores, it may take longer, but no picture has to wait.
 @export var gently: bool = false
-const HANDS_GENTLY: int = 2
+const HANDS_GENTLY: int = 1
 
 ## These look at their neighbours and come when all others are done.
 const LAST: Array[StringName] = [&"SmallLife"]
@@ -66,6 +66,10 @@ var prepare := Callable()
 var keeps_land: bool = false
 
 var _stopped: bool = false
+## Nobody needs the place any more, see call_off().
+var is_called_off: bool = false
+## Around each part that enters: the next land holds only as long as it takes, see WorldStream. true = begin.
+var around_each := Callable()
 var _path: String = ""
 var _thread: Thread
 var _late: LateParts
@@ -86,6 +90,12 @@ func stop() -> void:
 	_stopped = true
 
 
+## The place is not needed: build() comes back as soon as the parts in work are done, and place is null.
+func call_off() -> void:
+	is_called_off = true
+	_stopped = true
+
+
 func is_working() -> bool:
 	return _thread != null and _thread.is_alive()
 
@@ -102,7 +112,8 @@ func fetch(path: String) -> void:
 		return
 	if Ahead.side_by_side:
 		_asked[path] = true
-		ResourceLoader.load_threaded_request(path, "", true)
+		# On many cores only while nobody moves about: its scripts would hold up those of the picture.
+		ResourceLoader.load_threaded_request(path, "", not gently)
 	else:
 		_files[path] = load(path)
 
@@ -125,16 +136,6 @@ func _keep() -> void:
 		_asked.erase(_path)
 
 
-## A value set at the root of the scene file, once it is there. null = not set.
-func root_value(id: StringName) -> Variant:
-	_keep()
-	var state: SceneState = _files[_path].get_state()
-	for i: int in state.get_node_property_count(0):
-		if state.get_node_property_name(0, i) == id:
-			return state.get_node_property_value(0, i)
-	return null
-
-
 ## Nothing of the old place is left afterwards.
 func take_down(old: Node) -> void:
 	var began: int = Time.get_ticks_msec()
@@ -146,11 +147,15 @@ func take_down(old: Node) -> void:
 	for i: int in count:
 		var part: Node = parts[i]
 		if is_instance_valid(part):
-			while part.has_method(&"is_idle") and not part.call(&"is_idle"):
+			while is_instance_valid(part) and part.has_method(&"is_idle") and not part.call(&"is_idle"):
 				await get_tree().process_frame
 				frame = Time.get_ticks_usec()
-			doing = "away with " + part.name
-			part.free()
+			while is_instance_valid(part) and part.has_method(&"gives_back") and not part.call(&"gives_back", frame + int(budget_ms * 1000.0)):
+				await get_tree().process_frame
+				frame = Time.get_ticks_usec()
+			if is_instance_valid(part):
+				doing = "away with " + part.name
+				part.free()
 		if Time.get_ticks_usec() - frame > budget_ms * 1000.0:
 			_tell(&"take_down", float(i) / count)
 			await get_tree().process_frame
@@ -181,6 +186,11 @@ func build(id: StringName) -> void:
 	_keep()
 	took[&"waited_for_file"] = Time.get_ticks_msec() - asked
 	_tell(&"fetch", 1.0)
+	# Told to stop before it began: whoever waits for the place waits until it is taken away.
+	while _stopped and is_inside_tree() and not is_called_off:
+		await get_tree().process_frame
+	if _stopped:
+		return
 	var began: int = Time.get_ticks_msec()
 	doing = "build"
 	# The mixer belongs to this core.
@@ -203,9 +213,9 @@ func build(id: StringName) -> void:
 			_tell(&"parts", float(_built) / _parts)
 		await get_tree().process_frame
 	# The game ends: whoever waits for this place waits until then.
-	while _stopped and is_inside_tree():
+	while _stopped and is_inside_tree() and not is_called_off:
 		await get_tree().process_frame
-	if _stopped:
+	if _stopped and not is_called_off:
 		return
 	if _thread != null:
 		_thread.wait_to_finish()
@@ -218,6 +228,14 @@ func build(id: StringName) -> void:
 
 func _work() -> void:
 	var began: int = Time.get_ticks_msec()
+	if Ahead.side_by_side:
+		doing = "shaders"
+		ShaderShelf.make_ready(func() -> bool: return _stopped)
+		took[&"shaders"] = Time.get_ticks_msec() - began
+		doing = "build"
+		began = Time.get_ticks_msec()
+	if _stopped:
+		return
 	var worked: float = Ahead.own_ms()
 	# The root of a scene chooses its land, so it comes first.
 	var made: Node3D = _files[_path].instantiate()
@@ -286,12 +304,27 @@ func _take_apart(from: Node) -> void:
 			_take_apart(child)
 
 
+## A part of the finished place is not needed: the player who walks in brings themselves along.
+func leave_out(id: StringName) -> void:
+	for i: int in _plan.size():
+		if _plan[i][1].name == id:
+			var part: Node = _plan[i][1]
+			_plan.remove_at(i)
+			_free_whole(part)
+			return
+
+
 ## The parts come in asleep. before: called with the name of a part right before it enters.
 func put_up(before: Callable) -> void:
 	var began: int = Time.get_ticks_msec()
 	place.process_mode = Node.PROCESS_MODE_DISABLED
 	place.visible = false
-	if home != null:
+	if around_each.is_valid():
+		around_each.call(true)
+	if around_each.is_valid():
+		get_tree().root.add_child(place)
+		around_each.call(false)
+	elif home != null:
 		home.add_child(place)
 	else:
 		get_tree().root.add_child(place)
@@ -304,24 +337,57 @@ func put_up(before: Callable) -> void:
 		var start: int = Time.get_ticks_usec()
 		var worked: float = Ahead.own_ms()
 		doing = "put up " + part.name
+		if around_each.is_valid():
+			around_each.call(true)
 		(_plan[i][0] as Node).add_child(part)
+		if around_each.is_valid():
+			around_each.call(false)
 		var now: int = Time.get_ticks_usec()
 		if now - start > budget_ms * 1000.0:
 			slow_parts.append([String(part.name) if not String(part.name).begins_with("@") else "%s in %s" % [(part.get_script() as Script).resource_path.get_file() if part.get_script() != null else part.get_class(), _plan[i][0].name], (now - start) / 1000.0, Ahead.own_ms() - worked])
 		if now - frame > budget_ms * 1000.0:
 			_tell(&"put_up", float(i) / _plan.size())
 			await get_tree().process_frame
+			# The game ends: no further parts, see build().
+			while _stopped and is_inside_tree() and not is_called_off:
+				await get_tree().process_frame
+			if _stopped:
+				return
 			frame = Time.get_ticks_usec()
 	_plan.clear()
 	took[&"put_up"] = Time.get_ticks_msec() - began
 	_tell(&"put_up", 1.0)
 
 
+## Many parts make children already when they are made, and hang them up only when they enter. Whoever
+## never enters would leave them behind: they fill the memory, and at the end of the game the
+## renderer stumbles over them.
+static func _free_whole(part: Node) -> void:
+	var loose: Array[Node] = []
+	for node: Node in [part] + part.find_children("*", "", true, false):
+		if node.get_script() == null:
+			continue
+		for one: Dictionary in node.get_property_list():
+			if not one.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+				continue
+			var what: Variant = node.get(one.name)
+			if typeof(what) == TYPE_OBJECT and is_instance_valid(what) and what is Node and (what as Node).get_parent() == null and what != part:
+				loose.append(what)
+	part.free()
+	for node: Node in loose:
+		if is_instance_valid(node) and node.get_parent() == null:
+			_free_whole(node)
+
+
 ## What was built is not needed after all.
 func throw_away() -> void:
+	var began: int = Time.get_ticks_usec()
 	for pair: Array in _plan:
-		(pair[1] as Node).free()
-		await get_tree().process_frame
+		if is_instance_valid(pair[1]):
+			_free_whole(pair[1])
+		if Time.get_ticks_usec() - began > budget_ms * 1000.0:
+			await get_tree().process_frame
+			began = Time.get_ticks_usec()
 	_plan.clear()
 	if _sky != null:
 		_sky.free()
@@ -356,11 +422,20 @@ func wake(first: StringName = &"") -> void:
 	var player := place.get_node_or_null(^"Player") as Node3D
 	_late = LateParts.new(around if around != Vector3.INF or player == null else player.position, budget_ms)
 	place.add_child(_late)
+	# Everything is still asleep, so it may take some pictures: in one it is felt.
+	var looked: int = Time.get_ticks_usec()
 	for part: Node in sleepers:
-		if part != player:
+		if part != player and is_instance_valid(part):
 			_late.hold_back(part)
+			if Time.get_ticks_usec() - looked > budget_ms * 1000.0:
+				await get_tree().process_frame
+				looked = Time.get_ticks_usec()
 	place.process_mode = Node.PROCESS_MODE_INHERIT
-	for part: Node in sleepers:
+	for i: int in sleepers.size():
+		# The player is awake already and may have ended a flight meanwhile: that part is gone.
+		if not is_instance_valid(sleepers[i]):
+			continue
+		var part: Node = sleepers[i]
 		var start: int = Time.get_ticks_usec()
 		var worked: float = Ahead.own_ms()
 		doing = "wake " + part.name
@@ -369,7 +444,7 @@ func wake(first: StringName = &"") -> void:
 		if spent > budget_ms:
 			slow_parts.append(["wake " + String(part.name), spent, Ahead.own_ms() - worked])
 		await get_tree().process_frame
-		if _late != null:
+		if _late != null and is_instance_valid(part):
 			await _late.take_in(part, near_enough)
 	if _late != null:
 		_late.go_on()
@@ -400,8 +475,8 @@ func _exit_tree() -> void:
 		_thread = null
 		TerrainShape.is_loading = false
 	for pair: Array in _plan:
-		if (pair[1] as Node).get_parent() == null:
-			(pair[1] as Node).free()
+		if is_instance_valid(pair[1]) and (pair[1] as Node).get_parent() == null:
+			_free_whole(pair[1])
 	_plan.clear()
 	if _sky != null:
 		_sky.free()

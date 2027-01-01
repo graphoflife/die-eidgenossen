@@ -44,7 +44,7 @@ const OPEN_LAYERS: int = 2
 
 ## The kind as it grows in this place.
 static func plan_of(id: String) -> Dictionary:
-	if PlantStyle.painted() and PAINTED.has(id):
+	if PlantStyle.trees_painted() and PAINTED.has(id):
 		return CONIFERS[id].merged(PAINTED[id], true)
 	return CONIFERS[id]
 
@@ -54,6 +54,8 @@ static func conifer(id: String) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = plan.seed
 	var sketch := PlantSketch.new()
+	# The simple shape grows out of it before it goes; young ones just go.
+	sketch.dies = 1
 	var full: bool = id != "young"
 	# The foot of the trunk spreads into the ground.
 	var bend := Vector2(rng.randfn(), rng.randfn()) * 0.10
@@ -133,7 +135,7 @@ static func _cone(sketch: PlantSketch, bottom: float, top: float, radius: float,
 		var a: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, TAU * i / SIDES)
 		var b: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + 1) / SIDES)
 		sketch.triangle(PackedVector3Array([a * radius + Vector3.UP * bottom, Vector3.UP * top, b * radius + Vector3.UP * bottom]), PackedVector3Array([a, a + b, b]),
-				PackedColorArray([color, color, color]), PackedVector2Array([Vector2(0.3, 0.45), Vector2(0.5, 0.1), Vector2(0.7, 0.45)]), PlantSketch.FAR_SPRUCE)
+				PackedColorArray([color, color, color]), PackedVector2Array([Vector2(0.3, 0.45), Vector2(0.5, 0.1), Vector2(0.7, 0.45)]), PlantSketch.FAR_SPRUCE, 0.5, 0.0, 1)
 
 
 ## A bough with two sloping sides, two side boughs and a curtain of twigs that
@@ -166,7 +168,7 @@ static func _bough(sketch: PlantSketch, rng: RandomNumberGenerator, plan: Dictio
 		var wide: Vector3 = way.cross(Vector3.UP) * reach * 0.30 * edge - Vector3(0, reach * 0.07 * sag, 0)
 		var turned: Vector3 = (way * 0.8 + Vector3.UP * 0.75).normalized()
 		sketch.card(fork, end, wide, PackedVector3Array([turned, turned, turned, turned]), PackedColorArray([Color(colors[0] * 1.7, 0.2), colors[1]]), PlantSketch.NEEDLES,
-				Rect2(0.16, 0.02, 0.68, 0.96), long * 0.6, luck)
+				Rect2(0.16, 0.02, 0.68, 0.96), long * 0.6, luck, Vector3.ZERO, root)
 	if full and float(plan.get("curtain", 1.0)) > 0.0:
 		var hang := Vector3(0, -long * lerpf(0.26, 0.12, up) * float(plan.get("curtain", 1.0)), 0) + side * rng.randf_range(-0.08, 0.08) * long
 		sketch.flap(root.lerp(tip, 0.12), tip, hang, 1.0, PackedVector3Array([out, out, out]), PackedColorArray([Color(colors[0] * 1.5, 0.3), Color(colors[1] * 0.72, 0.9)]), long, luck, 0.10)
@@ -185,10 +187,13 @@ static func _dead_bough(sketch: PlantSketch, rng: RandomNumberGenerator, y: floa
 
 ## Seen from afar: ragged skirts, one above the other. from = lowest boughs,
 ## gaps = share of the boughs left out, so that a shadow has spots of sun.
-static func spruce_far(from: float, layers: int = 9, gaps: float = 0.0) -> ArrayMesh:
+## born and dies: see plant_sketch.gd.
+static func spruce_far(from: float, layers: int = 9, gaps: float = 0.0, born: int = 1, dies: int = 2) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6
 	var sketch := PlantSketch.new()
+	sketch.born = born
+	sketch.dies = dies
 	sketch.tube(PackedVector3Array([Vector3(0, -0.8, 0), Vector3(0, 0.3, 0), Vector3(0, from + 3.0, 0)]), PackedFloat32Array([0.5, 0.30, 0.18]), 4, CONIFERS.spruce.bark)
 	for i: int in layers:
 		var t: float = float(i) / (layers - 1)
@@ -199,11 +204,13 @@ static func spruce_far(from: float, layers: int = 9, gaps: float = 0.0) -> Array
 
 ## Fir or larch from afar: flat plates with gaps between them. The fir is wide
 ## almost to the top, as if somebody had cut that off.
-static func plates_far(id: String, layers: int = 12, sides: int = 8) -> ArrayMesh:
+static func plates_far(id: String, layers: int = 12, sides: int = 8, born: int = 1, dies: int = 2) -> ArrayMesh:
 	var plan: Dictionary = plan_of(id)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = plan.seed
 	var sketch := PlantSketch.new()
+	sketch.born = born
+	sketch.dies = dies
 	sketch.tube(PackedVector3Array([Vector3(0, -0.8, 0), Vector3(0, 0.3, 0), Vector3(0, HIGH - 1.0, 0)]), PackedFloat32Array([0.5, 0.30, 0.08]), 4, plan.bark)
 	for i: int in layers:
 		var t: float = float(i) / (layers - 1)

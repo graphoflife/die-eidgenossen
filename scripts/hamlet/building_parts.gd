@@ -66,6 +66,7 @@ static func _make_leaf_material() -> ShaderMaterial:
 	made.set_shader_parameter(&"pattern_tex", Patterns.stack())
 	# Held by a wall, so the whole does not bend like a tree.
 	made.set_shader_parameter(&"tree_height", 400.0)
+	made.set_shader_parameter(&"draws_back", 0.0)
 	return made
 
 

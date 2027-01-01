@@ -35,6 +35,10 @@ const TUFTS: Array[Vector3i] = [Vector3i(5, 3, 1), Vector3i(5, 2, 1), Vector3i(4
 const PLACEMENT_SEED: int = 31
 ## Snow counts as deep from this cover on, 0-1.
 const DEEP: float = 0.97
+## In the wood tufts with a random number up to this are left, from this density of the wood on.
+## Both match grass.gdshader (1 - IN_THE_WOOD_LESS, and the end of its smoothstep).
+const LEFT_IN_WOOD: float = 0.20
+const DEEP_WOOD: float = 0.76
 ## Share of tufts with a flowering stalk where most of them grow, by season.
 ## grass.gdshader gets them as stalk_share.
 const STALKS := Vector4(0.16, 0.80, 0.42, 0.40)
@@ -69,7 +73,14 @@ var _dry := PackedByteArray()
 var _task: int = -1
 ## How far the shader draws just now.
 var _drawn_reach: float = -1.0
+## How far it has come up in a new place, see NewGrowth.
+var _grown: float = INF
 var _in_room: bool = false
+## The same tufts for tiles deep in the wood: only those the shader leaves there, or it would
+## throw away four in five of them in every picture.
+var _in_wood: Dictionary[MultiMesh, MultiMesh] = {}
+## Which squares lie deep in the wood.
+var _wooded: Dictionary[Vector2i, bool] = {}
 ## Which squares have any grass at all: none on paving, in yards and inside houses.
 var _green: Dictionary[Vector2i, bool] = {}
 
@@ -80,6 +91,7 @@ func _ready() -> void:
 
 
 func build_ahead() -> void:
+	add_to_group(NewGrowth.GROUP)
 	_shape = TerrainShape.shared()
 	if PlantStyle.painted():
 		blade_height = PlantStyle.BLADE.x
@@ -179,6 +191,9 @@ func _process(_delta: float) -> void:
 	if camera == null:
 		return
 	var at := Vector2(camera.global_position.x, camera.global_position.z)
+	# From so high no blade is drawn: whoever flies over needs none laid out.
+	if camera.global_position.y - _shape.height_at(at.x, at.y) > reach + tile_size and _center != Vector2i(99999, 99999):
+		return
 	var center := Vector2i((at / tile_size).floor())
 	if center != _center:
 		_center = center
@@ -198,7 +213,7 @@ func _choose_detail(at: Vector2) -> void:
 		furthest = minf(furthest, reach_in_snow)
 	if furthest != _drawn_reach:
 		_drawn_reach = furthest
-		_material.set_shader_parameter(&"reach", furthest)
+		_material.set_shader_parameter(&"reach", minf(furthest, _grown))
 	for i: int in _tiles.size():
 		var corner: Vector2 = Vector2(_center + _offsets[i]) * tile_size
 		var nearest: float = maxf(at.distance_to(at.clamp(corner, corner + Vector2.ONE * tile_size)) - LOOK_AGAIN, 0.0)
@@ -206,13 +221,25 @@ func _choose_detail(at: Vector2) -> void:
 		if deep and level < fewer_in_snow or deep and level == DETAIL_LEVELS and fewer_in_snow > 0:
 			level = fewer_in_snow
 		var wanted: MultiMesh = _dense if level == DETAIL_LEVELS else _levels[level]
+		var stalks: MultiMesh = (_reeds if _spans[_center + _offsets[i]].z > 0.0 else _stalks)[level]
+		if _is_wooded(_center + _offsets[i]):
+			wanted = _in_wood[wanted] if _in_wood[wanted] != null else wanted
+			stalks = _in_wood[stalks] if stalks != null else null
 		if _tiles[i].multimesh != wanted:
 			_tiles[i].multimesh = wanted
-		var stalks: MultiMesh = (_reeds if _spans[_center + _offsets[i]].z > 0.0 else _stalks)[level]
 		if _stalk_tiles[i].multimesh != stalks:
 			_stalk_tiles[i].multimesh = stalks
 		_tiles[i].visible = nearest < furthest and _on_land(corner) and _is_green(_center + _offsets[i])
 		_stalk_tiles[i].visible = _tiles[i].visible and stalks != null
+
+
+func grow_to(metres: float) -> void:
+	_grown = metres
+	_material.set_shader_parameter(&"reach", minf(_drawn_reach if _drawn_reach > 0.0 else reach, metres))
+
+
+func grows_until() -> float:
+	return reach
 
 
 ## Reeds need mild water, see data/plants.json. Height in this place.
@@ -234,7 +261,39 @@ func _apply_quality() -> void:
 		for stalks: MultiMesh in [_stalks[level], _reeds[level]]:
 			if stalks != null:
 				stalks.visible_instance_count = _count_below(stalks, float(tufts) / tufts_per_tile)
+	_in_wood.clear()
+	for tufts: MultiMesh in _levels + _stalks + _reeds + ([_dense] as Array[MultiMesh]):
+		if tufts != null and not _in_wood.has(tufts):
+			_in_wood[tufts] = _few_of(tufts)
 	_center = Vector2i(99999, 99999)
+
+
+## Those of the drawn tufts that stand in the wood too.
+func _few_of(tufts: MultiMesh) -> MultiMesh:
+	var all: PackedFloat32Array = tufts.buffer
+	var few := PackedFloat32Array()
+	var drawn: int = tufts.instance_count if tufts.visible_instance_count < 0 else tufts.visible_instance_count
+	for at: int in range(0, drawn * 16, 16):
+		if all[at + 13] <= LEFT_IN_WOOD + 0.002:
+			few.append_array(all.slice(at, at + 16))
+	return null if few.is_empty() else Planting.fill(tufts.mesh, few)
+
+
+## Is the wood dense in every corner of the square?
+func _is_wooded(cell: Vector2i) -> bool:
+	if not _wooded.has(cell):
+		var woods: Image = _shape.forest_image
+		var found: bool = woods != null
+		if found:
+			var per_metre: float = woods.get_width() / (TerrainShape.HALF * 2.0)
+			var low := Vector2i(((Vector2(cell) * tile_size + Vector2.ONE * TerrainShape.HALF) * per_metre - Vector2.ONE * 0.5).floor())
+			var high := Vector2i(((Vector2(cell + Vector2i.ONE) * tile_size + Vector2.ONE * TerrainShape.HALF) * per_metre + Vector2.ONE * 0.5).floor())
+			var last: Vector2i = woods.get_size() - Vector2i.ONE
+			for y: int in range(low.y, high.y + 1):
+				for x: int in range(low.x, high.x + 1):
+					found = found and woods.get_pixelv(Vector2i(x, y).clamp(Vector2i.ZERO, last)).r >= DEEP_WOOD
+		_wooded[cell] = found
+	return _wooded[cell]
 
 
 ## Shortest possible distance from anywhere in the centre tile.
@@ -252,7 +311,7 @@ func _level_for(distance: float) -> int:
 
 
 func _on_land(corner: Vector2) -> bool:
-	return maxf(absf(corner.x + tile_size * 0.5), absf(corner.y + tile_size * 0.5)) < TerrainShape.HALF
+	return maxf(absf(corner.x + tile_size * 0.5), absf(corner.y + tile_size * 0.5)) < _shape.half
 
 
 func _place_tile(i: int, cell: Vector2i) -> void:

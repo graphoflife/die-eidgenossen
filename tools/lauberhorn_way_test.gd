@@ -2,6 +2,10 @@ extends Node
 ## Open tools/lauberhorn_way_test.tscn and press F6. From the title into the
 ## mission: the skier stands at the start on skis, and can go back to the title.
 
+## Mission and region <course>_2026, and how high above the sea its start lies at least.
+@export var course: String = "lauberhorn"
+@export var start_above: float = 2300.0
+
 var _failures: int = 0
 var _errors := ErrorCount.new()
 
@@ -19,20 +23,20 @@ func _go() -> void:
 	await get_tree().process_frame
 	get_tree().change_scene_to_file(Journey.TITLE_SCENE)
 	await _wait(2.0)
-	var pins: Array = MapPage.cards(Cards.all(Cards.MISSIONS)).filter(func(one: Dictionary) -> bool: return one.card.id == "lauberhorn")
+	var pins: Array = MapPage.cards(Cards.all(Cards.MISSIONS)).filter(func(one: Dictionary) -> bool: return one.card.id == course)
 	_check("the mission stands on the map and can be begun", pins.size() == 1 and pins[0].has("middle") and pins[0].versions[0].ready, "")
-	_check("the place too, with its year", MapPage.walks().any(func(one: Dictionary) -> bool: return one.versions.any(func(version: Dictionary) -> bool: return version.region == "lauberhorn_2026" and version.year == 2026)), "")
+	_check("the place too, with its year", MapPage.walks().any(func(one: Dictionary) -> bool: return one.versions.any(func(version: Dictionary) -> bool: return version.region == course + "_2026" and version.year == 2026)), "")
 	_no_errors("the title")
-	Journey.play(Cards.find("lauberhorn"))
+	Journey.play(Cards.find(course))
 	var began: int = Time.get_ticks_msec()
 	var player: Player = null
 	while Time.get_ticks_msec() - began < 400000:
 		await get_tree().process_frame
 		player = get_tree().get_first_node_in_group(&"player") as Player
-		if TerrainShape.place == &"lauberhorn_2026" and not Journey.is_busy() and player != null and player.other_way is AlpineSkiing:
+		if TerrainShape.place == StringName(course + "_2026") and not Journey.is_busy() and player != null and player.other_way is AlpineSkiing:
 			break
 	var there: bool = player != null and player.other_way is AlpineSkiing
-	_check("on skis at the start", there and TerrainShape.shared().sea_height(player.global_position.y) > 2300.0, "after %.0f s, %s" % [(Time.get_ticks_msec() - began) / 1000.0, Journey.last_way])
+	_check("on skis at the start", there and TerrainShape.shared().sea_height(player.global_position.y) > start_above, "after %.0f s, %s" % [(Time.get_ticks_msec() - began) / 1000.0, Journey.last_way])
 	_check("winter 2026", Season.current == &"winter" and WorldTime.year == 2026, "")
 	await _wait(3.0)
 	_no_errors("the journey there")

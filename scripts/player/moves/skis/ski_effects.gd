@@ -160,6 +160,12 @@ func _throw_snow() -> void:
 	way.initial_velocity_max = 1.2 + absf(skis.speed) * 0.30
 
 
+
+## Zero has moved: no groove across the gap.
+func land_changed(_by: Vector3) -> void:
+	_last = [Vector3.INF, Vector3.INF]
+
+
 func _leave_tracks() -> void:
 	if skis.state == Skiing.State.AIR or skis.snow < 0.2:
 		_last = [Vector3.INF, Vector3.INF]

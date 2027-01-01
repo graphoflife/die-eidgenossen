@@ -162,7 +162,7 @@ func opening(hand: int) -> float:
 func hand_in_world(hand: int) -> Vector3:
 	if things[hand] != null and not player.moves.busy():
 		return (things[hand].global_transform * things[hand].grip()).origin
-	return _figure.global_transform * _motion.hand_place(hand).origin
+	return Smooth.seen(_figure) * _motion.hand_place(hand).origin
 
 
 ## Something needs hands: 2 = both, 1 = the right one, 0 = none.
@@ -307,6 +307,8 @@ func _give_away(hand: int) -> Carried:
 	things[hand] = null
 	_going[hand] = -1.0
 	_coming[hand] = 0.0
+	if player.skill == null:
+		_motion.grip_thick[hand] = FigureFist.USUAL
 	if player.skill == null and player.other_way == null:
 		_motion.grip_weight[hand] = 0.0
 		if _lent:
@@ -476,7 +478,7 @@ func _move(hand: int, delta: float) -> void:
 	place.origin.y -= 0.30 * _motion.crouch
 	if _aims == hand:
 		place = thing.place_to_throw(SIDES[hand])
-	var goal: Transform3D = _figure.global_transform * place
+	var goal: Transform3D = Smooth.seen(_figure) * place
 	if _aims == hand and _coming[hand] <= 0.0:
 		goal = thing.global_transform.interpolate_with(goal, 1.0 - exp(-20.0 * delta))
 	if _going[hand] >= 0.0:
@@ -488,7 +490,8 @@ func _move(hand: int, delta: float) -> void:
 		goal = goal.interpolate_with(_from[hand], smoothstep(0.0, 1.0, _coming[hand]))
 	thing.global_transform = goal
 	thing.placed(delta)
-	_motion.grips[hand] = _figure.global_transform.affine_inverse() * goal * thing.grip()
+	_motion.grips[hand] = Smooth.seen(_figure).affine_inverse() * goal * thing.grip()
+	_motion.grip_thick[hand] = thing.grip_thick()
 	_motion.grip_weight[hand] = 1.0
 	if _going[hand] >= 1.0:
 		var there: Transform3D = _to[hand]

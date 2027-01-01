@@ -98,9 +98,12 @@ var _trampled: Dictionary = {}
 var _clock: float = 0.0
 var _next_trample: float = 0.0
 var _query := PhysicsRayQueryParameters3D.new()
+## Where the last physics step ended.
+var _stood := Vector3.INF
 
 
 func _ready() -> void:
+	Smooth.on(self)
 	trust = start_trust
 	for id: StringName in LIGHT[Levels.Kind.PLAYFUL]:
 		_usual[id] = get(id)
@@ -124,8 +127,24 @@ func _ready() -> void:
 		add_child(ball)
 	add_child(body)
 	body.hoof_down.connect(_on_hoof)
+	SkillSounds.prepare(HorseSounds.VOICES)
 	_home = global_position
 	_query.collision_mask = collision_mask
+
+
+## Zero has moved, see WorldStream.
+func shift(by: Vector3) -> void:
+	global_position += by
+	Smooth.jump(self)
+	_home += by
+	if _walk_to != Vector3.INF:
+		_walk_to += by
+	if _stood != Vector3.INF:
+		_stood += by
+
+
+func land_changed(_by: Vector3) -> void:
+	_shape = Journey.stream.land_now()
 
 
 func _fit_level() -> void:
@@ -156,7 +175,7 @@ func stroke() -> void:
 	trust = minf(trust + 0.05, 1.0)
 	fear = maxf(fear - 0.35, 0.0)
 	_toss = 0.5
-	SkillSounds.play(self, &"life_horse", global_position + Vector3.UP * 1.4, -9.0, 0.9)
+	HorseSounds.voice(self, &"horse/snort", -10.0, 0.95)
 	happened.emit(&"calmed")
 
 
@@ -170,7 +189,7 @@ func frighten(strength: float) -> void:
 		_bolts = 1.7
 		_bolt_side = -1.0 if randf() < 0.5 else 1.0
 		trust = maxf(trust - 0.03, 0.0)
-		SkillSounds.play(self, &"horse_neigh", global_position + Vector3.UP * 1.6, 0.0)
+		HorseSounds.voice(self, &"horse/neigh", 2.0)
 		happened.emit(&"shied")
 
 
@@ -205,6 +224,14 @@ func saddle() -> Transform3D:
 # --- Every step --------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
+	# Set down somewhere else.
+	if global_position.distance_to(_stood) > 1.0 + velocity.length() * delta * 3.0:
+		Smooth.jump(self)
+	_step(delta)
+	_stood = global_position
+
+
+func _step(delta: float) -> void:
 	_feel(delta)
 	if ridden:
 		_caller = null
@@ -269,7 +296,7 @@ func _feel(delta: float) -> void:
 		wind = minf(wind + delta / rest_seconds, 1.0)
 	if before >= 0.12 and wind < 0.12:
 		happened.emit(&"tired")
-		SkillSounds.play(self, &"life_horse", global_position + Vector3.UP * 1.4, 2.0)
+		HorseSounds.voice(self, &"horse/breath", 0.0)
 	fear = maxf(fear - delta * lerpf(0.05, 0.16, trust), 0.0)
 	if not light and Weather.flash > 0.35 and _flash_before <= 0.35:
 		frighten(0.75)
@@ -316,7 +343,7 @@ func _come(delta: float) -> void:
 		_walk_to = Vector3.INF
 		_graze = 14.0
 		_toss = 0.6
-		SkillSounds.play(self, &"horse_snort", global_position + Vector3.UP * 1.5, 0.0)
+		HorseSounds.voice(self, &"horse/snort", -2.0)
 		arrived.emit()
 		return
 	var off: float = angle_difference(rotation.y, atan2(-to.x, -to.z))
@@ -382,7 +409,7 @@ func _look_ahead() -> float:
 		_refused = 0.9
 		_toss = 1.0
 		trust = maxf(trust - 0.01, 0.0)
-		SkillSounds.play(self, &"life_horse", global_position + Vector3.UP * 1.4, -2.0)
+		HorseSounds.voice(self, &"horse/snort", 0.0)
 		happened.emit(&"refused")
 	return safe
 
@@ -426,7 +453,7 @@ func _fly(up: float, pace: float) -> void:
 	_air = 0.0
 	speed = pace
 	velocity.y = up
-	SkillSounds.play(self, &"life_horse", global_position + Vector3.UP * 1.4, -4.0, 1.1)
+	HorseSounds.voice(self, &"horse/breath", -6.0, 1.15)
 	happened.emit(&"jumped")
 
 
@@ -447,7 +474,7 @@ func _move_light(delta: float) -> void:
 		flying = false
 		swimming = true
 	if swimming and not was_in:
-		SkillSounds.play(self, &"land_water", at, 4.0, 0.8)
+		SkillSounds.play(self, &"horse/hoof_water", at, 6.0, 0.75)
 		WaterRipples.touch(at, 1.1, -0.12)
 	var fall: float = 0.0
 	if swimming:
@@ -466,8 +493,7 @@ func _move_light(delta: float) -> void:
 		_air += delta
 		if is_on_floor() and _air > 0.12:
 			flying = false
-			SkillSounds.play(self, &"hoof_1", global_position, 3.0, 0.8)
-			SkillSounds.play(self, &"land_dirt", global_position, 0.0, 0.8)
+			HorseSounds.lands(self)
 			if ridden:
 				Rumble.landing(6.0)
 			happened.emit(&"landed")
@@ -509,7 +535,7 @@ func _leap(high: float) -> void:
 	_jump_asked = 0.0
 	velocity.y = sqrt(2.0 * gravity * (maxf(high, 0.35) + 0.38))
 	wind = maxf(wind - 0.03, 0.0)
-	SkillSounds.play(self, &"life_horse", global_position + Vector3.UP * 1.4, -4.0, 1.1)
+	HorseSounds.voice(self, &"horse/breath", -6.0, 1.15)
 	happened.emit(&"jumped")
 
 
@@ -530,8 +556,7 @@ func _move(delta: float) -> void:
 		if is_on_floor() and _air > 0.12:
 			flying = false
 			trust = minf(trust + 0.008, 1.0)
-			SkillSounds.play(self, &"hoof_1", global_position, 3.0, 0.8)
-			SkillSounds.play(self, &"land_dirt", global_position, 0.0, 0.8)
+			HorseSounds.lands(self)
 			happened.emit(&"landed")
 
 
@@ -564,8 +589,6 @@ func _pose(delta: float) -> void:
 
 
 func _on_hoof(which: int) -> void:
-	var loud: float = [-11.0, -6.0, -3.0, -1.0][body.gait.kind]
-	SkillSounds.play(self, StringName("hoof_%d" % (which + 1)), global_position, loud, 1.0 if which < 2 else 0.9)
+	HorseSounds.hoof(self, which, body.gait.kind)
 	if _shape.water_depth_at(global_position.x, global_position.z) > 0.05:
-		SkillSounds.play(self, &"step_water", global_position, loud, 0.8)
 		WaterRipples.touch(global_position, 0.4, 0.02)

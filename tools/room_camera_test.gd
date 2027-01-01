@@ -17,7 +17,6 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	var player := find_children("*", "Player", true, false)[0] as Player
 	var rig := player.get_node("CameraRig") as Node3D
-	var arm := rig.get_node("Arm") as SpringArm3D
 	for building: Dictionary in TownPlaces.new("res://data/valley/town_places.json").buildings:
 		if not building.has("room"):
 			continue
@@ -34,8 +33,9 @@ func _ready() -> void:
 					rig.set(&"pitch", deg_to_rad(tilt))
 					await get_tree().physics_frame
 				var eye: Vector3 = get_viewport().get_camera_3d().global_position
-				shortest = minf(shortest, arm.get_hit_length())
-				hidden += 1 if arm.get_hit_length() < NEAREST else 0
+				var free: float = rig.get(&"free_length")
+				shortest = minf(shortest, free)
+				hidden += 1 if free < NEAREST else 0
 				out += 1 if eye.y > top - 0.05 else 0
 		var views: int = TILTS.size() * TURNS
 		_check("the camera stays under the ceiling of %s" % building.name, out == 0, "%d of %d views above it" % [out, views])

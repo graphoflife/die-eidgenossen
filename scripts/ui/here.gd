@@ -8,7 +8,7 @@ static func title() -> String:
 	var region: Dictionary = Regions.find(TerrainShape.place)
 	if region.is_empty():
 		return ""
-	return "%s, %d" % [Words.of(region, "name").get_slice(",", 0), WorldTime.year]
+	return "%s, %d" % [Words.of(region, "name").get_slice(",", 0), Regions.year_in(region)]
 
 
 ## "Spring, 16:10"

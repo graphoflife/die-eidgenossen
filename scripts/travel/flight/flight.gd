@@ -8,8 +8,8 @@ extends Node3D
 ## from the place, and under a second cloud they hand over to the new one.
 ## Only one place exists at a time.
 
-@export var walk_seconds: float = 1.3
-@export var rise_seconds: float = 7.0
+@export var walk_seconds: float = 0.6
+@export var rise_seconds: float = 5.0
 @export var sink_seconds: float = 7.0
 ## The line takes at least so long, however quickly the place is there.
 @export var line_seconds: float = 7.0
@@ -27,6 +27,8 @@ extends Node3D
 ## part of it where nothing else is to be seen while the places change.
 @export var cloud_depth: float = 0.95
 @export var closed_depth: float = 0.16
+## The line starts when so much of the way through the cloud lies behind.
+@export var open_share: float = 0.6
 ## View downwards near the ground and up to the cloud, degrees.
 @export var low_look_deg: float = 34.0
 @export var middle_look_deg: float = 33.0
@@ -37,6 +39,10 @@ extends Node3D
 @export var hurry: float = 3.5
 ## Summer turns into winter below in so many seconds.
 @export var season_seconds: float = 3.0
+## A single long picture moves the camera on by no more than this, seconds. Where all pictures
+## are slow it keeps up with the clock instead, up to slowest_picture.
+@export var longest_step: float = 0.05
+@export var slowest_picture: float = 0.4
 ## The weather counts the camera as no higher than this, metres.
 @export var highest_eye: float = 1500.0
 
@@ -48,6 +54,8 @@ const BLEND: float = 45.0    ## below this distance the camera of the player tak
 signal arrived
 
 ## Hour of arrival, below 0 = as long as the way takes.
+## Did the time of day run before the journey? Whoever stopped it finds it stopped.
+var _time_ran: bool = true
 var arrive_hour: float = -1.0
 
 ## For tests and pictures: 0 walking, 1 rising, 2 above, 3 sinking.
@@ -92,6 +100,7 @@ var _seconds: float = 0.0
 var _lift: float = 0.0
 var _grown: float = 0.0
 var _sunk: float = 0.0
+var _is_flying: bool = false
 var _is_prepared: bool = false
 var _ready_below: bool = false
 var _far: float = 10000.0
@@ -103,6 +112,14 @@ var _pitch_goal: float = -0.08
 var _leaves_at: float = 0.0
 var _takes_hours: float = 0.0
 var _last_tick: int = 0
+## What one picture takes lately, seconds.
+var _usual_delta: float = 0.0
+## Tasks on other cores, and what is to be done with what they made.
+var _far_tasks: Dictionary[int, Callable] = {}
+var _awaits_big_map: bool = false
+## For tests: milliseconds of the clock from the beginning of the journey to each step.
+var clock: Dictionary[StringName, int] = {}
+var _began: int = Time.get_ticks_msec()
 
 
 ## Is there a place to rise from?
@@ -151,9 +168,12 @@ func fly(trip: Trip, scene: String) -> bool:
 	var point: Vector2 = trip.point
 	var shape: TrueShape = TerrainShape.shared()
 	_old = get_tree().current_scene
-	_land = shape.land
+	_land = SwissLand.big_now()
+	if _land == null:
+		_land = shape.land
 	_zero = shape.zero
 	_player = _old.get_node(^"Player")
+	_is_flying = true
 	_start = _player.global_position
 	_yaw_start = _player.get_node(^"CameraRig").get(&"yaw")
 	_pitch_start = _eye_of(_player).global_rotation.x
@@ -164,47 +184,43 @@ func fly(trip: Trip, scene: String) -> bool:
 	_old.get_node(^"Sky").connect(&"clouds_painted", _paint_cloud)
 	LandRelief.softly = true
 	Weather.highest_eye = maxf(highest_eye, _start.y + 100.0)
+	note(&"asked")
 	loader.fetch(scene)
 	var region: Dictionary = Regions.find(id)
 	var middle: Vector2 = region.middle if not region.is_empty() else point
-	_set_goal(middle)
+	var goal: Vector2 = point if point != Vector2.INF else middle + WayFinder.arrival_of(id, TerrainShape.place)
+	_set_goal(goal)
 	# Whoever rides, sits or drives a boat stays there and gets small.
 	if _player.is_walking():
 		_player.led = _way_off()
-	while not loader.is_fetched():
-		await get_tree().process_frame
-	var goal: Vector2 = point if point != Vector2.INF else _road_of(middle)
-	# Way, towns and signs, on another core. The old land still stands.
-	_towns = preload("res://scripts/land/far_towns.gd").new()
-	_towns.set(&"leaves_place_out", false)
-	_towns.set(&"bends", false)
-	_towns.set(&"larger", 1.7)
-	_towns.set(&"farthest", 90000.0)
 	var from: Vector2 = shape.to_swiss(_start.x, _start.z)
-	var task: int = Ahead.add(func() -> void:
-		if not _land.is_big_map():
-			_land = SwissLand.new()
-		_route = WayFinder.between(_land, from, goal) if from.distance_to(goal) > NO_LINE else PackedVector2Array([from, goal + Vector2(1.0, 0.0)])
-		_line.lay(_land, _route, _zero)
-		_takes_hours = WayFinder.hours_on_foot(_land, _route)
-		Ahead.build(_towns))
-	while not WorkerThreadPool.is_task_completed(task):
-		await get_tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
-	_signs.set_up(_land, _route, _zero)
-	_towns.visible = false
-	_on_land.add_child(_towns)
-	_on_land.add_child(_line)
-	_line.grow_to(0.0, 0.0)
-	_on_land.add_child(_clouds)
-	_set_goal(goal)
-	_clouds.scatter(_start.lerp(_goal, 0.55), _far, _line.points)
 	_has_line = from.distance_to(goal) > NO_LINE
-	_takes_hours = _pleasant(_takes_hours) if _has_line or arrive_hour >= 0.0 else 0.0
+	_route = WayFinder.between(_land, from, goal) if _has_line else PackedVector2Array([from, goal + Vector2(1.0, 0.0)])
+	note(&"way")
+	_line.lay(_land, _route, _zero)
+	_takes_hours = _pleasant(WayFinder.hours_on_foot(_land, _route)) if _has_line or arrive_hour >= 0.0 else 0.0
+	_line.grow_to(0.0, 0.0)
+	_on_land.add_child(_line)
+	note(&"line")
+	# Nobody waits for the rest: it comes while the camera rises.
 	_is_prepared = true
-	while stage < 2:
+	_begin_far_things(shape)
+	while stage < 1:
+		await get_tree().process_frame
+	await get_tree().process_frame
+	_signs.set_up(_land, _route, _zero)
+	await get_tree().process_frame
+	_on_land.add_child(_clouds)
+	_clouds.scatter(_start.lerp(_goal, 0.55), _far, _line.points)
+	note(&"signs")
+	# From inside the cloud on nobody sees the old place any more.
+	while _sky == null:
 		await get_tree().process_frame
 	await loader.take_down(_old)
+	# They read land and year of the start.
+	while _awaits_big_map or not _far_tasks.is_empty():
+		await get_tree().process_frame
+	await Journey.stream.clear_up()
 	TerrainShape.between = null
 	Prompt.clear()
 	_move_zero(middle)
@@ -227,6 +243,56 @@ func fly(trip: Trip, scene: String) -> bool:
 	return true
 
 
+## The towns to be seen from above and, where a place has only a small square of its own, the big map: on
+## other cores, and in the picture as soon as they are ready.
+func _begin_far_things(shape: TrueShape) -> void:
+	_towns = preload("res://scripts/land/far_towns.gd").new()
+	_towns.set(&"shape", shape)
+	_towns.set(&"leaves_place_out", false)
+	_towns.set(&"bends", false)
+	_towns.set(&"larger", 1.7)
+	_towns.set(&"farthest", 90000.0)
+	_far_tasks[Ahead.add(Ahead.build.bind(_towns), true, "towns of the journey")] = func() -> void:
+		_towns.visible = _sky != null
+		_on_land.add_child(_towns)
+		note(&"towns")
+	if not _land.is_big_map():
+		_awaits_big_map = true
+		SwissLand.warm_up(true)
+
+
+## The same way on the finer heights.
+func _lay_on_big_map(big: SwissLand) -> void:
+	var line := FlightLine.new()
+	_far_tasks[Ahead.add(line.lay.bind(big, _route, _zero), true, "line on the big map")] = func() -> void:
+		_land = big
+		_line.take_over(line)
+		line.free()
+		if _far_land != null:
+			_far_land.use_land(_land)
+		note(&"big_map")
+
+
+func _take_far_things() -> void:
+	if _awaits_big_map and SwissLand.big_now() != null:
+		_awaits_big_map = false
+		_lay_on_big_map(SwissLand.big_now())
+	for task: int in _far_tasks.keys():
+		if WorkerThreadPool.is_task_completed(task):
+			WorkerThreadPool.wait_for_task_completion(task)
+			var put_up: Callable = _far_tasks[task]
+			_far_tasks.erase(task)
+			put_up.call()
+
+
+func _exit_tree() -> void:
+	for task: int in _far_tasks:
+		Ahead.wait_for(task)
+	_far_tasks.clear()
+	if _towns != null and _towns.get_parent() == null:
+		_towns.free()
+
+
 func _before(part: Node) -> void:
 	_hide_words.call_deferred(part)
 	if part.name != &"Player":
@@ -238,17 +304,13 @@ func _before(part: Node) -> void:
 	_camera.make_current.call_deferred()
 
 
+func note(step: StringName) -> void:
+	if not clock.has(step):
+		clock[step] = Time.get_ticks_msec() - _began
+
+
 static func _eye_of(player: Node) -> Camera3D:
 	return player.get_node(^"CameraRig").find_children("*", "Camera3D", true, false)[0]
-
-
-## Where the road of the goal arrives, Swiss coordinates, read from its scene file.
-func _road_of(middle: Vector2) -> Vector2:
-	var arrival: Variant = loader.root_value(&"arrival")
-	var others: Variant = loader.root_value(&"arrivals")
-	if others is Dictionary and (others as Dictionary).has(TerrainShape.place):
-		arrival = others[TerrainShape.place]
-	return middle + Vector2(arrival.x, -arrival.y) if arrival is Vector3 else middle
 
 
 ## The land below changes its colours slowly.
@@ -322,14 +384,19 @@ func _pleasant(hours: float) -> float:
 
 
 func _process(delta: float) -> void:
-	if _player == null:
+	# Not "_player == null": that is also true once the old place is taken down with its traveller, and the
+	# camera then stood in the cloud until the new place was there, a minute and more.
+	if not _is_flying:
 		return
 	var now: int = Time.get_ticks_usec()
 	longest[stage] = maxf(longest[stage], (now - _last_tick) / 1000.0)
 	_last_tick = now
-	# A long frame must not make the camera jump; the line may catch up.
+	_take_far_things()
+	# A single long frame must not make the camera jump; the line may catch up. But on a busy computer five
+	# seconds once became forty, because every frame was long.
+	_usual_delta = lerpf(_usual_delta, minf(delta, slowest_picture), 0.2)
 	var line_delta: float = minf(delta, 0.3)
-	delta = minf(delta, 0.05)
+	delta = minf(delta, maxf(longest_step, _usual_delta * 1.2))
 	# Holding the key hurries everything that need not wait for loading.
 	if Input.is_action_pressed(&"interact") and _seconds > 0.8:
 		delta *= hurry
@@ -339,9 +406,10 @@ func _process(delta: float) -> void:
 		0:
 			if _seconds >= walk_seconds and _is_prepared:
 				stage = 1
+				note(&"rises")
 				_find_free_way(_yaw_start)
 				_camera.global_transform = _eye_of(_player).global_transform
-				_camera.far = 260000.0
+				_camera.far = 900000.0
 				_camera.make_current()
 		1:
 			_lift = minf(_lift + delta / rise_seconds, 1.0)
@@ -349,6 +417,9 @@ func _process(delta: float) -> void:
 				_start = _player.global_position
 				if _distance() > cloud_at:
 					_leave_place()
+			elif _is_open_above():
+				# The last seconds of the rise are slow: whoever sees the country sees the line move.
+				_grow(line_delta)
 			if _lift >= 1.0:
 				stage = 2
 		2:
@@ -372,6 +443,11 @@ func _process(delta: float) -> void:
 		_place_camera()
 		if not _camera.current:
 			_camera.make_current()
+
+
+## The first cloud lies behind and the country below.
+func _is_open_above() -> bool:
+	return log(_distance() / cloud_at) > cloud_depth * open_share
 
 
 ## How far the eye is from what it looks at, metres; grows and shrinks by equal shares.
@@ -422,7 +498,7 @@ func _place_camera() -> void:
 	_camera.global_transform = at
 	_camera.fov = fov
 	_camera.near = clampf(distance * 0.01, 0.05, 40.0)
-	_show_signs(distance, climb)
+	_show_signs(distance)
 	_blow_cloud(distance)
 
 
@@ -430,8 +506,8 @@ func _ground(at: Vector3) -> float:
 	return _land.height_at(_zero.x + at.x, _zero.y - at.z) - TrueShape.SEA_LEVEL_OF_ZERO
 
 
-func _show_signs(distance: float, climb: float) -> void:
-	var seen: float = smoothstep(0.80, 0.97, climb) if stage < 3 else smoothstep(cloud_at * 1.3, cloud_at * 3.0, distance)
+func _show_signs(distance: float) -> void:
+	var seen: float = smoothstep(cloud_at * 1.3, minf(cloud_at * 3.0, _far * 0.9), distance)
 	if _sky == null:
 		seen = 0.0
 	_show_year(seen)
@@ -507,6 +583,7 @@ func _blow_cloud(distance: float) -> void:
 
 ## The line keeps just behind what has been loaded, and never stands still.
 func _grow(delta: float) -> void:
+	note(&"line_moves")
 	var pace: float
 	if _ready_below:
 		# Home quickly, but never quicker than a line can be followed.
@@ -541,6 +618,7 @@ func _last_steps(way: Vector3) -> Vector3:
 ## Under the first cloud: sky and far land go on alone.
 func _leave_place() -> void:
 	_player.led = Vector3.ZERO
+	_time_ran = DayClock.running
 	DayClock.running = false
 	_sky = _old.get_node(^"Sky")
 	_far_land = _old.find_children("*", "FarLand", true, false)[0]
@@ -549,14 +627,14 @@ func _leave_place() -> void:
 	_far_land.reparent(self)
 	_far_land.fill_middle()
 	_far_land.go_aloft()
-	if not (TerrainShape.shared() as TrueShape).land.is_big_map():
+	if _land.is_big_map() and not (TerrainShape.shared() as TrueShape).land.is_big_map():
 		_far_land.use_land(_land)
-		SwissLand.lend(_land)
 	# Up here only the clouds that one sees throw shadows.
 	var shadow: Node = _sky.get_node(^"MountainShadow")
 	shadow.set(&"cloud_strength", 0.0)
 	(shadow.get(&"_wide") as Node).set(&"cloud_strength", 0.0)
 	_towns.visible = true
+	note(&"in_the_cloud")
 	_old.visible = false
 	_old.process_mode = Node.PROCESS_MODE_DISABLED
 
@@ -599,7 +677,7 @@ func _enter_place() -> void:
 	_on_land.visible = false
 	loader.show_up()
 	loader.place.get_node(^"Sky").connect(&"clouds_painted", _paint_cloud)
-	DayClock.running = true
+	DayClock.running = _time_ran
 	Journey.begin_card(loader.place)
 	loader.wake()
 

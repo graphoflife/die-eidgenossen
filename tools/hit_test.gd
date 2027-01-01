@@ -172,6 +172,7 @@ func _animals() -> void:
 	await _stand(Vector2(-203, 60))
 	await _wait(8.0)
 	var tried: Dictionary = {}
+	var insects: int = 0
 	for kind: Node in get_tree().get_nodes_in_group(Hit.GROUP):
 		if not kind is LifeKind or (kind as LifeKind).animals.is_empty():
 			continue
@@ -181,6 +182,10 @@ func _animals() -> void:
 		var animal: Animal = (kind as LifeKind).animals[0]
 		var hit: Hit = Hit.make(&"cudgel", 0.3, Vector3.RIGHT, animal.at + Vector3.UP * 0.4, _player)
 		hit.key = animal
+		if (kind as LifeKind).is_insect:
+			insects += 1
+			_check("a blade goes through %s" % kind.name, hit.on(kind) == Hit.MISSED and (kind as LifeKind).hit_spots(animal.at, 2.0).is_empty(), "")
+			continue
 		tried[id] = hit.on(kind)
 		if kind is Herd:
 			var from: Vector3 = animal.at
@@ -188,7 +193,10 @@ func _animals() -> void:
 			_check("a grazing animal runs away", animal.at.distance_to(from) > 2.0, "%.1f m" % animal.at.distance_to(from))
 			hit.strength = 30.0
 			hit.on(kind)
-			_check("and lies still in the end", animal.lies, "")
+			_check("and dies in the end", animal.is_dead(), "")
+			await _wait(0.6)
+			_check("and vanishes in a puff of smoke", animal not in (kind as LifeKind).animals and not kind.find_children("*", "VanishPuff", true, false).is_empty(), "")
+	_check("there were insects to try", insects > 0, str(insects))
 	_check("all kinds of animals answer", tried.size() > 3 and tried.values().all(func(a: StringName) -> bool: return a == &"flesh"), str(tried))
 
 

@@ -97,6 +97,24 @@ var _loaded: float = 0.0
 var _warned: bool = false
 
 
+## What the pose reads and the physics changes.
+var _between: Between
+
+
+func _init() -> void:
+	runs_smooth = true
+	paints_itself = true
+	process_priority = -1
+
+
+func goes_far() -> bool:
+	return true
+
+
+func is_steady() -> bool:
+	return state == State.GLIDE
+
+
 func _begin() -> void:
 	yaw = figure.global_rotation.y
 	player.floor_max_angle = deg_to_rad(74.0)
@@ -107,9 +125,10 @@ func _begin() -> void:
 	_effects = SkiEffects.new()
 	_effects.skis = self
 	add_child(_effects)
-	_feel_ground()
+	_feel_ground(1.0)
 	_pose.set_up()
 	stand_ready()
+	_between = Between.new(self, [&"lean", &"plough", &"crouch", &"telemark", &"herringbone", &"sidestep", &"pushing", &"beat", &"speed", &"slip", &"spray", &"knock", &"balance", &"normal"], [&"yaw"])
 
 
 func _end() -> void:
@@ -137,10 +156,16 @@ func _advance(delta: float) -> void:
 	if player.other_way != self:
 		return
 	figure.global_rotation.y = yaw
+	_between.step()
+	survival.effort = clampf(maxf(maxf(pushing * 0.55 * (1.5 if Input.is_action_pressed(&"run") else 1.0), herringbone * 0.8), maxf(sidestep * 0.7, telemark * 0.35)), 0.0, 1.0)
+
+
+func _picture(delta: float) -> void:
+	_between.lend()
 	_pose.advance(delta)
 	_effects.live(delta)
 	_look(delta)
-	survival.effort = clampf(maxf(maxf(pushing * 0.55 * (1.5 if Input.is_action_pressed(&"run") else 1.0), herringbone * 0.8), maxf(sidestep * 0.7, telemark * 0.35)), 0.0, 1.0)
+	_between.back()
 
 
 ## The two skis, for tracks and tests.
@@ -297,16 +322,16 @@ func _friction() -> float:
 	return lerpf(bare_friction, value, snow)
 
 
-func _feel_ground() -> void:
+func _feel_ground(how_quick: float = 0.35) -> void:
 	var at: Vector3 = player.global_position
-	snow = smoothstep(needed_snow * 0.6, needed_snow * 1.5, Weather.snow_cover_at(at.y))
+	snow = 1.0 if SkiSnow.everywhere else smoothstep(needed_snow * 0.6, needed_snow * 1.5, Weather.snow_cover_at(at.y))
 	var hit: Dictionary = ground_under(at, 0.7, 1.4)
 	var found := Vector3.UP
 	if not hit.is_empty():
 		# The stored land is smoother than its triangles.
 		found = shape.normal_at(at.x, at.z) if absf(hit.position.y - shape.height_at(at.x, at.z)) < 0.12 else hit.normal
 	# lerp, not slerp: when almost nothing is left to turn, slerp cannot work out its axis.
-	normal = normal.lerp(found, 0.35).normalized() if normal.dot(found) > 0.3 else found
+	normal = normal.lerp(found, how_quick).normalized() if normal.dot(found) > 0.3 else found
 	if snow < 0.3 and not _warned:
 		_warned = true
 		Prompt.tell("Not enough snow: the skis stick", 3.5)
@@ -449,5 +474,5 @@ func _look(delta: float) -> void:
 	var fast: float = flat.length()
 	var falling: float = -player.velocity.y / maxf(fast, 1.0) if fast > 2.0 else 0.0
 	lead_camera(delta, goal, -0.10 - clampf(falling, -0.3, 0.7) * GRAVITY_LOOK, lerpf(0.8, 1.5, smoothstep(2.0, 12.0, fast)))
-	rig.set("extra_distance", lerpf(float(rig.get("extra_distance")), 1.3 + 1.5 * smoothstep(3.0, 18.0, fast), 1.0 - exp(-1.6 * delta)))
+	ease_camera(delta, &"extra_distance", 1.3 + 1.5 * smoothstep(3.0, 18.0, fast), 1.6)
 	rig.set("rush", 8.0 * smoothstep(7.0, 20.0, fast))

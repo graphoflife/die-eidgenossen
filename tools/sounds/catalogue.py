@@ -78,10 +78,7 @@ one("piste_click", piste.piste_click, False, True)
 one("piste_pole", piste.piste_pole, False, True)
 one("gate_good", piste.gate_good, False, False)
 one("gate_missed", piste.gate_missed, False, True)
-some("hoof", ways.hoof, 4, True)
-one("horse_snort", ways.horse_snort, False, True)
-one("horse_neigh", ways.horse_neigh, False, False)
-for name, count in (("clack", 5), ("boss", 4), ("whoosh", 4), ("thud", 4), ("string", 3)):
+for name, count in (("boss", 4), ("whoosh", 4), ("thud", 4)):
     some("fight_" + name, getattr(fight, name), count)
 
 one("chute_open", air.chute_open, False, True)

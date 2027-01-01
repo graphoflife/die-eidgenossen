@@ -33,6 +33,8 @@ var kind: int = Kind.GROOMED
 
 ## Callables (x, z) -> Kind or -1 where they know nothing. First answer counts.
 static var _layers: Array[Callable] = []
+## Skis and sledges glide on everything, snow or not: only while one wears those of Creative.
+static var everywhere: bool = false
 
 
 static func lay(layer: Callable) -> void:
@@ -45,7 +47,7 @@ static func take_away(layer: Callable) -> void:
 
 static func kind_at(at: Vector3) -> int:
 	if Weather.snow_cover_at(at.y) < 0.22:
-		return Kind.BARE
+		return Kind.GROOMED if everywhere else Kind.BARE
 	for layer: Callable in _layers:
 		if layer.is_valid():
 			var found: int = layer.call(at.x, at.z)

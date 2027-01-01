@@ -67,20 +67,34 @@ const SHAPES: Dictionary = {
 ## The crown of flown() begins so low, metres, and is so bright against the painted trees.
 const FLOWN_FROM: float = 1.6
 const FLOWN_TINT: float = 0.62
+const FLOWN_SPOT: float = 1.36
 const CLOUD_HIGH: float = 0.76
 const CLOUD_BELOW: float = 0.58
+## The one bunch that stands for a cloud then, so large that the crown keeps its outline.
+const SPOT: float = 1.42
+## Smaller clouds than this share of the crown are left out then: nobody misses them.
+const LEAST_SPOT: float = 0.29
+## The small clouds of a loose crown need larger ones.
+const LOOSE_SPOT: float = 1.68
 ## Closed core of a crown hundreds of metres away: share of its half width and height.
-const CORE := Vector3(0.70, 0.74, 0.70)
+const CORE := Vector3(0.60, 0.62, 0.60)
+const CORE_KNOBBLY: float = 0.20
 ## Share of bunches that hang loosely outside a cloud, and of those left out for the sky.
 const LOOSE: float = 0.16
 const GAPS: float = 0.10
-## Boughs of a bare painted tree in each cloud: near, simple and far away; and
-## the twigs on each of them.
-const WINTER_BOUGHS := Vector3i(7, 5, 3)
-const WINTER_TWIGS := Vector3i(4, 2, 0)
-## Which simple crown stands for which kind from afar.
-const FAR_SHAPES: Dictionary = {beech = "beech", maple = "maple", alder = "alder", willow = "willow", cherry = "cherry", pear = "pear", apple = "apple", birch = "birch",
-	oak = "oak", ash = "ash", lime_tree = "lime_tree", grey_alder = "alder", chestnut = "beech", hazel = "maple"}
+## A simple crown keeps one bunch in so many of the near one, or in a small cloud every other
+## one, each so much larger. The others shrink away with the distance.
+const KEEPS_ONE_IN: int = 3
+const SMALL_CLOUD: int = 14
+const FAR_GROWTH: float = 1.5
+## A tiny crown of more pieces than this is a shadow, which does not change with the distance.
+const SHADOW_FROM: int = 20
+## Boughs of a bare painted tree in each cloud, near and tiny, and the twigs on each of
+## them. A simple tree has only every third of these boughs and every other twig,
+## so much thicker.
+const WINTER_BOUGHS := Vector2i(7, 1)
+const WINTER_TWIGS := Vector2i(4, 0)
+const WINTER_GROWTH: float = 1.8
 const BLOSSOM_CELL := Vector2(1, 1)
 
 
@@ -90,20 +104,22 @@ static func near(id: String) -> ArrayMesh:
 
 ## Simple crown for everything beyond the detailed trees and for shadows.
 static func far(id: String) -> ArrayMesh:
-	return _build(plan_of(FAR_SHAPES[id]), false)
+	return _build(plan_of(id), false)
 
 
-## Only some spots of leaves: 13 big ones for slopes hundreds of metres away,
+## Only some spots of leaves: 20 big ones for slopes hundreds of metres away,
 ## more and smaller ones as the shape that throws the shadow.
-static func tiny(sprays: int = 13, size: float = 3.6, id: String = "beech") -> ArrayMesh:
+static func tiny(sprays: int = 20, size: float = 4.3, id: String = "beech", born: int = 2, dies: int = 0) -> ArrayMesh:
 	var plan: Dictionary = plan_of(id)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = plan.seed
 	var sketch := PlantSketch.new()
 	var crown := Crown.new(plan)
+	sketch.born = 0 if sprays > SHADOW_FROM else born
+	sketch.dies = dies
 	sketch.strip(Vector3(0, -0.8, 0), crown.middle, 0.30, 0.15, plan.bark, 0.3, 0.0, 0.0)
-	if PlantStyle.painted() and plan.has("shape"):
-		_spots(sketch, plan, crown, rng, sprays > 20)
+	if PlantStyle.trees_painted() and plan.has("shape"):
+		_spots(sketch, plan, crown, rng, sprays > SHADOW_FROM, 1.0, CORE, LOOSE_SPOT if plan.shape == "loose" else SPOT)
 		return sketch.commit()
 	for i: int in sprays:
 		var from: Vector3 = crown.middle.lerp(crown.surface((i + 0.5) / sprays, i * 2.4), 1.0 - size * 0.15)
@@ -119,43 +135,47 @@ static func flown() -> ArrayMesh:
 	rng.seed = plan.seed
 	var sketch := PlantSketch.new()
 	var crown := Crown.new(plan)
+	# As tiny(): it can shrink where the full trees stand, see NearWoods.
+	sketch.born = 2
 	sketch.strip(Vector3(0, -0.8, 0), crown.middle, 0.30, 0.15, Color(plan.bark) * 0.45, 0.3, 0.0, 0.0)
-	_spots(sketch, plan, crown, rng, false, FLOWN_TINT, CORE * 0.88)
+	_spots(sketch, plan, crown, rng, false, FLOWN_TINT, CORE * 0.95, FLOWN_SPOT)
 	return sketch.commit()
 
 
 ## Every cloud as a single bunch of leaves; for the shadow as a closed ball, with
 ## a few bunches around it that let sun spots through.
-static func _spots(sketch: PlantSketch, plan: Dictionary, crown: Crown, rng: RandomNumberGenerator, for_shadow: bool, tint: float = 1.0, core: Vector3 = CORE) -> void:
+static func _spots(sketch: PlantSketch, plan: Dictionary, crown: Crown, rng: RandomNumberGenerator, for_shadow: bool, tint: float = 1.0, core: Vector3 = CORE, broad: float = SPOT) -> void:
 	if not for_shadow:
 		# Without it a tree in the meadow, seen from the pass, is a few loose leaves.
-		sketch.heart(crown.middle, crown.half * core, 0.85, func(out: Vector3) -> Color: return Color(clampf(0.60 + 0.45 * out.y, 0.15, 1.0), 1.6 * tint, 0.5, 0.3), 0.0, 0.5, 4, 7)
+		sketch.heart(crown.middle, crown.half * core, 0.85, func(out: Vector3) -> Color: return Color(clampf(0.60 + 0.45 * out.y, 0.15, 1.0) * 0.8, 1.25 * tint, 0.5, 0.3), 0.0, 0.5, 3, 5, CORE_KNOBBLY)
 	for one: Vector4 in SHAPES[plan.shape]:
 		var radius: float = one.w * float(plan.wide)
 		var half := Vector3(radius, radius * CLOUD_HIGH * float(plan.flat), radius)
 		var middle := Vector3(one.x * float(plan.wide), lerpf(float(plan.from) + half.y * CLOUD_BELOW, float(plan.high) - half.y, one.y), one.z * float(plan.wide))
-		if not for_shadow:
-			_winter_boughs(sketch, plan, middle, half, crown.middle.lerp(middle, 0.2) - Vector3.UP * half.y * 0.6, rng, 2, 0.0)
-			sketch.clump(middle, crown.out(middle), Color(lerpf(0.45, 1.0, crown.light(middle + Vector3.UP * half.y * 0.6)), rng.randf_range(0.95, 1.15) * tint, rng.randf(), 0.5), radius * 1.10, plan.cell, 0.0, rng.randf())
+		if not for_shadow and one.w < LEAST_SPOT:
 			continue
-		sketch.heart(middle, half * 0.40, CLOUD_BELOW, func(_out: Vector3) -> Color: return Color.BLACK, 0.0, 0.5, 3, 6)
-		for k: int in 6:
-			var turn: float = k * 1.05 + one.x * 9.0
+		if not for_shadow:
+			_winter_boughs(sketch, plan, middle, half, crown.middle.lerp(middle, 0.2) - Vector3.UP * half.y * 0.6, rng, false, true, 0.0)
+			sketch.clump(middle, crown.out(middle), Color(lerpf(0.45, 1.0, crown.light(middle + Vector3.UP * half.y * 0.6)), rng.randf_range(0.95, 1.15) * tint, rng.randf(), 0.5), radius * broad, plan.cell, 0.0, rng.randf())
+			continue
+		sketch.heart(middle, half * 0.40, CLOUD_BELOW, func(_out: Vector3) -> Color: return Color.BLACK, 0.0, 0.5, 2, 5)
+		for k: int in 4:
+			var turn: float = k * 1.57 + one.x * 9.0
 			var out := Vector3(cos(turn), 0.35 if k % 2 == 0 else -0.25, sin(turn))
-			sketch.clump(middle + out * half * 0.80, out, Color.BLACK, radius * rng.randf_range(0.26, 0.38), plan.cell, 0.0, rng.randf())
+			sketch.clump(middle + out * half * 0.80, out, Color.BLACK, radius * rng.randf_range(0.30, 0.42), plan.cell, 0.0, rng.randf())
 
 
 ## The kind as it grows in this place.
 static func plan_of(id: String) -> Dictionary:
-	if PlantStyle.painted() and PAINTED_WIDE.has(id):
+	if PlantStyle.trees_painted() and PAINTED_WIDE.has(id):
 		return KINDS[id].merged({wide = PAINTED_WIDE[id]}, true)
 	return KINDS[id]
 
 
-## Stretches a simple crown to the size of another kind.
-static func far_scale(id: String, shape: String = "") -> Vector3:
+## Stretches a tiny crown or a shadow, which many kinds share, to the size of this one.
+static func far_scale(id: String, shape: String) -> Vector3:
 	var own: Dictionary = plan_of(id)
-	var other: Dictionary = plan_of(shape if shape != "" else FAR_SHAPES[id])
+	var other: Dictionary = plan_of(shape)
 	var wide: float = float(own.wide) / float(other.wide)
 	return Vector3(wide, float(own.high) / float(other.high), wide)
 
@@ -165,8 +185,14 @@ static func _build(plan: Dictionary, detailed: bool) -> ArrayMesh:
 	rng.seed = plan.seed
 	var sketch := PlantSketch.new()
 	var crown := Crown.new(plan)
+	var painted: bool = PlantStyle.trees_painted() and plan.has("shape")
+	# Near and simple painted crowns are the same tree, the simple one only has fewer
+	# pieces. The older ones are two different trees: one grows out of the other.
+	sketch.born = 0 if detailed or painted else 1
+	sketch.dies = 2 if not detailed else (0 if painted else 1)
+	sketch.turn = 0 if not painted else (1 if detailed else 2)
 	var trunk: Curve3D = _trunk(sketch, plan, rng, detailed)
-	if PlantStyle.painted() and plan.has("shape"):
+	if painted:
 		_clouds(sketch, plan, crown, trunk, rng, detailed)
 		sketch.shade_wood(float(plan.from) - 2.2, float(plan.from) + 0.6, Color(0.20, 0.24, 0.31))
 		return sketch.commit(detailed)
@@ -182,7 +208,8 @@ static func _build(plan: Dictionary, detailed: bool) -> ArrayMesh:
 
 ## The crown as a few clouds of leaves, each at the end of a bough. Every leaf is
 ## lit as if it lay on the outside of its cloud: one side in the light, one in
-## the shade. The same clouds near and far, only of fewer pieces.
+## the shade. The same clouds near and far: the simple crown only leaves out some of the
+## bunches and twigs. The dice must fall the same way for both.
 static func _clouds(sketch: PlantSketch, plan: Dictionary, crown: Crown, trunk: Curve3D, rng: RandomNumberGenerator, detailed: bool) -> void:
 	var wide: float = plan.wide
 	var places: Array[Vector3] = []
@@ -199,14 +226,14 @@ static func _clouds(sketch: PlantSketch, plan: Dictionary, crown: Crown, trunk: 
 		var long: float = Vector2(middle.x, middle.z).length() + half.x * 0.5
 		_limb(sketch, plan, trunk, middle, long, detailed)
 		var swinging: float = long * 0.75
-		_winter_boughs(sketch, plan, middle, half, Vector3(middle.x * 0.55, middle.y - half.y * 0.75, middle.z * 0.55), RandomNumberGenerator.new(), 0 if detailed else 1, swinging)
+		_winter_boughs(sketch, plan, middle, half, Vector3(middle.x * 0.55, middle.y - half.y * 0.75, middle.z * 0.55), RandomNumberGenerator.new(), detailed, false, swinging)
 		var above: float = clampf((middle.y - float(plan.from)) / (float(plan.high) - float(plan.from)), 0.0, 1.0)
 		var light := func(out: Vector3) -> float:
 			return clampf(0.32 + 0.36 * out.y + 0.24 * above + 0.20 * out.dot((middle - crown.middle).normalized()), 0.04, 1.0)
-		sketch.heart(middle, half * 0.70, CLOUD_BELOW, func(out: Vector3) -> Color: return Color(light.call(out) * 0.55, 1.0, 0.5, 0.3), swinging, rng.randf(), 5 if detailed else 3, 8 if detailed else 6)
+		sketch.heart(middle, half * 0.70, CLOUD_BELOW, func(out: Vector3) -> Color: return Color(light.call(out) * 0.55, 1.0, 0.5, 0.3), swinging, rng.randf(), 3, 5)
 		# A small cloud needs fewer bunches, not as few as its size says.
-		var pieces: int = maxi(int(float(plan.pieces) * pow(half.x / wide * 2.0, 1.3) * (1.6 if detailed else 0.55)), 8 if detailed else 5)
-		var size: float = lerpf(half.x, wide * 0.5, 0.45) * (0.37 if detailed else 0.60)
+		var pieces: int = maxi(int(float(plan.pieces) * pow(half.x / wide * 2.0, 1.3) * 1.6), 8)
+		var size: float = lerpf(half.x, wide * 0.5, 0.45) * 0.37
 		for k: int in pieces:
 			# Evenly over the ball, with a little chance.
 			var y: float = 1.0 - 2.0 * (k + 0.5) / pieces
@@ -226,21 +253,34 @@ static func _clouds(sketch: PlantSketch, plan: Dictionary, crown: Crown, trunk: 
 			var luck: float = rng.randf()
 			if hidden:
 				continue
+			var keeps: bool = k % (2 if pieces < SMALL_CLOUD else KEEPS_ONE_IN) == 0
+			var color := Color(light.call(out), rng.randf_range(0.88, 1.12), rng.randf(), 0.8)
+			var broad: float = size * (rng.randf_range(0.45, 0.70) if loose else rng.randf_range(0.80, 1.20))
+			if not detailed and not keeps:
+				continue
+			sketch.dies = 2 if not detailed else 1
 			if detailed and plan.has("fruit") and k % 9 == 4:
 				sketch.fruit(middle + out * half * 1.06, 0.045 if plan.number == 7 else (0.040 if plan.number == 6 else 0.022), swinging, luck)
-			sketch.clump(at, (out / half).normalized(), Color(light.call(out), rng.randf_range(0.88, 1.12), rng.randf(), 0.8),
-					size * (rng.randf_range(0.45, 0.70) if loose else rng.randf_range(0.80, 1.20)), plan.cell, swinging, luck)
+			if keeps:
+				sketch.dies = 0 if detailed else 2
+				sketch.near_share = 1.0 / FAR_GROWTH
+			sketch.clump(at, (out / half).normalized(), color, broad * (FAR_GROWTH if keeps else 1.0), plan.cell, swinging, luck, PlantSketch.clump_parts.x if detailed else PlantSketch.clump_parts.y)
+			sketch.near_share = 1.0
+		sketch.dies = 0 if detailed else 2
 
 
 ## What is left of a cloud in winter: boughs that rise out of its limb and fork into
 ## fine twigs. They fill the shape of the cloud and are not drawn while it has leaves.
-static func _winter_boughs(sketch: PlantSketch, plan: Dictionary, middle: Vector3, half: Vector3, from: Vector3, rng: RandomNumberGenerator, look: int, swinging: float) -> void:
+## from_afar = only a few thick ones and a limb of their own.
+static func _winter_boughs(sketch: PlantSketch, plan: Dictionary, middle: Vector3, half: Vector3, from: Vector3, rng: RandomNumberGenerator, detailed: bool, from_afar: bool, swinging: float) -> void:
 	rng.seed = hash(middle)
-	var thick: float = [0.060, 0.085, 0.140][look]
-	var count: int = WINTER_BOUGHS[look]
-	if look > 0:
-		# Near trees have a real limb here.
-		sketch.bare_twig(Vector3(0, minf(middle.y - half.y, from.y), 0), middle, thick * 1.5, thick, plan.bark, 0.0, swinging * 0.5)
+	var fine: float = 0.140 if from_afar else 0.060
+	var count: int = WINTER_BOUGHS.y if from_afar else WINTER_BOUGHS.x
+	var twigs: int = WINTER_TWIGS.y if from_afar else WINTER_TWIGS.x
+	var usual: int = sketch.dies
+	if from_afar:
+		# The others have a real limb here.
+		sketch.bare_twig(Vector3(0, minf(middle.y - half.y, from.y), 0), middle, fine * 1.5, fine, plan.bark, 0.0, swinging * 0.5)
 	for i: int in count:
 		var y: float = lerpf(0.95, -0.25, (i + 0.5) / count)
 		var turn: float = i * 2.39996 + rng.randf_range(-0.4, 0.4)
@@ -248,12 +288,28 @@ static func _winter_boughs(sketch: PlantSketch, plan: Dictionary, middle: Vector
 		var tip: Vector3 = middle + Vector3(cos(turn) * wide, y, sin(turn) * wide) * half * rng.randf_range(0.85, 1.08)
 		var root: Vector3 = from.lerp(middle, rng.randf_range(0.0, 0.9))
 		var knee: Vector3 = root.lerp(tip, 0.5) + Vector3(tip.x - root.x, 0, tip.z - root.z) * 0.14 - Vector3.UP * half.y * 0.10
-		sketch.bare_twig(root, knee, thick, thick * 0.65, plan.bark, swinging * 0.5, swinging * 0.8)
-		sketch.bare_twig(knee, tip, thick * 0.65, thick * 0.30, plan.bark, swinging * 0.8, swinging)
-		for k: int in WINTER_TWIGS[look]:
-			var at: Vector3 = knee.lerp(tip, (k + 0.3) / WINTER_TWIGS[look])
-			var way: Vector3 = ((tip - knee).normalized() + Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.1, 0.8), rng.randf_range(-1, 1)) * 0.9).normalized()
-			sketch.bare_twig(at, at + way * half.x * rng.randf_range(0.28, 0.50), thick * 0.42, thick * 0.20, plan.bark, swinging, swinging)
+		var stays: bool = from_afar or i % 3 == 0
+		for k: int in range(-2, twigs):
+			var a: Vector3 = root if k == -2 else knee
+			var b: Vector3 = knee if k == -2 else tip
+			var thick: Vector2 = Vector2(1.0, 0.65) if k == -2 else Vector2(0.65, 0.30)
+			var swings: Vector2 = Vector2(0.5, 0.8) if k == -2 else Vector2(0.8, 1.0)
+			if k >= 0:
+				a = knee.lerp(tip, (k + 0.3) / twigs)
+				var way: Vector3 = ((tip - knee).normalized() + Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.1, 0.8), rng.randf_range(-1, 1)) * 0.9).normalized()
+				b = a + way * half.x * rng.randf_range(0.28, 0.50)
+				thick = Vector2(0.42, 0.20)
+				swings = Vector2.ONE
+			var keeps: bool = from_afar or stays and (k < 0 or k % 2 == 0)
+			if not (detailed or keeps):
+				continue
+			if not from_afar:
+				sketch.dies = 1 if not keeps else usual
+				sketch.near_share = 1.0 / WINTER_GROWTH if keeps else 1.0
+			thick *= fine * (WINTER_GROWTH if keeps and not from_afar else 1.0)
+			sketch.bare_twig(a, b, thick.x, thick.y, plan.bark, swinging * swings.x, swinging * swings.y)
+	sketch.dies = usual
+	sketch.near_share = 1.0
 
 
 ## Bough from the trunk into the middle of a cloud.
@@ -263,10 +319,7 @@ static func _limb(sketch: PlantSketch, plan: Dictionary, trunk: Curve3D, to: Vec
 		root = trunk.sample_baked(clampf(to.y - long * (0.45 + float(plan.rise) * 0.5), float(plan.from) * 0.7, trunk.get_baked_length() - 1.6) + 0.7)
 	var thick: float = clampf(float(plan.trunk) * 0.42, 0.03, 0.17)
 	var knee: Vector3 = root.lerp(to, 0.5) + Vector3(to.x, 0, to.z) * 0.10 - Vector3.UP * long * 0.05
-	if detailed:
-		sketch.tube(PackedVector3Array([root, knee, to]), PackedFloat32Array([thick, thick * 0.55, thick * 0.12]), 5, plan.bark, plan.rough, PackedFloat32Array([0.0, long * 0.25, long * 0.75]))
-	else:
-		sketch.strip(root, to, thick, thick * 0.4, plan.bark, plan.rough, 0.0, long * 0.75)
+	sketch.tube(PackedVector3Array([root, knee, to]), PackedFloat32Array([thick, thick * 0.55, thick * 0.12]), 5 if detailed else 3, plan.bark, plan.rough, PackedFloat32Array([0.0, long * 0.25, long * 0.75]))
 
 
 ## Trunk with a spreading foot and slight bends. Returns its line.
@@ -275,7 +328,7 @@ static func _trunk(sketch: PlantSketch, plan: Dictionary, rng: RandomNumberGener
 	line.bake_interval = 0.3
 	var thick: float = plan.trunk
 	var top: float = float(plan.high) * float(plan.trunk_top)
-	if PlantStyle.painted() and plan.has("shape"):
+	if PlantStyle.trees_painted() and plan.has("shape"):
 		# It ends unseen inside the largest cloud.
 		top = lerpf(plan.from, plan.high, (SHAPES[plan.shape][0] as Vector4).y)
 	if thick <= 0.0:
@@ -284,17 +337,19 @@ static func _trunk(sketch: PlantSketch, plan: Dictionary, rng: RandomNumberGener
 		return line
 	var points := PackedVector3Array([Vector3(0, -0.7, 0), Vector3(0, 0.02, 0), Vector3(0, 0.35, 0), Vector3(0, 1.0, 0)])
 	var radii := PackedFloat32Array([thick * 2.3, thick * 1.65, thick * 1.18, thick])
-	var pieces: int = 5 if detailed else 2
+	# A painted trunk is the same line near and simple, or it would jump aside.
+	var same: bool = PlantStyle.trees_painted() and plan.has("shape")
+	var pieces: int = 5 if detailed or same else 2
 	var at := Vector2.ZERO
 	for i: int in pieces:
 		var t: float = (i + 1.0) / pieces
 		at += Vector2(rng.randfn(), rng.randfn()) * top * 0.022
 		points.append(Vector3(at.x, lerpf(1.0, top, t), at.y))
 		radii.append(thick * lerpf(0.98, 0.16 if float(plan.trunk_top) > 0.6 else 0.42, pow(t, 1.15)))
-	if not detailed:
+	if not detailed and not same:
 		points.remove_at(2)
 		radii.remove_at(2)
-	sketch.tube(points, radii, 8 if detailed else 4, plan.bark, plan.rough, PackedFloat32Array(), PackedFloat32Array([0.42, 0.30, 0.10]) if detailed else PackedFloat32Array())
+	sketch.tube(points, radii, 8 if detailed else (5 if same else 4), plan.bark, plan.rough, PackedFloat32Array(), PackedFloat32Array([0.42, 0.30, 0.10]) if detailed or same else PackedFloat32Array())
 	for point: Vector3 in points:
 		line.add_point(point)
 	return line

@@ -40,7 +40,7 @@ func forest_at(x: float, z: float, height: float) -> float:
 		grown = maxf(grown, 0.75 * smoothstep(group.z, group.z * 0.4, Vector2(x - group.x, z - group.y).length()))
 	# Bare rock stays bare; the measured points would leave a pattern of dots on it.
 	grown *= smoothstep(0.56, 0.72, normal_at(x, z).y)
-	return grown * smoothstep(1.0, 7.0, shores.lake_distance(x, z)) * smoothstep(3.0, 11.0, building_distance(x, z))
+	return melted(x, z, height, grown) * smoothstep(1.0, 7.0, shores.lake_distance(x, z)) * smoothstep(3.0, 11.0, building_distance(x, z))
 
 
 func lone_tree_chance(x: float, z: float) -> float:

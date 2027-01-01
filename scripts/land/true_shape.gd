@@ -12,8 +12,25 @@ const CLIMATE_SHARE: float = 0.30
 const DROP: float = 0.87 / (2.0 * 6371000.0)
 ## Within so many metres of its border the land of the place becomes exactly the far land.
 const RIM: float = 70.0
+## Inside this many metres from its border the place becomes the land around it, in colour and in trees.
+const MELT: float = 170.0
+const RAGGED: float = 6.0             ## how far the band winds in and out
+## A river keeps its bed until so close to the border, or it would end in a meadow.
+const RIVER_RIM: float = 15.0
+const RIVER_BANK: float = 12.0
+## The finest net of FarLand, and the level of TrueHeights it draws.
+const NET_CELL: float = 8.0
+const NET_LEVEL: int = 2
+## So far around a place trees, huts and paths are put on the measured heights, metres.
+const AROUND: float = 1500.0
+## Where every 2 m are measured, only so much is left to invent between the points.
+const KNOWN_DETAIL: float = 0.25
 ## South of this line, Swiss coordinates, larches grow by themselves. A rough guess.
 const INNER_ALPS: float = 180000.0
+## The Rhone from Martigny over Sion to Brig: the driest land of the country. Drawn from memory, a guess.
+const DRY_FROM := Vector2(572000.0, 106000.0)
+const DRY_BEND := Vector2(594000.0, 120000.0)
+const DRY_TO := Vector2(642000.0, 129500.0)
 ## Where woods end, in heights of the game's climate. Inside the Alps they climb higher.
 const WOODS_END: float = 385.0
 const WOOD_PIXELS: int = 64
@@ -37,9 +54,17 @@ var tree_line: float = WOODS_END
 var larches: float = 0.0
 ## Where old snow lies closed in summer, in heights of the climate; 0 = as in the northern Alps.
 var summer_snow: float = 0.0
-var land: SwissLand = SwissLand.shared()
+## Painted lakes above this height of the climate are frozen in winter; as it is: never.
+var lakes_freeze_above: float = 1000000.0
+var land: SwissLand = _first_land()
 ## Finer heights for this place, or null. The place sets them before _prepare().
 var fine: FineLand
+## The measured heights every 2 m, or null: then the coarser ones count.
+var known: TrueHeights:
+	set(value):
+		known = value
+		_modelled = ModelledSquares.around(zero) if value != null else PackedVector3Array()
+var _modelled := PackedVector3Array()
 ## On a summit: the herders' hut and the spot with the best view.
 var hut := Vector2.INF
 var hut_turn_deg: float = 0.0
@@ -51,21 +76,51 @@ var shores: ShoreMap
 var ponds: Array[Vector4] = []
 ## Colours of the lakes here, if they differ: names of the uniforms of water.gdshader.
 var water_look: Dictionary[StringName, Vector3] = {}
-var _woods: Image
+## The soft noise as plain numbers: every tree asks for it several times.
+var _woods: PackedFloat32Array
 ## Pieces of the rivers here, for the sound of water; found when first asked for.
 var _flowing: Array[PackedFloat32Array] = []
 
 
 func _init() -> void:
-	_woods = NoiseTextures.soft_image().duplicate()
-	_woods.convert(Image.FORMAT_RF)
-	_woods.resize(WOOD_PIXELS, WOOD_PIXELS, Image.INTERPOLATE_TRILINEAR)
+	var noise: Image = NoiseTextures.soft_image().duplicate()
+	noise.convert(Image.FORMAT_RF)
+	noise.resize(WOOD_PIXELS, WOOD_PIXELS, Image.INTERPOLATE_TRILINEAR)
+	noise.clear_mipmaps()
+	_woods = noise.get_data().to_float32_array()
+
+
+## The land of the place that is being made.
+func _first_land() -> SwissLand:
+	return SwissLand.shared()
 
 
 ## A place first sets `zero` and then calls this.
 func _prepare() -> void:
-	shores = ShoreMap.new(land, zero)
+	_know_around()
+	shores = ShoreMap.new(land, zero, known, _modelled, has_streams())
 	trails = RoadWays.new(self)
+
+
+## Do the small streams of the map run here too? A modelled place has laid its own.
+func has_streams() -> bool:
+	return false
+
+
+## The place keeps the heights it was modelled on, the land around it goes over to the measured ones. Those that
+## the net shows are fetched now, so that nobody on the main thread plants a tree on coarser ones because these are
+## not there yet, see TrueHeights.height_if_there(). For whoever has a _prepare() of its own.
+func _know_around() -> void:
+	if known == null:
+		known = TrueHeights.shared()
+	if known == null:
+		return
+	var reach: float = HALF + AROUND
+	var first: Vector3i = TrueHeights.tile_at(zero.x - reach, zero.y + reach, NET_LEVEL)
+	var last: Vector3i = TrueHeights.tile_at(zero.x + reach, zero.y - reach, NET_LEVEL)
+	for y: int in range(mini(first.y, last.y), maxi(first.y, last.y) + 1):
+		for x: int in range(first.x, last.x + 1):
+			known.raster(known.at_least(Vector3i(x, y, NET_LEVEL)))
 
 
 func to_swiss(x: float, z: float) -> Vector2:
@@ -79,12 +134,56 @@ func from_swiss(at: Vector2) -> Vector2:
 ## Height of the ground as measured, over y = 0.
 func measured_at(x: float, z: float) -> float:
 	var at := to_swiss(x, z)
-	var height: float = land.smooth_height_at(at.x, at.y)
+	var height: float = _known_at(x, z, 0.0)
+	if is_nan(height):
+		height = land.smooth_height_at(at.x, at.y)
 	return (height if fine == null else fine.laid_over(height, at.x, at.y)) - SEA_LEVEL_OF_ZERO
+
+
+## Metres above the sea every 2 m, further out every 4 to 64 m; NAN where nothing is measured.
+## Nobody on the main thread waits for the disk because of land outside the place.
+func _known_at(x: float, z: float, edge: float, level: int = -1) -> float:
+	if known == null:
+		return NAN
+	var share: float = ModelledSquares.free_share(_modelled, x, z)
+	if share <= 0.0:
+		return NAN
+	var found: float
+	if edge > HALF and OS.get_thread_caller_id() == OS.get_main_thread_id():
+		found = known.height_if_there(zero.x + x, zero.y - z)
+	else:
+		if level < 0:
+			level = clampi(floori(log(maxf(edge, 1.0) / 1000.0) / log(2.0)), 0, TrueHeights.LEVELS - 1)
+		found = known.height_at(zero.x + x, zero.y - z, level)
+	return found if share >= 1.0 else lerpf(land.smooth_height_at(zero.x + x, zero.y - z), found, share)
+
+
+## As the finest net of the far land draws it: straight between points NET_CELL apart. So both meet at the border.
+func _on_net(x: float, z: float) -> float:
+	var at := Vector2(x, z) / NET_CELL
+	var low: Vector2 = at.floor()
+	var share: Vector2 = at - low
+	var corners := PackedFloat32Array()
+	for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]:
+		var point: Vector2 = (low + corner) * NET_CELL
+		var height: float = _known_at(point.x, point.y, 0.0, NET_LEVEL)
+		corners.append(height if not is_nan(height) else land.smooth_height_at(zero.x + point.x, zero.y - point.y))
+	return lerpf(lerpf(corners[0], corners[1], share.x), lerpf(corners[2], corners[3], share.x), share.y)
 
 
 func compute_height(x: float, z: float) -> float:
 	var edge: float = maxf(absf(x), absf(z))
+	var found: float = _known_at(x, z, edge)
+	if not is_nan(found):
+		found -= SEA_LEVEL_OF_ZERO
+		if edge > HALF:
+			return found
+		var border: float = 0.0
+		if edge > HALF - RIM:
+			border = _on_net(x, z) - SEA_LEVEL_OF_ZERO
+			if shores.has_lake:
+				border -= FAR_BED * smoothstep(0.0, -30.0, shores.lake_distance(x, z))
+		return lerpf(border, _with_water(x, z, found + detail_at(x, z, found) * KNOWN_DETAIL), _own_share(x, z, edge))
 	if edge > HALF + 1500.0:
 		return land.height_at(zero.x + x, zero.y - z) - SEA_LEVEL_OF_ZERO
 	var height: float = land.smooth_height_at(zero.x + x, zero.y - z) - SEA_LEVEL_OF_ZERO
@@ -92,7 +191,15 @@ func compute_height(x: float, z: float) -> float:
 		return height
 	var near: float = height if fine == null else fine.laid_over(height + SEA_LEVEL_OF_ZERO, zero.x + x, zero.y - z) - SEA_LEVEL_OF_ZERO
 	var far: float = height - FAR_BED * smoothstep(0.0, -30.0, shores.lake_distance(x, z)) if shores.has_lake else height
-	return lerpf(far, _with_water(x, z, near + detail_at(x, z, near)), smoothstep(HALF, HALF - RIM, edge))
+	return lerpf(far, _with_water(x, z, near + detail_at(x, z, near)), _own_share(x, z, edge))
+
+
+## 1 = the ground of the place, 0 = at its border, the far land.
+func _own_share(x: float, z: float, edge: float) -> float:
+	if edge <= HALF - RIM:
+		return 1.0
+	var rim: float = lerpf(RIVER_RIM, RIM, smoothstep(0.0, RIVER_BANK, shores.river_at(x, z).x))
+	return smoothstep(HALF, HALF - rim, edge)
 
 
 ## Beds of lakes and rivers, and the ground beside them.
@@ -138,7 +245,9 @@ func water_level_at(x: float, z: float) -> float:
 		level = shores.lake_level(x, z) - maxf(shore - 10.0, 0.0) * 0.5
 	var river: Vector4 = shores.river_at(x, z)
 	if river.x <= 40.0:
-		level = maxf(level, river.y - maxf(river.x - shores.gravel_width(x, z, river.w) - 4.0, 0.0) * 0.6)
+		# In a gorge the ground of the coarse map lies far above the river: there only the river counts.
+		var beside: float = river.y - maxf(river.x - shores.gravel_width(x, z, river.w) - 4.0, 0.0) * 0.6
+		level = maxf(level, beside) if shore < 60.0 else beside
 	for pond: Vector4 in ponds:
 		var away: float = pond_distance(pond, x, z)
 		if away < 30.0:
@@ -218,7 +327,13 @@ func _lay_path(points: PackedVector2Array, half_width: float) -> void:
 
 
 func building_distance(x: float, z: float) -> float:
-	return maxf(Vector2(x, z).distance_to(hut) - 4.2, 0.0) if hut != Vector2.INF else 1000.0
+	var real: float = real_distance(x, z)
+	return minf(real, maxf(Vector2(x, z).distance_to(hut) - 4.2, 0.0)) if hut != Vector2.INF else real
+
+
+## Metres to the wall of a house that really stands there today, see RealHouses.
+func real_distance(x: float, z: float) -> float:
+	return RealHouses.distance_at(zero.x + x, zero.y - z) if RealHouses.stand() else RealHouses.FAR
 
 
 func footprints() -> Array[Array]:
@@ -232,8 +347,36 @@ func _make_trodden_image() -> Image:
 	return Trodden.new().paint(ways, building_distance, Rect2(hut - Vector2(12, 12), Vector2(24, 24)) if hut != Vector2.INF else Rect2())
 
 
-## Woods as far_land.gdshader paints them, 0-1.
+## How much the land around a place counts here, 0-1: 1 at its border and beyond, 0 from `MELT` metres inside.
+## In between a wide ragged band, the same as border_melt() in terrain.gdshader.
+func outside_share(x: float, z: float) -> float:
+	var inside: float = (half - maxf(absf(x), absf(z))) / MELT
+	if inside <= 0.0 or inside >= 1.0:
+		return 1.0 if inside <= 0.0 else 0.0
+	var at: Vector2 = Vector2(x, z) + pattern_zero()
+	var ragged: float = _read(at * 0.0031 + Vector2(0.31, 0.31)) * 0.55 + _read(at * 0.013) * 0.45 - 0.5
+	return 1.0 - smoothstep(0.25, 0.75, inside + ragged * RAGGED * inside * (1.0 - inside))
+
+
+## Woods beyond the place, as far_land.gdshader paints them: where the maps have them, else by rule.
+func wood_outside(x: float, z: float, height: float) -> float:
+	var mapped: float = mapped_wood(x, z, height)
+	return ruled_wood(x, z, height) if is_nan(mapped) else mapped
+
+
+## The woods a place has by its own rule go over into those around it before its border.
+func melted(x: float, z: float, height: float, own: float) -> float:
+	var share: float = outside_share(x, z)
+	return own if share <= 0.0 else lerpf(own, wood_outside(x, z, height), share)
+
+
+## Woods, 0-1: inside a place by rule, unless it changes them, and beyond it by the maps.
 func wood_at(x: float, z: float, height: float) -> float:
+	return melted(x, z, height, ruled_wood(x, z, height) if outside_share(x, z) < 1.0 else 0.0)
+
+
+## Woods by height and slope alone, where no map is known.
+func ruled_wood(x: float, z: float, height: float) -> float:
 	var at: Vector2 = Vector2(x, z) + pattern_zero()
 	var broad: float = _read(at * 0.00062) * 0.55 + _read(Vector2(at.y, -at.x) * 0.00023 + Vector2(0.3, 0.3)) * 0.45
 	var steep: float = smoothstep(0.12, 0.60, _rise(x, z) / 38.0)
@@ -246,9 +389,100 @@ func wood_at(x: float, z: float, height: float) -> float:
 	return maxf(grown * smoothstep(-0.42, -0.10, cover), smoothstep(0.1, 0.8, cover))
 
 
+## Woods where the maps have them, with the wandering edge of cover_map.gdshaderinc; NAN off the maps.
+## For land nobody has modelled: from the air (StreamShape) and on the ground (OpenShape) alike,
+## or the trees would change when one lands.
+func mapped_wood(x: float, z: float, height: float) -> float:
+	if not _is_mapped(x, z):
+		return NAN
+	var at: Vector2 = Vector2(x, z) + pattern_zero()
+	var off: Vector2 = _wander(at)
+	var there := Vector2(zero.x + x + off.x, zero.y - z - off.y)
+	var wood: float = loosened(CoverMap.share_at(there.x, there.y, CoverMap.Kind.WOOD), at, there, height * CLIMATE_SHARE < tree_line)
+	if not land.has_cover:
+		return wood
+	var cover: float = land.cover_at(zero.x + x, zero.y - z)
+	return maxf(wood * smoothstep(-0.42, -0.10, cover), smoothstep(0.1, 0.8, cover))
+
+
+## The wood of a map is one closed area. Clearings in it, small groups of trees on the open land around it;
+## as loosened() in cover_map.gdshaderinc. there: the spot on the map. bears: below the line of the trees.
+func loosened(share: float, at: Vector2, there: Vector2, bears: bool) -> float:
+	var medium: float = _read(at * 0.013)
+	var groups: float = _read(Vector2(at.x * 0.8 + at.y * 0.6, at.y * 0.8 - at.x * 0.6) * 0.0019 + Vector2(0.67, 0.21)) * 0.8 + medium * 0.2
+	var wood: float = smoothstep(0.16, 0.78, share + (medium - 0.5) * 0.5) * (1.0 - 0.85 * smoothstep(0.68, 0.78, groups))
+	if not bears or groups >= 0.33 or wood >= 0.75 or not CoverMap.kind_at(there.x, there.y) in [CoverMap.Kind.OPEN, CoverMap.Kind.WOOD, CoverMap.Kind.BOG, CoverMap.Kind.ORCHARD]:
+		return wood
+	return maxf(wood, 0.75 * smoothstep(0.33, 0.28, groups))
+
+
+## How far the edges of the maps wander here, as cover_wander() in cover_map.gdshaderinc.
+func _wander(at: Vector2) -> Vector2:
+	return Vector2(_read(at * 0.0031 + Vector2(0.31, 0.31)) - 0.5, _read(Vector2(at.y, at.x) * 0.0047 + Vector2(0.77, 0.77)) - 0.5) * CoverMap.WANDER \
+			+ Vector2(_read(at * 0.0021 + Vector2(0.13, 0.57)) - 0.5, _read(Vector2(at.y, at.x) * 0.0024 + Vector2(0.41, 0.29)) - 0.5) * CoverMap.FRAY
+
+
+func _is_mapped(x: float, z: float) -> bool:
+	return CoverMap.is_wanted and CoverMap.has(zero.x + x, zero.y - z)
+
+
+## How the measured land falls, metres per metre to the east and to the south; the same from the air and on the ground.
+func _fall(x: float, z: float) -> Vector2:
+	const REACH: float = 14.0
+	var at: Vector2 = to_swiss(x, z)
+	return Vector2(land.height_at(at.x - REACH, at.y) - land.height_at(at.x + REACH, at.y), land.height_at(at.x, at.y + REACH) - land.height_at(at.x, at.y - REACH)) / (2.0 * REACH)
+
+
+const BARE_KINDS: int = 1 << CoverMap.Kind.ROCK | 1 << CoverMap.Kind.SCREE | 1 << CoverMap.Kind.ICE
+
+
+## Rock, rubble and ice of the maps, 0-1, about as mountain_ground.gdshaderinc: bare but for gentle ledges below the snow.
+func mapped_bare(x: float, z: float) -> float:
+	if not _is_mapped(x, z):
+		return 0.0
+	var at: Vector2 = Vector2(x, z) + pattern_zero()
+	var off: Vector2 = _wander(at)
+	var share: float = CoverMap.share_of(zero.x + x + off.x, zero.y - z - off.y, BARE_KINDS)
+	if share <= 0.0:
+		return 0.0
+	var medium: float = _read(at * 0.013)
+	var border: float = (_read(at * 0.0031 + Vector2(0.31, 0.31)) - 0.5) * 0.7 + (_read(Vector2(at.y, at.x) * 0.0067 + Vector2(0.23, 0.23)) - 0.5) * 0.6
+	var line: float = (land.height_at(zero.x + x, zero.y - z) - SEA_LEVEL_OF_ZERO) * CLIMATE_SHARE - tree_line + (medium - 0.5) * 120.0
+	var ledge: float = (1.0 - smoothstep(0.02, 0.12, _fall(x, z).length() * 0.5)) * (1.0 - smoothstep(-40.0, 230.0, line))
+	return smoothstep(0.38, 0.58, share + border * (1.0 - absf(share * 2.0 - 1.0))) * (1.0 - ledge * 0.75)
+
+
+## For land nobody has modelled, see OpenShape.
+func kind_of_map(x: float, z: float) -> int:
+	if not _is_mapped(x, z):
+		return -1
+	var off: Vector2 = _wander(Vector2(x, z) + pattern_zero())
+	return CoverMap.kind_at(zero.x + x + off.x, zero.y - z - off.y)
+
+
+func mapped_bog(x: float, z: float) -> float:
+	if not _is_mapped(x, z):
+		return 0.0
+	var off: Vector2 = _wander(Vector2(x, z) + pattern_zero())
+	return smoothstep(0.35, 0.65, CoverMap.share_at(zero.x + x + off.x, zero.y - z - off.y, CoverMap.Kind.BOG))
+
+
+## Sunny slopes above the Rhone between Martigny and Brig, as dry_valley() in cover_map.gdshaderinc.
+func mapped_dry(x: float, z: float) -> float:
+	var at: Vector2 = to_swiss(x, z)
+	var middle: Vector2 = Geometry2D.get_closest_point_to_segment(at, DRY_FROM, DRY_BEND)
+	var other: Vector2 = Geometry2D.get_closest_point_to_segment(at, DRY_BEND, DRY_TO)
+	var valley: float = smoothstep(9000.0, 6000.0, minf(at.distance_to(middle), at.distance_to(other)))
+	if valley <= 0.0:
+		return 0.0
+	return valley * smoothstep(0.05, 0.35, _fall(x, z).y) * smoothstep(1650.0, 1250.0, land.height_at(at.x, at.y))
+
+
 ## Bare rock and earth where a patch of this year says so, 0-1.
 func bare_at(x: float, z: float) -> float:
-	return smoothstep(-0.50, -0.92, land.cover_at(zero.x + x, zero.y - z)) if land.has_cover else 0.0
+	var share: float = outside_share(x, z)
+	var mapped: float = mapped_bare(x, z) * share if share > 0.0 else 0.0
+	return maxf(mapped, smoothstep(-0.50, -0.92, land.cover_at(zero.x + x, zero.y - z)) if land.has_cover else 0.0)
 
 
 ## Nothing takes root in the rubble of the first years.
@@ -270,16 +504,28 @@ func _read(uv: Vector2) -> float:
 	var y: float = fposmod(uv.y, 1.0) * WOOD_PIXELS - 0.5
 	var ix: int = floori(x)
 	var iy: int = floori(y)
-	var a: float = lerpf(_woods.get_pixel(posmod(ix, WOOD_PIXELS), posmod(iy, WOOD_PIXELS)).r, _woods.get_pixel(posmod(ix + 1, WOOD_PIXELS), posmod(iy, WOOD_PIXELS)).r, x - ix)
-	var b: float = lerpf(_woods.get_pixel(posmod(ix, WOOD_PIXELS), posmod(iy + 1, WOOD_PIXELS)).r, _woods.get_pixel(posmod(ix + 1, WOOD_PIXELS), posmod(iy + 1, WOOD_PIXELS)).r, x - ix)
+	var left: int = ix & (WOOD_PIXELS - 1)
+	var right: int = (ix + 1) & (WOOD_PIXELS - 1)
+	var top: int = (iy & (WOOD_PIXELS - 1)) * WOOD_PIXELS
+	var below: int = ((iy + 1) & (WOOD_PIXELS - 1)) * WOOD_PIXELS
+	var a: float = lerpf(_woods[top + left], _woods[top + right], x - ix)
+	var b: float = lerpf(_woods[below + left], _woods[below + right], x - ix)
 	return lerpf(a, b, y - iy)
+
+
+## margin is rounded: the lakes are marked every 25 metres.
+func is_open_water(x: float, z: float, margin: float = 0.0) -> bool:
+	if margin > 0.0:
+		return not is_dry_far(x, z)
+	var at: Vector2 = to_swiss(x, z)
+	return land.is_water(at.x, at.y)
 
 
 ## Outside the square: no lake here, nor at the next measured points?
 func is_dry_far(x: float, z: float) -> bool:
 	var at: Vector2 = to_swiss(x, z)
 	for off: Vector2 in [Vector2(-12.0, -12.0), Vector2(12.0, -12.0), Vector2(-12.0, 12.0), Vector2(12.0, 12.0)]:
-		if land.is_lake(at.x + off.x, at.y + off.y):
+		if land.is_water(at.x + off.x, at.y + off.y):
 			return false
 	return true
 

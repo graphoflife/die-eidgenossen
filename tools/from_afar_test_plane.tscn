@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/from_afar_test.gd" id="1"]
+
+[node name="FromAfarTest" type="Node"]
+script = ExtResource("1")
+cases = Array[Vector2]([Vector2(90, 1500)])

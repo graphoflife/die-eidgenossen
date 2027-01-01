@@ -30,6 +30,9 @@ extends Vehicle
 @export var push_gives: float = 7.0
 @export_group("Air and ground")
 @export var gravity: float = 17.0
+## Hanging on something so long, seconds, it hops off: so fast ahead and up, m/s.
+@export var hangs_most: float = 0.4
+@export var hop := Vector2(3.0, 4.0)
 @export var lifts_off: float = 2.0
 @export var reach_up: float = 0.75
 @export var reach_down: float = 0.55
@@ -47,6 +50,7 @@ var _plane := Vector3.UP
 var _found: int = 0
 var _ahead_found: bool = true
 var _drops: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var _hung: float = 0.0
 var _deep: float = 0.0
 var _marks: TyreMarks
 var _query := PhysicsRayQueryParameters3D.new()
@@ -107,8 +111,7 @@ func _feel_water() -> void:
 	_deep = TerrainShape.shared().water_level_at(global_position.x, global_position.z) - global_position.y
 
 
-func _process(delta: float) -> void:
-	super(delta)
+func _show(delta: float) -> void:
 	var counter: float = _steer * 0.55
 	if sliding > 0.0 and speed > 3.0:
 		# The front wheels look where it really goes.
@@ -141,10 +144,15 @@ func _physics_process(delta: float) -> void:
 	_turn_body(delta)
 	var wanted: Vector3 = velocity
 	move_and_slide()
+	if flying and get_slide_collision_count() > 0:
+		_lies_on_something(delta)
+	else:
+		_hung = 0.0
 	_meet_walls(wanted)
 	_meet_people()
 	var pushed: Vector3 = (velocity - before) / delta
 	_spring(delta, Vector3(pushed.dot(ahead()), 0, pushed.dot(ahead().cross(Vector3.UP))))
+	_show(delta)
 
 
 # --- Ground --------------------------------------------------------------------------
@@ -288,6 +296,16 @@ func _fly(delta: float) -> void:
 	_yaw = wrapf(_yaw + _turning * delta, -PI, PI)
 	speed = velocity.dot(ahead())
 	drifts = velocity.dot(ahead().cross(Vector3.UP))
+
+
+## On a trunk or between two rocks, no wheel on the ground: it must not gather speed downwards all the
+## while (after half a minute it went through the ground), and with gas it hops off again.
+func _lies_on_something(delta: float) -> void:
+	velocity.y = maxf(velocity.y, get_real_velocity().y - gravity * delta)
+	_hung = _hung + delta if get_real_velocity().length() < 0.6 else 0.0
+	if _hung > hangs_most and (gas > 0.1 or brake > 0.5):
+		_hung = 0.0
+		velocity += ahead() * hop.x * (1.0 if gas > 0.1 else -1.0) + Vector3.UP * hop.y
 
 
 func _land(falls: float) -> void:

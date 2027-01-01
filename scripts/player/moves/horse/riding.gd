@@ -41,6 +41,7 @@ var _held: float = 0.0
 var _hips := Follower.new(3.2, 0.75)
 var _trunk := Follower.new(1.9, 0.7)
 var _reins: Array[Node3D] = []
+var _laid: bool = false
 var _seat := Vector3.ZERO
 var _from := Vector3.ZERO
 var _pat: float = 0.0
@@ -50,6 +51,7 @@ var _armed_for: float = 10.0
 
 func _init(animal: Horse) -> void:
 	horse = animal
+	runs_smooth = true
 
 
 func _begin() -> void:
@@ -72,7 +74,7 @@ func _begin() -> void:
 		_reins.append(_make_rein())
 	_hips.set_to(Vector3.ZERO)
 	_trunk.set_to(Vector3.ZERO)
-	SkillSounds.play(self, &"gear", horse.global_position + Vector3.UP, 0.0, 0.9)
+	SkillSounds.play(self, &"horse/saddle", horse.global_position + Vector3.UP, -3.0)
 
 
 func _end() -> void:
@@ -85,6 +87,18 @@ func _end() -> void:
 		horse.happened.disconnect(_on_happened)
 	(player.get_node("Shape") as CollisionShape3D).disabled = false
 	figure.rotation = Vector3(0, figure.rotation.y, 0)
+
+
+func goes_far() -> bool:
+	return true
+
+
+func carries() -> Array[Node3D]:
+	return [horse]
+
+
+func is_steady() -> bool:
+	return state == State.RIDING and not horse.flying
 
 
 ## Sword, axe and bow work from the saddle; nobody rides with both hands in a brawl on the real level.
@@ -121,8 +135,8 @@ func _advance(delta: float) -> void:
 	player.velocity = horse.velocity
 	_hold_reins()
 	var fast: float = smoothstep(4.0, 10.5, horse.speed)
-	rig.set("extra_distance", lerpf(float(rig.get("extra_distance")), camera_far + 0.4 * fast + (armed_far if player.skill != null else 0.0), 1.0 - exp(-2.0 * delta)))
-	rig.set("lower", lerpf(float(rig.get("lower")), -camera_high + 0.15 * fast, 1.0 - exp(-2.0 * delta)))
+	ease_camera(delta, &"extra_distance", camera_far + 0.4 * fast + (armed_far if player.skill != null else 0.0), 2.0)
+	ease_camera(delta, &"lower", -camera_high + 0.15 * fast, 2.0)
 	rig.set("rush", gallop_view * fast)
 	if horse.speed > 0.8:
 		lead_camera(delta, horse.global_rotation.y, -0.14, 1.1)
@@ -159,7 +173,7 @@ func _ask(delta: float) -> void:
 		_asked = move_toward(_asked, 0.0, 0.55 * delta)
 	horse.wish = _asked
 	horse.rein = -order.x
-	if Input.is_action_just_pressed(&"jump"):
+	if Input.is_action_just_pressed(&"jump") and not Reading.takes(&"jump"):
 		horse.ask_jump()
 
 
@@ -184,12 +198,12 @@ func _ask_light() -> void:
 				pace = horse.fastest
 			horse.wish = pace * lerpf(1.0, 0.35, smoothstep(0.5, 1.9, absf(off)))
 			horse.rein = clampf(off * 2.4, -1.0, 1.0)
-	if Input.is_action_just_pressed(&"jump"):
+	if Input.is_action_just_pressed(&"jump") and not Reading.takes(&"jump"):
 		horse.ask_jump()
 
 
 func _react(delta: float) -> void:
-	if Input.is_action_just_pressed(&"use") and _pat <= 0.0 and player.skill == null:
+	if Input.is_action_just_pressed(&"use") and not Reading.takes(&"use") and _pat <= 0.0 and player.skill == null:
 		_pat = 1.1
 		horse.stroke()
 	_pat = maxf(_pat - delta, 0.0)
@@ -375,6 +389,7 @@ func _make_rein() -> Node3D:
 	part.position.y = 0.5
 	rein.add_child(part)
 	rein.top_level = true
+	Smooth.on(rein)
 	add_child(rein)
 	return rein
 
@@ -418,5 +433,9 @@ func _hold_reins() -> void:
 			# Both reins in the left hand.
 			hand = saddle * Vector3(-0.05, 1.72, -0.40)
 		_lay_rein(i, side, hand, bit)
+	if not _laid:
+		_laid = true
+		for piece: Node3D in _reins:
+			Smooth.jump(piece)
 	if not armed:
 		motion.grips = grips

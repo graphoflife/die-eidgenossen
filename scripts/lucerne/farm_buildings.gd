@@ -206,11 +206,11 @@ static func shed(site: SiteSketch, place: Transform3D, size: Vector2) -> void:
 	if open:
 		StreetProps.firewood(site.near, site.local(place * Transform3D(Basis.IDENTITY, Vector3(-w * 0.35, -0.05, -d + 0.5))), site.rng, size.x * 0.5, 7)
 		StreetProps.barrel(site.near, site.local(place * Transform3D(Basis.IDENTITY, Vector3(w * 0.6, -0.05, -d * 0.3))), site.rng)
-		site.solid(place * Vector3(0, 0.6, 0), Vector3(size.x + 0.1, 3.4, size.y), place.basis)
+		site.solid(place * Vector3(0, minf(back, front) * 0.5 - 0.6, 0), Vector3(size.x + 0.1, minf(back, front) + 1.0, size.y), place.basis)
 	else:
 		site.block(place * Vector3(0, front * 0.5 - 0.5, d), Vector3(size.x, front + 1.0, 0.12), wood, place.basis)
 		_opening(site, place, Vector3(0, 0.9, d + 0.05), Vector2(1.2, 1.9), 0, true)
-		site.solid(place * Vector3(0, 0.6, 0), Vector3(size.x + 0.1, 3.4, size.y + 0.1), place.basis)
+		site.solid(place * Vector3(0, minf(back, front) * 0.5 - 0.6, 0), Vector3(size.x + 0.1, minf(back, front) + 1.0, size.y + 0.1), place.basis)
 
 
 ## Four posts under a roof of straw, full of hay.
@@ -234,7 +234,7 @@ static func _chapel(site: SiteSketch, place: Transform3D, size: Vector2) -> void
 	var ridge: Vector3 = place * Vector3(0, 5.4, size.y * 0.2)
 	site.block(ridge + Vector3.UP * 0.5, Vector3(0.8, 1.5, 0.8), BuildingParts.PLANK, place.basis)
 	TownParts.spire(site.base, ridge + Vector3.UP * 1.2 - site.origin, 0.85, 2.0, 4, SHINGLES, place.basis.get_euler().y + PI * 0.25)
-	site.solid(place * Vector3(0, 1.5, 0), Vector3(size.x + 0.2, 5.0, size.y + 0.2), place.basis)
+	site.solid(place * Vector3(0, 1.0, 0), Vector3(size.x + 0.2, 4.0, size.y + 0.2), place.basis)
 
 
 ## Brick kiln: a squat battered block with a stoke hole under an open roof.

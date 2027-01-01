@@ -34,10 +34,9 @@ func show_all() -> void:
 			add_child(instance)
 		if site.leaf_mesh != null:
 			add_child(BuildingParts.leaf_instance(site.leaf_mesh, site.origin, detail_reach))
-		if not site.box_places.is_empty():
+		if not (site.box_places.is_empty() and site.roof_faces.is_empty()):
 			var body := StaticBody3D.new()
 			body.set_meta(&"pile_tops", site.pile_tops)
-			for i: int in site.box_places.size():
-				BuildingParts.add_box(body, site.box_places[i].origin, site.box_sizes[i], site.box_places[i].basis)
+			site.add_solids(body)
 			add_child(body)
 	_sites.clear()

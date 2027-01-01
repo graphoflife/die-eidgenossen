@@ -8,14 +8,25 @@ extends Aircraft
 
 enum Kind {EASY, FEELING}
 
+## The mouse flies the small aeroplane too, when it flies the easy way. Box in the F1 menu.
+static var by_mouse: bool = false
+
 @export_group("On the meadow")
 @export var gathers: float = 9.5
 @export var brakes: float = 11.0
 @export var rolls_out: float = 3.0
 @export var backwards: float = 3.0
+## Full gas brings it to this speed before it rises, m/s.
+@export var rolls_to: float = 26.0
 @export var ground_turn: float = 1.25
+## So quickly it lies as the ground lies, rolling.
+@export var tilts: float = 8.0
 ## It rises at this speed, m/s: by itself, when pulled.
 @export var lifts := Vector2(15.5, 14.0)
+## With feeling it rises by itself at last from here.
+@export var rises_itself: float = 22.0
+## Faster than this it is braked at once when the wheels touch.
+@export var lands_most: float = 24.0
 @export_group("Easy: back, middle, forward")
 ## Speed, m/s, without and with full gas.
 @export var easy_pace := Vector3(24.0, 28.0, 36.0)
@@ -23,6 +34,8 @@ enum Kind {EASY, FEELING}
 ## Angle down, radians.
 @export var easy_dip := Vector3(-0.56, 0.0, 0.62)
 @export var easy_turn: float = 1.05
+## Higher = it turns hard already for a small way to the side of where the mouse looks.
+@export var aim_turns: float = 1.9
 @export var easy_bank: float = 0.95
 ## Metres over steep ground.
 @export var easy_keeps_off: float = 11.0
@@ -43,23 +56,39 @@ enum Kind {EASY, FEELING}
 ## Harder than this one is thrown out, m/s; easy: never.
 @export var bears: float = 15.0
 @export var sinks_most: float = 9.5
-
-const HEART := Vector3(0, 1.3, 0)
-const WHEELS := Vector3(0, 0.0, -0.75)
-const STANDS: float = 0.155
+## Comes down harder than this: it hops.
+@export var hops_from: float = 3.4
+## The threads behind the wing tips begin and are full, m/s.
+@export var trails_from := Vector2(24.0, 44.0)
 
 var kind: Kind = Kind.EASY
 var pace: float = 0.0
-var body := AeroplaneBody.new()
+var body: WingedBody = _make_body()
+## It rolls about this in the air and nods about that on the ground; so far its nose stands up there, radians.
+var heart := Vector3(0, 1.3, 0)
+var wheels := Vector3(0, 0.0, -0.75)
+var stands_up: float = 0.155
 
 var _climbs_out: bool = false
+var _aim_side: float = 1.0
 var _held: bool = false
 var _trick: float = 0.0
 var _trick_side: float = 1.0
 var _hops: int = 0
 var _tilt := Vector2.ZERO
+## The slope under the wheels, already rounded: the land has edges, and the tilt must not start with a knock there.
+var _slope_under := Vector2.ZERO
 var _in_air: float = 0.0
 var _trails := WingTrails.new()
+var _hull := CollisionShape3D.new()
+
+
+func _make_body() -> WingedBody:
+	return AeroplaneBody.new()
+
+
+func _make_sound() -> Node3D:
+	return PlaneSound.new(self)
 
 
 func _init() -> void:
@@ -79,16 +108,15 @@ func _init() -> void:
 	var form := CapsuleShape3D.new()
 	form.radius = 0.62
 	form.height = 5.4
-	var hull := CollisionShape3D.new()
-	hull.shape = form
-	hull.position = Vector3(0, 1.32, 0.3)
-	hull.rotation.x = PI * 0.5
-	add_child(hull)
+	_hull.shape = form
+	_hull.position = Vector3(0, 1.32, 0.3)
+	_hull.rotation.x = PI * 0.5
+	add_child(_hull)
 
 
 func _ready() -> void:
 	super()
-	add_child(PlaneSound.new(self))
+	add_child(_make_sound())
 	add_child(_trails)
 
 
@@ -101,12 +129,40 @@ func put_at(at: Vector3, yaw: float) -> void:
 	_hops = 0
 
 
+func shift(by: Vector3) -> void:
+	super(by)
+	_trails.shift(by)
+
+
 func seat_space() -> Transform3D:
 	return body.seat_space()
 
 
 func on_wheel(side: float) -> Vector3:
 	return body.on_wheel(side)
+
+
+func flies_by_mouse() -> bool:
+	return by_mouse and kind == Kind.EASY
+
+
+## The opposite of eye_pitch(): so nothing jerks when keys and mouse take turns.
+func aim(view_yaw: float, view_pitch: float) -> void:
+	var off: float = angle_difference(_yaw, view_yaw)
+	# Behind it: on round the same side, not to and fro.
+	if absf(off) > 2.4:
+		off = _aim_side * absf(off)
+	elif absf(off) > 0.05:
+		_aim_side = signf(off)
+	steer = clampf(-off * aim_turns, -1.0, 1.0)
+	var down: float = -(view_pitch + 0.12) / 0.7
+	var most: Vector2 = _dips()
+	nose = clampf(down / (most.y if down > 0.0 else most.x), -1.0, 1.0)
+
+
+## Steepest way up and down, radians, both positive.
+func _dips() -> Vector2:
+	return Vector2(-easy_dip.x, easy_dip.z)
 
 
 func trick(side: float) -> void:
@@ -117,17 +173,16 @@ func trick(side: float) -> void:
 		happened.emit(&"rolled")
 
 
-func _process(delta: float) -> void:
-	super(delta)
+func _show(delta: float) -> void:
 	var rolled: float = TAU * smoothstep(0.0, 1.0, 1.0 - _trick) * -_trick_side if _trick > 0.0 else 0.0
 	var lies: Basis = global_basis.inverse() * frame * Basis(Vector3.BACK, rolled)
-	var pivot: Vector3 = HEART
+	var pivot: Vector3 = heart
 	if not flying:
-		pivot = WHEELS
-		var up: float = STANDS * smoothstep(11.0, 4.0, absf(speed))
+		pivot = wheels
+		var up: float = stands_up * smoothstep(11.0, 4.0, absf(speed))
 		lies = Basis(Vector3.RIGHT, up + _tilt.x + _at.x) * Basis(Vector3.BACK, _tilt.y + _at.z)
 	body.show_state(Transform3D(lies, pivot - lies * pivot + Vector3.UP * _at.y), Vector3(steer, nose if flying else 0.0, throttle if driver != null else 0.0), delta)
-	_trails.follow([body.tip(-1.0), body.tip(1.0)], smoothstep(24.0, 44.0, pace) * (0.4 + absf(bank)) if flying else 0.0)
+	_trails.follow([body.tip(-1.0), body.tip(1.0)], smoothstep(trails_from.x, trails_from.y, pace) * (0.4 + absf(bank)) if flying else 0.0)
 	_trails.on = flying
 
 
@@ -151,6 +206,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_roll(delta)
 	_spring(delta)
+	_show(delta)
 
 
 # --- On the meadow -------------------------------------------------------------------
@@ -163,7 +219,7 @@ func _roll(delta: float) -> void:
 	throttle = move_toward(throttle, wants, delta * 2.0)
 	speed = velocity.dot(ahead())
 	if wants > 0.05:
-		speed = move_toward(speed, 26.0, gathers * wants * delta)
+		speed = move_toward(speed, rolls_to, gathers * wants * delta)
 	elif brake > 0.05 and speed < 0.4:
 		speed = move_toward(speed, -backwards, 4.0 * delta)
 	else:
@@ -181,7 +237,9 @@ func _roll(delta: float) -> void:
 	else:
 		velocity.y = clampf(((ground.position as Vector3).y - global_position.y) * 12.0, -6.0, 6.0)
 		var out: Vector3 = global_basis.inverse() * (ground.normal as Vector3)
-		_tilt = _tilt.lerp(Vector2(atan2(out.z, out.y), atan2(-out.x, out.y)), 1.0 - exp(-8.0 * delta))
+		var soft: float = 1.0 - exp(-2.0 * tilts * delta)
+		_slope_under = _slope_under.lerp(Vector2(atan2(out.z, out.y), atan2(-out.x, out.y)), soft)
+		_tilt = _tilt.lerp(_slope_under, soft)
 	velocity = ahead() * speed + Vector3.UP * velocity.y
 	var wanted: Vector3 = velocity
 	move_and_slide()
@@ -190,7 +248,7 @@ func _roll(delta: float) -> void:
 	if driver == null:
 		return
 	var pulled: bool = kind == Kind.FEELING and nose < -0.2 and speed > lifts.y
-	if pulled or wants > 0.05 and speed > (lifts.x if kind == Kind.EASY else 22.0):
+	if pulled or wants > 0.05 and speed > (lifts.x if kind == Kind.EASY else rises_itself):
 		_rise(0.17)
 
 
@@ -202,6 +260,7 @@ func _rise(up: float) -> void:
 	_climbs_out = up > 0.0
 	_hops = 0
 	_tilt = Vector2.ZERO
+	_slope_under = Vector2.ZERO
 	throttle = maxf(throttle, 0.8)
 	frame = Basis(Vector3.UP, _yaw) * Basis(Vector3.RIGHT, up)
 	happened.emit(&"rose")
@@ -295,7 +354,7 @@ func _feel(delta: float) -> void:
 func _stay_in_room(delta: float) -> void:
 	var here: Vector3 = global_position
 	var out: float = room.share_out(here)
-	var up: float = room.share_up(here)
+	var up: float = room.share_up(here, highest)
 	if out > 0.0:
 		var turn: float = room.turns_back(here, _yaw) * out * 1.5
 		_yaw = wrapf(_yaw + turn * delta, -PI, PI)
@@ -311,6 +370,7 @@ func _stay_in_room(delta: float) -> void:
 
 
 func _move() -> void:
+	_pass_the_end()
 	speed = pace
 	global_basis = Basis(Vector3.UP, _yaw)
 	if _trick > 0.0:
@@ -345,7 +405,7 @@ func _land(sinks: float, height: float) -> void:
 	global_position.y = maxf(global_position.y, height)
 	SkillSounds.play(self, sound_bump, global_position, clampf(-14.0 + sinks * 2.0, -14.0, 2.0), 0.8)
 	Rumble.landing(sinks * 1.6)
-	if sinks > 3.4 and _hops < 2 and pace > 12.0:
+	if sinks > hops_from and _hops < 2 and pace > 12.0:
 		# Fat tyres: it hops, and comes down again softer.
 		_hops += 1
 		_in_air = 0.0
@@ -356,7 +416,7 @@ func _land(sinks: float, height: float) -> void:
 		happened.emit(&"hopped")
 		return
 	flying = false
-	speed = minf(pace, 24.0)
+	speed = minf(pace, lands_most)
 	velocity = ahead() * speed
 	_going.y -= minf(sinks, 5.0) * 0.18
 	_at = Vector3(-dip, 0, 0)

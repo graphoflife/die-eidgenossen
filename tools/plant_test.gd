@@ -3,8 +3,8 @@ extends Node
 ## ground and season? Looks at Pilatus, Rigi, a valley, a lake shore and the
 ## Entlebuch. Prints what grows where. Also works with --headless.
 
-## Swiss coordinates of the open places: meadows near Stans, shore of Lake Sempach.
-@export var valley := Vector2(671500, 201000)
+## Swiss coordinates of the open places: meadows with a wood below 510 m, shore of Lake Sempach.
+@export var valley := Vector2(673856, 209920)
 @export var shore := Vector2(656700, 221500)
 ## Two scenes share the work, so they can run at the same time.
 @export var places: Array[String] = ["pilatus", "rigi", "valley", "shore", "entlebuch_1478", "entlebuch_pass_1478"]
@@ -125,9 +125,7 @@ func _count(plants: PlantCells, ids: Array[StringName], every: int, shape: Terra
 
 
 func _count_trees(shape: TerrainShape, seen: Dictionary[StringName, int], wrong: Dictionary[StringName, String]) -> void:
-	var forest: Node3D = (load("res://scripts/world/forest.gd") as GDScript).new()
-	forest.set("_shape", shape)
-	forest.set("_trees", PlantBook.trees(1478))
+	var choice := TreeChoice.new(shape, RandomNumberGenerator.new(), ForestStands.new(1), PlantBook.trees(1478))
 	for z: int in range(-500, 501, 11):
 		for x: int in range(-500, 501, 11):
 			var y: float = shape.height_at(x, z)
@@ -135,14 +133,13 @@ func _count_trees(shape: TerrainShape, seen: Dictionary[StringName, int], wrong:
 			var by_water: bool = shape.is_wet(x, z, 1.5) and not shape.is_wet(x, z, 0.5)
 			if density < 0.3 and not by_water:
 				continue
-			var kind: String = forest.call("_choose_kind", Vector3(x, y, z), density, by_water, false)
+			var kind: String = choice.kind_of(Vector3(x, y, z), density, by_water, false)
 			if kind == "":
 				continue
 			var species: PlantBook.Species = PlantBook.of(&"spruce" if kind == "forest_spruce" else StringName(kind))
 			seen[species.id] = seen.get(species.id, 0) + 1
 			if species.at_height(shape.sea_height(y)) <= 0.0:
 				wrong[species.id] = "%d m" % shape.sea_height(y)
-	forest.free()
 
 
 func _check(what: String, good: bool, details: String) -> void:

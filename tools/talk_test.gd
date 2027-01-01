@@ -128,8 +128,10 @@ func _visit(visit: Array) -> void:
 	_check("%s: everybody answers" % visit[0], silent.is_empty() and not people.is_empty(), "%d people, silent: %s" % [people.size(), ", ".join(silent)])
 	_check("%s: they look at the player" % visit[0], turned_away.is_empty(), ", ".join(turned_away))
 	_check("%s: nobody repeats a line in one talk" % visit[0], repeated.is_empty(), "%d different ones heard. %s" % [different.size(), ", ".join(repeated)])
+	_check("%s: a press to go on draws no weapon and is no jump" % visit[0], not _player.gear.drawn and _player.velocity.y < 1.0, "")
 	_check("%s: every talk comes to an end" % visit[0], stuck.is_empty(), ", ".join(stuck))
 	if not people.is_empty():
+		await _test_waiting(people)
 		_test_deeds(visit[0], people)
 		await _test_return(people)
 		await _test_death(people)
@@ -182,14 +184,54 @@ func _press(action: StringName) -> void:
 	await _frames(1)
 
 
+## Nothing goes by itself: the same line stands there after a long time.
+func _test_waiting(people: Array) -> void:
+	for one: Talker in people:
+		if not one.can_talk() or not await _speak_to(one):
+			continue
+		var line: String = str(_talking.line.id)
+		await _frames(1800)
+		_check("a line waits for the player", _talking.who == one and str(_talking.line.id) == line and Prompt.is_written(), line)
+		await _test_no_blow(one)
+		_talking.stop()
+		return
+
+
+## With the sword in the hand the button that strikes only goes on, also at the last line.
+func _test_no_blow(one: Talker) -> void:
+	_talking.stop()
+	_player.gear.choose(&"sword")
+	_player.gear.draw()
+	await _frames(40)
+	var wielding := _player.skill as Wielding
+	_talking.begin(one)
+	await _frames(5)
+	var struck: bool = false
+	var presses: int = 0
+	while _talking.who != null and presses < 30:
+		presses += 1
+		await _press(&"use")
+		for i: int in 12:
+			await _frames(1)
+			struck = struck or wielding == null or wielding.play.striking()
+	_check("going on with the sword drawn is no blow", wielding != null and not struck and _talking.who == null, "%d presses" % presses)
+	await _press(&"use")
+	await _frames(4)
+	_check("after the talk it strikes again", wielding != null and wielding.play.striking(), "")
+	await _frames(60)
+	_player.put_away()
+	await _frames(20)
+
+
 func _next_word() -> void:
-	# Time passes: the line is over, or the answers stand there.
-	_talking._left = minf(_talking._left, 0.35)
+	# The first press writes the line out, the next one goes on.
+	if not Prompt.is_written():
+		await _press([&"interact", &"use", &"jump"].pick_random())
 	await _frames(2)
 	if _talking.who == null:
 		return
 	if _talking._answers != null:
-		await _frames(18)
+		await _frames(26)
 		await _press([&"move_back", &"move_forward"].pick_random())
 	await _press(&"interact")
 

@@ -15,6 +15,11 @@ static func give(id: StringName, picture: Texture2D) -> void:
 	RenderingServer.global_shader_parameter_set(id, picture)
 
 
+## Do the shaders look at this very picture?
+static func shows(id: StringName, picture: Texture2D) -> bool:
+	return _given.get(id) == picture
+
+
 ## Heights and the like, painted once per place.
 static func give_image(id: StringName, image: Image) -> void:
 	var now := _given.get(id) as ImageTexture

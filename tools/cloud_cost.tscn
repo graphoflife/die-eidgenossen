@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/cloud_cost.gd" id="1"]
+
+[node name="CloudCost" type="Node"]
+script = ExtResource("1")
+weather = &"fair"
+hour = 12.5
+land_wait = 3.0
+limit = 88.0
+spots = Array[Dictionary]([{
+"name": "rain ground", "at": Vector2(668500, 207500), "over": 45.0, "turn": 200.0, "pitch": 12.0, "weather": &"rain"
+}, {
+"name": "inside", "at": Vector2(668500, 200500), "height": 2300.0, "turn": 170.0, "pitch": 0.0
+}, {
+"name": "layers", "weather": &"broken_layers", "at": Vector2(668500, 207500), "over": 45.0, "turn": 200.0, "pitch": 12.0
+}, {
+"name": "above", "at": Vector2(668500, 207500), "height": 3900.0, "turn": 170.0, "pitch": -14.0
+}])

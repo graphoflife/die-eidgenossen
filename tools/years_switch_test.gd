@@ -68,6 +68,8 @@ func _ready() -> void:
 func _start(at: Vector2, year: int) -> void:
 	Journey.visit(at, "", year)
 	await _arrived()
+	# The first place builds the row of buttons; from here on nothing may be added.
+	_around = _outside()
 
 
 func _rounds(spot: Vector2, years: Array[int]) -> void:
@@ -90,7 +92,7 @@ func _inspect(what: String, year: int, before: Vector2, turn: float) -> void:
 	_check("%s: near the same spot" % what, before.distance_to(_here()) < FARTHEST, "%.0f m away" % before.distance_to(_here()))
 	_check("%s: same view" % what, absf(angle_difference(_rig().get(&"yaw"), turn)) < 0.06, "%.2f instead of %.2f" % [_rig().get(&"yaw"), turn])
 	_check("%s: hour, season and weather go on" % what, absf(DayClock.hours - HOUR) < 0.05 and Season.current == &"summer" and Weather.weights[&"clear"] > 0.99, "%.2f %s" % [DayClock.hours, Season.current])
-	_check("%s: nothing is left over" % what, _outside() == _around and get_tree().get_nodes_in_group(&"player").size() == 1, str(_outside()) if _outside() != _around else "")
+	_check("%s: nothing is left over" % what, _outside() == _around and get_tree().get_nodes_in_group(&"player").size() == 1, str(_outside().filter(func(one: String) -> bool: return one not in _around)) + " instead of " + str(_around.filter(func(one: String) -> bool: return one not in _outside())) if _outside() != _around else "")
 
 
 func _swim_and_switch() -> void:
@@ -114,7 +116,7 @@ func _swim_and_switch() -> void:
 func _sit_and_switch() -> void:
 	await _start(CHAPEL, 1478)
 	var boat: Node = get_tree().current_scene.get_node("World/RowingBoat")
-	boat.call(&"_board")
+	boat.call(&"board")
 	await _wait(1.0)
 	var before: Vector2 = _here()
 	var turn: float = _rig().get(&"yaw")
@@ -189,7 +191,8 @@ func _is_free(player: Player) -> bool:
 func _outside() -> Array[String]:
 	var found: Array[String] = []
 	for child: Node in get_tree().root.get_children():
-		if child == self or child == get_tree().current_scene:
+		# The canvases of LastingPicture outlive every place on purpose.
+		if child == self or child == get_tree().current_scene or child is SubViewport:
 			continue
 		found.append("%s %d" % [child.name, child.find_children("*", "", true, false).size()])
 	return found

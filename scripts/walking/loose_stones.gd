@@ -25,7 +25,14 @@ var _shape: TerrainShape = TerrainShape.shared()
 @onready var _player: Player = get_parent()
 
 
+## Whoever asks first for the material of the buildings reads its patterns from the disk. In the
+## lab, where no house stands, that was here, and the picture stood for a second.
+func build_ahead() -> void:
+	material_override = BuildingParts.material()
+
+
 func _ready() -> void:
+	Ahead.finish(self)
 	top_level = true
 	global_transform = Transform3D.IDENTITY
 	var rng := RandomNumberGenerator.new()
@@ -36,7 +43,6 @@ func _ready() -> void:
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = sketch.commit()
 	multimesh.instance_count = stones
-	material_override = BuildingParts.material()
 	custom_aabb = AABB(Vector3(-4000, -4000, -4000), Vector3(8000, 8000, 8000))
 	visibility_range_end = 0.0
 	_at.resize(stones)
@@ -47,6 +53,13 @@ func _ready() -> void:
 	for i: int in stones:
 		_at[i] = Vector3(0, -1000, 0)
 		_size[i] = rng.randf_range(0.045, 0.085)
+		_put(i)
+
+
+func land_changed(by: Vector3) -> void:
+	_shape = Journey.stream.land_now()
+	for i: int in stones:
+		_at[i] += by
 		_put(i)
 
 

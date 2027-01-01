@@ -46,6 +46,10 @@ func put_out() -> void:
 	_panes.emission_energy_multiplier = 0.0
 
 
+func grip_thick() -> float:
+	return 0.006
+
+
 func grip() -> Transform3D:
 	# A bail: the fist closes from above, thumb forward.
 	return Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 0.415, 0))
@@ -80,7 +84,7 @@ func _process(delta: float) -> void:
 	if not lit:
 		return
 	_unrest = maxf(_unrest - delta * 0.8, 0.0)
-	var flicker: float = 1.0 + 0.05 * sin(_clock * 11.0) + 0.04 * sin(_clock * 23.0 + 1.0) - 0.5 * _unrest * (0.5 + 0.5 * sin(_clock * 37.0))
+	var flicker: float = FireFlicker.brightness(_clock, 0.07) - 0.4 * _unrest * (0.5 + 0.5 * sin(_clock * 13.0))
 	# In daylight a candle is only a warm spot.
 	_light.light_energy = strength * flicker * lerpf(1.0, 0.22, smoothstep(-6.0, 8.0, DayClock.sun_height()))
 	_panes.emission_energy_multiplier = 1.5 * flicker

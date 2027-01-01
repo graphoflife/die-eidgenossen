@@ -159,9 +159,9 @@ func is_way_open(from: Vector3, to: Vector3, half: float, low: float, high: floa
 ## Height of the water surface from the stored grid: many times cheaper than
 ## the formula. On dry land it lies below the ground.
 func water_level(x: float, z: float) -> float:
-	var ix: int = clampi(roundi((x + TerrainShape.HALF) / TerrainShape.STEP), 0, TerrainShape.RES - 1)
-	var iz: int = clampi(roundi((z + TerrainShape.HALF) / TerrainShape.STEP), 0, TerrainShape.RES - 1)
-	return shape._water_levels[iz * TerrainShape.RES + ix]
+	var ix: int = clampi(roundi((x + shape.half) / TerrainShape.STEP), 0, shape.res - 1)
+	var iz: int = clampi(roundi((z + shape.half) / TerrainShape.STEP), 0, shape.res - 1)
+	return shape._water_levels[iz * shape.res + ix]
 
 
 func water_depth(x: float, z: float) -> float:
@@ -208,7 +208,7 @@ func is_outside(at: Vector3) -> bool:
 
 
 func is_inside_land(x: float, z: float) -> bool:
-	return maxf(absf(x), absf(z)) < TerrainShape.HALF - 8.0
+	return maxf(absf(x), absf(z)) < shape.half - 8.0
 
 
 ## Lake, not running river.

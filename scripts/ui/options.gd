@@ -58,6 +58,9 @@ var blood: bool = true
 ## The small map while playing, one of Minimap.WAYS, and whether it turns with the view.
 var minimap: StringName = &"on"
 var minimap_turns: bool = false
+## Names over the land while flying, see PlaceNames.
+var place_names: bool = false
+var peak_names: bool = false
 ## Hints for beginners that have been understood, see FirstHints.
 var known_hints: PackedStringArray = []
 ## Words of a hint -> how often it was followed, see Learned.
@@ -66,7 +69,7 @@ var known_uses: Dictionary = {}
 var person: Dictionary = {}
 var outfits: Dictionary = {}
 
-const NAMES: Array[StringName] = [&"language", &"volume", &"music", &"nature", &"look_speed", &"invert_look", &"stick_speed", &"dead_zone", &"swap_sticks", &"run_press", &"aim_press", &"vibration", &"subtitles", &"soft_flashes", &"full_screen", &"vsync", &"known_hints", &"known_uses", &"text_size", &"play_level", &"play_levels", &"blood", &"fight_way", &"bow_way", &"minimap", &"minimap_turns", &"play_ways", &"person", &"outfits"]
+const NAMES: Array[StringName] = [&"language", &"volume", &"music", &"nature", &"look_speed", &"invert_look", &"stick_speed", &"dead_zone", &"swap_sticks", &"run_press", &"aim_press", &"vibration", &"subtitles", &"soft_flashes", &"full_screen", &"vsync", &"known_hints", &"known_uses", &"text_size", &"play_level", &"play_levels", &"blood", &"fight_way", &"bow_way", &"minimap", &"minimap_turns", &"place_names", &"peak_names", &"play_ways", &"person", &"outfits"]
 
 
 func _ready() -> void:

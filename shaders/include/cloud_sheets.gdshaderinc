@@ -1,8 +1,8 @@
 // Clouds that lie in thin sheets: fleecy rows and broken layers. Shared by the
-// sky, by the shadows on the land and by the light shafts in the air, so that
-// all of them agree. Cells come from cloud_cells.gd. Lengths in kilometres.
+// sky, by the clouds in space (clouds_march.glsl, a compute shader: no uniforms here), by the
+// shadows on the land and by the light shafts in the air, so that all of them agree. Cells come
+// from cloud_cells.gd. Lengths in kilometres.
 const float CELLS_ACROSS = 28.0;
-const float LAYER_BASE = 1.55;    // broken layers
 const float LAYER_CELL = 1.35;     // width of one cloud in it
 const float FLEECE_BASE = 4.0;    // fleecy rows
 const float FLEECE_CELL = 0.44;

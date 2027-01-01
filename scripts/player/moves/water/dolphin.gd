@@ -37,6 +37,7 @@ var _gift: float = 0.0
 
 
 func _init() -> void:
+	super()
 	leap_speed = 8.6
 	fastest_leap = 11.5
 	crawl_speed = 5.0
@@ -65,7 +66,6 @@ func _on_surface(delta: float) -> void:
 		_up = false
 		way = (wish.normalized() + Vector3.DOWN * 0.6).normalized()
 		pace = maxf(level(player.velocity).length(), cruise)
-		SkillSounds.play(self, &"land_water", here, -8.0, 1.1)
 		WaterRipples.touch(here, 0.5, -0.05)
 		did.emit(&"dived")
 		return
@@ -129,7 +129,8 @@ func _plunge(v: Vector3) -> void:
 	_gift = 0.0
 	_flip = 0.0
 	way = v.normalized()
-	player.velocity = way * pace
+	if at == At.UNDER:
+		player.velocity = way * pace
 
 
 func _start_dash() -> void:
@@ -143,5 +144,4 @@ func _start_dash() -> void:
 	_flip = 1.0
 	_gift = minf(_gift + flip_gives, 2.0 * flip_gives)
 	flips += 1
-	SkillSounds.play(self, &"run_water", player.global_position, 0.0, 1.2)
 	did.emit(&"flipped")

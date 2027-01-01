@@ -66,7 +66,7 @@ static func model() -> Node3D:
 		var turn := Basis(Vector3.UP, side * BEND)
 		var way: Vector3 = turn * Vector3.BACK
 		wood.box(way * ARM * 0.5, Vector3(0.062, 0.018, ARM), ASH, turn)
-		wood.box(way * (ARM + 0.035), Vector3(0.052, 0.015, 0.09), ASH, turn)
+		wood.box(way * (ARM + 0.035), Vector3(0.040, 0.016, 0.09), ASH, turn)
 		wood.box(way * ARM * 0.80, Vector3(0.066, 0.022, 0.035), BAND, turn)
 	wood.box(Vector3(0, 0, 0.0), Vector3(0.075, 0.020, 0.06), ASH)
 	return Tools.assemble(null, wood)
@@ -174,7 +174,7 @@ func _process(delta: float) -> void:
 	_whirr -= delta
 	if _whirr <= 0.0:
 		_whirr = 0.17
-		SkillSounds.play(self, &"fight_whoosh", global_position, -7.0, 1.55)
+		SkillSounds.play(self, &"arms/swish_light", global_position, -7.0, 0.9)
 	_draw_trail()
 
 
@@ -264,7 +264,7 @@ func _gather(from: Vector3, to: Vector3) -> void:
 			(thing as Carried).be_taken(_player.hands)
 		else:
 			(thing as LoosePiece).be_fetched()
-		SkillSounds.play(self, &"gear", thing.global_position, -4.0, 1.4)
+		SkillSounds.play(self, &"tools/gear", thing.global_position, -4.0, 1.4)
 		fetched.emit(thing)
 
 

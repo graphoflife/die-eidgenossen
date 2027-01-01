@@ -141,16 +141,11 @@ func _draw(index: int) -> void:
 
 ## One body for each part of the town, without a node for every box.
 func _add_solids(site: SiteSketch) -> void:
-	if site.box_places.is_empty():
+	if site.box_places.is_empty() and site.roof_faces.is_empty():
 		return
 	var body := StaticBody3D.new()
 	body.set_meta(&"pile_tops", site.pile_tops)
-	for i: int in site.box_places.size():
-		var box := BoxShape3D.new()
-		box.size = site.box_sizes[i]
-		var holder: int = body.create_shape_owner(body)
-		body.shape_owner_set_transform(holder, site.box_places[i])
-		body.shape_owner_add_shape(holder, box)
+	site.add_solids(body)
 	add_child(body)
 
 

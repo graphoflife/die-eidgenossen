@@ -4,11 +4,16 @@ extends Resource
 ## mercenary on his way home in 1478. Set `look` of a Figure before it enters
 ## the tree; townspeople and later story characters use the same values.
 
-## From SHIRT on: about 1890, see FigureClothes1890. The last three are for women.
-enum Garment {DOUBLET, TUNIC, GOWN, KIRTLE, HABIT, SHIRT, WAISTCOAT, JACKET, GREATCOAT, SKIRT, KNIT_JACKET, WINTER_COAT}
-enum Headwear {NONE, FELT_HAT, CAP, HOOD, COIF, VEIL, KERCHIEF, STRAW_HAT, CHAPERON, PEAKED_CAP, KNIT_CAP, BOWLER, LADY_HAT, HEADSCARF}
-## What men wear on the legs about 1890.
-enum Legs {TROUSERS, KNICKERBOCKERS}
+## From SHIRT on: about 1890, see FigureClothes1890; SKIRT to WINTER_COAT are for women.
+## From T_SHIRT on: today, see FigureClothesToday; from DOWN_JACKET on FigureClothesOutdoor.
+enum Garment {DOUBLET, TUNIC, GOWN, KIRTLE, HABIT, SHIRT, WAISTCOAT, JACKET, GREATCOAT, SKIRT, KNIT_JACKET, WINTER_COAT,
+	T_SHIRT, HOODIE, RAIN_JACKET, SUMMER_SHIRT, SUMMER_DRESS, SUIT, SKI_SUIT, OVERALL,
+	DOWN_JACKET, TRACKSUIT, DUNGAREES, STRIPED_JUMPER, RAINCOAT, CITY_COAT, JUMPER_SKIRT}
+enum Headwear {NONE, FELT_HAT, CAP, HOOD, COIF, VEIL, KERCHIEF, STRAW_HAT, CHAPERON, PEAKED_CAP, KNIT_CAP, BOWLER, LADY_HAT, HEADSCARF, BALL_CAP, SKI_HELMET, IRON_HAT, FLAT_HAT, ROLL_VEIL, RAIN_HAT}
+## What men wear on the legs about 1890; the others are of today, for everybody.
+enum Legs {TROUSERS, KNICKERBOCKERS, JEANS, WALKING, SHORTS}
+## Today; everybody before wears what goes with the garment.
+enum Shoes {USUAL, SNEAKERS, HIKING, POLISHED, SANDALS, RUBBER_BOOTS}
 enum Carries {NOTHING, STICK, BACK_BASKET, HAND_BASKET, BOAT_HOOK}
 
 @export_group("Body")
@@ -22,10 +27,12 @@ enum Carries {NOTHING, STICK, BACK_BASKET, HAND_BASKET, BOAT_HOOK}
 @export var skin := Color(0.500, 0.325, 0.235)
 @export var hair := Color(0.170, 0.092, 0.048)
 @export var hair_length: float = 0.11
-## One of the styles in FigureParts.hair; empty = by length and headwear.
+## One of the cuts in tools/people/hair_styles.py; empty = by length and headwear.
 @export var hair_style: StringName = &""
 ## 0 = shaved, 0.5 = short, 1 = long.
 @export var beard: float = 0.0
+## Its form: moustache, goatee, short, full, long; empty: by the number above.
+@export var beard_style: StringName = &""
 ## Over the upper lip only; not together with a beard.
 @export var moustache: bool = false
 @export_group("Face")
@@ -45,7 +52,7 @@ enum Carries {NOTHING, STICK, BACK_BASKET, HAND_BASKET, BOAT_HOOK}
 @export_group("Clothes")
 @export var garment: Garment = Garment.DOUBLET
 @export var headwear: Headwear = Headwear.FELT_HAT
-## Doublet, tunic, gown or kirtle.
+## Doublet, tunic, gown or kirtle; second_color = its hem, cuffs and front, veil and apron.
 @export var main_color := Color(0.068, 0.084, 0.098)
 @export var second_color := Color(0.560, 0.470, 0.330)
 @export var cloak_color := Color(0.255, 0.027, 0.021)
@@ -55,16 +62,19 @@ enum Carries {NOTHING, STICK, BACK_BASKET, HAND_BASKET, BOAT_HOOK}
 @export var hat_color := Color(0.120, 0.066, 0.036)
 @export var leather := Color(0.112, 0.052, 0.025)
 @export var tall_boots: bool = true
-@export var slashed_sleeves: bool = true
 @export var apron: bool = false
-## A band of the second colour along the hem.
-@export var trimmed: bool = false
+## Over a doublet, see FigureFinery: steel for the trunk, or puffed sleeves for a feast.
+@export var breastplate: bool = false
+@export var festive: bool = false
+## Over a woman's gown: fur down to a broad belt, a gold chain. trim_color = belt.
+@export var rich: bool = false
 ## The player's moving cloak; only for `fine` figures without `cape`.
 @export var has_cloak: bool = true
 ## A stiff cape on the back; the player's cloak is moving cloth instead.
 @export var cape: bool = false
 @export_group("About 1890")
 @export var legs: Legs = Legs.TROUSERS
+@export var shoes: Shoes = Shoes.USUAL
 ## Jacket or coat of a woman; second_color is her blouse, main_color the skirt.
 @export var top_color := Color(0.10, 0.09, 0.08)
 ## Scarf, tie, shawl, gaiters or fur collar.
@@ -80,18 +90,38 @@ enum Carries {NOTHING, STICK, BACK_BASKET, HAND_BASKET, BOAT_HOOK}
 @export var tie: bool = false
 @export var shawl: bool = false
 @export_group("Things")
-## Sword, dagger, bag and blanket.
+## Sword and bag.
 @export var armed: bool = true
 @export var feather: bool = true
+## A hunter's horn on a cord.
+@export var horn: bool = false
 @export var carries: Carries = Carries.NOTHING
 @export_group("Detail")
 ## Moving cloak, fingers, blinking eyes: only for people seen close.
 @export var fine: bool = true
 
 
-## Clothes of about 1890 and not of the Middle Ages.
+## Clothes of about 1890 or of today, not of the Middle Ages.
 func is_late() -> bool:
 	return garment >= Garment.SHIRT
+
+
+func is_today() -> bool:
+	return garment >= Garment.T_SHIRT
+
+
+## Two trouser legs, or a skirt that hides them?
+func shows_legs() -> bool:
+	return not has_long_skirt() and not has_knee_skirt() and (is_today() or not (woman and is_late()))
+
+
+## A skirt of today, down to the knee.
+func has_knee_skirt() -> bool:
+	return garment == Garment.SUMMER_DRESS or garment == Garment.JUMPER_SKIRT
+
+
+func is_outdoor() -> bool:
+	return garment >= Garment.DOWN_JACKET
 
 
 ## A skirt or gown down to the feet.

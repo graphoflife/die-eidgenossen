@@ -40,7 +40,7 @@ func _ready() -> void:
 		var fan := GPUParticles3D.new()
 		_set_up(fan, most_flakes >> 1, 0.60, 0.34, 17.0)
 		_fan.append(fan)
-	_set_up(_cloud, most_flakes, 0.95, 0.42, 26.0)
+	_set_up(_cloud, most_flakes, 0.80, 0.24, 26.0)
 	_set_up(_puff, 170, 1.4, 0.65, 75.0)
 	_puff.one_shot = true
 	_puff.explosiveness = 0.93
@@ -72,7 +72,7 @@ func _set_up(cloud: GPUParticles3D, count: int, life: float, size: float, spread
 	moves.scale_min = 0.35
 	moves.scale_max = 1.5
 	var fading := Gradient.new()
-	fading.set_color(0, Color(0.93, 0.96, 1.0, 0.62))
+	fading.set_color(0, Color(0.93, 0.96, 1.0, 0.50))
 	fading.set_color(1, Color(0.93, 0.96, 1.0, 0.0))
 	var ramp := GradientTexture1D.new()
 	ramp.gradient = fading

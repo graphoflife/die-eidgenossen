@@ -21,7 +21,7 @@ const STEP: float = 1.0 / 240.0
 var sidecut: float = 38.0
 var most_edge: float = deg_to_rad(61.0)
 ## Higher = the edge follows the hand quicker, per second.
-var edge_speed: float = 7.0
+var edge_speed: float = 10.0
 ## Share of the snow's hold that this ski and skier reach.
 var skill: float = 1.0
 var drag_upright: float = 0.0041
@@ -117,6 +117,13 @@ func place(at: Vector3, p_yaw: float, v := Vector3.ZERO) -> void:
 	snow.feel(body, 1.0)
 
 
+## The numbers of the world have changed, the ride goes on.
+func shift(by: Vector3) -> void:
+	body += by
+	_left_at += by
+	ground += by.y
+
+
 func feet() -> Vector3:
 	return Vector3(body.x, maxf(ground, body.y - leg_now() / maxf(normal.y, 0.5)), body.z)
 
@@ -176,7 +183,7 @@ func _hands(dt: float) -> void:
 	var fast: float = velocity.length()
 	tuck = move_toward(tuck, want_tuck * (1.0 - want_brake), dt * (2.6 if want_tuck > tuck else 4.5))
 	# Quick legs at once, but a body in a crouch or at great speed has more to move.
-	var quick: float = edge_speed * lerpf(1.0, 0.55, tuck) * lerpf(1.0, 0.62, smoothstep(12.0, 34.0, fast))
+	var quick: float = edge_speed * lerpf(1.0, 0.55, tuck) * lerpf(1.0, 0.80, smoothstep(12.0, 34.0, fast))
 	# The bent ski springs back and throws the skier over to the other side.
 	if signf(steer) != signf(edge) and not flying:
 		quick *= 1.0 + 0.45 * clampf(pressure - 1.0, 0.0, 1.0)

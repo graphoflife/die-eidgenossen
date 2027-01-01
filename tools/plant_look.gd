@@ -14,9 +14,9 @@ const FLOWERS: GDScript = preload("res://scripts/world/flowers.gd")
 
 func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
-	var material: ShaderMaterial = TreeKinds.material().duplicate()
+	var material: ShaderMaterial = TreeKinds.lasting_material().duplicate()
 	material.set_shader_parameter(&"tree_height", 3.0)
-	material.set_shader_parameter(&"dissolve_distance", 0.0)
+	material.set_shader_parameter(&"draws_back", 0.0)
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(12, 12)

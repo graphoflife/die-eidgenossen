@@ -67,6 +67,16 @@ func look(spot: Vector2) -> void:
 
 
 func _places(soft: float) -> int:
+	# Where a map says what lies here, its word goes before the rules; ledges and shores stay.
+	match _shape.mapped_kind(at.x, at.y) if water_depth <= 0.05 and forest < 0.35 else -1:
+		CoverMap.Kind.BOG:
+			return PlantBook.DAMP | (PlantBook.SHORE if _shape.is_wet(at.x, at.y, 0.9) else 0)
+		CoverMap.Kind.SCREE:
+			return PlantBook.SCREE
+		CoverMap.Kind.ROCK:
+			return PlantBook.LEDGE | (PlantBook.STONY_GRASS if steep < 0.20 else 0)
+		CoverMap.Kind.ICE:
+			return 0
 	if water_depth > 0.05:
 		return (PlantBook.REED if water_depth < 0.7 else 0) | (PlantBook.WATER if water_depth > 0.6 and water_depth < 2.2 else 0)
 	var found: int = 0
@@ -92,6 +102,9 @@ func _places(soft: float) -> int:
 		found |= PlantBook.SCREE if steep > 0.24 and steep < 0.40 and soft * 0.6 + grain * 0.4 > 0.52 else 0
 	if steep > LEDGE_FROM and steep < LEDGE_TO:
 		found |= PlantBook.LEDGE
+	if _shape.dry_at(at.x, at.y) > 0.4:
+		# Steppe: nothing of the lush meadow holds on here.
+		found = found & ~(PlantBook.MEADOW | PlantBook.DAMP) | PlantBook.STONY_GRASS
 	if snow < 0.0 and snow > -SNOW_EDGE and steep < 0.25:
 		found |= PlantBook.SNOW_BED
 	return found

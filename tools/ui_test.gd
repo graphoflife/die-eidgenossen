@@ -8,7 +8,7 @@ const OWN_FILE: String = "user://ui_test.cfg"
 ## Files whose texts nobody sees while playing, or that only hold ids.
 const NOT_READ: Array[String] = ["res://scripts/weather/sky_controller.gd", "res://scripts/ui/debug_panel.gd", "res://scripts/ui/button_sign.gd", "res://scripts/ui/button_icon.gd"]
 ## Names and signs that are the same in every language.
-const SAME_WORDS: Array[String] = ["Die", "Eidgenossen", "©swisstopo", "V-Sync", "%d km/h", "English", "Schwiizerdütsch", "Normal", "Controller", "Vibration", "Heugümper", "Bergdohle", "Murmeli", "H"]
+const SAME_WORDS: Array[String] = ["Game of the", "Alps", LandCredit.TEXT, "©swisstopo", "V-Sync", "%d km/h", "English", "Schwiizerdütsch", "Normal", "Controller", "Vibration", "Heugümper", "Bergdohle", "Murmeli", "H"]
 const SEEN: float = 0.35
 
 var _failures: int = 0
@@ -137,6 +137,11 @@ func _files() -> void:
 	_check("the font has all letters", strange == "" and font.has_char("ü".unicode_at(0)), strange)
 
 
+## "… for the %s near here.": the words hold the whole sentence, once for every filling.
+func _is_filled_in(text: String) -> bool:
+	return "%s" in text and Words.entries.any(func(entry: Dictionary) -> bool: return (entry.en as String).match(text.replace("%s", "*").replace("%%", "%")))
+
+
 ## Everything a script writes on the screen must stand in data/words/.
 func _texts_in_scripts() -> void:
 	var patterns: Array[RegEx] = []
@@ -154,7 +159,7 @@ func _texts_in_scripts() -> void:
 			for pattern: RegEx in patterns:
 				for found: RegExMatch in pattern.search_all(line):
 					var text: String = found.get_string(1)
-					if not _is_known(text) and text not in SAME_WORDS and letters.search(text) != null:
+					if not _is_known(text) and not _is_filled_in(text) and text not in SAME_WORDS and letters.search(text) != null:
 						missing.append("%s: \"%s\"" % [path.trim_prefix("res://scripts/"), text])
 	for place: StringName in Journey.WORDS:
 		if not _is_known(Journey.WORDS[place]):
@@ -298,10 +303,28 @@ func _map() -> void:
 			await get_tree().process_frame
 		_check("map %s: every place can be chosen" % MapPage.Kind.find_key(kind), bad.is_empty(), "%d places %s" % [page.places.size(), bad])
 		if kind == MapPage.Kind.WALK:
+			await _map_waits_for_click(page)
 			page.call(&"_choose_land", Vector2(690000, 200000))
 			_check("open land can be chosen", page.chosen_place().versions[page.version].text.contains("metres"), "")
 		menu.queue_free()
 		await _wait(0.1)
+
+
+## Passing over a name with the mouse must not change the goal: a wrong journey is annoying.
+func _map_waits_for_click(page: MapPage) -> void:
+	var lines: Array = page.get("_lines")
+	var line: MenuChoice = lines[2]
+	Device.kind = Device.Kind.KEYS   # keys and mouse; the tests before end with the controller
+	page.choose(1)
+	line.release_focus()
+	line.mouse_entered.emit()
+	await _wait(MapPage.REST + 0.2)
+	_check("map: the mouse passing over a name chooses nothing", line.has_focus() and page.now == 1, str(page.now))
+	line.pressed.emit()
+	_check("map: a click chooses, and the name stays gold", page.now == 2 and line.chosen and not (lines[1] as MenuChoice).chosen, "")
+	(lines[3] as MenuChoice).grab_focus()
+	await _wait(MapPage.REST + 0.2)
+	_check("map: keys and controller still show what they stand on", page.now == 3, str(page.now))
 
 
 # --- Language -----------------------------------------------------------------------
@@ -345,7 +368,7 @@ func _other_pages() -> void:
 	for language: StringName in Words.LANGUAGES:
 		Options.choose(&"language", language)
 		var left: Array[String] = []
-		for page: MenuPage in [PausePage.new(), PersonPage.new(), ClothesPage.new(), PlayPage.new(), PlayPage.new(true), HowToListPage.new(), HowToPage.new(&"walking"), MapPage.new(MapPage.Kind.WALK), MapPage.new(MapPage.Kind.MISSIONS)]:
+		for page: MenuPage in [PausePage.new(), PersonPage.new(), ClothesPage.new(), PlayPage.new(), PlayPage.new(true), HowToListPage.new(), LessonsPage.new(), HowToPage.new(&"walking"), MapPage.new(MapPage.Kind.WALK), MapPage.new(MapPage.Kind.MISSIONS)]:
 			var menu := Menu.new(Control.new())
 			add_child(menu)
 			menu.open(page)
@@ -420,11 +443,32 @@ func _speech() -> void:
 		Prompt.say(line)
 		_check("%s: people speak Swiss German" % language, words.text == "«Schnuuf nor.»" and meaning.text == ("Only breathe." if language == &"en" else ""), "%s / %s" % [words.text, meaning.text])
 	Prompt.clear()
+	await _teachers(line)
 	Prompt.offer("Sit down")
 	await _wait(0.1)
 	var offered: Array[String] = _written(Prompt)
 	_check("offers are German then", "Hinsetzen" in offered, str(offered))
 	Words.use(&"en")
+
+
+## A teacher speaks while the hands are busy: each line stays as long as reading takes.
+func _teachers(line: Dictionary) -> void:
+	var words: Label = Prompt.get("_words")
+	var second: Dictionary = {"gsw": "Jetz fahr.", "de": "Jetzt fahr.", "en": "Now go."}
+	Prompt.teach(line, 1.0)
+	Prompt.teach(second, 1.0)
+	await _wait(1.0)
+	_check("the second line does not cut the first", words.text == "«Schnuuf nor.»", words.text)
+	Prompt.say({"gsw": "Obacht!", "de": "Achtung!", "en": "Look out!"}, 1.0)
+	_check("a warning comes at once", words.text == "«Obacht!»", words.text)
+	await _wait(Prompt.reading_least + 1.0)
+	_check("then the interrupted line once more", words.text == "«Schnuuf nor.»", words.text)
+	await _wait(Prompt.reading_time(line) + 0.3)
+	_check("and then the next", words.text == "«Jetz fahr.»", words.text)
+	Prompt.clear()
+	for topic: Array in LessonsPage.TOPICS:
+		var found: Array = LessonsPage.lines_of(topic)
+		_check("to be read again: %s" % topic[0], not found.is_empty() and found.all(func(one: Dictionary) -> bool: return one.gsw != "" and one.en != ""), "%d lines" % found.size())
 
 
 func _wait(seconds: float) -> void:

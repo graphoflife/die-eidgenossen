@@ -5,10 +5,10 @@ cd "$(dirname "$0")/.."
 VERSION="$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)"
 OUT="$PWD/build/out"; mkdir -p "$OUT"
 
-A="build/tar/Die-Eidgenossen"; mkdir -p "$A"
+A="build/tar/Game-of-the-Alps"; mkdir -p "$A"
 cp build/linux/* packaging/install.sh packaging/uninstall.sh packaging/die-eidgenossen.desktop "$A/"
 cp build/icon.png "$A/die-eidgenossen.png"
-tar -czf "$OUT/Die-Eidgenossen-Linux.tar.gz" -C build/tar Die-Eidgenossen
+tar -czf "$OUT/Game-of-the-Alps-Linux.tar.gz" -C build/tar Game-of-the-Alps
 
 D="build/deb"
 mkdir -p "$D/DEBIAN" "$D/opt/die-eidgenossen" "$D/usr/bin" "$D/usr/share/applications" "$D/usr/share/icons/hicolor/256x256/apps"
@@ -30,4 +30,4 @@ Installed-Size: $(du -sk "$D/opt" | cut -f1)
 Description: Adventures through old Switzerland
  A third-person open-world prototype, made with Godot.
 C
-dpkg-deb --root-owner-group -Zgzip --build "$D" "$OUT/Die-Eidgenossen-Linux.deb"
+dpkg-deb --root-owner-group -Zgzip --build "$D" "$OUT/Game-of-the-Alps-Linux.deb"

@@ -4,4 +4,4 @@
 
 [node name="LauberhornTest" type="Node"]
 script = ExtResource("1")
-parts = Array[String](["land", "fittings", "back"])
+parts = Array[String](["land", "fittings", "train", "back"])

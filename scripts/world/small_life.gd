@@ -14,8 +14,12 @@ const SHARES: Dictionary = {&"low": 0.5, &"medium": 0.8, &"high": 1.0, &"very_hi
 @export var most_steps: int = 3
 ## Time per picture in which animals take their places where one arrives, milliseconds.
 @export var arrive_ms: float = 2.0
+## All animals together should not take longer in one picture, milliseconds: else fewer kinds have their turn.
+@export var most_ms: float = 4.0
 @export var mayflies: int = 70
 @export var moths: int = 7
+
+const PASSING_TURNS: int = 4
 
 var kinds: Dictionary = {}
 var sense := Surroundings.new()
@@ -32,6 +36,9 @@ var _singers := TreeSingers.new()
 var _flowers: FlowerSpots
 var _perches: Perches
 var _swarms: Array[InsectSwarm] = []
+var _turn: int = 0
+var _turns: int = 1
+var _took_ms: float = 0.0
 
 
 static func share() -> float:
@@ -75,13 +82,15 @@ func build_ahead() -> void:
 
 ## Everything that may be heard in this place.
 func _voices() -> Array[StringName]:
-	var ids: Array[StringName] = [&"life_flutter", &"life_plop", &"life_frog", &"life_gull", &"life_raven"]
+	var ids: Array[StringName] = [&"life_plop", &"life_frog", &"life_gull", &"life_raven"]
 	for kind: LifeKind in kinds.values():
 		var voice: Variant = kind.get(&"voice")
 		if voice != null and voice != &"":
 			ids.append("life_" + voice)
 	for singer: Dictionary in TreeSingers.SINGERS:
 		ids.append("life_" + singer.id)
+	for wings: StringName in [&"small", &"pigeon", &"big", &"water", &"small_flock", &"pigeon_flock"] as Array[StringName]:
+		ids.append(LifeSounds.wings_of(wings))
 	return ids
 
 
@@ -99,6 +108,8 @@ func _on_season_changed(_id: StringName) -> void:
 
 
 func _exit_tree() -> void:
+	if Ahead.next_stands:
+		return
 	LifeCast.forget()
 	Sounds.forget_prepared()
 	TreeWood.forget()
@@ -108,7 +119,13 @@ func _process(delta: float) -> void:
 	if not sense.update(self, delta):
 		return
 	_flowers.refresh(sense.eye)
-	var steps: int = clampi(ceili(delta / longest_step), 1, most_steps)
+	# Whoever rushes past does not see them all: each kind has its turn every few pictures. The same where the
+	# computer is busy: catching up in a long picture made the next one longer still.
+	var began: int = Time.get_ticks_usec()
+	_turns = clampi(_turns * 2 if _took_ms > most_ms else _turns - 1, PASSING_TURNS if Passing.is_on(get_tree()) else 1, PASSING_TURNS)
+	var turns: int = _turns
+	_turn += 1
+	var steps: int = clampi(ceili(delta / longest_step), 1, most_steps) if turns == 1 else 1
 	var arrived: bool = sense.arrived
 	if arrived:
 		_to_come.assign(kinds.values())
@@ -116,9 +133,11 @@ func _process(delta: float) -> void:
 			kind.comes_anew()
 	sense.arrived = false
 	for i: int in steps:
+		var number: int = _turn
 		for kind: LifeKind in kinds.values():
-			if not kind in _to_come:
-				kind.live(minf(delta / steps, longest_step))
+			number += 1
+			if number % turns == 0 and not kind in _to_come:
+				kind.live(minf(delta / steps * turns, longest_step))
 	_come_in(minf(delta, longest_step))
 	sense.arrived = arrived
 	for swarm: InsectSwarm in _swarms:
@@ -128,6 +147,7 @@ func _process(delta: float) -> void:
 	_traces.live(delta)
 	_singers.live(delta)
 	sounds.live(delta)
+	_took_ms = (Time.get_ticks_usec() - began) / 1000.0
 
 
 ## Everybody has taken their place since one arrived.

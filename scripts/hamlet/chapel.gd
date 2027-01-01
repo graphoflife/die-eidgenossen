@@ -29,6 +29,7 @@ var _fine := MeshSketch.new()
 var _near := MeshSketch.new()
 var _snow := MeshSketch.new()
 var _brush := HouseBrush.new()
+var _roof_faces := PackedVector3Array()
 var _inner_walls: Array[Dictionary] = []
 
 
@@ -50,6 +51,7 @@ func build_ahead() -> void:
 	_build_roof(top)
 	_build_turret(top + ROOF_RISE)
 	_build_porch()
+	_roof_faces = RoofSolid.faces_of(_sketch, Ahead.placed(self))
 	BuildingParts.add_mesh(self, _sketch)
 	BuildingParts.add_fine(self, _fine, DETAIL_REACH)
 	BuildingParts.add_mesh(self, _near).visibility_range_end = DETAIL_REACH
@@ -61,10 +63,11 @@ func build_ahead() -> void:
 
 func _build_collision() -> void:
 	var body := StaticBody3D.new()
+	RoofSolid.add_faces(body, _roof_faces)
 	if can_enter:
 		_add_hollow(body)
 	else:
-		BuildingParts.add_box(body, Vector3(0, 2.0, 0), Vector3(size.x, 6.0, size.y))
+		BuildingParts.add_box(body, Vector3(0, (BASE + WALL_HEIGHT) * 0.5 - 0.5, 0), Vector3(size.x, BASE + WALL_HEIGHT + 1.0, size.y))
 	for side: float in [-1.0, 1.0]:
 		BuildingParts.add_box(body, Vector3(side * WIDE * 0.5, 1.3, size.y * 0.5 + DEEP - 0.15), Vector3(0.15, 2.6, 0.15))
 	# A ramp over the steps: level at the door, then down at their slope.
@@ -84,10 +87,6 @@ func _add_hollow(body: StaticBody3D) -> void:
 		BuildingParts.add_box(body, Vector3(side * (half.x - WALL_THICK * 0.5), (BASE + top) * 0.5, 0), Vector3(WALL_THICK, top - BASE, size.y))
 		var beside: float = half.x - DOOR.x * 0.5
 		BuildingParts.add_box(body, Vector3(side * (DOOR.x * 0.5 + beside * 0.5), (BASE + top) * 0.5, half.y - WALL_THICK * 0.5), Vector3(beside, top - BASE, WALL_THICK))
-		# The slopes of the roof, a good way outside the vault.
-		var slope: float = atan2(ROOF_RISE, half.x)
-		var long: float = Vector2(half.x, ROOF_RISE).length()
-		BuildingParts.add_box(body, Vector3(side * half.x * 0.5, top + ROOF_RISE * 0.5 + 0.06, 0), Vector3(long, 0.12, size.y), Basis(Vector3.BACK, -side * slope))
 		BuildingParts.add_box(body, Vector3(0, (top + HIGHEST) * 0.5, side * (half.y - WALL_THICK * 0.5)), Vector3(size.x * 0.55, HIGHEST - top, WALL_THICK))
 	BuildingParts.add_box(body, Vector3(0, (BASE + top) * 0.5, -half.y + WALL_THICK * 0.5), Vector3(size.x, top - BASE, WALL_THICK))
 	BuildingParts.add_box(body, Vector3(0, (BASE + DOOR.y + top) * 0.5, half.y - WALL_THICK * 0.5), Vector3(DOOR.x, top - BASE - DOOR.y, WALL_THICK))

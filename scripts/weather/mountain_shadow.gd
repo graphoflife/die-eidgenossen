@@ -17,6 +17,9 @@ extends SubViewport
 @export var wide_reach: float = 60000.0
 @export var wide_pixels: int = 1024
 
+## However much land the wide map shows, its clouds for the mirror of the water always cover so much, half the side in metres.
+const SKY_REACH: float = 60000.0
+
 const MAP_SHADER: Shader = preload("res://shaders/mountain_shadow_map.gdshader")
 const CLOUD_SHADER: Shader = preload("res://shaders/cloud_shadow.gdshader")
 
@@ -36,6 +39,8 @@ var _blank: ImageTexture
 ## The map was asked for in this many pictures. After the second one mountains and clouds are in it.
 var _draws: int = 0
 var _asked: bool = false
+## Another place is still seen, see take_over_light().
+var _waits: bool = false
 var _heights: ImageTexture
 var _heights_image: Image
 
@@ -45,14 +50,34 @@ func _ready() -> void:
 	var light := Image.create_empty(2, 2, false, Image.FORMAT_RGBAF)
 	light.fill(Color(-0.7, 1.0, 0.0))
 	_blank = ImageTexture.create_from_image(light)
+	if Ahead.old_is_seen:
+		_waits = true
+		return
 	_cloud_material.set_shader_parameter(&"nothing_yet", true)
 	var is_first: bool = not LastingPicture.is_given(_id())
 	_cloud_map = LastingPicture.canvas(_id(), get_tree(), Vector2i(map_pixels, map_pixels), _cloud_material)
 	_cloud_map.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if is_first:
 		LastingPicture.give(_id(), _blank)
-	RenderingServer.global_shader_parameter_set(_id() + "_reach", reach)
+	_tell_shaders()
 	RenderingServer.frame_post_draw.connect(_count_draws)
+
+
+## The place was put up beside another one and is seen from now on. Its mountains have been
+## drawn meanwhile, so no picture passes without their shadows.
+func take_over_light() -> void:
+	if not _waits:
+		return
+	_waits = false
+	_draws = 2
+	_cloud_map = LastingPicture.canvas(_id(), get_tree(), Vector2i(map_pixels, map_pixels), _cloud_material)
+	_cloud_map.render_target_update_mode = SubViewport.UPDATE_ONCE
+	LastingPicture.give(_id(), _cloud_map.get_texture())
+	_tell_shaders()
+
+
+func _tell_shaders() -> void:
+	RenderingServer.global_shader_parameter_set(_id() + "_reach", reach)
 	if _is_wide:
 		return
 	LastingPicture.give_image(&"mountain_heights", _heights_image)
@@ -125,21 +150,26 @@ func follow_light(towards: Vector3) -> void:
 	render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
-## Clouds as the sky shows them. travel in kilometres.
-func follow_clouds(cover: float, travel: Vector2, towards: Vector3) -> void:
+## Clouds as the sky shows them: cover of the heaps and of the closed cover, 0-1.
+func follow_clouds(cover: float, closed: float, clouds: Clouds, towards: Vector3) -> void:
 	if _wide != null:
-		_wide.call(&"follow_clouds", cover, travel, towards)
+		_wide.call(&"follow_clouds", cover, closed, clouds, towards)
 	# The two maps are redrawn in different frames.
 	if _draws >= 2 and Engine.get_process_frames() % cloud_frames != (1 if _is_wide else 0):
 		return
-	# Clouds stand about two kilometres up; a very low sun would throw their shadows too far.
-	_cloud_material.set_shader_parameter(&"to_cloud", Vector2(towards.x, towards.z) / maxf(towards.y, 0.25) * 1.7)
-	_cloud_material.set_shader_parameter(&"cloud_travel", travel)
+	# A very low sun would throw the shadows too far.
+	_cloud_material.set_shader_parameter(&"to_light", Vector2(towards.x, towards.z) / maxf(towards.y, 0.25))
+	_cloud_material.set_shader_parameter(&"cloud_travel", clouds.travel())
+	_cloud_material.set_shader_parameter(&"cloud_drift", clouds.drift)
+	_cloud_material.set_shader_parameter(&"floor_map", clouds.floor_map().texture)
+	_cloud_material.set_shader_parameter(&"floor_frame", clouds.floor_map().frame)
 	_cloud_material.set_shader_parameter(&"cloud_cover", cover)
 	_cloud_material.set_shader_parameter(&"layered", Weather.current.layered)
 	_cloud_material.set_shader_parameter(&"fleece", Weather.current.fleece)
 	# Under a closed cover the whole land is grey, without single shadows.
-	_cloud_material.set_shader_parameter(&"strength", cloud_strength * smoothstep(0.9, 0.5, cover))
+	_cloud_material.set_shader_parameter(&"strength", cloud_strength * (1.0 - closed))
+	if _waits:
+		return
 	_cloud_map.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_asked = true
 
@@ -151,6 +181,13 @@ func _mix_clouds() -> void:
 	_cloud_material.set_shader_parameter(&"cell_tex", CloudCells.shared())
 	_cloud_material.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
 	_cloud_material.set_shader_parameter(&"reach", reach)
+	if _is_wide:
+		_cloud_material.set_shader_parameter(&"sky_wider", SKY_REACH / reach)
+	_cloud_material.set_shader_parameter(&"land_height", _heights)
+	for part: StringName in [&"land_frame", &"land_scale", &"alps_heights", &"alps_frame"]:
+		var stored: Variant = _material.get_shader_parameter(part)
+		if stored != null:
+			_cloud_material.set_shader_parameter(part, stored)
 
 
 ## For a journey high above: x = 0, z = 0 becomes another point of the country, and the
@@ -162,7 +199,9 @@ func move_zero(zero: Vector2, half: float) -> void:
 	RenderingServer.global_shader_parameter_set(&"mountain_shadow_wide_reach", half)
 	for material: ShaderMaterial in [_wide.get(&"_material"), _wide.get(&"_cloud_material")]:
 		material.set_shader_parameter(&"reach", half)
-	(_wide.get(&"_material") as ShaderMaterial).set_shader_parameter(&"land_frame", SwissLand.frame(SwissLand.WIDE, SwissLand.WIDE_CORNER, SwissLand.WIDE_STEP, zero))
+		material.set_shader_parameter(&"land_frame", SwissLand.frame(SwissLand.WIDE, SwissLand.WIDE_CORNER, SwissLand.WIDE_STEP, zero))
+		AlpsLand.give(material, zero)
+	(_wide.get(&"_cloud_material") as ShaderMaterial).set_shader_parameter(&"sky_wider", SKY_REACH / half)
 	_wide.set(&"_drawn_for", Vector3.ZERO)
 
 
@@ -171,6 +210,7 @@ func _stored_heights(material: ShaderMaterial, name_of: String) -> ImageTexture:
 	var shape: TrueShape = TerrainShape.shared()
 	material.set_shader_parameter(name_of + "_frame", SwissLand.frame(SwissLand.WIDE, SwissLand.WIDE_CORNER, SwissLand.WIDE_STEP, shape.zero))
 	material.set_shader_parameter(name_of + "_scale", Vector2(65535.0 * SwissLand.UNIT, -TrueShape.SEA_LEVEL_OF_ZERO))
+	AlpsLand.give(material, shape.zero)
 	return shape.land.wide_heights
 
 

@@ -394,6 +394,14 @@ func _test_lesson() -> void:
 		var tries: int = 0
 		while done.is_empty() and tries < 4000:
 			tries += 1
+			if not Prompt.reading.is_empty():
+				# At the beginning of a frame, or nobody sees it.
+				await get_tree().process_frame
+				Input.action_press(&"interact")
+				await _wait(0.06)
+				Input.action_release(&"interact")
+				await _wait(0.06)
+				continue
 			if teacher.state != MusicTeacher.State.LISTEN and teacher.state != MusicTeacher.State.TOGETHER:
 				await get_tree().process_frame
 				continue

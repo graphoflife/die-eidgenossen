@@ -5,7 +5,8 @@ extends Node3D
 ## the roofs in winter.
 
 @export var block_size: float = 52.0
-@export var reach: float = 900.0
+## Seen from the air too: the plain blocks of a whole town are only some fifty draw calls.
+@export var reach: float = 6000.0
 ## From here on a block is drawn from plain walls and roofs, metres to its middle.
 @export var plain_from: float = 72.0
 @export var detail_reach: float = 65.0
@@ -18,12 +19,17 @@ extends Node3D
 ## Lines with washing between houses that face each other.
 @export var washing_lines: int = 26
 
+## Underside of the floor over an arcade.
+const ARCADE_HIGH: float = 2.8
+
 enum Kind { BASE, NEAR, FINE, GREEN, SNOW, FAR }
 
 var _shape: TerrainShape = TerrainShape.shared()
 var _blocks: Array[Array] = []
 var _origins: Array[Vector3] = []
 var _sketches: Array[Array] = []
+## Roofs, gables and upper floors of every block as solid faces.
+var _roofs: Array[PackedVector3Array] = []
 ## What only shows nearby, with its reach on High.
 var _details: Dictionary[GeometryInstance3D, float] = {}
 var _shadows: Array[GeometryInstance3D] = []
@@ -47,6 +53,7 @@ func build_ahead() -> void:
 		_blocks.append(cells[key])
 		_origins.append(_shape.on_ground((Vector2(key) + Vector2.ONE * 0.5) * block_size))
 		_sketches.append([MeshSketch.new(), MeshSketch.new(), MeshSketch.new(), MeshSketch.new(), MeshSketch.new(), MeshSketch.new()])
+	_roofs.resize(_blocks.size())
 	# Written by the threads, so the places must exist before.
 	for house: Dictionary in houses:
 		house.chimney = Vector3.ZERO
@@ -122,6 +129,7 @@ func _draw_block(index: int) -> void:
 		var seat: Transform3D = drawn.ridge.translated(_origins[index])
 		house.ridge = seat.translated(MeshSketch.bent_by(seat.origin, 9.0))
 		house.wall_top = _street_level(house).y + drawn.wall_top
+	_roofs[index] = RoofSolid.faces_of(_sketches[index][Kind.FAR], Transform3D(Basis.IDENTITY, _origins[index]))
 
 
 func _apply_quality() -> void:
@@ -199,19 +207,22 @@ func _hit_front(from: Vector2, out: Vector2, other: Dictionary) -> Variant:
 func _build_collision(houses: Array[Dictionary]) -> void:
 	var body := StaticBody3D.new()
 	for house: Dictionary in houses:
-		var high: float = float(house.floors) * 2.6 + 3.0
 		var foot: Vector3 = _street_level(house)
+		# Up to the eaves; over them lies the roof as it is drawn.
+		var high: float = float(house.wall_top) - foot.y
 		var turn := Basis(Vector3.UP, house.facing)
 		var w: float = house.size.x
 		var d: float = house.size.y
 		if house.arcade:
 			var deep: float = TownHouse.ARCADE_DEPTH
 			BuildingParts.add_box(body, foot + turn * Vector3(0, 0.0, -deep * 0.5), Vector3(w, 5.6, d - deep), turn)
-			BuildingParts.add_box(body, foot + turn * Vector3(0, 2.8 + high * 0.5, 0), Vector3(w, high, d), turn)
+			BuildingParts.add_box(body, foot + turn * Vector3(0, (ARCADE_HIGH + high) * 0.5, 0), Vector3(w, high - ARCADE_HIGH, d), turn)
 			var count: int = maxi(roundi(w / 3.0), 2)
 			for i: int in count + 1:
 				var x: float = clampf((float(i) / count - 0.5) * w, -w * 0.5 + 0.18, w * 0.5 - 0.18)
 				BuildingParts.add_box(body, foot + turn * Vector3(x, 0.0, d * 0.5 - 0.28), Vector3(0.72 if i > 0 and i < count else 0.36, 5.6, 0.56), turn)
 		else:
-			BuildingParts.add_box(body, foot + Vector3.UP * (high * 0.5 - 2.0), Vector3(w, high + 2.0, d), turn)
+			BuildingParts.add_box(body, foot + Vector3.UP * (high * 0.5 - 1.5), Vector3(w, high + 3.0, d), turn)
 	add_child(body)
+	add_child(RoofBodies.new(_roofs, _origins))
+	_roofs = []

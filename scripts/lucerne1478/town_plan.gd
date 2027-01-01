@@ -15,6 +15,8 @@ const WORKS: JSON = preload("res://data/lucerne_1478_works.json")
 const CELL: float = 2.0
 const FAR: float = 40.0               ## no wall within the reach of the grid
 const REACH: float = 14.0
+## A barn stands so far from the middle of the brook, metres.
+const BARN_DRY: float = 8.0
 
 static var _lines: Dictionary[String, Array] = {}
 static var _houses: Array[Dictionary] = []
@@ -115,8 +117,21 @@ static func farms() -> Array[Array]:
 		found.append([FieldsPlan.Build.HOUSE, at, turn, minf(farm[2], 9.5), minf(farm[3], 8.5)])
 		if int(farm[0] * 10.0) % 3 != 0:
 			var back := Vector2(sin(farm[4]), cos(farm[4])) * -(float(farm[3]) * 0.5 + 9.5)
-			found.append([FieldsPlan.Build.BARN, at + back + back.orthogonal() * 0.4, turn + 90.0, 7.5, 10.0])
+			# Behind the house, or beside it where the brook runs behind.
+			for spot: Vector2 in [at + back + back.orthogonal() * 0.4, at + back.orthogonal() * 1.1, at - back.orthogonal() * 1.1]:
+				if _from_brook(spot) > BARN_DRY:
+					found.append([FieldsPlan.Build.BARN, spot, turn + 90.0, 7.5, 10.0])
+					break
 	return found
+
+
+## Metres from the middle of the brook.
+static func _from_brook(at: Vector2) -> float:
+	var nearest: float = INF
+	var course: PackedVector2Array = points(PLAN.data.brook[1])
+	for i: int in course.size() - 1:
+		nearest = minf(nearest, at.distance_to(Geometry2D.get_closest_point_to_segment(at, course[i], course[i + 1])))
+	return nearest
 
 
 ## The two halves of the town inside their walls and the court around the great church.

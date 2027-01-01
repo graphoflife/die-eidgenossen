@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/all_ways_test.gd" id="1"]
+
+[node name="AllWaysTestSnow" type="Node"]
+script = ExtResource("1")
+legs = Array[Dictionary]([{"name": "touring skis", "region": &"open", "season": &"winter", "from": Vector2(668600, 233500), "way": Vector2(0.1, 1), "begins": 200.0, "ride": &"touring_skis", "metres": 700.0, "pace": 9.0, "seconds_most": 240.0},
+{"name": "sledge", "ride": &"sledge", "metres": 85.0, "pace": 6.0, "from": Vector2(637060, 160362), "seconds_most": 60.0}])

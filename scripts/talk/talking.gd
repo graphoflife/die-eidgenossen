@@ -2,8 +2,8 @@ class_name Talking
 extends Node
 ## Talking to people. Part of the player, so it works in every place: whoever is
 ## near and looked at can be spoken to with the button for using things. They turn
-## to the player, say something that fits, go on at a second and a third press,
-## say goodbye and return to what they did. Everything they say comes from
+## to the player, say something that fits and wait with every line until a button is
+## pressed (see Reading), say goodbye and return to what they did. Everything they say comes from
 ## data/talk/, see docs/TALK.md.
 
 signal began(who: Talker)
@@ -21,12 +21,8 @@ signal ended(who: Talker)
 @export var leaves: float = 4.6
 ## So many things are said before the goodbye.
 @export var topics: int = 3
-## After the last word they wait so long before they turn away, seconds.
-@export var patience: float = 5.0
-@export_group("Reading time")
-@export var shortest: float = 2.2
-@export var per_letter: float = 0.058
-@export var longest: float = 7.0
+## So long after a goodbye the same person cannot be spoken to by mistake, seconds.
+@export var rests: float = 0.5
 @export_group("Running into people")
 @export var bump_distance: float = 0.62
 @export var bump_speed: float = 1.7
@@ -47,7 +43,6 @@ var signs := HandSigns.new()
 ## What still belongs to the present line.
 var _more: Array = []
 var _count: int = 0
-var _left: float = 0.0
 var _closing: bool = false
 ## They speak of their errand, see Talker.errand; and the answer they got.
 var _on_errand: bool = false
@@ -58,6 +53,8 @@ var _until_crowd: int = 0
 var _answers: AnswerRow
 var _rooted: bool = false
 var _since_bump: float = 10.0
+var _since_talk: float = 10.0
+var _last_one: Talker
 var _voice := AudioStreamPlayer3D.new()
 
 ## The picture of a talk: over the shoulder, the other one's face free. Degrees
@@ -74,9 +71,9 @@ var _camera: CameraHelp
 @onready var _player: Player = get_parent()
 
 
-## Somebody is looked at or spoken to: the button belongs to them, not to things.
+## Somebody is looked at or spoken to, or something waits to be read: the button belongs to them, not to things.
 static func has_button() -> bool:
-	return Engine.get_process_frames() - _button_at <= 1
+	return Engine.get_process_frames() - _button_at <= 1 or Reading.takes(&"interact")
 
 
 func _ready() -> void:
@@ -93,6 +90,12 @@ func _ready() -> void:
 	_camera = CameraHelp.new(_player)
 	add_child(_camera)
 	Deeds.events.happened.connect(_on_happened)
+	# Nobody talks on while the other one is hit.
+	_watch_player.call_deferred()
+
+
+func _watch_player() -> void:
+	_player.life.struck.connect(func(_hit: Hit) -> void: stop())
 
 
 func _exit_tree() -> void:
@@ -102,15 +105,16 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	Deeds.now += delta
 	_since_bump += delta
+	_since_talk += delta
 	signs.towards = who.mouth() if who != null else Vector3.INF
 	signs.turn_head(delta)
 	_look_for_bumps()
 	if who != null:
 		_show_both()
-		_go_on(delta)
-	elif _may_talk():
+		_go_on()
+	elif not Reading.takes(&"interact") and _may_talk():
 		var one: Talker = nearest()
-		if one != null:
+		if one != null and not (one == _last_one and _since_talk < rests):
 			_button_at = Engine.get_process_frames()
 			Prompt.offer("Talk", &"interact", one.mouth() - Vector3.UP * 0.85)
 			if Input.is_action_just_pressed(&"interact"):
@@ -189,6 +193,7 @@ func nearest() -> Talker:
 func begin(one: Talker) -> void:
 	stop()
 	who = one
+	Reading.talk_begins(self)
 	_count = 0
 	_more = []
 	_closing = false
@@ -208,6 +213,10 @@ func stop() -> void:
 		return
 	var one: Talker = who
 	who = null
+	_last_one = one
+	_since_talk = 0.0
+	Reading.talk_ends()
+	Prompt.let_go()
 	_camera.let_go()
 	_close_answers()
 	_voice.stop()
@@ -216,29 +225,26 @@ func stop() -> void:
 	ended.emit(one)
 
 
-func _go_on(delta: float) -> void:
+func _go_on() -> void:
 	if not is_instance_valid(who) or not who.can_talk() or who.figure.global_position.distance_to(_player.global_position) > leaves or not _may_talk():
 		stop()
 		return
 	_button_at = Engine.get_process_frames()
-	_left -= delta
-	who.voice = 1.0 if _voice.playing and _left > 0.3 else 0.0
+	who.voice = 1.0 if _voice.playing and not Prompt.is_written() else 0.0
 	_voice.global_position = who.mouth()
 	if _answers != null:
 		return
-	if line.has("answers") and _left < float(line.seconds) * 0.45:
+	var goes_on: bool = Reading.pressed()
+	if not Prompt.is_written():
+		if goes_on:
+			Prompt.write_out()
+	elif line.has("answers"):
 		_ask()
-		return
-	if _closing:
-		if _left < 0.4:
+	elif goes_on:
+		if _closing:
 			_part()
-		return
-	if _left < 0.0:
-		Prompt.offer("Go on", &"interact", who.mouth() - Vector3.UP * 0.85)
-	if _left < -patience:
-		stop()
-	elif Input.is_action_just_pressed(&"interact") and not line.has("answers"):
-		_next()
+		else:
+			_next()
 
 
 ## Everything is said. An errand counts only when it was heard to the end.
@@ -275,14 +281,12 @@ func _say(what: Dictionary) -> void:
 		stop()
 		return
 	line = what.duplicate()
-	line.seconds = clampf(1.2 + per_letter * str(what.gsw).length(), shortest, longest)
-	_left = line.seconds
 	_count += 1
 	if what.has("id"):
 		TalkLines.remember(what, who.said)
-	who.feel(StringName(what.get("feeling", "")), 1.0, line.seconds + 0.5)
+	who.feel(StringName(what.get("feeling", "")))
 	_speak(who)
-	Prompt.say(what, line.seconds)
+	Prompt.hold(what, not line.has("answers"))
 	said.emit(line, who)
 
 

@@ -1,5 +1,5 @@
 """Makes only the painted heads again, after a change in tools/people/painted.py
-or painted_hair.py. Needs .godot/faces/plain.*; takes one to two minutes.
+or the hair (hair_styles.py, simple_hair.py, simple_beard.py). Needs .godot/faces/plain.*; takes one to two minutes.
 Then: godot --headless --path . --script res://tools/make_people.gd, then --import.
 """
 import json

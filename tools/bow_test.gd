@@ -11,6 +11,9 @@ var _lane: LabLane
 
 func _ready() -> void:
 	Options.for_tools = true
+	# Not what the player has chosen in the settings.
+	Options.fight_way = &"guard"
+	Options.bow_way = &"steady"
 	HowTo.at_boards = false
 	reparent.call_deferred(get_tree().root)
 	await get_tree().process_frame
@@ -96,15 +99,21 @@ func _crossbow() -> void:
 		_check("crossbow: the disc at %d m" % disc[1], _lane.get(&"_points") == 4, "%d points" % _lane.get(&"_points"))
 
 
+func _pieces() -> int:
+	return get_tree().root.find_children("*", "LoosePiece", true, false).size()
+
+
 func _jug() -> void:
 	_lane.hall.choose(&"bow", &"steady")
 	_lane.put_back()
 	await _wait(0.3)
+	# The crystal in the lane of the boomerang always lies there.
+	var before: int = _pieces()
 	await _shoot(Vector3(3.1, 2.08, -14.4), Vector3(3.4, 0, -8.0), 0.9, false)
-	var shards: int = get_tree().root.find_children("*", "LoosePiece", true, false).size()
+	var shards: int = _pieces() - before
 	_check("a jug breaks into shards", shards == HangingTarget.SHARDS, "%d" % shards)
 	await _wait(8.0)
-	shards = get_tree().root.find_children("*", "LoosePiece", true, false).size()
+	shards = _pieces() - before
 	_check("and the shards are gone after a while", shards == 0, "%d" % shards)
 
 

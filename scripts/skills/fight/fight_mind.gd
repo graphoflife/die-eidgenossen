@@ -214,7 +214,6 @@ func _show(far: float, ahead: Vector3) -> Vector3:
 	if _time > _warn and far < reach * 0.98:
 		me.play.strike(_real, me.pace(), _heavy, true)
 		me.tire(me.weapon().heavy_effort if _heavy else me.weapon().effort)
-		bout.swung(me)
 		_to(Act.CUT)
 	return ahead * clampf((far - reach * 0.84) * 3.0, -0.5, 1.0) * temper.walk * (1.35 if _time > _warn * 0.4 else 0.6)
 

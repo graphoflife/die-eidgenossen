@@ -16,6 +16,9 @@ enum Kind {EASY, FEELING}
 @export var turns: float = 1.35
 ## Metres per second up and down.
 @export var climbs := Vector2(9.0, 7.5)
+## High over the land it rises and sinks so many times faster, from and to these metres.
+@export var high_up: float = 5.0
+@export var high_from := Vector2(150.0, 1500.0)
 @export_group("Feeling")
 @export var leans: float = 0.50
 @export var pushes: float = 15.0
@@ -67,6 +70,7 @@ func _init() -> void:
 func _ready() -> void:
 	super()
 	add_child(RotorSound.new(self))
+	Smooth.off(_dust)
 	add_child(_dust)
 	winch = Winch.new(self)
 	add_child(winch)
@@ -78,6 +82,12 @@ func put_at(at: Vector3, yaw: float) -> void:
 	_turn = 0.0
 	if winch != null:
 		winch.wind_in_now()
+
+
+func shift(by: Vector3) -> void:
+	super(by)
+	_floor_y += by.y
+	winch.shift(by)
 
 
 func seat_space() -> Transform3D:
@@ -99,13 +109,16 @@ func eye_pitch() -> float:
 
 func _process(delta: float) -> void:
 	super(delta)
+	_dust.show_state(Smooth.place(self), _floor_y, turning if flying else turning * 0.5)
+
+
+func _show(delta: float) -> void:
 	var lies: Basis = global_basis.inverse() * frame
 	var heart := Vector3(0, 1.6, 0) if flying else Vector3.ZERO
 	body.show_state(Transform3D(lies, heart - lies * heart + Vector3.UP * _at.y), Vector3(steer, nose, lift), turning, delta)
 	_shows = lerpf(_shows, winch.depth_wanted() if flying else 0.0, 1.0 - exp(-1.8 * delta))
 	camera_low = -0.9 + _shows * 0.50
 	camera_far = 6.0 + _shows * 0.42
-	_dust.show_state(global_position, _floor_y, turning if flying else turning * 0.5)
 
 
 func _physics_process(delta: float) -> void:
@@ -129,6 +142,7 @@ func _physics_process(delta: float) -> void:
 		_stand(delta)
 	throttle = lerpf(throttle, turning * clampf(0.55 + 0.3 * lift + 0.25 * _goes.length() / fastest, 0.2, 1.0), 1.0 - exp(-4.0 * delta))
 	_at.y = lerpf(_at.y, 0.0, 1.0 - exp(-8.0 * delta))
+	_show(delta)
 
 
 ## What lies below, also roofs and ledges.
@@ -177,6 +191,7 @@ func _point(delta: float) -> void:
 	_goes = _goes.rotated(Vector3.UP, _turn * delta)
 	var up: float = lift * (climbs.x if lift > 0.0 else climbs.y)
 	var high: float = above()
+	up *= lerpf(1.0, high_up, smoothstep(high_from.x, high_from.y, high))
 	if high < 3.0 and air_time < 2.5 and lift > -0.1:
 		up = maxf(up, 3.0)
 	# The slope ahead comes up: climb with it.
@@ -236,14 +251,15 @@ func _stay_in_room(delta: float) -> void:
 	var here: Vector3 = global_position
 	var out: float = room.share_out(here)
 	if out > 0.0:
-		var home_way: Vector3 = Vector3(room.middle.x - here.x, 0, room.middle.y - here.z).normalized()
+		var home_way: Vector3 = room.way_back(here)
 		var outwards: float = -_goes.dot(home_way)
 		_goes += home_way * (maxf(outwards, 0.0) * 4.0 + 6.0 * out) * out * delta
 		_yaw = wrapf(_yaw + room.turns_back(here, _yaw) * out * delta, -PI, PI)
-	velocity.y = minf(velocity.y, lerpf(20.0, -1.0, room.share_up(here)))
+	velocity.y = minf(velocity.y, lerpf(climbs.x * high_up, -1.0, room.share_up(here)))
 
 
 func _move() -> void:
+	_pass_the_end()
 	speed = _goes.length()
 	if driver == null:
 		velocity.y = maxf(velocity.y, -6.0)

@@ -2,7 +2,7 @@ class_name AnswerRow
 extends CanvasLayer
 ## Up to three things the wanderer can do as an answer, below one another, beside
 ## the person spoken to and never over one of the two. Forward and back or the
-## wheel choose, the button for using things takes.
+## wheel choose, any button that goes on in a talk takes.
 
 signal chosen(which: int)
 
@@ -16,7 +16,7 @@ signal chosen(which: int)
 @export var figure_half: float = 0.42
 @export var pale: float = 0.88
 ## The button that ended the line before is not yet an answer, seconds.
-@export var wait: float = 0.25
+@export var wait: float = 0.35
 
 var selected: int = 0
 
@@ -62,7 +62,7 @@ func _process(delta: float) -> void:
 		_step(-1)
 	elif Input.is_action_just_pressed(&"move_back"):
 		_step(1)
-	if _open_for > wait and Input.is_action_just_pressed(&"interact"):
+	if Reading.pressed() and _open_for > wait:
 		pick(selected)
 
 

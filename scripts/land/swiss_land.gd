@@ -11,6 +11,8 @@ const UNIT: float = 0.25          ## metres per stored step
 ## The first value in the north-west, and the metres between two values.
 const MIDDLE_CORNER := Vector2(608800, 256200)
 const MIDDLE_STEP: float = 25.0
+const RIVER_LEAST: float = 28.0  ## metres: a narrower line would fall into pieces between the points
+const RIVER_SHORE: float = 0.43  ## share of water at the shore, as in far_land.gdshader
 const WIDE_CORNER := Vector2(480037.5, 301962.5)
 const WIDE_STEP: float = 100.0
 ## The fine picture hands over to the wide one within so many metres.
@@ -21,12 +23,18 @@ const FINE_FOLDER: String = "res://data/land/squares/"
 const RIVER_SEEN_FROM: float = 18.0   ## width in metres
 const BY_RULE: int = 128              ## ground cover that no patch has changed
 
+## The small square of the present place, if it has one.
 static var _shared: SwissLand
 static var _shared_fine: String = ""
+## The big map, once for everybody: it takes 87 MB, and 107 MB of the graphics chip.
+static var _big: SwissLand
 ## Being read on another core, see warm_up(): the task, and what it made.
 static var _warming: int = -1
 static var _warm: SwissLand
+static var _lock := Mutex.new()
 
+## The year it shows.
+var year: int = WorldTime.year
 ## The picture every 25 m that is in use, and its first value in the north-west.
 var middle: Image = MIDDLE
 var corner: Vector2 = MIDDLE_CORNER
@@ -56,15 +64,22 @@ var _wide_lakes := PackedByteArray()
 
 ## After the year has changed.
 static func forget() -> void:
+	Ahead.take(_lock)
 	_take_warm()
 	_shared = null
+	if _big != null and _big.year != WorldTime.year:
+		_big = null
+	_lock.unlock()
 
 
-## An invented place does not need Switzerland, but whoever opens the map there
+## A place without the big map does not need it, but whoever opens the map there or sets off
 ## wants it at once: read on another core while the game goes on.
-static func warm_up() -> void:
-	if _shared == null and _warming < 0:
-		_warming = Ahead.add(func() -> void: _warm = SwissLand.new())
+static func warm_up(urgent: bool = false) -> void:
+	if not _lock.try_lock():
+		return
+	if _warming < 0 and (_big == null or _big.year != WorldTime.year):
+		_warming = Ahead.add(func() -> void: _warm = SwissLand.new(), urgent, "the big map")
+	_lock.unlock()
 
 
 static func _take_warm() -> void:
@@ -72,24 +87,41 @@ static func _take_warm() -> void:
 		return
 	Ahead.wait_for(_warming)
 	_warming = -1
-	_shared = _warm
-	_shared_fine = ""
+	_big = _warm
 	_warm = null
 
 
-static func shared() -> SwissLand:
+## The big map of this year, null if nobody has read it yet. Never waits.
+static func big_now() -> SwissLand:
+	if not _lock.try_lock():
+		return null
+	if _warming >= 0 and WorkerThreadPool.is_task_completed(_warming):
+		_take_warm()
+	var found: SwissLand = _big if _big != null and _big.year == WorldTime.year else null
+	_lock.unlock()
+	return found
+
+
+## The same, read now if need be: may take seconds.
+static func big() -> SwissLand:
+	Ahead.take(_lock)
 	_take_warm()
+	if _big == null or _big.year != WorldTime.year:
+		_big = SwissLand.new()
+	var found: SwissLand = _big
+	_lock.unlock()
+	return found
+
+
+static func shared() -> SwissLand:
 	var fine: String = Regions.find(TerrainShape.place).get("fine", "")
+	if fine == "":
+		_shared = null
+		return big()
 	if _shared == null or fine != _shared_fine:
 		_shared_fine = fine
 		_shared = SwissLand.new(fine)
 	return _shared
-
-
-## The land of a journey is ready already: the next place without a square of its own takes it.
-static func lend(land: SwissLand) -> void:
-	_shared = land
-	_shared_fine = ""
 
 
 ## Is this the big map, not the small square of one place?
@@ -104,6 +136,7 @@ func _init(fine: String = "") -> void:
 		corner = Vector2(square.corner[0], square.corner[1])
 		if square.has("ice"):
 			ice = load(FINE_FOLDER + String(square.ice))
+	AlpsLand.read()
 	_middle = _heights_of(middle)
 	_wide = _heights_of(WIDE)
 	_middle_lakes = _lakes_of(middle)
@@ -120,9 +153,12 @@ func _init(fine: String = "") -> void:
 	middle_heights = _texture(_middle, middle.get_size(), Image.FORMAT_R16, false)
 	wide_heights = _texture(_wide, WIDE.get_size(), Image.FORMAT_R16, false)
 	_wide_lakes = wide_marks
-	wide_lakes = _texture(wide_marks, WIDE.get_size(), Image.FORMAT_R8, true)
-	# Broad rivers show from afar as a line one point wide.
+	StandingWater.mark(_wide_lakes, WIDE.get_width(), "wide")
+	wide_lakes = _texture(_wide_lakes, WIDE.get_size(), Image.FORMAT_R8, true)
+	# Broad rivers show from afar.
 	var middle_marks: PackedByteArray = _middle_lakes.duplicate()
+	if fine == "":
+		StandingWater.mark(middle_marks, middle.get_width(), "near")
 	rivers = Rivers.valid()
 	for river: Rivers in rivers:
 		if river.width >= RIVER_SEEN_FROM:
@@ -180,21 +216,48 @@ func _texture(bytes: PackedByteArray, size: Vector2i, format: Image.Format, smal
 	return ImageTexture.create_from_image(image)
 
 
+## As wide as the river is, with a soft edge: far_land.gdshader draws the shore where the picture passes RIVER_SHORE.
 func _mark(marks: PackedByteArray, river: Rivers) -> void:
+	var across: int = middle.get_width()
+	var half: float = maxf(river.width, RIVER_LEAST) * 0.5 / MIDDLE_STEP
+	var reach: float = half + RIVER_SHORE
 	for i: int in river.points.size() - 1:
-		var steps: int = ceili(river.points[i].distance_to(river.points[i + 1]) / (MIDDLE_STEP * 0.7))
-		for k: int in steps:
-			var at: Vector2 = river.points[i].lerp(river.points[i + 1], float(k) / steps)
-			if has_fine(at.x, at.y):
-				marks[_nearest(at.x, at.y)] = 255
+		if not has_fine(river.points[i].x, river.points[i].y):
+			continue
+		var from := Vector2(river.points[i].x - corner.x, corner.y - river.points[i].y) / MIDDLE_STEP
+		var to := Vector2(river.points[i + 1].x - corner.x, corner.y - river.points[i + 1].y) / MIDDLE_STEP
+		for row: int in range(maxi(ceili(minf(from.y, to.y) - reach), 0), mini(floori(maxf(from.y, to.y) + reach), middle.get_height() - 1) + 1):
+			for column: int in range(maxi(ceili(minf(from.x, to.x) - reach), 0), mini(floori(maxf(from.x, to.x) + reach), across - 1) + 1):
+				var cell := Vector2(column, row)
+				var away: float = cell.distance_to(Geometry2D.get_closest_point_to_segment(cell, from, to))
+				var wet: int = clampi(roundi((RIVER_SHORE + half - away) * 255.0), 0, 255)
+				if wet > marks[row * across + column]:
+					marks[row * across + column] = wet
 
 
 func _nearest(east: float, north: float) -> int:
 	return roundi((corner.y - north) / MIDDLE_STEP) * middle.get_width() + roundi((east - corner.x) / MIDDLE_STEP)
 
 
+## How far beyond the end of the Swiss heights, 0-1: there AlpsLand goes on. As beyond_frame() in alps_land.gdshaderinc.
+static func abroad_share(east: float, north: float) -> float:
+	var half: float = WIDE_STEP * 0.5
+	var west: float = WIDE_CORNER.x - half
+	var top: float = WIDE_CORNER.y + half
+	var over: float = maxf(maxf(west - east, east - west - WIDE.get_width() * WIDE_STEP), maxf(north - top, top - WIDE.get_height() * WIDE_STEP - north))
+	return smoothstep(-2500.0, -200.0, over)
+
+
 ## Straight lines between the stored heights: quick, for land far away.
 func height_at(east: float, north: float) -> float:
+	var abroad: float = abroad_share(east, north)
+	if abroad >= 1.0:
+		return AlpsLand.height_at(east, north)
+	var here: float = _swiss_height_at(east, north)
+	return here if abroad <= 0.0 else lerpf(here, AlpsLand.height_at(east, north), abroad)
+
+
+func _swiss_height_at(east: float, north: float) -> float:
 	var close: bool = has_fine(east, north)
 	var data: PackedByteArray = _middle if close else _wide
 	var from: Vector2 = corner if close else WIDE_CORNER
@@ -226,6 +289,14 @@ func smooth_height_at(east: float, north: float) -> float:
 
 ## Every 100 metres, also where finer heights are known: straight lines or rounded.
 func wide_height_at(east: float, north: float, rounded: bool) -> float:
+	var abroad: float = abroad_share(east, north)
+	if abroad >= 1.0:
+		return AlpsLand.height_at(east, north)
+	var here: float = _swiss_wide_height_at(east, north, rounded)
+	return here if abroad <= 0.0 else lerpf(here, AlpsLand.height_at(east, north), abroad)
+
+
+func _swiss_wide_height_at(east: float, north: float, rounded: bool) -> float:
 	var across: int = WIDE.get_width()
 	var column: float = clampf((east - WIDE_CORNER.x) / WIDE_STEP, 1.0, across - 3.001)
 	var row: float = clampf((WIDE_CORNER.y - north) / WIDE_STEP, 1.0, WIDE.get_height() - 3.001)
@@ -258,6 +329,22 @@ func is_lake(east: float, north: float) -> bool:
 ## slope beside it, as height_at() does: water lies level up to the rock.
 func lake_level_at(east: float, north: float) -> float:
 	return _middle.decode_u16(_nearest(east, north) * 2) * UNIT
+
+
+## Any standing water in the current year, down to the ponds: the marks above and StandingWater. Inside a modelled
+## place only is_lake() counts, for its ground was made for that.
+func is_water(east: float, north: float) -> bool:
+	if not CoverMap.has(east, north):
+		return AlpsLand.is_water(east, north)
+	return is_lake(east, north) or StandingWater.metres_at(east, north) > 0.0
+
+
+## Its surface where is_water() is true.
+func water_level_at(east: float, north: float) -> float:
+	if is_lake(east, north):
+		return lake_level_at(east, north)
+	var level: float = StandingWater.level_at(east, north)
+	return height_at(east, north) if is_nan(level) else level
 
 
 ## Everywhere in the country, but only to 100 metres. For routes seen from high above.

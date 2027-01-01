@@ -14,11 +14,8 @@ signal ended(id: String)
 ## The player has found out something new, or done it.
 signal learned(fact: String)
 
-## How long the last words of an end stand, seconds.
-@export var end_words: float = 7.0
-## Reading time of what one sees, seconds.
-@export var shortest: float = 3.0
-@export var per_letter: float = 0.06
+## After an end so long until its last words, seconds.
+@export var end_pause: float = 4.2
 
 var quest: Dictionary
 var state: QuestState
@@ -63,6 +60,7 @@ func is_at(id: String) -> bool:
 func _begin() -> void:
 	if end != "":
 		DayClock.set_hours(quest.begins.hour)
+		Prompt.reading.forget()
 	end = ""
 	TownStates.forget()
 	facts = []
@@ -232,7 +230,7 @@ func words(what: Dictionary, field: String) -> String:
 
 
 func tell(text: String) -> void:
-	Prompt.tell(text, maxf(shortest, per_letter * text.length()))
+	Prompt.read(text)
 
 
 ## The last picture: it gets dark, and some hours later one stands somewhere else.
@@ -256,17 +254,17 @@ func _finish(id: String) -> void:
 		old.queue_free()
 	steps.clear()
 	ended.emit(id)
-	await get_tree().create_timer(end_words * 0.6).timeout
+	await get_tree().create_timer(end_pause).timeout
 	if end == id and quest.ends[id].has("later"):
 		await _show_later(quest.ends[id].later)
 	if end == id:
-		Prompt.tell(words(quest.ends[id], "text"), end_words)
+		tell(words(quest.ends[id], "text"))
 
 
 ## After an end one may begin again; Esc leads back to the title.
 func _process(_delta: float) -> void:
 	_count_the_dead()
-	if end == "" or not quest.ends[end].get("again", false) or get_tree().paused:
+	if end == "" or not quest.ends[end].get("again", false) or get_tree().paused or Talking.has_button():
 		return
 	Prompt.offer("Once more", &"interact")
 	if Input.is_action_just_pressed(&"interact"):

@@ -35,6 +35,7 @@ const LANES: Array[String] = [
 	"res://scripts/lab/lanes/lane_wingsuit.gd",
 	"res://scripts/lab/lanes/lane_aeroplane.gd",
 	"res://scripts/lab/lanes/lane_helicopter.gd",
+	"res://scripts/lab/lanes/lane_jet.gd",
 ]
 ## Other places one gets to from here, by the id that Journey.travel() knows.
 const DOORS: Array[Dictionary] = [
@@ -244,7 +245,7 @@ func _gate(door: Dictionary, at: Vector3) -> void:
 
 func _physics_process(_delta: float) -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Player
-	if player == null or Journey.is_busy():
+	if player == null or Journey.is_busy() or _passes(player):
 		return
 	var inside: LabLane = _lane_at(player.global_position)
 	var now: StringName = inside.id if inside != null else &""
@@ -266,6 +267,14 @@ func _physics_process(_delta: float) -> void:
 		inside.look_at_pads(player)
 	for gate: LabPad in _gates:
 		gate.look(player)
+
+
+## Whoever came in a vehicle of their own, not one of a lane, drives and flies over all lanes undisturbed.
+func _passes(player: Player) -> bool:
+	if Creative.is_from_page(player.other_way):
+		return true
+	var drives := player.other_way as Driving
+	return drives != null and not _lanes.any(func(one: LabLane) -> bool: return one.is_ancestor_of(drives.what))
 
 
 func go_to(id: StringName) -> void:

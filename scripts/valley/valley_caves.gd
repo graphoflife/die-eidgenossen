@@ -326,6 +326,7 @@ func _darken(way: CoveredWay, begins: float, ends: float, is_closed: bool) -> vo
 		probe.interior = true
 		probe.box_projection = false
 		probe.intensity = 0.0
+		probe.cull_mask = 0
 		probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
 		probe.ambient_color = gloom
 		probe.ambient_color_energy = gloom_energy

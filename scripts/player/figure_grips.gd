@@ -7,10 +7,10 @@ extends RefCounted
 ## Elbow to wrist and shoulder to elbow, metres.
 const FOREARM: float = 0.2501
 const UPPER_ARM: float = 0.2869
-## Middle of a closed fist seen from the wrist, for the left hand.
 ## Metres from the shoulder that a palm reaches with ease.
 const REACH: float = 0.56
-const PALM := Vector3(0.028, -0.080, -0.006)
+## The middle finger, seen from the wrist to the front.
+const MIDDLE: float = -0.002
 ## An arm is never stretched further than this share.
 const LONGEST: float = 0.965
 ## From this share on the trunk helps.
@@ -45,6 +45,17 @@ func busy() -> bool:
 	return _weight != Vector2.ZERO
 
 
+## How far along `ahead` from `from` a hand can hold a handle, when its arm shall be stretched by that share of its length.
+func farthest(i: int, from: Vector3, ahead: Vector3, share_of_arm: float) -> float:
+	var hand: int = FigureRig.HAND_L if i == 0 else FigureRig.HAND_R
+	var wrist: Vector3 = _bones.get_bone_global_pose(hand).origin
+	var shoulder: Vector3 = _bones.get_bone_global_pose(hand - 2).origin
+	var to: Vector3 = from - (place(i).origin - wrist) - shoulder
+	var beside: float = to.dot(ahead)
+	var reach: float = share_of_arm * (UPPER_ARM + FOREARM)
+	return -beside + sqrt(maxf(beside * beside - to.length_squared() + reach * reach, 0.0))
+
+
 ## Share with which a hand holds something now.
 func share(i: int) -> float:
 	return smoothstep(0.0, 1.0, _weight[i])
@@ -58,7 +69,7 @@ func advance(delta: float) -> void:
 	for i: int in 2:
 		var goal: float = clampf(_m.grip_weight[i], 0.0, 1.0) if held else 0.0
 		if goal > 0.0:
-			_goals[i] = into * _m.grips[i]
+			_goals[i] = into * _m.grip_now(i)
 			_goals[i].basis = _goals[i].basis.orthonormalized()
 		_weight[i] = move_toward(_weight[i], goal, delta / SECONDS)
 		if _weight[i] <= 0.0:
@@ -67,7 +78,7 @@ func advance(delta: float) -> void:
 		var far: Vector3 = hold(i, _goals[i], share(i))
 		var missing: float = far.length() - HELP_FROM * (UPPER_ARM + FOREARM)
 		slack = slack and missing < -0.03
-		if missing > 0.0:
+		if missing > 0.0 and _m.grips_lean:
 			var side: float = -1.0 if i == 0 else 1.0
 			var way: Vector3 = far.normalized() * missing * share(i)
 			pull += Vector3(-way.z + 0.8 * maxf(-way.y, 0.0), -way.z * side * 1.4, -way.x)
@@ -84,12 +95,12 @@ func hold(i: int, handle: Transform3D, how_much: float) -> Vector3:
 	var collar: int = FigureRig.COLLAR_L if i == 0 else FigureRig.COLLAR_R
 	var arm: int = collar + 1
 	var side: float = -1.0 if i == 0 else 1.0
-	var palm := Vector3(-side * PALM.x, PALM.y, PALM.z)
+	var palm: Vector3 = _palm(i)
 	var before: Array[Quaternion] = []
 	for bone: int in range(collar, collar + 4):
 		before.append(_bones.get_bone_pose_rotation(bone))
 	var usual: Quaternion = before[0]
-	var shoulder: Vector3 = _m.chest * (FigureRig.offset(collar) + usual * FigureRig.offset(arm))
+	var shoulder: Vector3 = _m.chest * (_bones.get_bone_pose_position(collar) + usual * FigureRig.offset(arm))
 	var toward: Vector3 = (handle.origin - shoulder).normalized()
 	var wrist: Vector3 = handle.origin
 	var first := Vector3.ZERO
@@ -103,16 +114,17 @@ func hold(i: int, handle: Transform3D, how_much: float) -> Vector3:
 		if turn == 0:
 			first = wrist - shoulder
 			turned = _shoulder_follows(collar, usual, wrist, first.length())
-			shoulder = _m.chest * (FigureRig.offset(collar) + turned * FigureRig.offset(arm))
+			shoulder = _m.chest * (_bones.get_bone_pose_position(collar) + turned * FigureRig.offset(arm))
 		var whole: Quaternion = Quaternion(_m.chest.basis) * turned
 		var high: float = smoothstep(-0.05, 0.35, wrist.y - shoulder.y)
 		# Beside the hip the elbow points backwards.
 		var hanging: float = smoothstep(0.65, 0.92, -(wrist - shoulder).normalized().dot(_m.chest.basis.y))
 		var pole: Vector3 = _m.chest.basis * Vector3(side * (0.50 + 0.55 * high), lerpf(-0.95, 0.0, hanging), lerpf(0.40 - 0.25 * high, 1.0, hanging))
+		pole += _m.grip_elbows[i]
 		var goal: Vector3 = whole.inverse() * (wrist - shoulder)
 		var way: Vector3 = goal
 		for k: int in 6:
-			var solved: Array[Quaternion] = _bend_arm(way, whole.inverse() * pole)
+			var solved: Array[Quaternion] = _bend_arm(way, whole.inverse() * pole, _m.grip_stretch[i])
 			upper = solved[0]
 			bend = solved[1]
 			way += goal - upper * (FigureRig.offset(arm + 1) + bend * FigureRig.offset(arm + 2))
@@ -128,9 +140,15 @@ func hold(i: int, handle: Transform3D, how_much: float) -> Vector3:
 	_m.turn(arm + 1, before[2].slerp(bend * half, how_much))
 	_m.turn(arm + 2, before[3].slerp(half.inverse() * local, how_much))
 	if how_much > 0.3:
-		_m.hands().curl(i, 1.5 * how_much)
+		_m.hands().grip(i, FigureFist.around(_m.grip_thick[i]), how_much)
 	_inside[i] = Quaternion(hand).inverse() * Quaternion(handle.basis)
 	return first
+
+
+## Middle of what the fist holds, seen from the wrist: a thick shaft lies further out.
+func _palm(i: int) -> Vector3:
+	var middle: Vector2 = FigureFist.around(_m.grip_thick[i]).middle
+	return Vector3(middle.x if i == 1 else -middle.x, middle.y, MIDDLE)
 
 
 ## Fingers go on in the direction of the forearm as far as the handle lets them.
@@ -147,21 +165,23 @@ func _hand_on(handle: Vector3, forearm: Vector3) -> Basis:
 	return Basis(y.cross(z), y, z)
 
 
-## The collarbone turns towards what is far away or high up.
+## The shoulder rises with the arm and turns towards what is far away.
 func _shoulder_follows(collar: int, usual: Quaternion, wrist: Vector3, far: float) -> Quaternion:
-	var from: Vector3 = usual * FigureRig.offset(collar + 1)
-	var to: Vector3 = _m.chest.affine_inverse() * wrist - FigureRig.offset(collar)
+	var to: Vector3 = _m.chest.affine_inverse() * wrist - _bones.get_bone_pose_position(collar)
+	var side: float = -1.0 if collar == FigureRig.COLLAR_L else 1.0
+	var risen: Quaternion = FigureShoulder.reach(to - usual * FigureRig.offset(collar + 1), side) * usual
+	var from: Vector3 = risen * FigureRig.offset(collar + 1)
 	var angle: float = from.angle_to(to)
 	if angle < 0.01:
-		return usual
-	var much: float = 0.40 * smoothstep(0.75, 1.02, far / (UPPER_ARM + FOREARM)) + 0.22 * smoothstep(0.0, 0.35, to.y - from.y)
-	return Quaternion(from.cross(to).normalized(), minf(angle * 0.5, much)) * usual
+		return risen
+	var much: float = 0.40 * smoothstep(0.75, 1.02, far / (UPPER_ARM + FOREARM))
+	return Quaternion(from.cross(to).normalized(), minf(angle * 0.5, much)) * risen
 
 
-func _bend_arm(way: Vector3, pole: Vector3) -> Array[Quaternion]:
+func _bend_arm(way: Vector3, pole: Vector3, longest: float) -> Array[Quaternion]:
 	const A: float = UPPER_ARM
 	const B: float = FOREARM
-	var far: float = clampf(way.length(), 0.10, (A + B) * LONGEST)
+	var far: float = clampf(way.length(), 0.10, (A + B) * longest)
 	var aim: Vector3 = way.normalized()
 	var at_shoulder: float = acos(clampf((A * A + far * far - B * B) / (2.0 * A * far), -1.0, 1.0))
 	var at_hand: float = acos(clampf((B * B + far * far - A * A) / (2.0 * B * far), -1.0, 1.0))
@@ -172,8 +192,7 @@ func _bend_arm(way: Vector3, pole: Vector3) -> Array[Quaternion]:
 
 ## Where a hand really is, as a handle in the figure's own space.
 func place(i: int) -> Transform3D:
-	var side: float = -1.0 if i == 0 else 1.0
 	var hand: Transform3D = _bones.get_bone_global_pose(FigureRig.HAND_L if i == 0 else FigureRig.HAND_R)
-	var result: Transform3D = _bones.transform * hand * Transform3D(Basis(_inside[i]), Vector3(-side * PALM.x, PALM.y, PALM.z))
+	var result: Transform3D = _bones.transform * hand * Transform3D(Basis(_inside[i]), _palm(i))
 	result.basis = result.basis.orthonormalized()
 	return result

@@ -1,11 +1,13 @@
 class_name FigureGear
 extends RefCounted
-## Things a person carries: sword, dagger, bag, blanket, stick, baskets.
+## Things a person carries: sword, bag, horn, stick, baskets.
 
 const STEEL := Color(0.20, 0.195, 0.185)
 const BRASS := Color(0.50, 0.36, 0.13)
 const WOOD := Color(0.250, 0.125, 0.050)
 const WICKER := Color(0.420, 0.255, 0.095)
+## Thickness of the clothes under a strap, metres.
+const CLOTH: float = 0.012
 
 var look: FigureLook
 var sketch: BodySketch
@@ -19,10 +21,9 @@ func _init(p_look: FigureLook, p_sketch: BodySketch) -> void:
 func build() -> void:
 	if look.armed:
 		_build_sword()
-		_build_dagger()
 		_build_bag()
-	elif look.garment != FigureLook.Garment.HABIT and not look.is_late():
-		_build_purse()
+	if look.horn:
+		_build_horn()
 	match look.carries:
 		FigureLook.Carries.STICK:
 			_build_pole(1.15, 0.0)
@@ -51,78 +52,60 @@ func _build_sword() -> void:
 	sketch.ball(top - way * 0.158, Vector3(0.026, 0.026, 0.026), 10, BodySketch.Stuff.METAL, STEEL)
 
 
-## Dagger with a broad guard and pommel, as Swiss men wore it, across the belly.
-func _build_dagger() -> void:
-	sketch.part = FigureRig.HIPS
-	var top := Vector3(0.105, 1.045, -0.128)
-	var way: Vector3 = Vector3(-0.42, -0.90, -0.10).normalized()
-	var side: Vector3 = Vector3(0.90, -0.42, 0.10).normalized()
-	sketch.rope([top, top + way * 0.15, top + way * 0.25], [0.020, 0.017, 0.006], 7, BodySketch.Stuff.LEATHER, look.leather * 0.8, 0.6)
-	sketch.rope([top - side * 0.036, top + side * 0.036], [0.009, 0.009], 6, BodySketch.Stuff.METAL, STEEL)
-	sketch.rope([top, top - way * 0.095], [0.012, 0.011], 7, BodySketch.Stuff.LEATHER, WOOD)
-	sketch.rope([top - way * 0.095 - side * 0.028, top - way * 0.095 + side * 0.028], [0.009, 0.009], 6, BodySketch.Stuff.METAL, STEEL)
-
-
-## Leather bag on the right hip with a rolled blanket on top, strap over the left shoulder.
+## One large leather bag with a dark flap on the right hip, strap over the left shoulder.
 func _build_bag() -> void:
-	var c: Color = look.leather * 1.55
+	var c: Color = look.leather * 1.8
 	sketch.part = FigureRig.BAG
 	var turn := Basis(Vector3.UP, -0.75)
 	var at := Vector3(0.205, 0.0, 0.125)
-	var bag: Array[BodySketch.Ring] = []
-	for part: Array in [[0.755, 0.085, 0.030], [0.77, 0.112, 0.048], [0.84, 0.122, 0.058], [0.93, 0.114, 0.050], [0.985, 0.098, 0.030]]:
-		bag.append(BodySketch.Ring.new(at + Vector3.UP * part[0], part[1], part[2], part[2], c, 0.0, turn))
-	sketch.loft(bag, 16, BodySketch.Stuff.LEATHER, true)
-	# Flap with buckle.
-	var rows: Array[PackedVector3Array] = []
-	var tints: Array[PackedColorArray] = []
-	for part: Vector3 in [Vector3(0.835, 0.076, 0.066), Vector3(0.865, 0.108, 0.066), Vector3(0.93, 0.114, 0.060), Vector3(0.99, 0.104, 0.040), Vector3(1.0, 0.096, -0.02)]:
-		var row := PackedVector3Array()
-		var shades := PackedColorArray()
-		for i: int in 9:
-			var u: float = i / 4.0 - 1.0
-			row.append(at + turn * Vector3(u * part.y, part.x, part.z * (1.0 - 0.35 * u * u) + 0.004))
-			shades.append(c * 0.72)
-		rows.append(row)
-		tints.append(shades)
-	sketch.surface(rows, tints, BodySketch.Stuff.LEATHER, false)
-	sketch.ball(at + turn * Vector3(0, 0.85, 0.070), Vector3(0.013, 0.016, 0.008), 8, BodySketch.Stuff.METAL, BRASS)
-	# Undyed blanket with two dark stripes, held by straps.
-	var wool := Color(0.330, 0.200, 0.090)
-	var across: Vector3 = turn.x
-	var mid: Vector3 = at + Vector3(0, 1.060, 0) + turn.z * 0.012
-	var rings: Array[BodySketch.Ring] = []
-	var lying := Basis(turn.z, across, turn.z.cross(across))
-	for part: Array in [[-0.200, 0.045, 0.7], [-0.195, 0.062, 1.0], [-0.150, 0.066, 1.0], [-0.146, 0.066, 0.28], [-0.122, 0.066, 0.28], [-0.118, 0.066, 1.0], [-0.075, 0.058, 0.9], [0.0, 0.068, 1.0], [0.075, 0.058, 0.9],
-			[0.118, 0.066, 1.0], [0.122, 0.066, 0.28], [0.146, 0.066, 0.28], [0.150, 0.066, 1.0], [0.195, 0.062, 1.0], [0.200, 0.045, 0.7]]:
-		rings.append(BodySketch.Ring.new(mid + across * part[0], part[1], part[1], part[1], wool * part[2], 0.0, lying))
-	sketch.loft(rings, 14, BodySketch.Stuff.CLOTH, true)
-	for x: float in [-0.075, 0.075]:
-		var p: Vector3 = mid + across * x
-		sketch.loft([BodySketch.Ring.new(p - across * 0.012, 0.0635, 0.0635, 0.0635, look.leather, 0.0, lying), BodySketch.Ring.new(p + across * 0.012, 0.0635, 0.0635, 0.0635, look.leather, 0.0, lying)], 14, BodySketch.Stuff.LEATHER)
-	# Strap: from the bag over chest and back to the left shoulder.
+	sketch.boxy = 3.0
+	# Height, half width, half depth.
+	for piece: Array in [[c, Vector3(0.755, 0.090, 0.036), Vector3(0.780, 0.114, 0.054), Vector3(0.950, 0.114, 0.054), Vector3(0.985, 0.098, 0.036)],
+			[c * 0.62, Vector3(0.872, 0.112, 0.052), Vector3(0.870, 0.120, 0.061), Vector3(0.955, 0.120, 0.060), Vector3(0.995, 0.100, 0.038)]]:
+		var rings: Array[BodySketch.Ring] = []
+		for p: Vector3 in piece.slice(1):
+			rings.append(BodySketch.Ring.new(at + Vector3.UP * p.x, p.y, p.z, p.z, piece[0], 0.0, turn))
+		sketch.loft(rings, 16, BodySketch.Stuff.LEATHER, true)
+	sketch.boxy = 2.0
+	_build_strap()
+
+
+func _build_strap() -> void:
+	const OFF: float = 0.010
 	sketch.part = FigureRig.Part.TORSO
-	var c2: Color = look.leather * 1.1
-	const OFF: float = 0.009
 	var clothes := FigureClothes.new(look, sketch)
 	var strap: Array[Vector3] = [Vector3(0.195, 1.0, 0.06)]
 	for p: Vector2 in [Vector2(0.140, 1.10), Vector2(0.105, 1.17), Vector2(0.060, 1.24), Vector2(0.015, 1.31), Vector2(-0.035, 1.38), Vector2(-0.080, 1.435)]:
 		strap.append(Vector3(p.x, p.y, clothes.on_trunk(p.x, p.y, false) + OFF))
-	strap.append(Vector3(-0.112, 1.478, 0.012))
+	strap.append(Vector3(-0.108, 1.467, 0.012))
 	for p: Vector2 in [Vector2(-0.090, 1.440), Vector2(-0.055, 1.38), Vector2(-0.010, 1.31), Vector2(0.035, 1.24), Vector2(0.080, 1.17), Vector2(0.120, 1.10)]:
 		strap.append(Vector3(p.x, p.y, clothes.on_trunk(p.x, p.y, true) - OFF))
 	strap.append(Vector3(0.175, 1.03, -0.07))
-	var wide: Array[float] = []
-	wide.resize(strap.size())
-	wide.fill(0.020)
-	sketch.rope(strap, wide, 6, BodySketch.Stuff.LEATHER, c2, 0.3, 2)
+	clothes.lay_strap(strap, CLOTH, 0.030, OFF, BodySketch.Stuff.LEATHER, look.leather * 1.5)
 
 
-func _build_purse() -> void:
-	sketch.part = FigureRig.HIPS
-	var at := Vector3(0.115, 0.0, -0.135 * look.stoutness)
-	sketch.loft([BodySketch.Ring.new(at + Vector3.UP * 0.90, 0.020, 0.012, 0.012, look.leather), BodySketch.Ring.new(at + Vector3.UP * 0.925, 0.042, 0.028, 0.02, look.leather * 1.2), BodySketch.Ring.new(at + Vector3.UP * 0.975, 0.034, 0.022, 0.02, look.leather * 1.2),
-			BodySketch.Ring.new(at + Vector3.UP * 1.0, 0.016, 0.012, 0.012, look.leather), BodySketch.Ring.new(at + Vector3.UP * 1.04, 0.014, 0.008, 0.012, look.leather)], 8, BodySketch.Stuff.LEATHER, true)
+## A cow's horn on the right hip, on a green cord over the left shoulder.
+func _build_horn() -> void:
+	sketch.part = FigureRig.BAG
+	var path: Array[Vector3] = [Vector3(0.232, 0.965, 0.115), Vector3(0.236, 0.900, 0.085), Vector3(0.236, 0.858, 0.020), Vector3(0.232, 0.862, -0.055), Vector3(0.224, 0.905, -0.110)]
+	sketch.rope(path, [0.010, 0.017, 0.026, 0.034, 0.040], 14, BodySketch.Stuff.LEATHER, Color(0.420, 0.300, 0.160), 1.0, 3)
+	sketch.ball(path[4] + Vector3(0.0, 0.004, -0.005), Vector3(0.036, 0.034, 0.012), 12, BodySketch.Stuff.LEATHER, Color(0.050, 0.030, 0.018))
+	for i: int in [0, 3]:
+		sketch.ball(path[i], Vector3.ONE * (0.016 if i == 0 else 0.038), 12, BodySketch.Stuff.METAL, BRASS)
+	sketch.part = FigureRig.Part.TORSO
+	var clothes := FigureClothes.new(look, sketch)
+	var cord: Array[Vector3] = [Vector3(0.232, 0.965, 0.115), Vector3(0.205, 1.020, 0.095)]
+	for p: Vector2 in [Vector2(0.140, 1.10), Vector2(0.080, 1.205), Vector2(0.015, 1.31), Vector2(-0.060, 1.41)]:
+		cord.append(Vector3(p.x, p.y, clothes.on_trunk(p.x, p.y, false) + 0.006))
+	cord.append(Vector3(-0.108, 1.465, 0.012))
+	for p: Vector2 in [Vector2(-0.070, 1.405), Vector2(-0.010, 1.31), Vector2(0.056, 1.205), Vector2(0.120, 1.10)]:
+		cord.append(Vector3(p.x, p.y, clothes.on_trunk(p.x, p.y, true) - 0.006))
+	cord.append(Vector3(0.190, 1.000, -0.075))
+	cord.append(Vector3(0.230, 0.885, -0.055))
+	var thick: Array[float] = []
+	thick.resize(cord.size())
+	thick.fill(0.0100)
+	sketch.rope(cord, thick, 7, BodySketch.Stuff.CLOTH, look.trim_color, 1.0, 2)
 
 
 ## Stands upright in the right hand while the forearm points forward, so it

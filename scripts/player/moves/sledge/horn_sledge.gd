@@ -59,6 +59,11 @@ func full() -> int:
 	return _full
 
 
+## Zero has moved, see WorldStream.
+func shift(by: Vector3) -> void:
+	global_position += by
+
+
 ## The topmost piece comes off; it stays in the world where it is.
 func lose_piece() -> Node3D:
 	if pieces.is_empty():

@@ -34,6 +34,12 @@ var _string := Cord.new(Color(0.78, 0.73, 0.60))
 var _nocked: Node3D
 var _full_for: float = 0.0
 var _wound: bool = false
+var _raised: float = 0.0
+var _head_at := Vector3.INF
+var _far: float = 0.68
+## 1 = the string is held, then down to 0 after the loose; and how far it had been drawn.
+var _after: float = 0.0
+var _full: float = 0.0
 var _place := Follower.new(2.8, 0.75)
 var _way := Follower.new(3.2, 0.75)
 var _kick: float = 0.0
@@ -58,6 +64,10 @@ func hints() -> Array:
 	return [[&"use", "hold to span, then shoot" if crossbow else "hold to draw, let go to loose"], [&"aim", "aim"], [&"put_away", "put away"]]
 
 
+func sounds() -> Array[StringName]:
+	return [&"arms/bow_draw", &"arms/bow_shot", &"arms/crossbow_click", &"arms/crossbow_shot", &"arms/arrow_body", &"arms/arrow_wood", &"arms/arrow_earth", &"arms/arrow_stone"]
+
+
 func _begin() -> void:
 	_survival = player.get_node("Survival")
 	_choose_level()
@@ -69,11 +79,16 @@ func _begin() -> void:
 	add_child(_weapon)
 	add_child(_limbs)
 	add_child(_string)
+	sound(&"arms/grab", player.global_position + Vector3.UP, -11.0)
 	_nocked = Tools.arrow(crossbow)
 	_nocked.top_level = true
 	add_child(_nocked)
 	_place.set_to(Vector3(-0.15, 1.05, -0.35))
 	_way.set_to(Vector3(-0.6, 0.6, -0.5))
+	if crossbow:
+		close_around(_weapon, 0.26, -0.06)
+	else:
+		motion.grip_thick = [0.0155, 0.004]
 
 
 func _choose_level() -> void:
@@ -148,7 +163,7 @@ func _work(delta: float) -> void:
 func _use_bow(delta: float) -> void:
 	if held():
 		if drawn == 0.0:
-			sound(&"creak", player.global_position + Vector3.UP * 1.4, -16.0, 1.7)
+			sound(&"arms/bow_draw", player.global_position + Vector3.UP * 1.4, -12.0)
 		drawn = minf(drawn + delta / draw_seconds * lerpf(1.0, 0.6, _survival.strain()), 1.0)
 		_full_for = _full_for + delta if drawn >= 1.0 else 0.0
 		if _full_for > calm_seconds:
@@ -170,7 +185,7 @@ func _use_crossbow(delta: float) -> void:
 		var before: float = drawn
 		drawn = minf(drawn + delta / span_seconds, 1.0)
 		if floori(drawn * 9.0) != floori(before * 9.0):
-			sound(&"oar_creak", player.global_position + Vector3.UP, -14.0, 1.8)
+			sound(&"arms/crossbow_click", player.global_position + Vector3.UP, -10.0)
 	elif drawn >= 1.0:
 		_wound = true
 	else:
@@ -219,7 +234,7 @@ func _shoot(speed: float) -> void:
 	missile.launch(from, way * speed, crossbow, [player.get_rid()])
 	Rumble.string()
 	loosed.emit(missile)
-	sound(&"mallet" if crossbow else &"bow", from, -4.0, 1.3 if crossbow else 1.6)
+	sound(&"arms/crossbow_shot" if crossbow else &"arms/bow_shot", from, 1.0)
 
 
 ## Way B: the nearest one in front of the camera, people who fight first.
@@ -233,7 +248,7 @@ func _look_for_target(aiming: bool) -> void:
 			var to: Vector3 = (spot.foot - player.global_position) * Vector3(1, 0, 1)
 			if one != null and (one.blow != null and one.blow.is_down() or one.look.childlike > 0.3) or to.length() < 1.5 or view.dot(to.normalized()) < 0.6:
 				continue
-			if spot.key is Animal and ((spot.key as Animal).lies or spot.height < 0.45):
+			if spot.key is Animal and ((spot.key as Animal).is_dead() or spot.height < 0.45):
 				continue
 			var fights: bool = one != null and one.blow != null and one.blow.will.is_against()
 			var cost: float = to.length() * (1.0 + 4.0 * (1.0 - view.dot(to.normalized()))) - (20.0 if fights else 0.0)
@@ -304,7 +319,7 @@ func _on_arrived(what: Object, point: Vector3) -> void:
 	if living or Hit.answers(what) != null:
 		# Heard from afar, too: that one was a hit.
 		var ear: Vector3 = player.global_position + Vector3.UP * 1.6
-		SkillSounds.play(self, &"fight_thud", ear + (point - ear).limit_length(6.0), 2.0, 1.25)
+		SkillSounds.play(self, &"arms/arrow_body" if living else &"arms/arrow_wood", ear + (point - ear).limit_length(6.0), -1.0)
 		hud.hit_flash = 1.0
 		Rumble.hit(0.5)
 
@@ -314,24 +329,101 @@ func _show(delta: float, aiming: bool) -> void:
 	var pitch: float = asin(clampf(look_direction().y, -1.0, 1.0))
 	var shake: Vector2 = influence.tremble() + Vector2(sin(_time * 7.0), cos(_time * 8.3)) * 0.006 * maxf(_full_for - calm_seconds, 0.0)
 	var ahead := Vector3(shake.x, sin(pitch) + shake.y, -cos(pitch)).normalized()
+	motion.grips_lean = not aiming
 	if crossbow:
 		_show_crossbow(delta, aiming, ahead)
 	else:
 		_show_bow(delta, aiming, ahead)
 
 
+## Carried in the left hand: beside the thigh, lying level, the upper end a little higher.
+const BOW_LOW := Vector3(-0.285, 0.875, -0.06)
+const BOW_LIES := Vector3(-0.06, 0.24, -0.97)
+## The arrow lies beside the head, on the side of the string hand: from the joint of the head to the right, down to
+## the corner of the jaw, and a little ahead, metres for a head of the usual size (bow_test_head measures it).
+const JAW := Vector3(0.145, -0.040, -0.030)
+## So far ahead of there is the bow hand before drawing; drawn, it is as far as the stretched arm reaches.
+const BOW_AHEAD: float = 0.56
+const ARM_STRAIGHT: float = 0.993
+const MOST_AHEAD: float = 0.78
+const BRACED: float = 0.17
+## On its way up the bow goes round in front, so that the string does not touch the hat.
+const RAISED_OUT := Vector3(-0.10, 0.0, -0.35)
+## The bow leans over to the right, or the string would cut the brim of the hat.
+const TILT := Vector3(0.34, 1.0, 0.0)
+## The elbow of the arm at the bow is turned outwards, not down.
+const BOW_ELBOW := Vector3(-1.4, 0.7, 0.0)
+## The elbow of the string arm: outwards, straight back, at the height of the shoulder.
+const STRING_ELBOW := Vector3(3.0, 0.6, 1.4)
+## The body stands nearly side on, radians; the hips take their share of it.
+const SIDE_ON: float = -1.32
+## Crossbow: the stock lies along the cheek, measured as JAW; the elbow of the hand at the trigger.
+const CHEEK := Vector3(0.150, -0.075, -0.030)
+const TRIGGER_ELBOW := Vector3(1.6, -0.6, 0.2)
+## At the winch the stock stands upright: the hand is so high, and at least so far below the joint of the head, metres.
+const WOUND_AT: float = 0.80
+const BELOW_CHIN: float = 0.52
+## A place at the head follows it so quickly, per second.
+const WITH_HEAD: float = 14.0
+## After the loose the hand glides back a little and the body stays, seconds.
+const HIPS: float = 0.45
+const FOLLOWS: float = 0.42
+const GLIDES: float = 0.09
+
+
+## For tests: what of the weapon could touch the head in the last picture, seen from the figure: name, from, to, radius.
+var _lines: Array = []
+
+
+func lines() -> Array:
+	return _lines
+
+
+func _note_line(what: String, from: Vector3, to: Vector3, thick: float) -> void:
+	var into: Transform3D = Smooth.seen(figure).affine_inverse()
+	_lines.append([what, into * from, into * to, thick])
+
+
+## The head itself says where, also while it sways, ducks or bends; softly, without its small trembling.
+func _beside_head(off: Vector3, delta: float) -> Vector3:
+	var now: Vector3 = motion.beside_head(Vector3.ZERO)
+	_head_at = now if _head_at == Vector3.INF else _head_at.lerp(now, 1.0 - exp(-WITH_HEAD * delta))
+	return _head_at + motion.beside_head(off) - now
+
+
 func _show_bow(delta: float, aiming: bool, ahead: Vector3) -> void:
-	var shoulder: Vector3 = Vector3(-0.02, 1.46, -0.04) + _sunk
-	var hand_goal: Vector3 = shoulder + ahead * 0.60 + Vector3(-0.05, 0, 0) if aiming else Vector3(-0.24, 0.98, -0.26) + _sunk * 0.8
-	var upright: Vector3 = Vector3(0.14, 1.0, 0.0) if aiming else Vector3(-0.15, 0.55, -0.75)
+	_after = 1.0 if held() and drawn > 0.35 else move_toward(_after, 0.0, delta / FOLLOWS)
+	if held():
+		_full = drawn
+	var soft: float = smoothstep(0.0, 1.0, drawn)
+	# How far the body is in the shot: with the string, and still a moment after it.
+	var body: float = maxf(soft, smoothstep(0.0, 1.0, _full) * smoothstep(0.0, 0.8, _after))
+	var line: Vector3 = _beside_head(JAW, delta)
+	if aiming:
+		var far: float = clampf(motion.farthest(0, line, ahead, ARM_STRAIGHT), BOW_AHEAD, MOST_AHEAD)
+		_far = lerpf(_far, far, 1.0 - exp(-WITH_HEAD * delta))
+	# So far the hand draws the string: to the jaw.
+	var draw: float = _far - BRACED
+	var hand_goal: Vector3 = line + ahead * lerpf(BOW_AHEAD, _far, body) if aiming else carried_beside(BOW_LOW, 0) + _sunk * 0.8
+	if aiming:
+		hand_goal += RAISED_OUT * (1.0 - smoothstep(0.0, 1.0, _raised))
+	var upright: Vector3 = TILT if aiming else BOW_LIES
 	var hand: Vector3 = _place.follow(hand_goal, delta)
 	var stave: Vector3 = _way.follow(upright, delta).normalized()
-	var bow: Transform3D = Skill.pointing(hand, stave, ahead)
-	var pull: float = 0.17 + 0.52 * drawn
+	# Beside the leg the string looks up, at the shoulder towards the archer.
+	_raised = move_toward(_raised, 1.0 if aiming else 0.0, delta * 5.0)
+	var looks: Vector3 = Vector3.DOWN.slerp(ahead, smoothstep(0.0, 1.0, _raised)) if absf(ahead.y) < 0.95 else ahead
+	var bow: Transform3D = Skill.pointing(hand, stave, looks)
+	var pull: float = BRACED + draw * drawn
 	var nock: Vector3 = hand - ahead * pull if aiming else bow * Vector3(0, 0, 0.16)
-	motion.grips = [bow, Skill.pointing(nock + Vector3(0.0, 0.0, 0.03), Vector3(0.35, 1.0, 0.0), ahead) if aiming else Transform3D.IDENTITY]
-	motion.grip_weight = Vector2(1.0, 1.0 if held() else 0.0)
-	motion.twist = -0.75 * drawn if aiming else 0.0
+	# Loosed, the hand goes on backwards along the arrow and stays a moment beside the neck.
+	var string_hand: Vector3 = nock if held() else hand - ahead * (BRACED + draw * _full + GLIDES * _gone()) + Vector3.RIGHT * GLIDES * 0.3 * _gone()
+	motion.grips = [bow, Skill.pointing(string_hand + ahead * -0.02, TILT, ahead) if aiming else Transform3D.IDENTITY]
+	motion.grip_weight = Vector2(1.0, 1.0 if held() or aiming and _after > 0.35 else 0.0)
+	motion.grip_stretch.x = lerpf(FigureGrips.LONGEST, 0.998, body if aiming else 0.0)
+	motion.grip_elbows = [BOW_ELBOW * body if aiming else Vector3.ZERO, STRING_ELBOW * smoothstep(0.0, 1.0, _raised) if aiming else Vector3.ZERO]
+	motion.twist = SIDE_ON * body if aiming else motion.twist * exp(-9.0 * delta)
+	motion.twist_hips = HIPS * body
 	var world: Transform3D = out(bow)
 	var to_nock: Vector3 = out(Transform3D(Basis.IDENTITY, nock)).origin
 	var back: Vector3 = (world.basis.z).normalized()
@@ -344,23 +436,38 @@ func _show_bow(delta: float, aiming: bool, ahead: Vector3) -> void:
 		points.append(world * Vector3(0, HALF * t * (1.0 - 0.10 * drawn * absf(t)), 0) + back * bend)
 		radii.append(lerpf(0.0155, 0.0065, absf(t)))
 	_limbs.draw(points, radii)
-	_string.draw(PackedVector3Array([points[0], to_nock if held() else (points[0] + points[14]) * 0.5, points[14]]), PackedFloat32Array([0.0018]))
+	var middle: Vector3 = to_nock if held() else (points[0] + points[14]) * 0.5
+	_string.draw(PackedVector3Array([points[0], middle, points[14]]), PackedFloat32Array([0.0018]))
+	_lines = []
+	_note_line("string", points[0], middle, 0.002)
+	_note_line("string", middle, points[14], 0.002)
+	if held() or drawn > 0.0:
+		_note_line("arrow", to_nock, world.origin, 0.004)
 	_nocked.visible = held() or drawn > 0.0
 	_nocked.global_transform = Skill.pointing(to_nock, world.origin + world.basis.y * 0.02 - to_nock, Vector3.DOWN)
 
 
+## How far the string hand has glided on after the loose, 0-1.
+func _gone() -> float:
+	return sin(minf((1.0 - _after) * 2.5, 1.0) * PI * 0.5)
+
+
 func _show_crossbow(delta: float, aiming: bool, ahead: Vector3) -> void:
-	var goal: Vector3 = Vector3(0.24, 1.43, -0.36) + ahead * 0.05 if aiming else Vector3(0.14, 1.06, -0.30)
+	_raised = move_toward(_raised, 1.0 if aiming else 0.0, delta * 4.0)
+	var goal: Vector3 = _beside_head(CHEEK, delta) - _sunk + ahead * 0.22 if aiming else Vector3(0.14, 1.06, -0.30)
 	var way: Vector3 = ahead if aiming else Vector3(-0.45, 0.35, -0.80)
 	goal += _sunk
 	if held() and not _wound:
 		# Foot in the stirrup, both hands at the winch.
-		goal = Vector3(0.03, 0.80 + 0.03 * sin(_time * 14.0), -0.34)
+		goal = Vector3(0.03, minf(WOUND_AT, motion.beside_head(Vector3.ZERO).y - BELOW_CHIN) + 0.03 * sin(_time * 14.0), -0.38)
 		way = Vector3(0, -1.0, -0.18)
 	var hand: Vector3 = _place.follow(goal + Vector3(0, 0.03, 0.06) * _kick, delta)
 	var stock: Vector3 = _way.follow(way, delta).normalized()
 	var place: Transform3D = Skill.pointing(hand, stock, Vector3.UP if absf(stock.y) < 0.8 else Vector3.FORWARD)
-	hold(place, 0.26, -0.06)
+	# At the shoulder the hand in front comes nearer: the body stays upright.
+	hold(place, lerpf(0.26, 0.19, _raised), -0.06)
+	motion.twist = -0.42 * smoothstep(0.0, 1.0, _raised)
+	motion.grip_elbows = [Vector3.ZERO, TRIGGER_ELBOW * _raised]
 	motion.crouch = maxf(motion.crouch, 0.45 if held() and not _wound else 0.0)
 	var world: Transform3D = out(place)
 	_weapon.global_transform = world
@@ -373,6 +480,8 @@ func _show_crossbow(delta: float, aiming: bool, ahead: Vector3) -> void:
 	_limbs.draw(points, radii)
 	var nut: Vector3 = world * Vector3(0, lerpf(0.37, 0.16, drawn), 0.0) - world.basis.z * 0.03
 	_string.draw(PackedVector3Array([points[0], nut, points[12]]), PackedFloat32Array([0.0025]))
+	_lines = []
+	_note_line("stock", world * Vector3(0, -0.28, 0), world * Vector3(0, 0.40, 0), 0.026)
 	_nocked.visible = _wound
 	_nocked.global_transform = Skill.pointing(nut, stock_way(world), Vector3.DOWN)
 

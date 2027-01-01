@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/creative_test.gd" id="1"]
+
+[node name="CreativeTest" type="Node"]
+script = ExtResource("1")
+place = "res://scenes/lucerne_1478.tscn"
+spots = Array[Vector2]([Vector2(-377, 506)])
+has_lake = true

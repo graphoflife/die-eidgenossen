@@ -4,7 +4,7 @@ extends Node
 ## next one. A thread of its own watches whether the game stands still.
 ## start_test.py starts it with few and with many cores; alone (F6) it runs `cases`.
 
-## "button seconds": lab, first_lab (one says who one is before), valley, lucerne, map (opened, closed
+## "button seconds": lab, first_lab (one says who one is before), valley, lucerne, entlebuch, map (opened, closed
 ## and opened again, then the lab), keys (the lab, and all keys are pressed on the way), quit (leaves
 ## the game after so many seconds), quit_way (the same, counted from the button of the lab), quit_there
 ## (so many seconds after arriving in the lab).
@@ -18,6 +18,7 @@ const KEYS: Array[StringName] = [&"fly", &"debug_panel", &"pause", &"map", &"deb
 
 var _beat: int = 0
 var _longest: int = 0
+var _set_off: int = 0
 var _doing: String = "start"
 var _watcher := Thread.new()
 var _leaves: bool = false
@@ -30,6 +31,11 @@ func _ready() -> void:
 		cases = OS.get_environment("START_TEST").split(",")
 	_beat = Time.get_ticks_msec()
 	_watcher.start(_watch)
+	# Many programs at once make everything slower: stuck is something else than slow.
+	var load_now: FileAccess = FileAccess.open("/proc/loadavg", FileAccess.READ)
+	if load_now != null and float(load_now.get_line().get_slice(" ", 0)) > 12.0:
+		stuck_after *= 2.5
+	print("A journey may take %d s" % stuck_after)
 	reparent.call_deferred(get_tree().root)
 	await get_tree().process_frame
 	get_tree().current_scene = null
@@ -51,6 +57,7 @@ func _run(button: String, seconds: float) -> void:
 	print("CASE begin %s" % _doing)
 	_longest = 0
 	await _wait(seconds)
+	_set_off = Time.get_ticks_msec()
 	match button:
 		"quit":
 			get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
@@ -74,6 +81,9 @@ func _run(button: String, seconds: float) -> void:
 		"valley":
 			await _by_map("menu.missions", func(place: Dictionary) -> int:
 				return 0 if place.has("card") and "closed_road" in str(place.card.id) else -1)
+		"entlebuch":
+			await _by_map("menu.map", func(place: Dictionary) -> int:
+				return (place.versions as Array).find_custom(func(one: Dictionary) -> bool: return str(one.get("region", "")) == "entlebuch_1478"))
 		"lucerne":
 			await _by_map("menu.map", func(place: Dictionary) -> int:
 				return (place.versions as Array).find_custom(func(one: Dictionary) -> bool: return str(one.get("region", "")) == "lucerne_1478"))
@@ -94,7 +104,7 @@ func _run(button: String, seconds: float) -> void:
 		if DebugPanel.is_open:
 			await _key(&"debug_panel")
 		await Pause.close()
-	print("     arrived in %s by %s" % [TerrainShape.place, Journey.last_way])
+	print("     arrived in %s by %s after %d s, longest standstill %d ms" % [TerrainShape.place, Journey.last_way, (Time.get_ticks_msec() - _set_off) / 1000, _longest])
 	Journey.to_title()
 
 

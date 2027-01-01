@@ -57,8 +57,24 @@ var _last_air := Vector3.ZERO
 var _roll: float = 0.0
 
 
+func _init() -> void:
+	runs_smooth = true
+
+
 func in_water() -> bool:
 	return true
+
+
+func goes_far() -> bool:
+	return true
+
+
+func land_changed(by: Vector3) -> void:
+	super(by)
+	_last_air += by
+	_grip_at += by
+	if _bed_y > -INF:
+		_bed_y += by.y
 
 
 func _begin() -> void:
@@ -77,7 +93,6 @@ func _begin() -> void:
 	add_child(_hud)
 	_make_bubbles()
 	WaterRipples.touch(player.global_position, 0.5, -0.06)
-	SkillSounds.play(self, &"land_water", player.global_position, -3.0, 0.9)
 	Lesson.start(self, "dive")
 
 
@@ -87,14 +102,15 @@ func _end() -> void:
 	((player.get_node("Shape") as CollisionShape3D).shape as CapsuleShape3D).height = 1.78
 	figure.rotation = Vector3(0, figure.rotation.y, 0)
 	rig.set("lower", 0.0)
-	SkillSounds.play(self, &"breath_in", player.global_position, 2.0, 0.92)
 
 
 func _advance(delta: float) -> void:
 	# Whoever lands under the bed, by a jump of the story or a gap, is put back on it.
 	var bed: float = shape.height_at(player.global_position.x, player.global_position.z)
 	if player.global_position.y < bed - 0.6:
-		player.global_position.y = bed + 0.1
+		# Beyond the end of a place a lake is shallow until the next one stands: up gently.
+		var is_simple: bool = Journey.stream.state != WorldStream.State.HOME
+		player.global_position.y = minf(player.global_position.y + 5.0 * delta, bed + 0.1) if is_simple else bed + 0.1
 		player.velocity = Vector3.ZERO
 	var at: Vector3 = player.global_position + Vector3.UP * MIDDLE
 	var depth: float = _surface() - at.y
@@ -110,8 +126,8 @@ func _advance(delta: float) -> void:
 		player.velocity.y = 0.0
 	_turn(delta, wish)
 	_show(delta, strong)
-	rig.set("lower", lerpf(float(rig.get("lower")), 1.02, 1.0 - exp(-3.0 * delta)))
-	rig.set("extra_distance", lerpf(float(rig.get("extra_distance")), 0.5, 1.0 - exp(-2.0 * delta)))
+	ease_camera(delta, &"lower", 1.02, 3.0)
+	ease_camera(delta, &"extra_distance", 0.5, 2.0)
 	rig.set("ceiling", _surface() - 0.12 if depth > 0.75 else INF)
 	survival.effort = 0.9 if strong else (0.45 if wish.length() > 0.2 else 0.25)
 	if act_seconds() > 0.8 and depth < 0.36 or _bed_y > _surface() - 0.75:
@@ -208,7 +224,7 @@ func _wash_ashore() -> void:
 			if shape.water_depth_at(spot.x, spot.y) < 0.02 and shape.normal_at(spot.x, spot.y).y > 0.8 and shape.building_distance(spot.x, spot.y) > 1.0:
 				player.global_position = shape.on_ground(spot, 0.1)
 				player.velocity = Vector3.ZERO
-				survival.stamina = 0.05
+				survival.spend(0.95)
 				survival.warmth = minf(survival.warmth, 0.4)
 				player.on_foot()
 				rig.call("snap")

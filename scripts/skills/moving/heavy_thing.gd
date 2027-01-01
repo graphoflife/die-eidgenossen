@@ -484,7 +484,7 @@ func _touches(other: Node) -> void:
 	if other is HeavyThing and (other as HeavyThing)._firm:
 		(other as HeavyThing).loosen()
 		(other as HeavyThing).apply_impulse(_before * minf(mass, (other as HeavyThing).mass) * 0.5)
-	SkillSounds.play(self, &"land_stone" if kind == Kind.STONE else &"land_wood", global_position, linear_to_db(clampf(pace / 5.0, 0.2, 1.6)), 0.62 if mass > 200.0 else 0.8)
+	SkillSounds.play(self, &"tools/stone_lands" if kind == Kind.STONE else &"tools/log_lands", global_position, linear_to_db(clampf(pace / 5.0, 0.2, 1.6)), 0.8 if mass > 200.0 else 1.0)
 	var breaks: bool = pace * mass > BREAKS
 	if pace < KNOCKS and not breaks or other is HeavyThing or other is Player:
 		return

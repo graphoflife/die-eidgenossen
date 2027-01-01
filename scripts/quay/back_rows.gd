@@ -29,6 +29,9 @@ static func lay_out(shape: QuayShape) -> Array[Dictionary]:
 			var shore: float = shape.shores.lake_distance(at.x, at.y) if maxf(absf(at.x), absf(at.y)) < ShoreMap.REACH - 40.0 else _far_shore(shape, at)
 			if shore < FROM_LAKE.x or shore > FROM_LAKE.y or dice.x < EMPTY + 0.5 * smoothstep(250.0, FROM_LAKE.y, shore):
 				continue
+			# Beyond the square the painted lake counts, not the drawn shore.
+			if maxf(absf(at.x), absf(at.y)) > TerrainShape.HALF and shape.is_open_water(at.x, at.y, 12.0):
+				continue
 			# North of the Musegg wall and high on the hills the town thins out.
 			if _slope(shape, at) > STEEPEST or keep_free.any(func(spot: Vector3) -> bool: return Vector2(spot.x, spot.y).distance_to(at) < spot.z):
 				continue

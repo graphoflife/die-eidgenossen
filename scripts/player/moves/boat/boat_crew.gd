@@ -30,6 +30,8 @@ func _ready() -> void:
 			var man := Figure.new()
 			man.look = _look(_figures.size())
 			man.motion_seed = 40 + _figures.size()
+			# It moves its limbs in _process() and is only carried along.
+			Smooth.off(man)
 			add_child(man)
 			man.position = Vector3(side * ASIDE, FLOOR, BENCHES[b])
 			man.rotation.y = PI
@@ -52,7 +54,6 @@ func _look(i: int) -> FigureLook:
 	it.headwear = [FigureLook.Headwear.FELT_HAT, FigureLook.Headwear.HOOD, FigureLook.Headwear.NONE, FigureLook.Headwear.FELT_HAT][i]
 	it.garment = FigureLook.Garment.TUNIC
 	it.hat_color = [Color(0.10, 0.07, 0.04), Color(0.16, 0.05, 0.03), Color.BLACK, Color(0.07, 0.08, 0.06)][i]
-	it.slashed_sleeves = false
 	it.tall_boots = false
 	it.stoutness = [1.0, 1.08, 0.95, 1.03][i]
 	return it
@@ -104,8 +105,9 @@ func _process(delta: float) -> void:
 		var man: Figure = _figures[i]
 		var side: float = -1.0 if i % 2 == 0 else 1.0
 		var points: Array[Vector3] = []
+		var from_oar: Transform3D = Smooth.seen(man).affine_inverse() * Smooth.seen(_oars[i])
 		for along: float in [INSIDE, INSIDE - 0.40]:
-			points.append(man.to_local(_oars[i].to_global(Vector3(-side * along, 0, 0))))
+			points.append(from_oar * Vector3(-side * along, 0, 0))
 		# They look aft, so left and right are changed.
 		if points[0].x > points[1].x:
 			points.reverse()

@@ -57,11 +57,11 @@ const KINDS: Array[Dictionary] = [
 	{species = &"gentian_spring", head = FlowerMeshes.STAR, petal = Color(0.030, 0.085, 0.60), size = 0.024, stalk = 0.055, cup = 0.10, stalks = 6, leaf = FlowerMeshes.BROAD_LEAF, leaves = 7, leaf_size = 0.025, group = 9, insects = true},
 	{species = &"gentian_clusius", shape = &"trumpet_clusius", group = 6, insects = true},
 	{species = &"alpine_aster", head = FlowerMeshes.DAISY, petal = Color(0.250, 0.160, 0.460), size = 0.042, stalk = 0.105, cup = 0.02, stalks = 4, leaf = FlowerMeshes.BROAD_LEAF, leaves = 8, leaf_size = 0.05, group = 7, insects = true},
-	{species = &"mountain_avens", shape = &"avens", group = 6, insects = true},
+	{species = &"mountain_avens", shape = &"avens", group = 6, insects = true, hugs = true},
 	{species = &"mountain_avens", head = FlowerMeshes.CLOCK, petal = Color(0.40, 0.39, 0.35), size = 0.034, stalk = 0.085, cup = 0.5, stalks = 4, leaf = FlowerMeshes.BROAD_LEAF, leaves = 14, leaf_size = 0.030, group = 5, fruit = true},
 	{species = &"pasque_flower", head = FlowerMeshes.SIX_PETALS, petal = Color(0.53, 0.53, 0.50), size = 0.056, stalk = 0.20, cup = 0.40, stalks = 3, leaf = FlowerMeshes.FERN, leaves = 6, leaf_size = 0.13, leaf_rise = 0.9, group = 6, insects = true},
 	{species = &"pasque_flower", head = FlowerMeshes.CLOCK, petal = Color(0.36, 0.33, 0.26), size = 0.060, stalk = 0.27, cup = -0.45, stalks = 3, leaf = FlowerMeshes.FERN, leaves = 6, leaf_size = 0.15, leaf_rise = 0.8, group = 6, fruit = true},
-	{species = &"moss_campion", shape = &"cushion", group = 4, insects = true},
+	{species = &"moss_campion", shape = &"cushion", group = 4, insects = true, hugs = true},
 	{species = &"auricula", head = FlowerMeshes.FIVE_PETALS, petal = Color(0.53, 0.42, 0.012), size = 0.022, stalk = 0.105, cup = 0.40, heads = 6, stalks = 1, leaf = FlowerMeshes.BROAD_LEAF, leaves = 7, leaf_size = 0.075, leaf_rise = 0.6, group = 6, insects = true},
 	{species = &"alpine_poppy", head = FlowerMeshes.FIVE_PETALS, petal = Color(0.54, 0.54, 0.50), size = 0.040, stalk = 0.115, cup = 0.55, stalks = 4, leaf = FlowerMeshes.FERN, leaves = 9, leaf_size = 0.05, group = 3, insects = true},
 	{species = &"alpine_toadflax", head = FlowerMeshes.CLOVER_HEAD, petal = Color(0.210, 0.105, 0.430), size = 0.032, stalk = 0.065, cup = 0.0, side_view = true, stalks = 6, leaf = FlowerMeshes.BROAD_LEAF, leaves = 12, leaf_size = 0.030, group = 4, insects = true},
@@ -69,9 +69,12 @@ const KINDS: Array[Dictionary] = [
 ]
 const ALL_YEAR := Vector4(1.0, 1.0, 0.8, 0.0)
 ## A drift of the same flower begins where the soft noise is above this.
+const IN_RUBBLE: float = 0.35   ## of the tries that would find a place in a meadow
 const DRIFT_FROM: float = 0.47
 ## Lilies float this far above the water.
 const AFLOAT: float = 0.015
+## Half the width of a mat of flowers, metres.
+const MAT: float = 0.15
 
 var _species: Array[PlantBook.Species] = []
 
@@ -90,7 +93,7 @@ func build_ahead() -> void:
 
 
 func _make_meshes() -> Array[ArrayMesh]:
-	_material.set_shader_parameter(&"dissolve_distance", 0.0)
+	_material.set_shader_parameter(&"draws_back", 0.0)
 	_material.set_shader_parameter(&"tree_height", 3.0)
 	_material.set_shader_parameter(&"grow_with_distance", 1.1)
 	_heads_of.resize(_row * _row)
@@ -184,9 +187,15 @@ func _remember(cell: int) -> void:
 
 ## Each kind grows in its own drifts.
 func _try(at: Vector2, able: PackedInt32Array, spot: PlantSpot, rng: RandomNumberGenerator, found: Array) -> void:
-	if able.is_empty() or _shape.trodden_distance(at.x, at.y) < 2.4 or RockField.shared().stands_at(at.x, at.y) or _shape.bare_at(at.x, at.y) > 0.4:
+	if able.is_empty() or _shape.trodden_distance(at.x, at.y) < 2.4 or RockField.of(_shape).stands_at(at.x, at.y):
+		return
+	var bare: bool = _shape.bare_at(at.x, at.y) > 0.4
+	# In rubble and in the cracks of rock only a few hold on.
+	if bare and (rng.randf() > IN_RUBBLE or _shape.mapped_kind(at.x, at.y) < 0):
 		return
 	spot.look(at)
+	if bare and not spot.places & (PlantBook.SCREE | PlantBook.LEDGE):
+		return
 	if spot.forest > 0.35 or spot.places == 0 or spot.snow > 0.0 or (spot.water_depth <= 0.0 and _shape.is_wet(at.x, at.y, 0.2)):
 		return
 	var first: int = rng.randi() % able.size()
@@ -198,6 +207,12 @@ func _try(at: Vector2, able: PackedInt32Array, spot: PlantSpot, rng: RandomNumbe
 		if _noise_at(at.x * 2.3 + k * 53.0, at.y * 2.3 + k * 91.0) > DRIFT_FROM + rng.randf() * 0.12:
 			_plant_group(k, spot, rng, found)
 			return
+
+
+## Which way the ground looks. Mats (hugs) lie along it, all others stand upright.
+func _ground_faces(p: Vector2) -> Vector3:
+	return Vector3(_shape.height_at(p.x - MAT, p.y) - _shape.height_at(p.x + MAT, p.y), MAT * 2.0,
+			_shape.height_at(p.x, p.y - MAT) - _shape.height_at(p.x, p.y + MAT)).normalized()
 
 
 ## A small group instead of a single flower.
@@ -214,5 +229,7 @@ func _plant_group(k: int, spot: PlantSpot, rng: RandomNumberGenerator, found: Ar
 		elif _shape.is_wet(p.x, p.y, 0.05) or _shape.water_depth_at(p.x, p.y) > 0.1:
 			continue
 		var turn := Basis(Vector3.UP, rng.randf() * TAU) if afloat else Basis.from_euler(Vector3(rng.randfn(0.0, 0.14), rng.randf() * TAU, rng.randfn(0.0, 0.14)))
+		if KINDS[k].has("hugs"):
+			turn = Basis(Quaternion(Vector3.UP, _ground_faces(p))) * Basis(Vector3.UP, rng.randf() * TAU)
 		_add(found, k, Transform3D(turn.scaled(Vector3.ONE * rng.randf_range(0.80, 1.35)), Vector3(p.x, y, p.y)),
 				Color(rng.randf_range(0.85, 1.12), rng.randf_range(0.92, 1.08), rng.randf(), 0.0))

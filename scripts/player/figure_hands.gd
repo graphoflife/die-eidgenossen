@@ -6,6 +6,8 @@ extends RefCounted
 
 const SECONDS: Dictionary = {&"look_around": 4.5, &"look_up": 4.2, &"belt": 6.5, &"strap": 3.4, &"hat": 2.6, &"neck": 2.8, &"beard": 3.6,
 	&"rub_hands": 4.0, &"stretch": 3.8, &"look_down": 3.0}
+## An interrupted gesture is given up within this time, seconds.
+const LETS_GO: float = 0.40
 
 ## 0-1: one hand is on the hat.
 var holds_hat: float = 0.0
@@ -18,6 +20,8 @@ var _gesture: StringName = &""
 var _last: StringName = &""
 var _age: float = 0.0
 var _long: float = 1.0
+## 0-1: how far an interrupted gesture has been given up.
+var _broken_off: float = 0.0
 var _pause: float = 3.0
 var _out_of_breath: float = 0.0
 var _hugging: float = 0.0
@@ -48,8 +52,24 @@ func curl(i: int, closed: float) -> void:
 	var side: float = -1.0 if i == 0 else 1.0
 	# Palms look at the body: fingers close towards it.
 	_motion.turn(arm + 3, Quaternion(Vector3.BACK, -side * closed * 0.85))
-	_motion.turn(arm + 4, Quaternion(Vector3.BACK, -side * closed * 1.05))
-	_motion.turn(arm + 5, Quaternion(Vector3.BACK, -side * closed * 0.35) * Quaternion(Vector3.RIGHT, -closed * 0.20))
+	_motion.turn(arm + 4, Quaternion(Vector3.BACK, -side * closed * 0.78))
+	_motion.turn(FigureRig.ENDS_L + i, Quaternion(Vector3.BACK, -side * closed * 0.50))
+	_motion.turn(arm + 5, Quaternion(Vector3.BACK, -side * closed * 0.50) * Quaternion(Vector3.RIGHT, minf(closed, 1.2) * -0.42))
+	_motion.turn(FigureRig.THUMB_END_L + i, Quaternion(Vector3.BACK, side * closed * 0.15))
+
+
+## Closes around a shaft, share 0-1 from how the hand is now.
+func grip(i: int, fist: FigureFist, share: float) -> void:
+	var arm: int = _arm(i)
+	var side: float = -1.0 if i == 0 else 1.0
+	var bones: Array[int] = [arm + 3, arm + 4, FigureRig.ENDS_L + i, arm + 5, FigureRig.THUMB_END_L + i]
+	var turns: Array[float] = [fist.bends[0], fist.bends[1], fist.bends[2], fist.thumb[0], fist.thumb[1]]
+	for k: int in 5:
+		var there := Quaternion(Vector3.BACK, -side * turns[k])
+		if k == 3:
+			# Beside the first finger, not on it.
+			there = Quaternion(Vector3.RIGHT, 0.16) * there
+		_motion.turn(bones[k], _bones.get_bone_pose_rotation(bones[k]).slerp(there, share))
 
 
 func advance(delta: float) -> void:
@@ -58,6 +78,7 @@ func advance(delta: float) -> void:
 	if m.sitting:
 		_sit()
 		return
+	m.stance.rest_hands(m, self, 0.0 if m.talking > 0.0 or m.holds_tool() or m.act != &"" or m.air > 0.0 or m.water > 0.3 or m.brush != Vector2.ZERO or m.crouch > 0.1 or m.burden != 0.0 else 1.0 - m.moving, delta)
 	var one_hand_free: bool = m.carries < FigureLook.Carries.STICK or m.carries == FigureLook.Carries.BACK_BASKET or m.carries == FigureLook.Carries.HAND_BASKET
 	var storm: float = smoothstep(9.0, 13.0, m.wind.length()) if m.has_hat else 0.0
 	holds_hat = move_toward(holds_hat, storm * (1.0 - 0.8 * m.feet.run) * (1.0 - m.air), delta * 2.2)
@@ -69,12 +90,17 @@ func advance(delta: float) -> void:
 		curl(0, 1.5)
 	if one_hand_free and holds_hat < 0.5:
 		var hips: Vector3 = m.pelvis.origin
-		_guide(1, Vector3(hips.x + 0.180, hips.y + 0.095, -0.075), Vector3(1.0, -0.1, 0.75), _doing(&"belt"), Quaternion(Vector3.UP, 0.7) * Quaternion(Vector3.RIGHT, 0.55), 0.9)
-		_guide(1, m.on_head(Vector3(0.060, 1.600, 0.085)), Vector3(1.0, 0.35, -0.2), _doing(&"neck"), Quaternion(Vector3.UP, -1.0), 0.6)
-		_guide(1, m.on_head(Vector3(0.022, 1.545, -0.125)), Vector3(1.0, -0.9, 0.2), _doing(&"beard"), Quaternion(Vector3.UP, 0.9) * Quaternion(Vector3.RIGHT, 0.3), 0.7)
-		_guide(1, m.chest * Vector3(-0.055, 0.175 + 0.02 * sin(_age * 4.0), -0.165), Vector3(1.0, -0.6, 0.2), _doing(&"strap"), Quaternion(Vector3.UP, 1.1), 1.3)
+		if _gesture == &"belt":
+			_guide(1, Vector3(hips.x + 0.180, hips.y + 0.095, -0.075), Vector3(1.0, -0.1, 0.75), _doing(&"belt"), Quaternion(Vector3.UP, 0.7) * Quaternion(Vector3.RIGHT, 0.55), 0.9)
+		if _gesture == &"neck":
+			_guide(1, m.on_head(Vector3(0.060, 1.600, 0.085)), Vector3(1.0, 0.35, -0.2), _doing(&"neck"), Quaternion(Vector3.UP, -1.0), 0.6)
+		if _gesture == &"beard":
+			_guide(1, m.on_head(Vector3(0.022, 1.545, -0.125)), Vector3(1.0, -0.9, 0.2), _doing(&"beard"), Quaternion(Vector3.UP, 0.9) * Quaternion(Vector3.RIGHT, 0.3), 0.7)
+		if _gesture == &"strap":
+			_guide(1, m.chest * Vector3(-0.055, 0.175 + 0.02 * sin(_age * 4.0), -0.165), Vector3(1.0, -0.6, 0.2), _doing(&"strap"), Quaternion(Vector3.UP, 1.1), 1.3)
 		_brush_grass()
-		_guide(1, m.on_head(Vector3(0.050, 1.490, -0.165)), Vector3(1.0, -0.7, 0.2), smoothstep(0.0, 1.0, m.whistles), Quaternion(Vector3.UP, 0.9) * Quaternion(Vector3.RIGHT, 0.3), 0.8)
+		if m.whistles > 0.0:
+			_guide(1, m.on_head(Vector3(0.050, 1.490, -0.165)), Vector3(1.0, -0.7, 0.2), smoothstep(0.0, 1.0, m.whistles), Quaternion(Vector3.UP, 0.9) * Quaternion(Vector3.RIGHT, 0.3), 0.8)
 	_warm_up(delta)
 	if m.talking > 0.0:
 		_talk()
@@ -151,9 +177,9 @@ func _choose_gesture(delta: float) -> void:
 	_age += delta
 	var busy: bool = m.moving > 0.25 or m.sitting or m.airborne or m.holds_tool() or m.act != &""
 	if _gesture != &"":
-		if busy:  # interrupted: fade out quickly
-			_long = minf(_long, _age + 0.35)
-		if _age > _long:
+		if busy:  # interrupted: fade out quickly, but from where the hand is now
+			_broken_off += delta / LETS_GO
+		if _age > _long or _broken_off >= 1.0:
 			_last = _gesture
 			_gesture = &""
 			_pause = _rng.randf_range(4.0, 13.0)
@@ -172,12 +198,13 @@ func _choose_gesture(delta: float) -> void:
 		if _gesture == _last:
 			_gesture = &"look_around" if _last != &"look_around" else &"look_down"
 		_age = 0.0
+		_broken_off = 0.0
 		_long = float(SECONDS[_gesture]) * _rng.randf_range(0.85, 1.2)
 
 
 ## How far a gesture has set in, 0-1.
 func _doing(name: StringName) -> float:
-	return smoothstep(0.0, 0.6, _age) * smoothstep(0.0, 0.7, _long - _age) if _gesture == name else 0.0
+	return smoothstep(0.0, 0.6, _age) * smoothstep(0.0, 0.7, _long - _age) * smoothstep(1.0, 0.0, _broken_off) if _gesture == name else 0.0
 
 
 ## The eyes go where the hands are busy.
@@ -198,11 +225,23 @@ func guide(i: int, target: Vector3, elbow: Vector3, share: float, closed: float)
 	_guide(i, target, elbow, share, Quaternion.IDENTITY, closed)
 
 
+## Lays a hand down: where, the elbow's direction, where fingers and palm point.
+func lay(i: int, target: Vector3, elbow: Vector3, share: float, fingers: Vector3, palm: Vector3, closed: float) -> void:
+	var hand: int = _arm(i) + 2
+	var before: Quaternion = _bones.get_bone_pose_rotation(hand)
+	_guide(i, target, elbow, share, before, closed)
+	_point_hand(i, fingers, palm)
+	_motion.turn(hand, before.slerp(_bones.get_bone_pose_rotation(hand), share))
+
+
 ## The same with a turn of the hand, share 0-1.
 func _guide(i: int, target: Vector3, elbow: Vector3, share: float, hand: Quaternion, closed: float) -> void:
 	if share <= 0.001:
 		return
 	var arm: int = _arm(i)
+	var usual: Quaternion = _bones.get_bone_pose_rotation(arm - 1)
+	var way: Vector3 = _motion.chest.affine_inverse() * target - _bones.get_bone_pose_position(arm - 1) - usual * FigureRig.offset(arm)
+	_motion.turn(arm - 1, usual.slerp(FigureShoulder.reach(way, -1.0 if i == 0 else 1.0) * usual, share))
 	var there: Array[Quaternion] = _reach(i, target, elbow)
 	_motion.turn(arm, _bones.get_bone_pose_rotation(arm).slerp(there[0], share))
 	_motion.turn(arm + 1, _bones.get_bone_pose_rotation(arm + 1).slerp(there[1], share))
@@ -222,7 +261,7 @@ func _hold_stick() -> void:
 
 
 func _shoulder(i: int) -> Quaternion:
-	return Quaternion(_motion.chest.basis) * _bones.get_bone_pose_rotation(_arm(i) - 1)
+	return _motion.chest.basis.get_rotation_quaternion() * _bones.get_bone_pose_rotation(_arm(i) - 1)
 
 
 ## Turns of upper arm and forearm that bring the hand to a point (skeleton space).
@@ -230,7 +269,7 @@ func _reach(i: int, target: Vector3, elbow: Vector3) -> Array[Quaternion]:
 	const A: float = FigureMotion.UPPER_ARM
 	const B: float = FigureMotion.FOREARM
 	var arm: int = _arm(i)
-	var collar: Transform3D = _motion.chest * Transform3D(Basis(_bones.get_bone_pose_rotation(arm - 1)), FigureRig.offset(arm - 1))
+	var collar: Transform3D = _motion.chest * Transform3D(Basis(_bones.get_bone_pose_rotation(arm - 1)), _bones.get_bone_pose_position(arm - 1))
 	var inside: Transform3D = collar.affine_inverse()
 	var way: Vector3 = inside * target - FigureRig.offset(arm)
 	var pole: Vector3 = inside.basis * elbow
@@ -241,5 +280,5 @@ func _reach(i: int, target: Vector3, elbow: Vector3) -> Array[Quaternion]:
 	# Bend forward around the arm's own x; the elbow then points along its z.
 	var z: Vector3 = (pole - aim * pole.dot(aim)).normalized()
 	var y: Vector3 = -aim
-	var plane := Quaternion(Basis(y.cross(z), y, z))
+	var plane := Quaternion(Basis(y.cross(z), y, z).orthonormalized())
 	return [plane * Quaternion(Vector3.RIGHT, -at_shoulder), Quaternion(Vector3.RIGHT, at_shoulder + at_hand)]

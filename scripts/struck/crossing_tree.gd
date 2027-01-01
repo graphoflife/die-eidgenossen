@@ -39,7 +39,7 @@ func _ready() -> void:
 
 func take_hit(hit: Hit) -> StringName:
 	if state == State.LIES:
-		SkillSounds.play(self, &"chop", hit.at, -2.0, 0.8)
+		SkillSounds.play(self, &"tools/axe_wood", hit.at, -2.0, 0.8)
 		return Hit.SILENT
 	return super(hit)
 

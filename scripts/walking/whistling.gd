@@ -122,7 +122,7 @@ func find_echoes(from: Vector3) -> Array[Vector2]:
 		while far < echo_far:
 			var x: float = from.x + way.x * far
 			var z: float = from.z + way.z * far
-			var ground: float = shape.height_at(x, z) if maxf(absf(x), absf(z)) < TerrainShape.HALF else shape.compute_height(x, z)
+			var ground: float = shape.height_at(x, z) if maxf(absf(x), absf(z)) < shape.half else shape.compute_height(x, z)
 			var long: float = far * 0.16
 			# A slope that looks at the traveller and stands clearly higher.
 			if far > echo_near and ground > from.y + 12.0 and (ground - before) / long > 0.38:

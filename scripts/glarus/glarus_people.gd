@@ -21,8 +21,8 @@ const YARNS: Array[Color] = [Color(0.380, 0.345, 0.285), Color(0.200, 0.190, 0.1
 const APRONS: Array[Color] = [Color(0.120, 0.155, 0.200), Color(0.075, 0.095, 0.130), Color(0.420, 0.400, 0.350)]
 const BLACK_LEATHER := Color(0.045, 0.034, 0.028)
 const BROWN_LEATHER := Color(0.095, 0.050, 0.028)
-const MEN_HAIR: Array[StringName] = [&"short", &"short", &"curls"]
-const WOMEN_HAIR: Array[StringName] = [&"tied", &"tied", &"crown"]
+const MEN_HAIR: Array[StringName] = [&"side_parting", &"swept", &"side_parting"]
+const WOMEN_HAIR: Array[StringName] = [&"knot", &"high_bun", &"crown"]
 ## Share of grown men with a moustache, and of those without who have a full beard.
 const MOUSTACHES: float = 0.65
 const BEARDS: float = 0.35
@@ -44,14 +44,13 @@ static func hero(at_work: bool = false) -> FigureLook:
 	look.feather = false
 	look.has_cloak = false
 	look.tall_boots = false
-	look.slashed_sleeves = false
 	look.face = &"apprentice"
 	look.height = 0.985
 	look.stoutness = 0.96
 	look.age = 0.0
 	look.skin = Color(0.560, 0.395, 0.310)
 	look.hair = Color(0.205, 0.128, 0.066)
-	look.hair_style = &"curls"
+	look.hair_style = &"messy"
 	look.eyes = Color(0.075, 0.105, 0.075)
 	look.stubble = 0.15
 	look.freckles = 0.42
@@ -96,7 +95,6 @@ static func dress(kind: Kind, rng: RandomNumberGenerator) -> FigureLook:
 	var look: FigureLook = TownPeople.dress_1478(body, rng)
 	look.cape = false
 	look.apron = false
-	look.trimmed = false
 	look.carries = FigureLook.Carries.NOTHING
 	look.leather = BLACK_LEATHER
 	look.trim_color = _any(YARNS, rng)
@@ -225,7 +223,7 @@ static func _dress_child(look: FigureLook, girl: bool, rng: RandomNumberGenerato
 		look.garment = FigureLook.Garment.KNIT_JACKET if _cold() else FigureLook.Garment.SKIRT
 		look.main_color = _any(SKIRTS, rng)
 		look.top_color = _any(YARNS, rng)
-		look.hair_style = &"tail"
+		look.hair_style = &"two_plaits"
 		look.headwear = FigureLook.Headwear.HEADSCARF if _cold() and not look.scarf else (FigureLook.Headwear.KNIT_CAP if _cold() else FigureLook.Headwear.NONE)
 	else:
 		look.woman = false

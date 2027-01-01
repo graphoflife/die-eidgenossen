@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/cloud_cost.gd" id="1"]
+
+[node name="CloudCostBelow" type="Node"]
+script = ExtResource("1")
+weather = &"fair"
+hour = 12.5
+land_wait = 3.0
+limit = 88.0
+spots = Array[Dictionary]([{
+"name": "from the ground, noon", "at": Vector2(668500, 202500), "over": 45.0, "turn": 180.0, "pitch": 32.0
+}, {
+"name": "flying below", "at": Vector2(668500, 202800), "height": 1700.0, "turn": 180.0, "pitch": 14.0
+}])

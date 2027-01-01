@@ -7,6 +7,8 @@ const ROOM := Vector2(0.38, 1.7)
 const STEP_UP: float = 0.6
 ## Nobody is set down nearer than this to water: the edge of a quay is dry too.
 const FROM_BRINK: float = 2.0
+## Upright part of the normal: on a steeper slope nobody arrives.
+const STEEP: float = 0.78
 
 ## Where one comes in from elsewhere: x, z, view direction in degrees.
 @export var arrival := Vector3.ZERO
@@ -24,6 +26,7 @@ func _enter_tree() -> void:
 	if shape is TrueShape:
 		SunPath.stand_at((shape as TrueShape).zero)
 		add_child(WorldEdge.new())
+		WayFinder.warm_up()
 	# After a journey the player comes in later, see PlaceLoader.
 	if has_node(^"Player"):
 		prepare($Player)
@@ -47,7 +50,8 @@ func greet(player: Node3D) -> void:
 		return
 	var way_in: Vector3 = arrivals.get(Journey.came_from, arrival)
 	var at := Vector2(way_in.x, way_in.y)
-	if shape is TrueShape and shape.is_wet(at.x, at.y, 0.3):
+	# On a steep slope one would slide away before having looked around.
+	if shape is TrueShape and (shape.is_wet(at.x, at.y, 0.3) or shape.normal_at(at.x, at.y).y < STEEP):
 		at = _dry_spot(at, shape as TrueShape, TerrainShape.HALF - 60.0)
 	player.position = Vector3(at.x, 0.0, at.y)
 	player.rotation_degrees.y = way_in.z
@@ -65,7 +69,17 @@ func _put_down(player: Node3D, shape: TrueShape) -> void:
 	if Journey.arrive_turn != INF:
 		player.rotation.y = Journey.arrive_turn
 	if not swims:
-		_step_free.call_deferred(player)
+		step_free.call_deferred(player)
+
+
+## Somebody already walked here before this place was built: the nearest spot that is free,
+## or the same one for whoever is in the water.
+func spot_near(at: Vector3, room: float = ROOM.x * 2.0) -> Vector3:
+	var shape: TrueShape = TerrainShape.shared()
+	var spot := Vector2(at.x, at.z)
+	if not shape.is_wet(at.x, at.z) and shape.building_distance(at.x, at.z) < room:
+		spot = _dry_spot(spot, shape, TerrainShape.HALF - 20.0)
+	return Vector3(spot.x, maxf(shape.height_at(spot.x, spot.y), shape.water_level_at(spot.x, spot.y)) + 0.1, spot.y)
 
 
 ## The nearest spot where one can stand: dry, not in a wall, not on a cliff.
@@ -96,23 +110,35 @@ func _is_dry(at: Vector2, shape: TrueShape) -> bool:
 
 ## Trees, walls and benches are only known to the physics: a moment later, still
 ## behind the dark picture, whoever stands in something steps out of it.
-func _step_free(player: CharacterBody3D) -> void:
+## wide: for whatever is ridden or steered, so much room all around, metres; over low things and the slope.
+## Gives back how far it was moved.
+func step_free(player: CharacterBody3D, wide: float = 0.0) -> Vector3:
 	for i: int in 3:
 		await get_tree().physics_frame
 	if not is_instance_valid(player) or not player.is_inside_tree():
-		return
+		return Vector3.ZERO
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
-	var form := CapsuleShape3D.new()
-	form.radius = ROOM.x
-	form.height = ROOM.y
 	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = form
+	var middle: float = ROOM.y * 0.5 + 0.12
+	if wide > 0.0:
+		var disc := CylinderShape3D.new()
+		disc.radius = wide
+		disc.height = 1.6
+		middle = wide * 0.4 + 0.8
+		query.shape = disc
+	else:
+		var form := CapsuleShape3D.new()
+		form.radius = ROOM.x
+		form.height = ROOM.y
+		query.shape = form
 	query.exclude = [player.get_rid()]
+	for one: Node in get_tree().get_nodes_in_group(&"player"):
+		query.exclude += [(one as CollisionObject3D).get_rid()]
 	var shape: TrueShape = TerrainShape.shared()
 	var from: Vector3 = player.global_position
 	for ring: int in 24:
 		for step: int in maxi(ring * 6, 1):
-			var off: Vector2 = Vector2.from_angle(step * TAU / maxi(ring * 6, 1)) * ring * 0.7
+			var off: Vector2 = Vector2.from_angle(step * TAU / maxi(ring * 6, 1)) * ring * (0.7 if wide == 0.0 else 1.6)
 			var spot := Vector2(from.x + off.x, from.z + off.y)
 			if shape.is_wet(spot.x, spot.y, 0.3) or not shape.may_arrive(spot.x, spot.y):
 				continue
@@ -121,10 +147,13 @@ func _step_free(player: CharacterBody3D) -> void:
 			ray.exclude = [player.get_rid()]
 			var ground: Dictionary = space.intersect_ray(ray)
 			var y: float = ground.position.y if not ground.is_empty() else low
-			query.transform = Transform3D(Basis.IDENTITY, Vector3(spot.x, y + ROOM.y * 0.5 + 0.12, spot.y))
+			query.transform = Transform3D(Basis.IDENTITY, Vector3(spot.x, y + middle, spot.y))
 			if space.intersect_shape(query, 1).is_empty():
-				player.global_position = Vector3(spot.x, y + 0.05, spot.y)
-				return
+				if ring > 0 or wide == 0.0:
+					player.global_position = Vector3(spot.x, y + 0.05, spot.y)
+					Smooth.jump(player)
+				return player.global_position - from
+	return Vector3.ZERO
 
 
 func _exit_tree() -> void:

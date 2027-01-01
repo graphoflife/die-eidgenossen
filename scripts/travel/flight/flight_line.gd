@@ -20,6 +20,14 @@ func lay(land: SwissLand, line: PackedVector2Array, zero: Vector2) -> void:
 	shares.clear()
 	for at: Vector2 in line:
 		points.append(Vector3(at.x - zero.x, land.height_at(at.x, at.y) - TrueShape.SEA_LEVEL_OF_ZERO + LIFT, zero.y - at.y))
+	# Between two points the thread is straight: both rise until it clears the ridge between them.
+	for i: int in range(1, line.size()):
+		var under: float = 0.0
+		for share: float in [0.33, 0.67]:
+			var at: Vector2 = line[i - 1].lerp(line[i], share)
+			under = maxf(under, land.height_at(at.x, at.y) - TrueShape.SEA_LEVEL_OF_ZERO + LIFT - lerpf(points[i - 1].y, points[i].y, share))
+		points[i - 1].y += under
+		points[i].y += under
 	length = WayFinder.length_of(line)
 	var gone: float = 0.0
 	var arrays: Array = []
@@ -53,6 +61,14 @@ func lay(land: SwissLand, line: PackedVector2Array, zero: Vector2) -> void:
 	material_override = _material
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	extra_cull_margin = 16000.0
+
+
+## The same way, laid once more over better heights.
+func take_over(other: FlightLine) -> void:
+	points = other.points
+	shares = other.shares
+	length = other.length
+	mesh = other.mesh
 
 
 func grow_to(share: float, strength: float) -> void:

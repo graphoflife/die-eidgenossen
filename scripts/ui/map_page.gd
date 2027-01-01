@@ -14,10 +14,14 @@ const SAME_PLACE: float = 600.0
 ## For places that look alike in every year.
 const OPEN_YEARS: Array[int] = [1291, 1478, 1805]
 const USUAL_YEAR: int = 1478
+## Places that lie nowhere in Switzerland: name, text, place of Journey.SCENES. Always in sight above the others.
+const INVENTED: Array[Array] = [["lab.title", "map.lab_text", &"lab"], ["map.valley", "map.valley_text", &"valley"], ["map.dev", "map.dev_text", &"dev"]]
 const SEASONS: Array[StringName] = [&"spring", &"summer", &"autumn", &"winter"]
 const WEATHERS: Array[StringName] = [&"clear", &"fair", &"overcast", &"rain", &"thunderstorm", &"valley_fog", &"foehn", &"snowfall"]
 ## The map follows once the choice rests, seconds.
 const REST: float = 0.20
+## So much land is seen across around the player, metres.
+const AROUND: float = 60000.0
 
 ## What was chosen last; the next visit begins with it.
 static var season: StringName = &"summer"
@@ -32,11 +36,16 @@ var now: int = -1
 var version: int = 0
 
 var _list := VBoxContainer.new()
+## One for each of places.
+var _lines: Array[MenuChoice] = []
 var _panel := VBoxContainer.new()
 var _dusk: TextureRect
 var _waiting: Label
 var _go: MenuChoice
 var _also: Label
+## Opened while playing: the map begins with the player in the middle, until something is chosen.
+var _begins_here: bool = false
+var _has_begun: bool = false
 var _wish: int = -1
 var _wish_in: float = 0.0
 var _spot := {}
@@ -64,6 +73,7 @@ func _fill() -> void:
 		elif kind == Kind.EVERYTHING:
 			# What is only planned does not appear here.
 			places.append_array(cards(Cards.all(group[1])).filter(func(one: Dictionary) -> bool: return one.versions[0].ready))
+	_begins_here = _player_at() != Vector2.INF
 	_build_list()
 	_build_panel()
 
@@ -72,7 +82,9 @@ func _process(delta: float) -> void:
 	if map != null:
 		map.covered = map.get_global_transform().affine_inverse() * _panel.get_global_rect() if _panel.modulate.a > 0.0 else Rect2()
 	if map == null and LandLoader.is_done():
-		_open_map()
+		SwissLand.warm_up(true)
+		if SwissLand.big_now() != null:
+			_open_map()
 	if map != null and Device.kind == Device.Kind.PAD:
 		_roam(delta)
 	elif _roaming:
@@ -110,7 +122,7 @@ func _roam(delta: float) -> void:
 	map.roam(way.limit_length(1.0), delta)
 	var pin: int = map.pin_below()
 	if pin != _below and pin != SwissMap.NONE and not places.is_empty():
-		(_list.get_child(places.find(map.pins[pin])) as Control).grab_focus()
+		_lines[places.find(map.pins[pin])].grab_focus()
 		_wish = -1
 	_below = pin
 	_list.modulate.a = 1.0 if pin != SwissMap.NONE else 0.45
@@ -164,7 +176,8 @@ static func walks() -> Array[Dictionary]:
 	for place: Dictionary in found:
 		(place.versions as Array).sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.year < b.year)
 	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.name.naturalnocasecmp_to(b.name) < 0)
-	found.append({name = "map.dev", versions = [{year = USUAL_YEAR, text = "map.dev_text", region = "", scene = &"dev", ready = true}]})
+	for one: Array in INVENTED:
+		found.append({name = one[0], versions = [{year = USUAL_YEAR, text = one[1], region = "", scene = one[2], ready = true}]})
 	return found
 
 
@@ -203,6 +216,7 @@ func _open_map() -> void:
 	for place: Dictionary in places:
 		if place.has("middle"):
 			map.pins.append(place)
+	_show_player()
 	add_child(map)
 	move_child(map, 0)
 	var dusk: TextureRect = Ink.dusk_from_left(0.46, 0.90)
@@ -214,7 +228,30 @@ func _open_map() -> void:
 	map.land_chosen.connect(_choose_land)
 	map.modulate.a = 0.0
 	create_tween().tween_property(map, ^"modulate:a", 1.0, 0.5)
-	map.show_all()
+	if _begins_here and now < 0:
+		map.begin_at(map.here, AROUND)
+	else:
+		map.show_all()
+
+
+## INF = nowhere on this map.
+func _player_at() -> Vector2:
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	var shape := TerrainShape.shared() as TrueShape if player != null else null
+	return shape.to_swiss(player.global_position.x, player.global_position.z) if shape != null else Vector2.INF
+
+
+## Where one stands or flies just now; not from the title, nor from a place that lies nowhere in Switzerland.
+func _show_player() -> void:
+	map.here = _player_at()
+	if map.here == Vector2.INF:
+		return
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	var ahead: Vector3 = -(player.get_node(^"Body") as Node3D).global_basis.z
+	map.facing = atan2(ahead.x, -ahead.z)
+	if player.other_way is Driving:
+		# Heading turns to the left from north.
+		map.facing = -(player.other_way as Driving).what.heading()
 
 
 func _build_list() -> void:
@@ -225,6 +262,13 @@ func _build_list() -> void:
 		space(24.0)
 		choice("menu.back", done.emit)
 		return
+	var invented := VBoxContainer.new()
+	invented.add_theme_constant_override(&"separation", 0)
+	if places.any(_is_invented):
+		column.add_child(Ink.label("map.invented", Ink.SMALL, Ink.GOLD))
+		column.add_child(invented)
+		space(14.0)
+		column.add_child(Ink.label("map.switzerland", Ink.SMALL, Ink.GOLD))
 	var scroll := ScrollContainer.new()
 	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -239,16 +283,42 @@ func _build_list() -> void:
 		var years: Array = (places[i].versions as Array).map(func(one: Dictionary) -> String: return str(one.year))
 		var line := MenuChoice.new(places[i].name, 23, ", ".join(years) if places[i].has("middle") else "")
 		line.focus_entered.connect(func() -> void:
+			# The mouse chooses with a click, or its way to the button on the right changes the goal.
+			if line.is_passed_over:
+				return
+			# The first name is only where the keys begin, nobody has chosen it.
+			if _begins_here and now < 0 and line == last_focus and not _has_begun:
+				_has_begun = true
+				return
 			_wish = i
 			_wish_in = REST)
 		line.pressed.connect(func() -> void:
 			choose(i)
 			_go.grab_focus())
-		_list.add_child(line)
+		_lines.append(line)
+		(invented if _is_invented(places[i]) else _list).add_child(line)
+	# One begins on the map, the invented places are just above.
+	last_focus = _nearest_line() if _begins_here else _list.get_child(0)
 	if kind == Kind.WALK:
 		_also = text_block("map.anywhere", Ink.SMALL, Ink.FADED)
 		Device.changed.connect(_say_also)
 		_say_also(Device.kind)
+
+
+## The place closest to the player.
+func _nearest_line() -> Control:
+	var here: Vector2 = _player_at()
+	var best: Control = _list.get_child(0)
+	var least: float = INF
+	for i: int in places.size():
+		if places[i].has("middle") and (places[i].middle as Vector2).distance_to(here) < least:
+			least = (places[i].middle as Vector2).distance_to(here)
+			best = _lines[i]
+	return best
+
+
+static func _is_invented(place: Dictionary) -> bool:
+	return place.versions[0].has("scene")
 
 
 func _say_also(device: Device.Kind) -> void:
@@ -271,7 +341,7 @@ func _build_panel() -> void:
 	_panel.mouse_filter = MOUSE_FILTER_IGNORE
 	_panel.modulate.a = 0.0
 	add_child(_panel)
-	var credit: Label = Ink.over_picture(Ink.label("©swisstopo", Ink.SMALL, Ink.SOFT))
+	var credit: Label = Ink.over_picture(Ink.label(LandCredit.TEXT, Ink.SMALL, Ink.SOFT))
 	credit.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT)
 	credit.grow_horizontal = GROW_DIRECTION_BEGIN
 	credit.grow_vertical = GROW_DIRECTION_BEGIN
@@ -288,6 +358,7 @@ func choose(index: int) -> void:
 	if index == now and _go != null:
 		return
 	now = index
+	_mark()
 	version = 0
 	var years: Array = places[now].versions
 	for i: int in years.size():
@@ -301,12 +372,19 @@ func choose(index: int) -> void:
 	_write_panel()
 
 
+## The chosen name stays gold.
+func _mark() -> void:
+	for i: int in _lines.size():
+		_lines[i].chosen = i == now
+
+
 ## Any spot of the land, where nobody has modelled anything.
 func _choose_land(point: Vector2) -> void:
 	if kind != Kind.WALK or not Rect2(SwissLand.MIDDLE_CORNER - Vector2(0, 102000), Vector2(102000, 102000)).grow(-3000.0).has_point(point):
 		return
 	_wish = -1
 	now = -1
+	_mark()
 	version = 0
 	map.choose(SwissMap.NONE)
 	map.spot = point
@@ -363,7 +441,7 @@ func _write_panel() -> void:
 ## Year, season and length in one line.
 func _facts(place: Dictionary) -> String:
 	if not place.has("card"):
-		return str(place.versions[version].year) if place.has("middle") else tr("map.any_time")
+		return str(place.versions[version].year) if place.has("middle") else tr("map.not_real" if _is_invented(place) else "map.any_time")
 	var card: Dictionary = place.card
 	var parts: PackedStringArray = [str(int(card.year)), tr("season." + card.season)]
 	if card.has("kind"):
@@ -389,8 +467,7 @@ func _row(row: MenuValue, on_moved: Callable) -> void:
 func goes_back() -> bool:
 	if not _in_panel():
 		return false
-	var line: Control = _list.get_child(maxi(now, 0))
-	line.grab_focus()
+	_lines[maxi(now, 0)].grab_focus()
 	if not _spot.is_empty() and Device.kind == Device.Kind.PAD:
 		_wish = -1
 		_roaming = true

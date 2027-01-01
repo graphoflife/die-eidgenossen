@@ -204,6 +204,11 @@ func _test_threads(tree: SceneTree) -> void:
 	_player.put_at(stone, PI * 0.5)
 	await _wait(0.4)
 	await _press(&"interact")
+	await _wait(6.0)
+	_check("what one saw waits to be read", not Prompt.reading.is_empty(), "")
+	_check("blow and jump stay free meanwhile", not Reading.takes(&"use") and not Reading.takes(&"jump") and Reading.takes(&"interact"), "")
+	await _press(&"interact")
+	_check("a press closes it", Prompt.reading.is_empty(), "")
 	_check("looked at: the fact is known, also to the lines", not _run.is_at("stone") and _run.facts == (["seen"] as Array[String]) and TalkMoment.known == (["threads/seen"] as Array[String]), str(_run.facts))
 	# Walking away in the middle of a talk.
 	var anna: Talker = _run.cast.anna.talker()
@@ -228,6 +233,9 @@ func _test_threads(tree: SceneTree) -> void:
 	await _hear(0)
 	_check("two facts are enough for the end", _run.end == "known", "%s %s" % [_run.end, _run.facts])
 	_check("at the end nothing is left to go on from", _run.state.progress().is_empty() and _run.steps.is_empty(), "")
+	# Not in front of Anna: there the button is hers.
+	_player.put_at(stone, -PI * 0.5)
+	await _wait(0.4)
 	await _press(&"interact")
 	_check("once more: from the beginning", _run.end == "" and _run.steps.size() == 4 and _run.facts.is_empty(), str(_run.steps.keys()))
 	await _wait(0.3)
@@ -256,7 +264,7 @@ func _hear(answer: int) -> void:
 			talking._answers.pick(answer)
 		elif talking.who == null:
 			break
-		elif not talking._closing and not talking.line.has("answers") and i % 30 == 29:
+		elif i % 30 == 29:
 			await _press(&"interact")
 	await _wait(0.3)
 

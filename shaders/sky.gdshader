@@ -1,14 +1,12 @@
 shader_type sky;
 render_mode use_half_res_pass;
-// Clear sky, sun, moon and stars at full size; the clouds are a real volume
-// that is walked through at half size.
+// Clear sky, sun, moon and stars at full size; the high and the rare clouds at half size, flat.
+// Heaps, broken layers and rain clouds stand in space, see clouds_march.glsl.
 #include "include/sky_gradient.gdshaderinc"
-#include "include/cloud_field.gdshaderinc"
 #include "include/cloud_sheets.gdshaderinc"
 
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
 uniform sampler3D billow_tex : repeat_enable, filter_linear;
-uniform sampler2D cloud_map : repeat_enable, filter_linear;
 uniform vec3 glow_color;
 uniform vec3 cloud_light;    // side towards the sun
 uniform vec3 cloud_shadow;   // belly
@@ -16,123 +14,24 @@ uniform vec3 cover_light;    // closed cover: thin places
 uniform vec3 cover_dark;     // closed cover: heavy places
 global uniform vec3 sun_dir;
 uniform vec3 moon_dir;
-uniform float cloud_cover = 0.3;
+uniform float closed = 0.0;  // the closed cover of grey days; only high fog and mirrors take it from here
 uniform float veil = 0.5;    // thin ice clouds high above, 0-1
 uniform float night = 0.0;
 uniform vec2 cloud_travel;   // km
-uniform int cloud_steps = 14;
+uniform float above_ground = 0.0;  // height of the eye, km
 uniform sampler2D cell_tex : repeat_enable, filter_linear_mipmap;
 // How much of each rarer cloud there is, 0-1. See WeatherParams.
 uniform float fleece = 0.0;
-uniform float layered = 0.0;
 uniform float halo = 0.0;
 uniform float foehn = 0.0;
 uniform float towers = 0.0;
 uniform float mammatus = 0.0;
-uniform float scraps = 0.0;
 uniform float even_cover = 0.0;  // the closed cover is high fog: pale and without folds
-
-const float EDGE = 9.0;  // sharpness of the cloud borders, per km
 
 float hash(vec3 p) {
 	p = fract(p * 0.3183 + 0.1);
 	p *= 17.0;
 	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-}
-
-// Kilometres inside a cloud, negative outside. h = 0 at the flat base, 1 at the highest tops.
-float cloud_shape(vec2 km, float h, float fine) {
-	float shape = cloud_top(km, cloud_map, cloud_cover) - h * CLOUD_THICK;
-	if (shape < 0.0) {
-		return shape;  // billows only take away, so nothing can be here
-	}
-	vec3 p = vec3(km.x, h * CLOUD_THICK, km.y);
-	float billow = textureLod(billow_tex, p * 0.37, 0.0).r * 0.62 + textureLod(billow_tex, p * 1.13 + 0.4, 0.0).r * 0.38;
-	billow = clamp(billow * 1.9 - 0.36, 0.0, 1.0);
-	// Round lumps above, a calmer and nearly level belly.
-	shape -= mix(0.35, billow, max(fine, 0.65)) * mix(0.14, 0.46, smoothstep(0.0, 0.25, h));
-	if (shape > 0.0 && shape < 0.16 && fine > 0.3) {
-		// Small curls and frayed edges.
-		shape -= textureLod(billow_tex, p * 3.4 + 0.7, 0.0).r * 0.16 * fine;
-	}
-	return shape;
-}
-
-// Area under a line that is cut off below 0 and above 1.
-float cut_area(float x) {
-	return x < 0.0 ? 0.0 : (x < 1.0 ? x * x * 0.5 : x - 0.5);
-}
-
-// Mean density between two samples. Exact for straight slopes, so that few
-// steps are enough and no layers show.
-float mean_density(float a, float b) {
-	a *= EDGE;
-	b *= EDGE;
-	return abs(b - a) < 0.02 ? clamp((a + b) * 0.5, 0.0, 1.0) : (cut_area(b) - cut_area(a)) / (b - a);
-}
-
-// Fair-weather clouds. rgb is already multiplied by a.
-vec4 heaped_clouds(vec3 dir, vec2 here, float sun_amount, vec3 lit_color, vec3 belly) {
-	// A slightly bent layer, so that clouds sink to the horizon without smearing.
-	vec2 per_height = dir.xz / (dir.y + 0.055);
-	float fine = smoothstep(0.02, 0.18, dir.y);
-	vec3 to_sun = normalize(vec3(sun_dir.x, max(sun_dir.y, 0.12), sun_dir.z));
-	vec3 moonlit = vec3(0.09, 0.115, 0.17) * pow(max(dot(dir, moon_dir), 0.0), 6.0) * night;
-	vec3 sum = vec3(0.0);
-	float through = 1.0;
-	float before = cloud_shape(here + per_height * CLOUD_BASE, 0.0, fine);
-	// Long strides through open air, short ones inside the clouds.
-	float stride = 1.0 / float(cloud_steps);
-	float stride_near = stride / 3.5;
-	float h = stride_near * 0.5;
-	bool inside = before > -0.20;
-	float came = h;  // length of the last step
-	for (int i = 0; i < cloud_steps * 4 && h < 1.0; i++) {
-		vec2 km = here + per_height * (CLOUD_BASE + h * CLOUD_THICK);
-		float shape = cloud_shape(km, h, fine);
-		if (!inside && shape > -0.14) {
-			// Step back and look closer.
-			inside = true;
-			h -= stride - stride_near;
-			came -= stride - stride_near;
-			continue;
-		}
-		float density = mean_density(before, shape) * smoothstep(0.0, 0.05, h);
-		// Light where the ray is inside the cloud, not at the end of the step: else every step shows as a ring.
-		float entry = before < 0.0 && shape > 0.0 ? -before / (shape - before) : (before > 0.0 && shape < 0.0 ? before / (before - shape) - 1.0 : 0.0);
-		float back = came * 0.5 * (1.0 - entry);
-		before = shape;
-		// Billows take away up to 0.46: a gap between two of them is not the end of the cloud yet.
-		inside = shape > -0.45;
-		float moved = inside ? stride_near : stride;
-		float at = h - back;
-		km -= per_height * back * CLOUD_THICK;
-		h += moved;
-		came = moved;
-		if (density <= 0.001) {
-			continue;
-		}
-		// How much cloud lies between here and the sun, close by and further on?
-		vec3 near_sun = to_sun * 0.10;
-		vec3 far_sun = to_sun * 0.34;
-		float blocked = 0.9 * (1.0 - exp(-max(cloud_shape(km + near_sun.xz, at + near_sun.y / CLOUD_THICK, fine), 0.0) * 9.0));
-		blocked += 1.9 * (1.0 - exp(-max(cloud_top(km + far_sun.xz, cloud_map, cloud_cover) - at * CLOUD_THICK - far_sun.y + 0.10, 0.0) * 1.7));
-		float lit = exp(-blocked * 1.7);
-		// Light also seeps through from above, so tops stay bright and bellies blue-grey.
-		vec3 color = mix(belly * mix(0.80, 1.35, smoothstep(0.0, 0.7, at)), lit_color, lit * mix(0.55, 1.0, smoothstep(0.0, 0.30, at))) + moonlit;
-		// Thin edges in front of the sun light up.
-		color += glow_color * pow(sun_amount, 10.0) * (1.0 - density) * 1.4;
-		float alpha = 1.0 - exp(-density * 40.0 * stride_near);
-		sum += color * alpha * through;
-		through *= 1.0 - alpha;
-		if (through < 0.03) {
-			break;
-		}
-	}
-	float a = 1.0 - through;
-	// Far clouds melt into the air.
-	float near = exp(-max(0.0, 0.24 - dir.y) * 2.6);
-	return vec4(mix(sky_gradient(dir, sun_dir) * a, sum, near), a) * smoothstep(0.0, 0.05, dir.y);
 }
 
 // Ice clouds eight kilometres up: fine combed threads in loose fields.
@@ -179,18 +78,11 @@ void put_behind(inout vec4 front, vec4 cloud) {
 	front += cloud * (1.0 - front.a);
 }
 
-vec3 burning(vec3 lit_color, float height, vec3 dir) {
-	vec3 belly = lit_color;
-	set_on_fire(lit_color, belly, height, dir, sun_dir);
-	return lit_color;
-}
-
-vec4 clouds(vec3 dir, vec3 eye) {
+vec4 clouds(vec3 dir, vec3 eye, float flat_cover) {
 	vec2 here = eye.xz - cloud_travel;
 	if (dir.y < 0.002) {
 		return vec4(0.0);
 	}
-	float closed = smoothstep(0.55, 0.95, cloud_cover);
 	vec4 result = vec4(0.0);
 	if (closed < 0.99) {
 		float sun_amount = max(dot(dir, sun_dir), 0.0);
@@ -199,15 +91,6 @@ vec4 clouds(vec3 dir, vec3 eye) {
 		vec3 plain_lit = lit_color;
 		vec3 plain_belly = belly;
 		// From near to far.
-		if (layered > 0.01) {
-			result = broken_layer(dir, here, sun_amount, burning(lit_color, LAYER_BASE + 0.7, dir));
-		}
-		if (cloud_cover > 0.02 && result.a < 0.97) {
-			vec3 heap_lit = lit_color;
-			vec3 heap_belly = belly;
-			set_on_fire(heap_lit, heap_belly, CLOUD_BASE, dir, sun_dir);
-			put_behind(result, heaped_clouds(dir, here, sun_amount, heap_lit, heap_belly));
-		}
 		// The middle and high clouds burn longest.
 		set_on_fire(lit_color, belly, FLEECE_BASE, dir, sun_dir);
 		if (fleece > 0.01) {
@@ -226,15 +109,11 @@ vec4 clouds(vec3 dir, vec3 eye) {
 		if (veil > 0.01 && result.a < 0.97) {
 			put_behind(result, ice_veil(dir, here, sun_amount));
 		}
-		result *= 1.0 - closed;
+		result *= 1.0 - flat_cover;
 	}
-	if (closed > 0.01) {
-		float a = closed * smoothstep(0.0, 0.05, dir.y);
+	if (flat_cover > 0.01) {
+		float a = flat_cover * smoothstep(0.0, 0.05, dir.y);
 		vec3 cover = closed_cover(dir, here);
-		if (scraps > 0.01) {
-			vec4 torn = torn_scraps(dir, here);
-			cover = cover * (1.0 - torn.a) + torn.rgb;
-		}
 		result.rgb += cover * a;
 		result.a += a;
 	}
@@ -270,7 +149,7 @@ vec3 ice_sheet(vec3 color, vec3 dir) {
 void sky() {
 	vec3 dir = EYEDIR;
 	if (AT_HALF_RES_PASS) {
-		vec4 found = clouds(dir, POSITION * 0.001);
+		vec4 found = clouds(dir, POSITION * 0.001, closed * (AT_CUBEMAP_PASS ? 1.0 : even_cover));
 		COLOR = found.rgb;
 		ALPHA = found.a;
 	} else {

@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/landing_look.gd" id="1"]
+
+[node name="ExampleLook" type="Node"]
+script = ExtResource("1")
+folder = "res://.godot/show/examples"
+spots = Array[Dictionary]([{"name": "goescheneralp", "at": Vector2(680300, 166900), "over": 4.0, "turn": 250.0, "pitch": -5.0}, {"name": "saentis", "at": Vector2(745300, 235900), "over": 4.0, "turn": 225.0, "pitch": -2.0}, {"name": "napf", "at": Vector2(638600, 205500), "over": 4.0, "turn": 320.0, "pitch": -6.0}, {"name": "bog", "at": Vector2(702000, 243900), "over": 3.0, "turn": 340.0, "pitch": -4.0}, {"name": "valais", "at": Vector2(617600, 130100), "over": 4.0, "turn": 200.0, "pitch": -6.0}])

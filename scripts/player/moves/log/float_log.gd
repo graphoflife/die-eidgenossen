@@ -38,6 +38,16 @@ func _ready() -> void:
 	global_position.y = _shape.water_level_at(global_position.x, global_position.z)
 
 
+## See ComesAlong.
+func shift(by: Vector3) -> void:
+	global_position += by
+	Smooth.jump(self)
+
+
+func land_changed(_by: Vector3) -> void:
+	_shape = Journey.stream.land_now()
+
+
 func top() -> float:
 	return THICK * 0.92
 
@@ -65,6 +75,12 @@ func _process(delta: float) -> void:
 
 func be_ridden(yes: bool) -> void:
 	rides = yes
+	# The ride moves it in the beat of the physics; alone it floats in the beat of the screen.
+	if yes:
+		Smooth.on(self)
+		Smooth.jump(self)
+	else:
+		Smooth.off(self)
 	_body.process_mode = Node.PROCESS_MODE_DISABLED if yes else Node.PROCESS_MODE_INHERIT
 	for form: Node in _body.get_children():
 		(form as CollisionShape3D).set_deferred(&"disabled", yes)

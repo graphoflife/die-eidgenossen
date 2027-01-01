@@ -4,6 +4,8 @@ extends MenuValue
 ## With colours each disc shows its own. Left, right, mouse and controller as in MenuValue.
 
 const APART: float = 27.0
+## Closer together when the row is long.
+const LONGEST: float = 300.0
 const DISC: float = 7.5
 
 var colors: Array = []
@@ -39,12 +41,16 @@ func show_value(now: Variant) -> void:
 	queue_redraw()
 
 
+func _step() -> float:
+	return minf(APART, LONGEST / maxf(values.size() - 1, 1))
+
+
 func _spot(i: int) -> Vector2:
-	return Vector2(size.x - 12.0 - (values.size() - 1 - i) * APART, size.y * 0.5)
+	return Vector2(size.x - 12.0 - (values.size() - 1 - i) * _step(), size.y * 0.5)
 
 
 func _touch(x: float) -> void:
-	var i: int = roundi((x - _spot(0).x) / APART)
+	var i: int = roundi((x - _spot(0).x) / _step())
 	if i >= 0 and i < values.size():
 		_set_to(values[i])
 

@@ -75,7 +75,18 @@ var _pitch: float = 0.0
 var _rise: float = 0.0
 
 
+## Zero has moved, see WorldStream.
+func shift(by: Vector3) -> void:
+	global_position += by
+	Smooth.jump(self)
+
+
+func land_changed(_by: Vector3) -> void:
+	_shape = Journey.stream.land_now()
+
+
 func _ready() -> void:
+	Smooth.on(self)
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	add_child(hull)
 	NauenShape.draw(hull)
@@ -137,6 +148,10 @@ func toggle_sail() -> void:
 	SkillSounds.play(self, &"ship_creak", sail.global_position + Vector3.UP * 2.0, -6.0, 1.25, 2.6)
 
 
+func _process(_delta: float) -> void:
+	Swell.show_on(get_tree(), self, Vector2(SIZE.x * 0.385, SIZE.z * 0.5))
+
+
 func _physics_process(delta: float) -> void:
 	var ahead: Vector3 = -global_basis.z
 	var right: Vector3 = global_basis.x
@@ -169,7 +184,6 @@ func _physics_process(delta: float) -> void:
 	velocity.y = 0.0
 	_lie_on_water(delta, right)
 	_push_water(ahead, right, along)
-	Swell.show_on(get_tree(), self, Vector2(SIZE.x * 0.385, SIZE.z * 0.5))
 	_sound(delta, along)
 
 

@@ -3,8 +3,12 @@ extends Node
 ## 33 ms and every hole in the land. First far and fast, then slower until a
 ## place comes in below, then on again, at last down to the ground and walks.
 
+## The simple ground, solid and drawn, is the same triangles of 8 m: on a round hill the feet are
+## that far below the exact height without being under what one sees, metres (measured: 0.37).
+@export var may_sink: float = 0.5
 @export var from := Vector2(647000, 199000)
-@export var towards := Vector2(664500, 210500)
+## No modelled place within 4 km of the way: near one, that one is built and no open place (see from_afar_beside_test).
+@export var towards := Vector2(631000, 211500)
 @export var year: int = 1478
 @export var top_speed: float = 100.0
 @export var over_ground: float = 110.0
@@ -28,6 +32,7 @@ var _own: float = 0.0
 var _seconds: float = 0.0
 var _holes: int = 0
 var _under: int = 0
+var _deepest := Vector2(INF, INF)
 ## Frames in which one looked through other eyes, or not as far as the place wants.
 var _wrong_eye: int = 0
 var _way: float = 0.0
@@ -56,6 +61,7 @@ func _ready() -> void:
 	await get_tree().create_timer(3.0).timeout
 	_errors.take()
 	_player = get_tree().get_first_node_in_group(&"player")
+	_puff()
 	Journey.stream.is_on = true
 	Flying.toggle(_player)
 	(_player.other_way as Flying).top_speed = top_speed
@@ -87,17 +93,37 @@ func _ready() -> void:
 	_player = _now()
 	_check(not Journey.stream.is_away() and _player.other_way == null, "stands on the ground")
 	var shape: TrueShape = TerrainShape.shared()
-	var at: Vector3 = _player.global_position
+	var before: Player = _player
 	for i: int in 60:
 		await get_tree().physics_frame
-	Input.action_press(&"move_forward")
-	await get_tree().create_timer(1.0).timeout
-	Input.action_release(&"move_forward")
-	_check(_player.global_position.distance_to(at) > 0.5 and _player.global_position.y > shape.height_at(_player.global_position.x, _player.global_position.z) - 1.0, "and walks")
+	# Once down, the place must not change again under one's feet.
+	_check(is_instance_valid(before) and before == _now(), "it stays the same place")
+	_player = _now()
+	shape = TerrainShape.shared()
+	var at: Vector3 = _player.global_position
+	# In steps of the game: one long picture would swallow a timer. A trunk may stand in one way, not in all.
+	for way: StringName in [&"move_forward", &"move_left", &"move_back", &"move_right"]:
+		Input.action_press(way)
+		for i: int in 60:
+			await get_tree().physics_frame
+		Input.action_release(way)
+		if _player.global_position.distance_to(at) > 0.5:
+			break
+		print("      something stands in the way (%s), wall %s" % [way, _player.is_on_wall()])
+	var over: float = _player.global_position.y - shape.height_at(_player.global_position.x, _player.global_position.z)
+	_check(_player.global_position.distance_to(at) > 0.5 and over > -1.0, "and walks: %.1f m, %.2f m over the land, %s" % [_player.global_position.distance_to(at), over, Moves.Kind.keys()[_player.moves.kind]])
 	_errors_of("at the end")
 	print("      memory %.0f MB, video %.0f MB" % [OS.get_static_memory_usage() / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
 	print("stream test: %d failure(s)" % _failures)
-	get_tree().quit(_failures)
+	Journey.farewell.quit(_failures)
+
+
+## Dust that ends by itself while the old place is cleared away: the rest must go all the same.
+func _puff() -> void:
+	var busy := Busy.new()
+	busy.puff = Node3D.new()
+	_player.get_parent().add_child(busy)
+	_player.get_parent().add_child(busy.puff)
 
 
 ## By the clock, not by game time: with --fixed-fps the game may run faster.
@@ -105,7 +131,7 @@ func _watch() -> void:
 	while Time.get_ticks_msec() < limit * 1000.0:
 		await get_tree().process_frame
 	print("FAIL  in time, state %d %s" % [Journey.stream.state, Journey.stream.doing])
-	get_tree().quit(1)
+	Journey.farewell.quit(1)
 
 
 func _now() -> Player:
@@ -143,8 +169,16 @@ func _look(steers: bool) -> void:
 		if here.distance_to(_before) > 60.0:
 			_long.append("JUMP of %.0f m, %s" % [here.distance_to(_before), Journey.stream.doing])
 	_before = here
-	var over: float = at.y - shape.height_at(at.x, at.z)
-	_under += 1 if over < 0.0 else 0
+	# Feet and eyes against the land that is there to see: during the change the numbers of the next one hold already.
+	var who: Player = Journey.stream._player if Journey.stream.is_away() else _player
+	var land: TrueShape = Journey.stream.land_now()
+	var feet: float = who.global_position.y - _seen_at(land, who.global_position)
+	var eyes: float = eye.global_position.y - _seen_at(land, eye.global_position) if eye != null else 0.0
+	_deepest = Vector2(minf(_deepest.x, feet), minf(_deepest.y, eyes))
+	var is_under: bool = feet < -may_sink or eyes < 0.0 and _ground_above(eye)
+	_under += int(is_under)
+	if is_under and _under % 20 == 1:
+		print("      under: %s/%s, feet %.2f and eyes %.2f m over the land that is seen, waited for %.2f" % [WorldStream.State.keys()[Journey.stream.state], Journey.stream.doing, feet, eyes, who.global_position.y - ((land as StreamShape).compute_height(who.global_position.x, who.global_position.z, true) if land is StreamShape else 0.0)])
 	if steers:
 		var rig: Node3D = _player.get_node(^"CameraRig")
 		var way: Vector2 = towards - here
@@ -156,6 +190,11 @@ func _look(steers: bool) -> void:
 		_holes += 1
 		if _holes % 200 == 1:
 			print("      hole: %d squares missing, %d planned, %d ready, %d there" % [squares.holes(), squares._tasks.size(), squares._done.size(), squares.count()])
+
+
+## The simple land is drawn as triangles: what is seen, not the curve between their corners.
+func _seen_at(land: TrueShape, at: Vector3) -> float:
+	return (land as StreamShape).drawn_at(at.x, at.z) if land is StreamShape else land.height_at(at.x, at.z)
 
 
 func _frame() -> void:
@@ -186,7 +225,8 @@ func _tell(what: String) -> void:
 	_long.reverse()
 	for line: String in _long.slice(0, 14):
 		print("      " + line)
-	_check(_under == 0, "%s: never under the ground" % what)
+	_check(_under == 0, "%s: never under the ground (feet %.2f, eyes %.2f m over it at least)" % [what, _deepest.x, _deepest.y])
+	_deepest = Vector2(INF, INF)
 	_check(_wrong_eye == 0, "%s: always the right camera, and it sees far (%d frames not)" % [what, _wrong_eye])
 	_check(not _long.any(func(line: String) -> bool: return line.begins_with("JUMP")), "%s: no jump" % what)
 	_long.clear()
@@ -208,3 +248,27 @@ func _errors_of(what: String) -> void:
 func _check(good: bool, what: String) -> void:
 	print("%s  %s" % ["ok  " if good else "FAIL", what])
 	_failures += 0 if good else 1
+
+
+## The simple ground is made of triangles of 8 m and lies up to half a metre beside the exact height.
+## So whether the eyes are really under the ground that is seen is asked of the ground itself.
+func _ground_above(eye: Camera3D) -> bool:
+	var ray := PhysicsRayQueryParameters3D.create(eye.global_position, eye.global_position + Vector3.UP * 3.0)
+	ray.hit_back_faces = true
+	ray.exclude = [_player.get_rid()]
+	var hit: Dictionary = eye.get_world_3d().direct_space_state.intersect_ray(ray)
+	if not hit.is_empty():
+		print("      above the eyes: %s, %.2f m" % [hit.collider.name, hit.position.y - eye.global_position.y])
+	return not hit.is_empty()
+
+
+## Holds up the clearing for some pictures; meanwhile the puff behind it ends.
+class Busy extends Node3D:
+	var puff: Node3D
+	var _asked: int = 0
+
+	func is_idle() -> bool:
+		_asked += 1
+		if _asked == 1:
+			puff.queue_free()
+		return _asked > 5

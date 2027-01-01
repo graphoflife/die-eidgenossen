@@ -16,18 +16,34 @@ var missed: int = 0
 var splits := PackedFloat32Array()
 var track := PackedFloat32Array()
 
+## The picture before: its time and its six numbers.
+var _wrote: float = 0.0
+var _was := PackedFloat32Array()
+
 
 func clear() -> void:
 	seconds = INF
 	missed = 0
 	splits.clear()
 	track.clear()
+	_was.clear()
 
 
-## Call every frame while the clock runs; writes when it is time.
+## Call every frame while the clock runs; writes when it is time. A note is made for its exact moment between
+## two pictures: at 40 m/s one picture later is a metre further, and the ghost would stumble.
 func write(now: float, at: Vector3, yaw: float, lean: float, tuck: float) -> void:
+	var here := PackedFloat32Array([at.x, at.y, at.z, yaw, lean, tuck])
 	while count() * APART <= now:
-		track.append_array([at.x, at.y, at.z, yaw, lean, tuck])
+		track.append_array(here if _was.is_empty() else _mixed(_was, here, clampf(inverse_lerp(_wrote, now, count() * APART), 0.0, 1.0)))
+	_wrote = now
+	_was = here
+
+
+static func _mixed(a: PackedFloat32Array, b: PackedFloat32Array, share: float) -> PackedFloat32Array:
+	var found := PackedFloat32Array()
+	for k: int in NUMBERS:
+		found.append(lerp_angle(a[k], b[k], share) if k == 3 else lerpf(a[k], b[k], share))
+	return found
 
 
 func count() -> int:
@@ -41,12 +57,20 @@ func read(now: float) -> PackedFloat32Array:
 	if now < 0.0 or i + 1 >= count():
 		return PackedFloat32Array()
 	var share: float = now / APART - i
-	var found := PackedFloat32Array()
-	for k: int in NUMBERS:
+	var found: PackedFloat32Array = _mixed(_note(i), _note(i + 1), share)
+	var before: PackedFloat32Array = _note(maxi(i - 1, 0))
+	var after: PackedFloat32Array = _note(mini(i + 2, count() - 1))
+	# In a round line through the notes. After a fall it was put back: there straight on.
+	for k: int in 3:
 		var a: float = track[i * NUMBERS + k]
 		var b: float = track[(i + 1) * NUMBERS + k]
-		found.append(lerp_angle(a, b, share) if k == 3 else lerpf(a, b, share))
+		if absf(b - a) < 8.0 and absf(a - before[k]) < 8.0 and absf(after[k] - b) < 8.0:
+			found[k] = cubic_interpolate(a, b, before[k], after[k], share)
 	return found
+
+
+func _note(i: int) -> PackedFloat32Array:
+	return track.slice(i * NUMBERS, (i + 1) * NUMBERS)
 
 
 func keep(id: String) -> void:

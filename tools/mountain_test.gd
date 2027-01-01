@@ -6,8 +6,8 @@ extends "res://tools/walk_test.gd"
 ## Footprints are checked so many points before the end of the path.
 @export var prints_from_end: int = 40
 
-## Fairly level ground for a run to the north.
-const LEVEL_ALP := Vector2(-250.0, 20.0)
+## Fairly level ground for a run to the north, 60 m without a stone or a tree.
+const LEVEL_ALP := Vector2(-238.0, 20.0)
 
 ## Asked for only when the pass is loaded: before that it would be the way of another place.
 var _ways: Ways
@@ -140,11 +140,11 @@ func _test_cold_and_fire() -> void:
 	await _wait(9.0)
 	_check("its fire warms and dries", _body.warmth > 0.5 and _body.dampness < 0.45, "warmth 0.40 > %.2f, damp 0.50 > %.2f" % [_body.warmth, _body.dampness])
 	var lines: Control = _player.get_node("Hud/Lines")
-	_check("the display has room on the screen", lines.size.x > 200.0 and lines.visible, "%s" % lines.size)
+	_check("no meter for warmth and breath is on the screen, however cold it was", not lines.visible, "")
 	_body.warmth = 0.0
 	var frozen: float = _body.speed_factor()
 	_body.warmth = 1.0
-	_check("cold makes slow", frozen < 0.7 and _body.speed_factor() > 0.99, "%.2f of normal speed" % frozen)
+	_check("cold does not make slow", frozen > 0.99, "%.2f of normal speed" % frozen)
 
 
 func _test_exhaustion() -> void:

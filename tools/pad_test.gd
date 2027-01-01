@@ -13,6 +13,7 @@ const ALLOWED: Dictionary = {
 	"ui/menu_value.gd": "mouse on a row; stick and cross work through the focus",
 	"ui/equip_strap.gd": "mouse and wheel; the stick is read as move_* and look_*",
 	"talk/answer_row.gd": "the wheel; the stick is read as move_*",
+	"ui/picture_grid.gd": "a click on a picture; the line beside it, a MenuValue, is changed by the controller",
 	"ui/place_page.gd": "mouse on the map; the stick is read as move_* and look_*",
 	"ui/figure_stage.gd": "the mouse turns the figure; the stick is read as look_*",
 	"ui/swiss_map.gd": "mouse on the map; MapPage moves it with the stick",

@@ -56,6 +56,12 @@ func clear() -> void:
 	_strong.clear()
 
 
+## Zero has moved, see WorldStream.
+func shift(by: Vector3) -> void:
+	for i: int in _places.size():
+		_places[i] += by
+
+
 func _apart(age: float) -> float:
 	return 0.75 + spreads * age
 
@@ -97,9 +103,11 @@ func _process(_delta: float) -> void:
 	var colors := PackedColorArray()
 	const ACROSS: Array[float] = [-1.4, -0.7, -0.15, 0.3, 0.8, 1.4]
 	const ROW: int = 6 * 2 + 3
+	# In this picture they are not quite as old as after the last physics step, see Smooth.
+	var late: float = (1.0 - Engine.get_physics_interpolation_fraction()) / Engine.physics_ticks_per_second
 	for i: int in count:
 		var up: float = _crest(i)
-		var middle: float = _apart(_ages[i])
+		var middle: float = _apart(maxf(_ages[i] - late, 0.0))
 		var old: float = smoothstep(LIFE, LIFE * 0.4, _ages[i]) * smoothstep(0.0, 0.25, _strong[i])
 		for side: float in [-1.0, 1.0]:
 			for x: float in ACROSS:

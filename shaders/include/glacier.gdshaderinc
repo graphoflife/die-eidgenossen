@@ -1,6 +1,6 @@
 // The ice of a valley glacier as seen from a kilometre and more. Its flow lines
 // and shores come from tools/make_ice.py. Needs noise_tex.
-uniform bool has_ice = false;
+uniform float ice_share = 0.0;  // 1 = ice_map counts; fades out when one leaves its place
 uniform sampler2D ice_map : repeat_disable, filter_linear;
 
 struct Ice {

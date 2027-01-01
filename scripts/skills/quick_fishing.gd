@@ -75,7 +75,12 @@ static func usual() -> Skill:
 	return Fishing.new()
 
 
+func sounds() -> Array[StringName]:
+	return [&"arms/swish_light", &"arms/swish", &"tools/fish", &"tools/plop", &"tools/rod_bends"]
+
+
 func _begin() -> void:
+	motion.grip_thick = [0.012, 0.0125]
 	add_child(_tackle)
 	add_child(_marks)
 	add_child(_spray)
@@ -175,7 +180,7 @@ func _aim() -> void:
 		return
 	_tackle.put_float(_tackle.tip())
 	_flying = (_spot - _tackle.tip()) / fly_seconds + Vector3.UP * 4.9 * fly_seconds
-	sound(&"fight_whoosh", _tackle.tip(), -8.0, 1.6)
+	SwingAir.at(self, &"arms/swish_light", _tackle.tip(), -8.0, 1.05)
 	player.hands.felt.emit(0.3, 0.05)
 	_go(State.FLY)
 
@@ -210,7 +215,7 @@ func _fly(delta: float) -> void:
 		return
 	_tackle.put_float(_spot)
 	_splash(_spot, 0.25)
-	sound(&"life_plop", _spot, 0.0, 1.3)
+	sound(&"tools/plop", _spot, -5.0, 1.0)
 	fish = _drawn_by if is_instance_valid(_drawn_by) and _drawn_by.mood == PondFish.Mood.ROAMS else _pond.call_one(_spot)
 	fish.mood = PondFish.Mood.COMES
 	_drawn_by = null
@@ -239,7 +244,7 @@ func _wait_for_it() -> void:
 		_tell = _all + 0.45
 		_nod = 0.5
 		_marks.ring(_spot, 0.35, 1.0)
-		sound(&"life_plop", _spot, -14.0, 1.7)
+		sound(&"tools/plop", _spot, -16.0, 1.2)
 	if _time >= _bite_at:
 		_go(State.BITE)
 		Rumble.bite()
@@ -247,7 +252,7 @@ func _wait_for_it() -> void:
 		_nod = 1.0
 		_splash(_spot, 0.45)
 		_marks.ring(_spot, 0.9, 1.6)
-		sound(&"life_plop", _spot, 5.0, 0.7)
+		sound(&"tools/plop", _spot, 1.0, 0.8)
 	elif pressed() and left > 0.45:
 		# In again and out to another place.
 		_let_go_fish()
@@ -280,8 +285,8 @@ func _hook() -> void:
 	_nod = 1.0
 	fish.mood = PondFish.Mood.HOOKED
 	_splash(_spot, 0.6)
-	sound(&"splash", _spot, 0.0, 1.2)
-	sound(&"oar_creak", _tackle.tip(), -4.0, 1.8)
+	sound(&"tools/fish", _spot, 0.0, 1.1)
+	sound(&"tools/rod_bends", _tackle.tip(), -6.0, 1.1)
 	player.hands.felt.emit(0.8, 0.15)
 	_go(State.REEL)
 
@@ -314,7 +319,7 @@ func _reel(delta: float) -> void:
 			_phase = rest_seconds
 			distance += 2.0
 			_nod = 1.0
-			sound(&"life_flutter", _tackle.tip(), 2.0, 0.7)
+			sound(&"tools/fish", _spot, -2.0, 0.9)
 			player.hands.felt.emit(1.0, 0.25)
 	else:
 		distance -= (reel_idle if not held() else (reel_big if big else reel_small)) * delta
@@ -334,7 +339,7 @@ func _reel(delta: float) -> void:
 		WaterRipples.touch(_spot, 0.20, 0.03)
 		if held() or running:
 			_splash(_spot, 0.30 + 0.25 * float(big))
-			sound(&"life_plop", _spot, -6.0, randf_range(0.8, 1.2))
+			sound(&"tools/plop", _spot, -8.0, randf_range(0.8, 1.2))
 			player.hands.felt.emit(0.15 + 0.5 * strain, 0.06)
 	if distance <= out_at:
 		_fly_out()
@@ -364,7 +369,7 @@ func _place_fish(delta: float) -> void:
 func _jump() -> void:
 	_time = 0.0
 	_splash(_spot, 0.9)
-	sound(&"splash", _spot, 4.0, 0.8)
+	sound(&"tools/fish", _spot, 3.0, 0.88)
 	player.hands.felt.emit(0.8, 0.2)
 
 
@@ -381,8 +386,8 @@ func _fly_out() -> void:
 	_splash(_spot, 1.0)
 	_marks.ring(_spot, 1.4, 2.0)
 	WaterRipples.touch(_spot, 0.5, -0.08)
-	sound(&"splash", _spot, 6.0, 0.9 if fish.is_big() else 1.15)
-	sound(&"fight_whoosh", _spot, -4.0, 0.7)
+	sound(&"tools/fish", _spot, 4.0, 0.9 if fish.is_big() else 1.15)
+	sound(&"arms/swish", _spot, -10.0, 0.9)
 	player.hands.felt.emit(1.0, 0.2)
 	if fish.is_big():
 		rig.call(&"quake", 0.5)
@@ -395,7 +400,7 @@ func _leap_out() -> void:
 	var t: float = minf(_time / seconds, 1.0)
 	# It hangs at the top for a moment, that is what one wants to see.
 	var share: float = t + 0.10 * sin(TAU * t)
-	var hand: Vector3 = figure.to_global(Vector3(0.15, 1.35, -0.45))
+	var hand: Vector3 = Smooth.seen(figure) * (Vector3(0.15, 1.35, -0.45))
 	_out.global_position = _from.lerp(hand, share) + Vector3.UP * (2.6 if big else 1.8) * sin(PI * share)
 	_out.alive = 1.0
 	var turn := Basis.looking_at(-_way) * Basis(Vector3.RIGHT, 1.1 * cos(PI * share)) * Basis(Vector3.UP, (TAU if big else TAU * 2.0) * share)
@@ -416,7 +421,7 @@ func _into_hands() -> void:
 	get_tree().call_group(&"anglers", &"fish_landed", fish.kind_of(), fish.kilos)
 	_pond.take_out(fish)
 	fish = null
-	sound(&"fight_thud", caught.global_position, -6.0, 1.3)
+	sound(&"arms/grab", caught.global_position, -6.0, 1.1)
 	who.put_away()
 	who.hands.take(caught)
 	caught.rod_waits(who)

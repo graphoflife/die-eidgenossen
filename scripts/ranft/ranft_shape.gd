@@ -78,7 +78,7 @@ func woods_at(x: float, z: float, height: float) -> float:
 
 ## Inside the gorge the trees come closer to walls than on the farmland.
 func forest_at(x: float, z: float, height: float) -> float:
-	return woods_at(x, z, height) * smoothstep(4.0, 13.0, building_distance(x, z)) * smoothstep(1.0, 4.0, shores.river_at(x, z).x) * (0.0 if _breaks_view(x, z, height) else 1.0)
+	return melted(x, z, height, woods_at(x, z, height)) * smoothstep(4.0, 13.0, building_distance(x, z)) * smoothstep(1.0, 4.0, shores.river_at(x, z).x) * (0.0 if _breaks_view(x, z, height) else 1.0)
 
 
 ## Beech, ash and maple hold the damp slopes; firs and spruces stand between them.

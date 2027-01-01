@@ -11,4 +11,4 @@ cp "$FROM"/DieEidgenossen.x86_64 "$FROM"/DieEidgenossen.pck "$FROM"/LICENSE.txt 
 chmod +x "$TO/DieEidgenossen.x86_64"
 cp "$FROM/die-eidgenossen.png" "$ICONS/die-eidgenossen.png"
 sed "s|^Exec=.*|Exec=\"$TO/DieEidgenossen.x86_64\"|" "$FROM/die-eidgenossen.desktop" > "$MENU/die-eidgenossen.desktop"
-echo "Installed. You find \"Die Eidgenossen\" in your menu of programs."
+echo "Installed. You find \"Game of the Alps\" in your menu of programs."

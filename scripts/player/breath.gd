@@ -1,16 +1,35 @@
 extends Node3D
 ## Visible breath in cold air and audible breath under strain.
 
+## For tests.
+signal breathed(what: String)
+
 @export var calm_pause: float = 3.6
 @export var gasping_pause: float = 1.15
 ## Breath shows below this temperature, °C.
 @export var visible_below: float = 6.0
-@export var loudest: float = 0.42
+@export var loudest: float = 0.36
+
+@export_group("After running")
+## Nobody gets tired from running, but one hears it: seconds until fully out of breath, and
+## until it is calm again.
+@export var tires_seconds: float = 20.0
+@export var calms_seconds: float = 20.0
+## Running begins at this speed, m/s.
+@export var runs_from: float = 4.5
+## From this share on it is heard.
+@export var heard_from: float = 0.4
+## Share of the full loudness that running alone reaches.
+@export var run_share: float = 0.9
+@export_group("")
 
 @export var survival: Survival
 
 ## 0-1: somebody stands and listens, see Listening.
 var hush: float = 0.0
+
+## 0 = calm, 1 = out of breath from running.
+var puffed: float = 0.0
 
 var _wait: float = 2.0
 ## Half of a breath: air goes in, then out with the puff.
@@ -20,8 +39,13 @@ var _sound: AudioStreamPlayer
 var _haze := StandardMaterial3D.new()
 
 
+@onready var _player: Player = get_node(^"../..")
+@onready var _figure: Figure = get_parent()
+
+
 func _ready() -> void:
-	_sound = Sounds.player(self, &"breath_in_1", Sounds.STEPS)
+	Sounds.make_buses()
+	_sound = Sounds.player(self, &"feet/breath_in_1", Sounds.STEPS)
 	var process := ParticleProcessMaterial.new()
 	process.direction = Vector3(0, 0.12, -1)
 	process.spread = 9.0
@@ -71,17 +95,20 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var speed: float = Vector2(_player.velocity.x, _player.velocity.z).length()
+	var runs: bool = _player.other_way == null and _player.is_physics_processing() and speed > runs_from
+	puffed = move_toward(puffed, 1.0 if runs else 0.0, delta / (tires_seconds if runs else calms_seconds))
 	_wait -= delta
 	if _wait > 0.0:
 		return
-	var strain: float = survival.strain()
+	var strain: float = maxf(survival.strain(), 0.75 * puffed)
 	var cold: float = smoothstep(0.6, 0.1, survival.warmth)
-	var loud: float = maxf(smoothstep(0.35, 1.0, strain), cold * 0.7)
+	var loud: float = maxf(maxf(smoothstep(0.35, 1.0, survival.strain()), cold * 0.7), run_share * smoothstep(heard_from, 1.0, puffed))
 	var whole: float = lerpf(calm_pause, gasping_pause, maxf(strain, cold * 0.5)) * randf_range(0.9, 1.1)
 	_inhaled = not _inhaled
 	# Breathing in is quicker than breathing out and the rest after it.
 	_wait = whole * (0.42 if _inhaled else 0.58)
-	_blow(&"breath_in" if _inhaled else &"breath_out", loud, strain)
+	_blow(&"feet/breath_in" if _inhaled else &"feet/breath_out", loud, strain)
 	if _inhaled:
 		return
 	var environment: Environment = get_world_3d().environment
@@ -92,8 +119,10 @@ func _process(delta: float) -> void:
 
 
 func _blow(id: StringName, loud: float, strain: float) -> void:
-	if loud > 0.02:
-		_sound.stream = Sounds.pick(id)
+	var stream: AudioStream = Sounds.pick_ready(id) if loud > 0.02 else null
+	if stream != null:
+		_sound.stream = stream
 		_sound.volume_linear = loudest * loud * (1.0 - 0.8 * hush)
-		_sound.pitch_scale = randf_range(0.92, 1.08) * lerpf(0.95, 1.12, strain)
+		_sound.pitch_scale = randf_range(0.92, 1.08) * lerpf(0.95, 1.12, strain) * (1.12 if _figure.look.woman else 1.0)
 		_sound.play()
+		breathed.emit(id.get_file())

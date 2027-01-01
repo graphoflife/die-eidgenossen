@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/bow_look.gd" id="1"]
+
+[node name="BowLookClose" type="Node"]
+script = ExtResource("1")
+output_folder = "res://.godot/bow_close"
+close = true
+weapon = &"bow"
+draw_pictures = Array[int]([12, 24, 100])

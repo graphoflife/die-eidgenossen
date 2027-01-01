@@ -68,6 +68,10 @@ const CLIFF := Vector2(190.0, 224.0)
 const BELOW_CREST: float = 14.0
 const SKI_HUMP := Vector2(-104.0, -372.0)
 
+## Form of the mountains, see AlpForm.LOOKS.
+static var mountains: StringName = &"high"
+
+var _alps: AlpForm
 var _town := TownPlaces.new("res://data/valley/town_places.json")
 var _floor: PackedVector2Array
 var _to_floor: PackedFloat32Array
@@ -92,6 +96,7 @@ var _at: Dictionary[StringName, Vector2] = {}
 
 
 func _prepare() -> void:
+	turf_holds = AlpForm.LOOKS[mountains].turf
 	_wall_of.clear()
 	for degree: int in range(-180, 181):
 		_wall_of.append(maxi(WALLS.find_custom(func(wall: Array) -> bool: return wall[0] >= degree), 1))
@@ -124,6 +129,16 @@ func _prepare() -> void:
 	_to_floor = store.recall(&"floor", func() -> PackedFloat32Array: return _run_rows(_measure_row, int(SHELF.size.y / CELL) + 1))
 	_to_river = store.recall(&"river", func() -> PackedFloat32Array: return _run_rows(_measure_river_row, _river_columns))
 	store.close()
+	_alps = AlpForm.new(mountains, _ridges, _broad, MIDDLE, _crest_at)
+
+
+## Where the level ground ends in a direction, and where the crest runs, metres from the middle.
+func _crest_at(degrees: float) -> Vector2:
+	var way := Vector2.from_angle(deg_to_rad(degrees))
+	var foot: float = 60.0
+	while foot < 520.0 and _distance_to_floor(MIDDLE + way * foot) < 0.0:
+		foot += 4.0
+	return Vector2(foot, foot + float(_wall_towards(degrees)[1]) * float(AlpForm.LOOKS[mountains].back))
 
 
 func _keep_free() -> void:
@@ -200,6 +215,14 @@ func brook_distance(at: Vector2) -> float:
 	return _along(&"brook", at).x
 
 
+func variant() -> StringName:
+	return mountains
+
+
+func rock_look() -> Dictionary:
+	return _alps.look.rock
+
+
 func climate_share() -> float:
 	return CLIMATE
 
@@ -267,6 +290,15 @@ func _distance_to_floor(at: Vector2) -> float:
 
 
 func _wall_height(at: Vector2, out: float, ground: float, wall: Array) -> float:
+	# The cliff with its ledges, and what fell onto the road, keep their exact place.
+	var free: float = smoothstep(26.0, 58.0, wall[1]) * minf(smoothstep(80.0, 150.0, at.distance_to(_at[&"cliff_foot"])), smoothstep(60.0, 130.0, minf(at.distance_to(_at[&"rockfall"]), at.distance_to(_at[&"outlet"]))))
+	if free <= 0.0:
+		return _plain_wall(at, out, ground, wall)
+	var alp: float = _alps.height(at, out, ground, wall, _outside(at))
+	return alp if free >= 1.0 else lerpf(_plain_wall(at, out, ground, wall), alp, free)
+
+
+func _plain_wall(at: Vector2, out: float, ground: float, wall: Array) -> float:
 	var wide: float = wall[1]
 	var wildness: float = wall[3]
 	# Ribs and gullies.
@@ -345,7 +377,7 @@ func _snow_side(at: Vector2, out: float, height: float, ground: float) -> float:
 		var waves: float = _broad.get_noise_2d(at.x * 3.0, at.y * 3.0) * 5.0 * smoothstep(0.0, 0.2, up) * smoothstep(1.0, 0.85, up)
 		var slope: float = lerpf(ground, SADDLE, lerpf(up, smoothstep(0.0, 1.0, up), 0.35)) + waves
 		var aside: float = absf(at.x - lerpf(76.0, saddle.x, up))
-		climbed = lerpf(slope, height, smoothstep(lerpf(66.0, 40.0, up), lerpf(116.0, 100.0, up), aside))
+		climbed = lerpf(slope, height, smoothstep(lerpf(66.0, 40.0, up), lerpf(140.0, 150.0, up), aside))
 	if beyond <= 0.0:
 		return climbed
 	var near: Vector2 = _along(&"ski", at) if _boxes[&"ski"].grow(136.0).has_point(at) else Vector2(INF, 0.0)
@@ -360,7 +392,7 @@ func _snow_side(at: Vector2, out: float, height: float, ground: float) -> float:
 	trough += 2.4 * smoothstep(15.0, 0.0, from_hump.x) * smoothstep(-4.0, 0.0, from_hump.x) * smoothstep(14.0, 8.0, absf(from_hump.y))
 	trough = lerpf(trough, low, past)
 	var ridge: float = lerpf(trough, low, smoothstep(46.0, 150.0, near.x))
-	return lerpf(climbed, lerpf(trough, maxf(height, ridge), smoothstep(28.0, 62.0, near.x)), beyond)
+	return lerpf(climbed, lerpf(trough, maxf(height, ridge), smoothstep(28.0, 84.0, near.x)), beyond)
 
 
 ## The road's gap in the western wall, and what fell into it.
@@ -533,7 +565,13 @@ func is_outside(at: Vector3) -> bool:
 	if not SHELF.has_point(on):
 		return at.y < LEVEL + BELOW_CREST
 	var wall: Array = _wall_towards(rad_to_deg((on - MIDDLE).angle()))
-	return _distance_to_floor(on) > float(wall[1]) + float(wall[2]) * 0.5 and at.y < LEVEL + float(wall[0]) - BELOW_CREST
+	return _distance_to_floor(on) > _to_crest(rad_to_deg((on - MIDDLE).angle()), wall) and at.y < LEVEL + float(wall[0]) - BELOW_CREST
+
+
+## Metres from the foot of the wall to its crest; the high mountains stand further back.
+func _to_crest(degrees: float, wall: Array) -> float:
+	var high: float = smoothstep(-165.0, -150.0, degrees) * smoothstep(48.0, 30.0, degrees)
+	return float(wall[1]) * lerpf(1.0, AlpForm.LOOKS[mountains].back, high) + float(wall[2]) * 0.5
 
 
 ## On the road behind the rockfall, up to the height of its banks.
@@ -634,7 +672,7 @@ func outer_forest_at(_x: float, _z: float) -> bool:
 
 ## Clear mountain air, for the view from the abyss.
 func air() -> Dictionary:
-	return {share = 0.3, thins_over = 900.0, dazzle = 0.28, deep_shade = 1.0}
+	return {share = _alps.look.air, thins_over = 900.0, dazzle = 0.28, deep_shade = 1.0}
 
 
 func lone_tree_chance(x: float, z: float) -> float:

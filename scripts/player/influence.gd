@@ -100,7 +100,7 @@ func _process(delta: float) -> void:
 	var much: float = unsteady()
 	var slow := Vector2(sin(_time * 0.61) + 0.4 * sin(_time * 1.37), 0.7 * sin(_time * 0.47 + 1.0))
 	_rig.set("sway", slow * deg_to_rad(most_sway_deg) * much)
-	_rig.set("roll", sin(_time * 0.53 + 0.5) * deg_to_rad(most_sway_deg * 1.1) * much)
+	_rig.set("sway_roll", sin(_time * 0.53 + 0.5) * deg_to_rad(most_sway_deg * 1.1) * much)
 	_show()
 	_hear(clampf(maxf(drunk * 0.6, maxf(numb, dream * 0.5)), 0.0, 1.0))
 

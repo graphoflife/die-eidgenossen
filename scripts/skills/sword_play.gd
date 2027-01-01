@@ -89,6 +89,8 @@ var side: Cut = Cut.ABOVE
 ## Seconds since the cut began, below 0 = no cut.
 var time: float = -1.0
 var is_heavy: bool = false
+## Counts the blows, so that others notice a new one.
+var blows: int = 0
 ## The weapon stays up as long as this is true; then the cut falls.
 var held_back: bool = false
 var held_for: float = 0.0
@@ -189,6 +191,7 @@ func strike(which: Cut, how_fast: float = 1.0, heavy: bool = false, raised: bool
 	_carries_on = weapon.whirls and which == side and met and striking() and not goes_round
 	if striking():
 		flows = REPEATED if which == side and not weapon.stabs and not weapon.whirls else FLOWING
+	blows += 1
 	side = which
 	pace = how_fast
 	is_heavy = heavy
@@ -203,6 +206,16 @@ func strike(which: Cut, how_fast: float = 1.0, heavy: bool = false, raised: bool
 	goes_round = false
 	parrying = false
 	threat = -1
+
+
+## The same moment once more, to look ahead without moving anything.
+func twin() -> SwordPlay:
+	var other := SwordPlay.new(weapon)
+	for one: Dictionary in get_property_list():
+		if one.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			var here: Variant = get(one.name)
+			other.set(one.name, (here as Follower).twin() if here is Follower else here)
+	return other
 
 
 ## Before it falls, a cut can still turn into something else.
@@ -250,6 +263,28 @@ func _beat() -> Vector3:
 ## Seconds from the button to the hit, if nobody holds it back.
 func seconds_to_hit() -> float:
 	return _wind_up + _beat().y * MEETS_AT
+
+
+## So long the weapon falls until it meets.
+func seconds_of_fall() -> float:
+	return _beat().y * MEETS_AT
+
+
+## Hand and direction of the blade as this blow began.
+func from_where() -> Array[Vector3]:
+	return _from
+
+
+## This blow is lifted at least so long, seconds.
+func lifts_for(seconds: float) -> void:
+	_wind_up = maxf(_wind_up, seconds)
+
+
+## Somebody else leads the weapon for a while: from here it goes on.
+func is_led(spot: Transform3D) -> void:
+	_hand.set_to(spot.origin)
+	_blade.set_to(spot.basis.y.normalized())
+	_twist = 0.0
 
 
 ## True in the one moment when the blade reaches its goal.

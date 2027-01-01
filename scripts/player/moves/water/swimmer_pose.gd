@@ -59,7 +59,10 @@ func show(delta: float) -> void:
 	var turns: float = angle_difference(before, yaw) / maxf(delta, 0.001)
 	_roll = lerpf(_roll, clampf(turns * 0.16, -0.8, 0.8), 1.0 - exp(-6.0 * delta))
 	_spin = maxf(_spin - TAU * delta / 0.5, 0.0)
+	var arms: int = floori(_beat * 2.0)
 	_beat += delta * lerpf(0.75, 1.55, smoothstep(2.0, 7.0, going)) * lerpf(0.6, 1.0, _works)
+	if floori(_beat * 2.0) != arms and _works * (1.0 - _glides) > 0.5:
+		_swims.did.emit(&"stroke")  # the other arm enters the water
 	_swims.figure.global_rotation = Vector3(0, yaw, 0)
 	_lay()
 

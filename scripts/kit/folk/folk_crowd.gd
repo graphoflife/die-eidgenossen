@@ -19,6 +19,8 @@ extends Node3D
 ## The clock may run so many hours between two pictures before everybody is simply there.
 @export var jump: float = 0.2
 
+## So many inhabitants in a row of the list have different faces.
+const NEIGHBOURS: int = 5
 ## Children cannot be hurt, see FigureBlow; whoever strikes at one sees it run home for so long, seconds.
 const FRIGHT: float = 40.0
 const CART_BEHIND: float = 1.55
@@ -57,6 +59,10 @@ func build_ahead() -> void:
 		var person := FolkPerson.new()
 		var look: FigureLook = TownPeople.dress(TownPeople.Kind[(one.who as String).to_upper()], rng)
 		look.carries = FigureLook.Carries.NOTHING
+		var before: Array[FigureLook] = []
+		for other: FolkPerson in people.slice(-NEIGHBOURS):
+			before.append(other.figure.look)
+		TownPeople.tell_apart(look, before)
 		person.day = one.day
 		person.home = one.home
 		person.pace = pace * rng.randf_range(0.9, 1.15) * lerpf(1.0, 0.6, look.stoop)
@@ -257,7 +263,7 @@ func _show(person: FolkPerson, delta: float, far: float) -> void:
 		if person.hammer.visible:
 			person.hammer.transform = FolkWork.hammer_place(motion.given)
 	_look_about(person, works)
-	motion.gestures = far < smooth_reach * 2.0 and act in ["", "stand"]
+	motion.gestures = far < smooth_reach and act in ["", "stand"]
 	person.talker.pose(delta)
 	figure.animate(delta)
 

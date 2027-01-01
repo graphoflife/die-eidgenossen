@@ -5,11 +5,15 @@ extends MenuPage
 ## about changes at the same moment when the page closes.
 
 const COLUMN: float = 540.0
+## Distance of the small pictures from the right edge and from above.
+const PICTURES_AT := Vector2(56.0, 96.0)
 
 ## Called after the last line; the title goes on to where one wanted.
 var _then: Callable
 var _stage := FigureStage.new()
 var _rows: Dictionary[StringName, MenuValue] = {}
+## Small pictures beside the large figure, for hair and beard.
+var _pictures: Dictionary[StringName, PictureGrid] = {}
 
 
 func _init(then := Callable()) -> void:
@@ -71,13 +75,32 @@ func _build_rows() -> void:
 	_row(&"face", PickRow.of("person.face", OwnPerson.FACES[OwnPerson.is_woman()], now[&"face"]), true)
 	_row(&"skin", PickRow.of("person.skin", OwnPerson.SKINS, now[&"skin"], OwnPerson.SKINS), true)
 	_row(&"eyes", PickRow.of("person.eyes", OwnPerson.EYES, now[&"eyes"], OwnPerson.EYES), true)
-	_row(&"hair_style", PickRow.of("person.hair", OwnPerson.HAIR_STYLES, now[&"hair_style"]), true)
+	_row(&"hair_style", MenuValue.words_of("person.hair", OwnPerson.HAIR_STYLES.map(func(id: StringName) -> String: return "cut." + id), OwnPerson.HAIR_STYLES, now[&"hair_style"]), true)
 	_row(&"hair", PickRow.of("person.hair_color", OwnPerson.HAIRS, now[&"hair"], OwnPerson.HAIRS), true)
 	_row(&"beard", MenuValue.words_of("person.beard", OwnPerson.BEARDS.map(func(id: StringName) -> String: return "beard." + id), OwnPerson.BEARDS, now[&"beard"]), true)
 	_row(&"age", MenuValue.words_of("person.age", ["age.young", "age.middle", "age.old"], OwnPerson.AGES, now[&"age"]), true)
 	_row(&"height", MenuValue.words_of("person.height", ["height.small", "height.middle", "height.tall"], OwnPerson.HEIGHTS, now[&"height"]), false)
 	_row(&"build", MenuValue.words_of("person.build", ["build.slim", "build.middle", "build.strong"], OwnPerson.BUILDS, now[&"build"]), false)
 	_rows[&"beard"].visible = not OwnPerson.is_woman()
+	_add_pictures(&"hair_style", OwnPerson.CUT_PICTURES[OwnPerson.is_woman()])
+	_add_pictures(&"beard", OwnPerson.BEARD_PICTURES)
+
+
+## Seen while one is at this line.
+func _add_pictures(what: StringName, path: String) -> void:
+	var row: MenuValue = _rows[what]
+	var grid := PictureGrid.new(row.values, load(path))
+	grid.value = row.value
+	grid.set_anchors_preset(PRESET_TOP_RIGHT)
+	grid.offset_left = -PICTURES_AT.x - grid.custom_minimum_size.x
+	grid.offset_right = -PICTURES_AT.x
+	grid.offset_top = PICTURES_AT.y
+	grid.visible = false
+	add_child(grid)
+	_pictures[what] = grid
+	grid.picked.connect(row._set_to)
+	row.focus_entered.connect(grid.show)
+	row.focus_exited.connect(grid.hide)
 
 
 func _row(what: StringName, row: MenuValue, close: bool) -> void:
@@ -108,6 +131,8 @@ func _change(value: Variant, what: StringName) -> void:
 		_show_all()
 		return
 	OwnPerson.choose(what, value)
+	if _pictures.has(what):
+		_pictures[what].value = value
 	_stage.show_look(_look())
 
 
@@ -118,6 +143,9 @@ func _show_all() -> void:
 			var row: MenuValue = _rows[what]
 			row.value = (row as PickRow).nearest(now[what]) if row is PickRow else now[what]
 			row.queue_redraw()
+	_pictures[&"hair_style"].sheet = load(OwnPerson.CUT_PICTURES[OwnPerson.is_woman()])
+	for what: StringName in _pictures:
+		_pictures[what].value = now[what]
 	_rows[&"beard"].visible = not OwnPerson.is_woman()
 	_stage.show_look(_look())
 
@@ -142,7 +170,8 @@ func _exit_tree() -> void:
 	dress_player(get_tree(), _stage)
 
 
-## The living figure, unless a story has made somebody else of it.
+## The living figure, unless a story has made somebody else of it. stage: where the same
+## look is drawn already, or null.
 static func dress_player(tree: SceneTree, stage: FigureStage) -> void:
 	var player := tree.get_first_node_in_group(&"player") as Player
 	if player == null:
@@ -150,5 +179,5 @@ static func dress_player(tree: SceneTree, stage: FigureStage) -> void:
 	var body := player.get_node(^"Body") as Figure
 	if OwnPerson.wears(body):
 		var look: FigureLook = OwnPerson.look()
-		var same_hat: bool = not stage.is_drawing() and stage.figure.look.headwear == look.headwear
+		var same_hat: bool = stage != null and not stage.is_drawing() and stage.figure.look.headwear == look.headwear
 		body.wear(look, stage.figure if same_hat else null)

@@ -11,6 +11,7 @@ uniform float fill = 0.35;
 varying float left_over;
 varying flat float wide;
 varying vec3 lit_pos;
+#define SNOWY_SURFACE
 #include "include/surface_light.gdshaderinc"
 
 void vertex() {

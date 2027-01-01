@@ -175,7 +175,7 @@ func _sit(delta: float) -> void:
 
 
 func _keys_ask() -> bool:
-	return Input.is_action_just_pressed(&"rest") or Input.is_action_just_pressed(&"jump") or Input.is_action_just_pressed(&"roll") \
+	return Input.is_action_just_pressed(&"rest") or Input.is_action_just_pressed(&"jump") and not Reading.takes(&"jump") or Input.is_action_just_pressed(&"roll") \
 			or Input.is_action_just_pressed(&"move_forward") or Input.is_action_just_pressed(&"move_back") \
 			or Input.is_action_just_pressed(&"move_left") or Input.is_action_just_pressed(&"move_right")
 

@@ -62,11 +62,14 @@ func build_ahead() -> void:
 	material_override = WaterMaterial.new()
 	(material_override as ShaderMaterial).set_shader_parameter(&"earth_drop", TrueShape.DROP)
 	(material_override as ShaderMaterial).set_shader_parameter(&"true_bed", Vector2(TerrainShape.HALF - TrueShape.RIM, TerrainShape.HALF))
-	var air: Dictionary = _shape.air()
-	(material_override as ShaderMaterial).set_shader_parameter(&"air_share", air.get(&"share", 1.0))
-	(material_override as ShaderMaterial).set_shader_parameter(&"air_thins_over", air.get(&"thins_over", 1000000.0))
-	for id: StringName in _shape.water_look:
-		(material_override as ShaderMaterial).set_shader_parameter(id, _shape.water_look[id])
+	WaterMaterial.give_place(material_override as ShaderMaterial, _shape)
+	# The mountains in the mirror, also those far outside the picture.
+	(material_override as ShaderMaterial).set_shader_parameter(&"knows_land", 1.0)
+	for id: StringName in [&"middle_heights", &"wide_heights"]:
+		(material_override as ShaderMaterial).set_shader_parameter(id, _shape.land.get(id))
+	(material_override as ShaderMaterial).set_shader_parameter(&"middle_frame", SwissLand.frame(_shape.land.middle, _shape.land.corner, SwissLand.MIDDLE_STEP, _shape.zero))
+	(material_override as ShaderMaterial).set_shader_parameter(&"wide_frame", SwissLand.frame(SwissLand.WIDE, SwissLand.WIDE_CORNER, SwissLand.WIDE_STEP, _shape.zero))
+	AlpsLand.give(material_override as ShaderMaterial, _shape.zero)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var ripples := WaterRipples.new()
 	ripples.material = material_override
@@ -119,13 +122,13 @@ func _level_near(middle: Vector2, size: float) -> float:
 	var half: float = size * 0.5 + SHORE_DIP
 	var looks: int = ceili(2.0 * half / LOOK_EVERY)
 	var here: Vector2 = _shape.to_swiss(middle.x, middle.y)
-	if _shape.land.is_lake(here.x, here.y):
-		return _shape.land.lake_level_at(here.x, here.y) - TrueShape.SEA_LEVEL_OF_ZERO
+	if _shape.land.is_water(here.x, here.y):
+		return _shape.land.water_level_at(here.x, here.y) - TrueShape.SEA_LEVEL_OF_ZERO
 	for row: int in looks + 1:
 		for column: int in looks + 1:
 			var at: Vector2 = here + (Vector2(column, row) / looks * 2.0 - Vector2.ONE) * half
-			if _shape.land.is_lake(at.x, at.y):
-				return _shape.land.lake_level_at(at.x, at.y) - TrueShape.SEA_LEVEL_OF_ZERO
+			if _shape.land.is_water(at.x, at.y):
+				return _shape.land.water_level_at(at.x, at.y) - TrueShape.SEA_LEVEL_OF_ZERO
 	return -1000.0
 
 

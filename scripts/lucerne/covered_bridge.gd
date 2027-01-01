@@ -68,12 +68,14 @@ func build_ahead() -> void:
 			if gate_ends[int(from_end)]:
 				_sketch = MeshSketch.new()
 				_build_gate_house(points, from_end)
+				RoofSolid.add(_body, _sketch, Transform3D.IDENTITY, Transform3D.IDENTITY, true, _over_way)
 				BuildingParts.add_mesh(self, _sketch)
 	for i: int in range(1, points.size() - 1, pile_gap):
 		_use(parts[floori(float(i) / part_bays)])
 		_bay = i
 		_build_piles(points[i], (points[i + 1] - points[i - 1]).normalized())
 	for part: Array in parts:
+		RoofSolid.add(_body, part[0] if part[1].is_empty() else part[1], Transform3D.IDENTITY, Transform3D.IDENTITY, false, _over_way)
 		_add_part(part[0], part[1])
 
 
@@ -96,6 +98,16 @@ func _add_part(sketch: MeshSketch, plain: MeshSketch) -> void:
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	shadow.visibility_range_end = plain_from
 	add_child(shadow)
+
+
+## Whatever lies lower than this over the planks belongs to the way under the roof.
+func _over_way(at: Vector3) -> float:
+	const FREE: float = 1.9
+	var nearest: Vector3 = _points[0]
+	for point: Vector3 in _points:
+		if Vector2(point.x - at.x, point.z - at.z).length_squared() < Vector2(nearest.x - at.x, nearest.z - at.z).length_squared():
+			nearest = point
+	return nearest.y + FREE
 
 
 ## For the rain, see rain.gd.

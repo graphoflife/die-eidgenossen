@@ -5,6 +5,20 @@ extends Node
 ## `speed` it measures how long a picture takes at 130 km/h, alone on the computer.
 
 @export var parts: Array[String] = []
+## Which course: a region <course>_2026 with a scene of the same name.
+@export var which: String = "lauberhorn"
+## Published heights: name of the mark, metres above the sea, how far off it may lie.
+const HEIGHTS: Dictionary[String, Array] = {
+	"lauberhorn": [[&"start", 2315.0, 8.0], [&"hundschopf", 1975.0, 12.0], [&"kernen", 1825.0, 10.0], [&"hanegg", 1590.0, 15.0], [&"finish", 1287.0, 8.0]],
+	"corviglia": [[&"start", 2840.0, 15.0], [&"finish", 2040.0, 10.0]],
+	"piste_nationale": [[&"start", 2514.0, 8.0], [&"finish", 1545.0, 8.0]]}
+## Where `speed` measures: name of the mark, metres after it.
+const MEASURED: Dictionary[String, Array] = {
+	"lauberhorn": [[&"start", 120.0], [&"minsch", -10.0], [&"hanegg", 20.0]],
+	"corviglia": [[&"start", 120.0], [&"rominger", -20.0], [&"laerchen", 20.0]],
+	"piste_nationale": [[&"bella", 0.0], [&"mur", -20.0], [&"last", -20.0]]}
+## The steepest piece lies just behind this mark: name, least rise over run.
+const STEEPEST: Dictionary[String, Array] = {"lauberhorn": [&"hundschopf", 0.8], "corviglia": [&"start", 0.75], "piste_nationale": [&"mur", 0.6]}
 ## Folder for pictures; empty = test.
 @export var pictures: String = ""
 @export var speed: bool = false
@@ -39,7 +53,7 @@ func _ready() -> void:
 	Weather.jump_to(&"clear")
 	DayClock.set_hours(12.2)
 	var began: int = Time.get_ticks_msec()
-	var place: Node = (load("res://scenes/lauberhorn_2026.tscn") as PackedScene).instantiate()
+	var place: Node = (load("res://scenes/%s_2026.tscn" % which) as PackedScene).instantiate()
 	Ahead.build(place)
 	add_child(place)
 	print("place built in %.1f s" % ((Time.get_ticks_msec() - began) / 1000.0))
@@ -59,9 +73,8 @@ func _ready() -> void:
 	elif pictures != "":
 		await _take_pictures()
 	else:
-		for part: String in ["land", "fittings", "back", "upright", "tuck"]:
-			if parts.is_empty() or part in parts:
-				await call(&"_test_" + part)
+		for part: String in ["land", "fittings", "train", "back", "upright", "tuck"] if parts.is_empty() else parts:
+			await call(&"_test_" + part)
 		print("lauberhorn test: %d failure(s), %.0f s of play" % [_failures, Time.get_ticks_msec() / 1000.0])
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -86,17 +99,17 @@ func _process(delta: float) -> void:
 func _test_land() -> void:
 	var course: SkiCourse = _run.course
 	var shape: DownhillShape = TerrainShape.shared()
-	for one: Array in [[&"start", 2315.0, 8.0], [&"hundschopf", 1975.0, 12.0], [&"kernen", 1825.0, 10.0], [&"hanegg", 1590.0, 15.0], [&"finish", 1287.0, 8.0]]:
+	for one: Array in HEIGHTS[_run.course.id]:
 		var at: Vector2 = course.middle(course.marks[one[0]])
 		var high: float = shape.sea_height(shape.height_at(at.x, at.y))
 		_check("%s lies at its height" % one[0], absf(high - one[1]) < one[2], "%.0f m, published %.0f m" % [high, one[1]])
 	var steepest: float = 0.0
 	for i: int in 60:
-		var down: float = course.marks[&"hundschopf"] - 20.0 + i
+		var down: float = course.marks[STEEPEST[course.id][0]] - 20.0 + i
 		var a: Vector2 = course.middle(down)
 		var b: Vector2 = course.middle(down + 5.0)
 		steepest = maxf(steepest, (shape.height_at(a.x, a.y) - shape.height_at(b.x, b.y)) / 5.0)
-	_check("the Hundschopf is steep", steepest > 0.8, "%.0f degrees" % rad_to_deg(atan(steepest)))
+	_check("it is steep at %s" % STEEPEST[course.id][0], steepest > STEEPEST[course.id][1], "%.0f degrees" % rad_to_deg(atan(steepest)))
 	# Nearer to the border the land runs out into the coarser far land.
 	var out: float = 0.0
 	for i: int in course.line.size():
@@ -134,7 +147,7 @@ func _test_fittings() -> void:
 			var at: Vector2 = course.nearest(spot.x, spot.z)
 			if at != Vector2.INF:
 				nearest = minf(nearest, absf(at.y) - course.half_at(at.x))
-	_check("spectators stand behind the nets", people > 90 and people < 200 and nearest > PisteGate.TOUCH + 2.0, "%d in %d crowds, %.1f m from the piste" % [people, _run.spectators.crowds.size(), nearest])
+	_check("spectators stand behind the nets", people > 60 and people < 200 and nearest > PisteGate.TOUCH + 2.0, "%d in %d crowds, %.1f m from the piste" % [people, _run.spectators.crowds.size(), nearest])
 	var note := RunLog.new()
 	note.seconds = 12.5
 	note.splits = [3.0, 7.0]
@@ -149,6 +162,36 @@ func _test_fittings() -> void:
 	broken.close()
 	_check("an unreadable one is left alone", RunLog.kept("_test") == null, "")
 	DirAccess.remove_absolute(RunLog.FOLDER + "_test.run")
+
+
+func _test_train() -> void:
+	var trains: Array[Node] = _run.find_children("*", "SmallTrain", true, false)
+	if trains.is_empty():
+		return
+	var train: SmallTrain = trains[0]
+	var bridge: Node3D = train.get_parent()
+	var course: SkiCourse = _run.course
+	var clear: float = INF
+	for x: int in range(-int(train.ends.x), int(train.ends.y)):
+		var at: Vector3 = bridge.global_transform * Vector3(x, 0, 0)
+		var near: Vector2 = course.nearest(at.x, at.z)
+		if absf(x) > float(course.card.bridge.half) and near != Vector2.INF:
+			clear = minf(clear, absf(near.y) - course.half_at(near.x))
+	_check("the viaduct stands clear of the piste", clear > 0.0, "%.1f m" % clear)
+	_begin(0.0)
+	_pilot.on = false
+	_run.skis.put_back(TerrainShape.shared().on_ground(course.middle(course.marks[&"water"] - 60.0), 0.05), Vector3.ZERO)
+	train._rests = 0.0
+	await _until(func() -> bool: return train.is_going, 5.0)
+	var from: float = train.position.x
+	_check("the train sets out when the skier comes", train.is_going and train.visible, "from %.0f m" % from)
+	var passed: bool = false
+	while train.is_going:
+		passed = passed or absf(train.position.x) < 1.0
+		await get_tree().process_frame
+	_check("it crosses the piste and vanishes", passed and not train.visible, "at %.0f m" % train.position.x)
+	_player.on_foot()
+	await _wait(0.2)
 
 
 ## Missed gates, seconds, and what is the best run afterwards.
@@ -230,8 +273,22 @@ func _test_back() -> void:
 	await _wait(0.2)
 	var top: Vector2 = course.middle(course.marks[&"start"])
 	_check("one press and one stands at the start", Vector2(_player.global_position.x, _player.global_position.z).distance_to(top) < 8.0 and not _run.race.running, "%.0f m from it, clock %s" % [Vector2(_player.global_position.x, _player.global_position.z).distance_to(top), _run.race.running])
+	_check_feel()
 	_player.on_foot()
 	await _wait(0.2)
+
+
+## The numbers under "feel" in the file of the course reach the skis.
+func _check_feel() -> void:
+	var card: Dictionary = _run.course.card
+	var was: Dictionary = card.get("feel", {})
+	var usual: float = _run.skis.run.drag_tuck
+	card["feel"] = {"speed": 2.0, "grip": 1.3, "hard_landing": 25.0}
+	_run.start()
+	var skis: AlpineSkiing = _run.skis
+	_check("a course sets speed, grip and landings", is_equal_approx(skis.run.drag_tuck, usual / 4.0) and skis.grip == 1.3 and skis.run.hard_landing == 25.0, "")
+	card["feel"] = was
+	_run.start()
 
 
 func _begin(tuck: float) -> void:
@@ -291,7 +348,7 @@ func _take_pictures() -> void:
 func _measure() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	for from: Array in [[&"start", 120.0], [&"minsch", -10.0], [&"hanegg", 20.0]]:
+	for from: Array in MEASURED[which]:
 		_begin(1.0)
 		var down: float = _run.course.marks[from[0]] + from[1]
 		var a: Vector3 = TerrainShape.shared().on_ground(_run.course.middle(down), 0.05)

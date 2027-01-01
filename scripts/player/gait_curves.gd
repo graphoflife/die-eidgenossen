@@ -10,8 +10,10 @@ const STEPS: int = 20
 const WALK_HIP: Array[float] = [29, 27, 23, 18, 13, 8, 4, 0, -4, -8, -10, -9, -3, 7, 17, 25, 31, 34, 34, 32, 29]
 const WALK_KNEE: Array[float] = [4, 11, 17, 18, 15, 11, 8, 6, 6, 8, 13, 24, 39, 54, 61, 59, 48, 32, 15, 3, 4]
 const WALK_ANKLE: Array[float] = [1, -5, -4, 0, 3, 6, 8, 9, 10, 10, 6, -5, -17, -15, -7, -1, 2, 3, 3, 1, 1]
-const RUN_HIP: Array[float] = [38, 35, 30, 22, 13, 4, -4, -9, -8, -2, 7, 18, 30, 41, 50, 55, 56, 53, 48, 42, 38]
-const RUN_KNEE: Array[float] = [18, 32, 41, 41, 34, 25, 18, 18, 29, 47, 68, 87, 99, 102, 95, 80, 60, 39, 22, 14, 18]
+## Our runner lands with a bent knee nearly under the hips: before that the thigh comes back
+## earlier and the shin never swings out straight, unlike in the textbook.
+const RUN_HIP: Array[float] = [29, 28, 25, 20, 12, 4, -4, -9, -8, -2, 7, 18, 30, 41, 50, 55, 55, 50, 43, 35, 29]
+const RUN_KNEE: Array[float] = [34, 39, 42, 41, 34, 25, 18, 18, 29, 47, 68, 87, 99, 102, 96, 85, 71, 57, 45, 37, 34]
 const RUN_ANKLE: Array[float] = [6, 13, 22, 25, 20, 8, -8, -21, -22, -15, -8, -2, 2, 4, 5, 6, 6, 5, 4, 4, 6]
 ## Share of the stride with the foot on the ground in these curves.
 const WALK_STANCE: float = 0.61

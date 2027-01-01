@@ -83,12 +83,17 @@ func hints() -> Array:
 	return all if opponents.is_empty() else all + [[&"jump", "step"], [&"roll", "roll"]] + ([[&"interact", "next opponent"]] if opponents.size() > 1 else [])
 
 
+func sounds() -> Array[StringName]:
+	return [&"arms/swish", &"arms/swish_strong", &"arms/swish_light", &"arms/swish_broad", &"arms/gathers", &"arms/blunt", &"arms/clack", &"arms/clash", &"arms/shield", &"breath_out", &"run_dirt"]
+
+
 func _begin() -> void:
 	me = Combatant.new(FightWeapon.make(kind), player, hits_to_lose)
 	play = me.play
 	_style = FightStyle.now
 	play.style = _style
 	_weapon = play.weapon.draw()
+	close_around(_weapon, play.weapon.left_hand, 0.0)
 	_weapon.top_level = true
 	add_child(_weapon)
 	if play.weapon.covers_all:
@@ -113,6 +118,7 @@ func _begin() -> void:
 		bout.ended.connect(_on_ended)
 		bout.begin(me, figure, opponents)
 		speaker.greet(opponents)
+	_feel.hear(me)
 	_feel.style = _style
 	_feel.camera = rig.get_node("Arm/Camera")
 
@@ -198,9 +204,9 @@ func _wait(delta: float) -> void:
 	play.advance(delta)
 	motion.twist = 0.0
 	hud.threat = _threat()
-	_weapon.global_transform = figure.global_transform * motion.hand_place(1)
+	_weapon.global_transform = out(motion.hand_place(1))
 	if _shield != null:
-		_shield.global_transform = figure.global_transform * motion.hand_place(0)
+		_shield.global_transform = out(motion.hand_place(0))
 
 
 # --- Strength is the player's stamina ---------------------------------------------
@@ -210,7 +216,8 @@ func _borrow_strength() -> void:
 
 
 func _return_strength() -> void:
-	_survival.stamina = minf(me.strength, _survival.stamina)
+	if not _survival.endless_stamina:
+		_survival.stamina = minf(me.strength, _survival.stamina)
 
 
 # --- Hands ------------------------------------------------------------------------
@@ -265,7 +272,6 @@ func _use_weapon() -> void:
 		_count_row()
 		_begin_lunge()
 		me.tire(play.weapon.effort * _style.effort)
-		_feel.swing(player.global_position + Vector3.UP * 1.3, false, play.weapon)
 	if play.held_back:
 		var ripe: bool = play.held_for > heavy_after
 		if not held() or play.held_for > held_most:
@@ -273,7 +279,6 @@ func _use_weapon() -> void:
 			_begin_lunge()
 			if ripe:
 				me.tire(play.weapon.heavy_effort - play.weapon.effort)
-				_feel.swing(player.global_position + Vector3.UP * 1.3, true, play.weapon)
 
 
 ## Right, left, and the last one of a row from above, if nobody chooses.

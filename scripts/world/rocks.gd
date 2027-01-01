@@ -32,6 +32,15 @@ func _ready() -> void:
 	add_to_group(Hit.GROUP)
 
 
+## See NewGrowth.
+func grow_to(metres: float) -> void:
+	_material.set_shader_parameter(&"grown_to", minf(metres, 100000.0))
+
+
+func grows_until() -> float:
+	return boulder_reach + cell_size
+
+
 ## Any solid rock can be hit, see scripts/hits/hit.gd.
 func hit_spots(at: Vector3, reach: float) -> Array[HitSpot]:
 	var spots: Array[HitSpot] = []
@@ -71,6 +80,7 @@ func build_ahead() -> void:
 	_rng.seed = 41
 	LyingRocks.forget()
 	_material.shader = preload("res://shaders/boulder.gdshader")
+	add_to_group(NewGrowth.GROUP)
 	_material.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
 	_material.set_shader_parameter(&"pattern_tex", Patterns.stack())
 	_material.set_shader_parameter(&"height_tex", _shape.height_texture)

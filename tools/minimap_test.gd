@@ -2,6 +2,9 @@ extends Node
 ## Open tools/minimap_test.tscn and press F6, works headless. The small map: when it
 ## is there and when not, what it shows, the marker, and the button of the map.
 
+## In a window: a picture of the words over the map is kept here; "" = none.
+@export var picture: String = "res://.godot/speed_and_map.jpg"
+
 var _failures: int = 0
 var _tree: SceneTree
 
@@ -59,6 +62,7 @@ func _in_the_valley() -> void:
 	_check("and it goes again", not sheet.visible, "after %.1f s, speed %.2f" % [played, player.velocity.length()])
 	Options.minimap = Minimap.ON
 	await _wait(0.6)
+	await _speed_beside(sheet)
 	var other := Camera3D.new()
 	_tree.current_scene.add_child(other)
 	other.make_current()
@@ -78,6 +82,27 @@ func _in_the_valley() -> void:
 		room.set_process(true)
 		await _wait(0.8)
 	await _the_button(player, sheet)
+
+
+## Speed and height of a jet, the longest words there are, stand over the map and never on it.
+func _speed_beside(sheet: Control) -> void:
+	var hud := SpeedHud.new()
+	hud.of = func() -> float: return 300.0
+	hud.more = func() -> String: return "12000 m"
+	_tree.root.add_child(hud)
+	await _wait(1.2)
+	var words := Rect2((hud.get_child(0) as Control).get_global_rect().position + hud.offset, (hud.get_child(0) as Control).size)
+	var map := Rect2(sheet.global_position, sheet.size)
+	_check("speed and height do not lie on the map", sheet.visible and not words.intersects(map) and words.position.y > 0.0, "%s, map %s" % [words, map])
+	if not picture.is_empty() and DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg(picture, 0.92)
+	Options.minimap = Minimap.OFF
+	await _wait(0.8)
+	_check("without the map they stand below again", is_zero_approx(hud.offset.y))
+	Options.minimap = Minimap.ON
+	hud.queue_free()
+	await _wait(0.6)
 
 
 func _the_button(player: Player, sheet: Control) -> void:
@@ -115,13 +140,21 @@ func _the_button(player: Player, sheet: Control) -> void:
 
 
 func _in_the_town() -> void:
+	# Back to the middle first: a scene must not change under the feet of WorldStream while it prepares the next place.
+	var walker := _tree.get_first_node_in_group(&"player") as Player
+	walker.put_at(TerrainShape.shared().on_ground(Vector2(-60, -8), 0.1), 0.0)
+	for i: int in 100:
+		if TerrainShape.between == null and not TerrainShape.is_loading:
+			break
+		await _wait(0.1)
 	Marker.put(Vector2(5, 5))
 	_tree.change_scene_to_file(Journey.scene_of(&"lucerne_1478"))
 	await _wait(3.0)
 	_check("a marker belongs to its place", Marker.here() == Vector2.INF)
 	var plan: GroundPlan = PlacePaint._plan
 	plan.finish()
-	var shape: TerrainShape = TerrainShape.shared()
+	var player := _tree.get_first_node_in_group(&"player") as Player
+	var shape: TerrainShape = PlacePaint.land_at(player.global_position)
 	var picture: Image = plan.texture.get_image() if DisplayServer.get_name() != "headless" else null
 	_check("every place names what it has built", shape.footprints().size() > 300 and shape.crossings().size() == 4, "%d roofs, %d bridges" % [shape.footprints().size(), shape.crossings().size()])
 	if picture != null:

@@ -38,6 +38,7 @@ func _ready() -> void:
 	_lines.multimesh = many
 	_lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_lines.custom_aabb = AABB(Vector3.ONE * -4000.0, Vector3.ONE * 8000.0)
+	Smooth.off(_lines)
 	add_child(_lines)
 	_set_up(_dust, 60, 0.9, false)
 	_set_up(_burst, 26, 0.8, true)
@@ -45,8 +46,18 @@ func _ready() -> void:
 
 func dust(strength: float) -> void:
 	_burst.global_position = _car.global_position + Vector3.UP * 0.1
+	Smooth.jump(_burst)
 	_burst.amount_ratio = clampf(strength, 0.2, 1.0)
 	_burst.restart()
+
+
+## Zero has moved, see WorldStream: the lines stay on the road.
+func land_changed(by: Vector3) -> void:
+	for i: int in PIECES:
+		var piece: Transform3D = _lines.multimesh.get_instance_transform(i)
+		piece.origin += by
+		_lines.multimesh.set_instance_transform(i, piece)
+	_last = [Vector3.INF, Vector3.INF]
 
 
 func _physics_process(_delta: float) -> void:

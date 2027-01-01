@@ -57,7 +57,6 @@ static func _plain(age: float, garment: FigureLook.Garment, color: Color) -> Fig
 	it.has_cloak = false
 	it.armed = false
 	it.feather = false
-	it.slashed_sleeves = false
 	it.garment = garment
 	it.main_color = color
 	it.age = age

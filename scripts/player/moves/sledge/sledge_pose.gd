@@ -6,6 +6,8 @@ extends RefCounted
 
 ## Where the driver is, seen from the middle of the sledge, metres back.
 const WALKS_AT: float = -1.06
+## Nobody pulls while standing: the horns are beside him then.
+const STANDS_AT: float = -0.90
 const SITS_AT: float = -0.56
 const SEAT_HIGH: float = 0.50
 ## Where the ground is felt, metres back.
@@ -19,6 +21,9 @@ var _trunk := Follower.new(1.9, 0.68)
 var _heights := Vector2.ZERO
 var _lie: float = 0.0
 var _time: float = 0.0
+var _pulls: float = 0.0
+## The hands are at the horns; on the flat they come off while he stands, and he straightens up.
+var _holds: float = 0.0
 
 
 func _init(ride: Sledging) -> void:
@@ -29,7 +34,7 @@ func _init(ride: Sledging) -> void:
 func set_up() -> void:
 	_pose.plain()
 	_hips.set_to(Vector3(0, 0.88, 0))
-	_heights = Vector2.ONE * _r.player.global_position.y
+	_heights = Vector2.ONE * _r.feet.y
 	advance(0.001)
 
 
@@ -43,11 +48,14 @@ func _lay_sledge(delta: float) -> void:
 	var r: Sledging = _r
 	var facing := Basis(Vector3.UP, r.yaw)
 	var sits: float = smoothstep(0.0, 1.0, r.seat)
-	var middle: Vector3 = r.player.global_position - facing.z * lerpf(WALKS_AT, SITS_AT, sits)
+	var works: bool = r.state != Sledging.State.FOOT or r.stick().length() > 0.1 or absf(r.speed) > 0.1 or r.normal.y < 0.995
+	_holds = move_toward(_holds, 1.0 if works else 0.0, delta * (8.0 if works else 1.5))
+	_pulls = move_toward(_pulls, smoothstep(0.1, 0.7, r.speed), delta * 2.5)
+	var middle: Vector3 = r.feet - facing.z * lerpf(lerpf(STANDS_AT, WALKS_AT, _pulls), SITS_AT, sits)
 	var flying: bool = r.state == Sledging.State.AIR
 	for i: int in 2:
 		var at: Vector3 = middle + facing.z * (NOSE if i == 0 else TAIL)
-		var high: float = r.player.global_position.y
+		var high: float = r.feet.y
 		if flying:
 			# The nose sinks with the way it flies.
 			high -= clampf(r.player.velocity.y * 0.08, -0.35, 0.2) * (-1.0 if i == 0 else 1.0) * 0.5
@@ -73,7 +81,7 @@ func _lay_sledge(delta: float) -> void:
 
 func _place_driver(delta: float) -> void:
 	var r: Sledging = _r
-	var into: Transform3D = r.figure.global_transform.affine_inverse()
+	var into: Transform3D = r.stands.affine_inverse()
 	var on: Transform3D = into * r.sledge.global_transform
 	var lies: float = 0.0
 	if r.state == Sledging.State.TIPPED:
@@ -89,7 +97,7 @@ func _place_driver(delta: float) -> void:
 		var grip := Vector3(HornSledge.GRIP.x * side, HornSledge.GRIP.y, HornSledge.GRIP.z)
 		grips.append(on * Skill.pointing(grip, Vector3(side * 0.03, 1.0, 0.38), Vector3.FORWARD))
 	r.motion.grips = grips
-	r.motion.grip_weight = Vector2.ONE * (1.0 - lies)
+	r.motion.grip_weight = Vector2.ONE * (1.0 - lies) * smoothstep(0.3, 1.0, _holds)
 	if walks:
 		_hips.set_to(Vector3(0, 0.88, 0))
 		return
@@ -123,7 +131,7 @@ func _sit(delta: float, on: Transform3D, into: Transform3D) -> void:
 		var down := Vector3(side * 0.25, 0.085 + 0.02 * sin(_time * 31.0 + i * 2.0) * fast, -1.20 - 0.05 * digs)
 		var foot: Vector3 = on * rest.lerp(down, clampf(0.45 + 0.55 * digs if absf(r.speed) < 5.0 else digs, 0.0, 1.0))
 		if digs > 0.3:
-			var world: Vector3 = r.figure.global_transform * foot
+			var world: Vector3 = r.stands * foot
 			var floor_now: float = r.shape.height_at(world.x, world.z)
 			if absf(world.y - floor_now) < 0.5:
 				foot.y += (floor_now + 0.075 - world.y) * digs

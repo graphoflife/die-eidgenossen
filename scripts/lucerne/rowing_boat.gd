@@ -42,6 +42,7 @@ var _splash: AudioStreamPlayer3D
 
 
 func _ready() -> void:
+	Smooth.on(self)
 	Ahead.finish(self)
 	position.y = _level()
 
@@ -65,7 +66,7 @@ func build_ahead() -> void:
 	add_child(hull)
 	_entry.text = "Get into the boat"
 	_entry.radius = board_from
-	_entry.used.connect(_board)
+	_entry.used.connect(board)
 	add_child(_entry)
 	_splash = Sounds.player_3d(self, &"step_water_1", -4.0, 5.0)
 
@@ -98,11 +99,11 @@ func _add_oar(side: float) -> void:
 	BuildingParts.add_mesh(self, pin)
 
 
-## Where the hands hold the oars, in the world: left, right.
+## Where the hands hold the oars in this picture, in the world: left, right.
 func handles() -> Array[Vector3]:
 	var points: Array[Vector3] = []
 	for oar: Node3D in _oars:
-		points.append(oar.to_global(Vector3(-signf(oar.position.x) * INSIDE, 0, 0)))
+		points.append(Smooth.seen(oar) * Vector3(-signf(oar.position.x) * INSIDE, 0, 0))
 	return points
 
 
@@ -131,14 +132,18 @@ func _physics_process(delta: float) -> void:
 	if absf(_speed) > 0.01:
 		move_and_slide()
 	_push_water(ahead)
-	var seconds: float = Time.get_ticks_msec() / 1000.0
+	var seconds: float = Swell.seconds()
 	var waves: float = 0.3 + 0.05 * Weather.wind.length()
 	global_position.y = _level() + 0.04 * waves * sin(seconds * 1.3)
 	rotation.x = 0.022 * waves * sin(seconds * 1.1 + 1.0)
 	rotation.z = 0.035 * waves * sin(seconds * 0.9) - _turn * 0.05
 	if _rower != null:
-		_rower.global_position = to_global(SEAT)
-		(_rower.get_node("Body") as Node3D).rotation.y = rotation.y
+		_seat_rower()
+
+
+func _seat_rower() -> void:
+	_rower.global_position = to_global(SEAT)
+	(_rower.get_node("Body") as Node3D).rotation.y = rotation.y
 
 
 ## The bow pushes the water aside, the stern leaves a hollow.
@@ -172,11 +177,13 @@ func _row(delta: float, stick: Vector2) -> void:
 		_oars[i].rotation.z = -side * (DIP + 0.02 - 0.15 * (1.0 - deep) * _effort - 0.10 * (1.0 - _effort))
 
 
-func _board() -> void:
+func board() -> void:
 	_rower = get_tree().get_first_node_in_group(&"player")
 	_entry.enabled = false
 	_entry.start_cooling()
 	_rower.call("sit_in", self, camera_distance, SEAT_HEIGHT)
+	_seat_rower()
+	Smooth.jump(_rower)
 
 
 ## Finds dry ground, or a landing stage, close to the boat.

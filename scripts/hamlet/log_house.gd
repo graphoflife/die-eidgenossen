@@ -80,7 +80,8 @@ func build_ahead() -> void:
 		cloud.position = Vector3(size.x * 0.12, base_height + wall_height + roof_rise, -size.y * 0.2)
 		add_child(cloud)
 	if not hollow:
-		BuildingParts.add_box(_body, Vector3(0, 2.0, 0), Vector3(size.x + 0.4, 6.0, size.y + 0.4))
+		BuildingParts.add_box(_body, Vector3(0, (base_height + wall_height) * 0.5 - 0.5, 0), Vector3(size.x + 0.4, base_height + wall_height + 1.0, size.y + 0.4))
+	RoofSolid.add(_body, _sketch, Transform3D.IDENTITY, Ahead.placed(self))
 	BuildingParts.add_mesh(self, _sketch)
 	BuildingParts.add_fine(self, _fine, DETAIL_REACH)
 	if not _near.is_empty():

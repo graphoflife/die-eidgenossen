@@ -9,6 +9,17 @@ float old_snow(vec2 xz, float height, sampler2D noise) {
 	return smoothstep(0.0, 0.035, n - mix(1.0, 0.54, smoothstep(215.0, 400.0, height))) * season.x;
 }
 
+// Meadow of a dry inner valley, thin and golden from June on, and the brown green of a bog. Both 0-1.
+vec3 wild_meadow(vec3 meadow, float dry, float bog) {
+	float light = dot(meadow, vec3(0.30, 0.60, 0.10));
+	vec3 steppe = by_season(vec3(1.30, 1.06, 0.36), vec3(1.44, 1.20, 0.56), vec3(1.50, 1.14, 0.50), vec3(1.40, 1.16, 0.70)) * (light * 0.55 + 0.055);
+	vec3 moor = by_season(vec3(1.25, 0.92, 0.40), vec3(1.02, 1.00, 0.34), vec3(1.55, 0.92, 0.32), vec3(1.40, 1.04, 0.56)) * (light * 0.75 + 0.022);
+	return mix(mix(meadow, steppe, dry * 0.85), moor, bog * 0.85);
+}
+
+#ifndef SHRUBS
+#define SHRUBS 0.8  // how strongly the dwarf shrubs of the heights show
+#endif
 // Meadow colour, shared by ground and grass blades so that they always match.
 // Spring: emerald where it is wet, moss and olive elsewhere, here and there
 // last year's straw. Summer: deeper, with ripe grass turning to straw. Autumn:
@@ -25,7 +36,7 @@ vec3 meadow_color(vec2 xz, float height, sampler2D noise) {
 	vec3 dry = by_season(vec3(0.106, 0.122, 0.034), vec3(0.158, 0.146, 0.046), vec3(0.132, 0.116, 0.038), vec3(0.205, 0.172, 0.098));
 	dry = mix(dry, by_season(vec3(0.068, 0.102, 0.034), vec3(0.074, 0.112, 0.032), vec3(0.132, 0.090, 0.032), vec3(0.150, 0.118, 0.066)), high);
 	// Dwarf shrubs: bilberry and heather, wine red before they turn green and again in autumn.
-	float shrubs = smoothstep(0.50, 0.62, small) * smoothstep(200.0, 320.0, height) * 0.8;
+	float shrubs = smoothstep(0.50, 0.62, small) * smoothstep(200.0, 320.0, height) * SHRUBS;
 	dry = mix(dry, by_season(vec3(0.082, 0.044, 0.034), vec3(0.046, 0.074, 0.024), vec3(0.150, 0.040, 0.026), vec3(0.074, 0.046, 0.036)), shrubs);
 	vec3 damp = by_season(mix(vec3(0.024, 0.088, 0.020), vec3(0.046, 0.128, 0.026), small),
 			mix(vec3(0.020, 0.072, 0.014), vec3(0.042, 0.106, 0.018), small),

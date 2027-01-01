@@ -64,4 +64,4 @@ func _process(_delta: float) -> void:
 	_flame.visible = burns
 	if burns:
 		var seconds: float = Time.get_ticks_msec() * 0.001 + _phase
-		_light.light_energy = energy * (1.0 + 0.07 * sin(seconds * 6.7) + 0.05 * sin(seconds * 11.9 + 1.0))
+		_light.light_energy = energy * FireFlicker.brightness(seconds, 0.09)

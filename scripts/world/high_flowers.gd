@@ -83,34 +83,38 @@ static func _soldanella(sketch: PlantSketch, rng: RandomNumberGenerator) -> void
 			_crossed(sketch, neck, neck + out * 0.007 - Vector3.UP * 0.024, 0.026, FlowerMeshes.FRINGED_BELL, Color(0.250, 0.130, 0.460, 0.5))
 
 
-## Moss campion: a tight green cushion strewn with pink stars.
+## Moss campion: a low mat in the ground, ragged at the rim, strewn with pink stars.
 static func _cushion(sketch: PlantSketch, rng: RandomNumberGenerator) -> void:
-	const SIDES: int = 9
+	const SIDES: int = 18
+	var ragged: Array[float] = []
+	for k: int in SIDES:
+		ragged.append(rng.randf_range(0.72, 1.12))
 	var plan: Dictionary = {head = FlowerMeshes.FIVE_PETALS, petal = Color(0.520, 0.130, 0.300), size = 0.018, cup = 0.15}
-	var rings: Array[Vector2] = [Vector2(0.095, -0.015), Vector2(0.080, 0.012), Vector2(0.045, 0.022), Vector2(0.0, 0.025)]
+	var rings: Array[Vector2] = [Vector2(0.105, -0.010), Vector2(0.088, 0.003), Vector2(0.050, 0.010), Vector2(0.0, 0.012)]
 	for r: int in 3:
 		for k: int in SIDES:
 			var p: Array[Vector3] = []
 			for corner: Vector2i in [Vector2i(r, k), Vector2i(r + 1, k), Vector2i(r + 1, k + 1), Vector2i(r, k + 1)]:
 				var angle: float = TAU * (corner.y % SIDES) / SIDES
-				var wide: float = rings[corner.x].x * (1.0 + 0.14 * sin(angle * 3.0 + 1.0))
+				var wide: float = rings[corner.x].x * lerpf(1.0, ragged[corner.y % SIDES], 1.0 - corner.x / 3.0)
 				p.append(Vector3(cos(angle) * wide, rings[corner.x].y, sin(angle) * wide))
 			var n: Array[Vector3] = []
 			for corner: Vector3 in p:
-				n.append((corner * Vector3(5, 1, 5) + Vector3.UP * 0.25).normalized())
-			var green := Color(Color(0.062, 0.125, 0.026) * rng.randf_range(0.75, 1.2), 0.03)
+				n.append((corner * Vector3(1.6, 0, 1.6) + Vector3.UP).normalized())
+			var green := Color(Color(0.074, 0.106, 0.030) * rng.randf_range(0.80, 1.15), 0.03)
 			sketch.triangle([p[0], p[1], p[2]], [n[0], n[1], n[2]], [green * 0.8, green, green])
 			sketch.triangle([p[0], p[2], p[3]], [n[0], n[2], n[3]], [green * 0.8, green, green * 0.8])
-	# Pointed leaves break the outline.
-	for i: int in 16:
-		var foot: Vector3 = _way(i, rng) * sqrt((i + 1.0) / 16.0) * 0.092
-		foot.y = 0.022 - foot.length_squared() * 2.0
-		_leaf(sketch, foot, _way(i * 5, rng), rng.randf_range(0.012, 0.020), 1.0, Color(0.070, 0.140, 0.028) * rng.randf_range(0.8, 1.3), 0.16)
+	# Pointed leaves break the outline and run out into the turf.
+	for i: int in 84:
+		var way: Vector3 = _way(i, rng)
+		var foot: Vector3 = way * sqrt((i + 1.0) / 84.0) * 0.104
+		foot.y = 0.012 - foot.length_squared() * 0.7
+		_leaf(sketch, foot, way, rng.randf_range(0.016, 0.036), 0.35, Color(0.080, 0.118, 0.032) * rng.randf_range(0.75, 1.25), 0.24)
 	for i: int in 24:
-		var away: float = sqrt((i + 0.5) / 24.0) * 0.086
+		var away: float = sqrt((i + 0.5) / 24.0) * 0.092
 		var at: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, i * 2.4) * away
-		at.y = 0.031 - away * away * 2.0
-		FlowerMeshes.blossom(sketch, at, (Vector3.UP + at * 7.0).normalized(), plan, 4, rng.randf())
+		at.y = 0.018 - away * away * 0.8
+		FlowerMeshes.blossom(sketch, at, (Vector3.UP + at * 2.0).normalized(), plan, 4, rng.randf())
 
 
 ## Mountain avens: small dark leaves flat on the rock, large white flowers.

@@ -10,6 +10,8 @@ var _lane: LabLane
 func _ready() -> void:
 	Options.for_tools = true
 	HowTo.at_boards = false
+	# Not what the player has chosen in the settings; nothing is written there.
+	Options.fight_way = &"guard"
 	reparent.call_deferred(get_tree().root)
 	await get_tree().process_frame
 	get_tree().current_scene = null
@@ -26,6 +28,9 @@ func _ready() -> void:
 	await _several()
 	await _points()
 	await _touches()
+	Options.fight_way = &"free"
+	await _touches()
+	Options.fight_way = &"guard"
 	await _round()
 	await _round_ends()
 	print("weapons test: %d failure(s)" % _failures)
@@ -146,7 +151,7 @@ func _touches() -> void:
 				await get_tree().process_frame
 			short.append(least)
 			await _wait(0.16)
-		_check("%s from %.1f m: the point goes in" % [id, start], short.max() < 0.02, "%s m before the skin, %.2f m apart" % [short.map(func(x: float) -> String: return "%.2f" % x), _player.global_position.distance_to(man.blow.held().origin)])
+		_check("%s, %s from %.1f m: the point goes in" % [Options.fight_way, id, start], short.max() < 0.02, "%s m before the skin, %.2f m apart" % [short.map(func(x: float) -> String: return "%.2f" % x), _player.global_position.distance_to(man.blow.held().origin)])
 		man.queue_free()
 		await _wait(0.2)
 

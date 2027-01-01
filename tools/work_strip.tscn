@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/work_strip.gd" id="1"]
+
+[node name="WorkStrip" type="Node"]
+script = ExtResource("1")

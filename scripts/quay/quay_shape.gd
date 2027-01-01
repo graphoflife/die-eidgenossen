@@ -22,6 +22,7 @@ var _side: int = 0
 
 func _prepare() -> void:
 	zero = QuayPlan.ZERO
+	_know_around()
 	shores = QuayShores.new(land, zero)
 	# Read once before the threads ask for it.
 	QuayPlan.on_square(Vector2.ZERO)

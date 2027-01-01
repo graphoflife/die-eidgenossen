@@ -31,7 +31,8 @@ func build_ahead() -> void:
 	instance.multimesh = _multimesh
 	instance.material_override = _material
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	instance.custom_aabb = AABB(Vector3.ONE * -2000.0, Vector3.ONE * 4000.0)
+	# The shader puts it around the eye, and in the open land that may be 30 km from here.
+	instance.custom_aabb = AABB(Vector3.ONE * -60000.0, Vector3.ONE * 120000.0)
 	add_child(instance)
 
 

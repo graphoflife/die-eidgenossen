@@ -45,8 +45,13 @@ func hints() -> Array:
 	return [[&"move_forward", "pull"], [&"use", "jerk it loose"], [&"put_away", "let go"]]
 
 
+func sounds() -> Array[StringName]:
+	return [&"breath_out", &"step_gravel", &"step_leaves", &"tools/axe_wood", &"tools/log_lands"]
+
+
 func _begin() -> void:
 	_hook = CraftTools.hook()
+	close_around(_hook, -0.20, 0.10)
 	_hook.top_level = true
 	add_child(_hook)
 	_survival = player.get_node("Survival")
@@ -72,7 +77,7 @@ func _hook_in() -> void:
 	piece.set_moving(true)
 	hooked = true
 	_run = 0.0
-	sound(&"chop", _front, -4.0, 1.5)
+	sound(&"tools/axe_wood", _front, -5.0, 1.25)
 
 
 func _let_go() -> void:
@@ -176,7 +181,7 @@ func _try_chute() -> void:
 			chute.launch(piece)
 			let_go_of.emit(piece)
 			Lines.say("haul_shout", 2.6)
-			sound(&"land_wood", _front, 8.0, 0.6)
+			sound(&"tools/log_lands", _front, 5.0, 0.95)
 			# Back to the axe.
 			var axe := Felling.new()
 			axe.stake = stake
@@ -187,7 +192,7 @@ func _try_chute() -> void:
 func _pose(delta: float) -> void:
 	var goal: Transform3D = Skill.pointing(Vector3(0.27, 1.0, -0.18), Vector3(0, 1, -0.12), Vector3.FORWARD)
 	if hooked:
-		var beak: Vector3 = figure.global_transform.affine_inverse() * (_front + Vector3.UP * 0.12)
+		var beak: Vector3 = Smooth.seen(figure).affine_inverse() * (_front + Vector3.UP * 0.12)
 		var flat := Vector3(beak.x, 0, beak.z).normalized()
 		var hand: Vector3 = Vector3(0.10, 0.92 + 0.06 * _jerk, 0.0) + flat * (0.26 - 0.10 * _jerk) + Vector3(0.12, 0, 0) * absf(flat.z)
 		var handle: Vector3 = (beak - hand).normalized()

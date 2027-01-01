@@ -1,6 +1,9 @@
 // Rock, painted from the two sides it faces most, so that neither cliffs nor
 // slopes are smeared. Needs patterns.gdshaderinc. bend = how the surface tilts
 // the normal.
+#ifndef ROCK_LAYERS
+#define ROCK_LAYERS 1.0  // how strongly the beds show
+#endif
 struct RockSide {
 	float light;
 	float height;
@@ -70,11 +73,12 @@ vec3 rock_surface(vec3 p, vec3 n, float scale, float away, out vec3 bend) {
 		beds += sin(beds * 2.3) * 0.30;
 		float bed = fract(beds);
 		float kind = fract(sin(floor(beds) * 12.99) * 43.7);
-		color *= mix(vec3(1.0), mix(vec3(0.76, 0.81, 0.90), vec3(1.20, 1.03, 0.82), kind), 0.7 * steepness);
+		color *= mix(vec3(1.0), mix(vec3(0.76, 0.81, 0.90), vec3(1.20, 1.03, 0.82), kind), 0.7 * steepness * ROCK_LAYERS);
 		// Lines thinner than a pixel would flicker.
 		float width = fwidth(beds) + 0.03;
 		float open = smoothstep(0.30, 0.62, fract(kind * 7.3) * 0.5 + height * 0.7) * smoothstep(0.35, 0.08, width);
 		float joint = smoothstep(width, 0.0, min(bed, 1.0 - bed));
+		open *= ROCK_LAYERS;
 		color *= 1.0 - joint * open * steepness * 0.62;
 		color *= 1.0 + 0.22 * smoothstep(0.55, 0.85, bed) * smoothstep(1.0, 0.90, bed) * open * steepness;
 		bend.y += (smoothstep(0.70, 0.95, bed) - smoothstep(0.22, 0.0, bed)) * 0.45 * steepness * open;
@@ -85,7 +89,7 @@ vec3 rock_surface(vec3 p, vec3 n, float scale, float away, out vec3 bend) {
 		if (grain > 0.0) {
 			float leaves = beds * 5.3 + sin(across * 1.7 + p.y * 0.9) * 0.45;
 			float leaf = fract(leaves);
-			float split = smoothstep(0.42, 0.72, 0.5 + 0.5 * sin(floor(leaves) * 2.4 + across * 0.83)) * grain * steepness;
+			float split = smoothstep(0.42, 0.72, 0.5 + 0.5 * sin(floor(leaves) * 2.4 + across * 0.83)) * grain * steepness * ROCK_LAYERS;
 			float gap = smoothstep(fwidth(leaves) + 0.10, 0.0, min(leaf, 1.0 - leaf));
 			color *= 1.0 - 0.50 * gap * split;
 			color *= mix(1.0, 0.86 + 0.28 * fract(sin(floor(leaves) * 7.7) * 91.3), split);

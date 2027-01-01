@@ -8,6 +8,11 @@ extends RefCounted
 ##   OwnPerson.wears(figure)   false: a story has given the figure another look
 
 const FILE: String = "res://data/outfits.json"
+## Made by tools/make_outfit_pictures.tscn.
+const PICTURES: String = "res://assets/outfits/%s_%s.png"
+## Sheets of all cuts (for man and woman) and beards, made by tools/make_cut_pictures.tscn.
+const CUT_PICTURES: Dictionary[bool, String] = {false: "res://assets/people/cuts_man.png", true: "res://assets/people/cuts_woman.png"}
+const BEARD_PICTURES: String = "res://assets/people/beards.png"
 const TIMES: Array[StringName] = [&"old", &"late", &"today"]
 ## The first year of the later times.
 const LATE_FROM: int = 1800
@@ -18,27 +23,31 @@ const MARK: StringName = &"own_person"
 const FACES: Dictionary[bool, Array] = {
 	false: [&"player", &"man_1", &"man_2", &"man_3", &"man_4", &"man_5", &"man_6", &"man_7", &"apprentice", &"old_man", &"old_man_2"],
 	true: [&"woman_2", &"woman_1", &"woman_3", &"woman_4", &"woman_5", &"woman_6", &"old_woman"]}
-const HAIR_STYLES: Array[StringName] = [&"short", &"wavy", &"curls", &"page", &"parted", &"jaw", &"long", &"tail", &"tied", &"crown"]
+## Old cuts first, then later ones; any of them for anybody, in any time.
+const HAIR_STYLES: Array[StringName] = [&"swept", &"bowl", &"page", &"jaw", &"parted", &"shaggy", &"ring", &"rim", &"loose", &"shoulder", &"knot", &"crown", &"one_plait", &"two_plaits", &"over_ears",
+	&"queue", &"water_waves", &"side_parting", &"buzz", &"fade", &"undercut", &"quiff", &"messy", &"curls", &"afro", &"pixie", &"bob", &"tail", &"high_bun", &"long_waves"]
 const SKINS: Array[Color] = [Color(0.600, 0.450, 0.375), Color(0.560, 0.405, 0.320), Color(0.500, 0.325, 0.235), Color(0.400, 0.245, 0.160), Color(0.335, 0.195, 0.120), Color(0.210, 0.115, 0.070), Color(0.125, 0.068, 0.044)]
-const HAIRS: Array[Color] = [Color(0.030, 0.022, 0.018), Color(0.062, 0.036, 0.022), Color(0.170, 0.092, 0.048), Color(0.130, 0.080, 0.046), Color(0.140, 0.050, 0.022), Color(0.230, 0.085, 0.030), Color(0.200, 0.150, 0.095), Color(0.300, 0.205, 0.105), Color(0.360, 0.270, 0.165), Color(0.300, 0.280, 0.255), Color(0.520, 0.500, 0.470)]
+const HAIRS: Array[Color] = [Color(0.030, 0.022, 0.018), Color(0.062, 0.036, 0.022), Color(0.170, 0.092, 0.048), Color(0.130, 0.080, 0.046), Color(0.140, 0.050, 0.022), Color(0.230, 0.085, 0.030), Color(0.200, 0.150, 0.095), Color(0.300, 0.205, 0.105), Color(0.360, 0.270, 0.165), Color(0.300, 0.280, 0.255), Color(0.520, 0.500, 0.470),
+	# Dyed, for our own time: red, pink, violet, blue, turquoise, green.
+	Color(0.420, 0.020, 0.025), Color(0.620, 0.130, 0.300), Color(0.200, 0.070, 0.380), Color(0.030, 0.110, 0.420), Color(0.025, 0.320, 0.330), Color(0.110, 0.330, 0.060)]
 const EYES: Array[Color] = [Color(0.105, 0.150, 0.185), Color(0.085, 0.118, 0.158), Color(0.170, 0.185, 0.190), Color(0.075, 0.105, 0.062), Color(0.105, 0.120, 0.070), Color(0.165, 0.105, 0.036), Color(0.090, 0.040, 0.016)]
-## none, moustache, short, long
-const BEARDS: Array[StringName] = [&"none", &"moustache", &"short", &"long"]
-const BEARD_LENGTH: Dictionary[StringName, float] = {&"short": 0.5, &"long": 1.0}
+const BEARDS: Array[StringName] = [&"none", &"moustache", &"goatee", &"short", &"full", &"long"]
 const AGES: Array[float] = [0.12, 0.45, 0.85]
 const HEIGHTS: Array[float] = [0.94, 1.0, 1.05]
 const BUILDS: Array[float] = [0.93, 1.0, 1.14]
 ## Dyes and wools for all clothes.
 const CLOTHS: Array[Color] = [Color(0.030, 0.028, 0.028), Color(0.110, 0.105, 0.100), Color(0.290, 0.270, 0.235), Color(0.640, 0.600, 0.510), Color(0.110, 0.065, 0.045), Color(0.270, 0.150, 0.070), Color(0.390, 0.220, 0.045), Color(0.250, 0.045, 0.050), Color(0.130, 0.160, 0.060), Color(0.075, 0.130, 0.075), Color(0.120, 0.170, 0.215), Color(0.055, 0.080, 0.140)]
+## Fresher ones for clothes of our own time.
+const CLOTHS_TODAY: Array[Color] = [Color(0.030, 0.030, 0.034), Color(0.200, 0.200, 0.205), Color(0.640, 0.620, 0.570), Color(0.480, 0.380, 0.230), Color(0.034, 0.052, 0.098), Color(0.060, 0.115, 0.210), Color(0.180, 0.390, 0.560), Color(0.045, 0.210, 0.170), Color(0.110, 0.290, 0.060), Color(0.620, 0.330, 0.035), Color(0.560, 0.090, 0.020), Color(0.480, 0.040, 0.050)]
 const HATS: Dictionary[StringName, Array] = {
-	&"old": ["NONE", "FELT_HAT", "CAP", "HOOD", "COIF", "STRAW_HAT", "CHAPERON", "KERCHIEF", "VEIL"],
+	&"old": ["NONE", "FELT_HAT", "CAP", "HOOD", "COIF", "STRAW_HAT", "CHAPERON", "KERCHIEF", "VEIL", "IRON_HAT", "FLAT_HAT", "ROLL_VEIL"],
 	&"late": ["NONE", "FELT_HAT", "PEAKED_CAP", "KNIT_CAP", "BOWLER", "STRAW_HAT", "LADY_HAT", "HEADSCARF"],
-	&"today": ["NONE", "FELT_HAT", "KNIT_CAP", "PEAKED_CAP", "STRAW_HAT"]}
+	&"today": ["NONE", "FELT_HAT", "KNIT_CAP", "PEAKED_CAP", "STRAW_HAT", "BALL_CAP", "RAIN_HAT", "SKI_HELMET"]}
 const FIRST_OUTFIT: Dictionary[bool, Dictionary] = {
-	false: {&"old": &"mercenary", &"late": &"journeyman", &"today": &"jumper"},
-	true: {&"old": &"traveller", &"late": &"blouse", &"today": &"jumper"}}
+	false: {&"old": &"mercenary", &"late": &"journeyman", &"today": &"t_shirt"},
+	true: {&"old": &"traveller", &"late": &"blouse", &"today": &"t_shirt"}}
 const FIRST_BODY: Dictionary[bool, Dictionary] = {
-	false: {&"face": &"player", &"skin": SKINS[2], &"hair_style": &"wavy", &"hair": HAIRS[2], &"beard": &"none", &"eyes": EYES[0], &"age": AGES[0], &"height": HEIGHTS[1], &"build": BUILDS[1]},
+	false: {&"face": &"player", &"skin": SKINS[2], &"hair_style": &"jaw", &"hair": HAIRS[2], &"beard": &"none", &"eyes": EYES[0], &"age": AGES[0], &"height": HEIGHTS[1], &"build": BUILDS[1]},
 	true: {&"face": &"woman_2", &"skin": SKINS[1], &"hair_style": &"tail", &"hair": HAIRS[4], &"beard": &"none", &"eyes": EYES[3], &"age": AGES[0], &"height": 0.94, &"build": 0.93}}
 
 static var _outfits: Array = []
@@ -55,7 +64,9 @@ static func is_woman() -> bool:
 
 
 static func body() -> Dictionary:
-	return (FIRST_BODY[is_woman()] as Dictionary).merged(Options.person.get(_who(), {}), true)
+	var made: Dictionary = (FIRST_BODY[is_woman()] as Dictionary).merged(Options.person.get(_who(), {}), true)
+	made[&"hair_style"] = FigureHead.OLD_NAMES.get(made[&"hair_style"], made[&"hair_style"])
+	return made
 
 
 ## Woman and man each keep what was chosen for them.
@@ -116,6 +127,16 @@ static func outfit(id: StringName) -> Dictionary:
 	return {}
 
 
+## A small picture of it on this person's kind of body, null if there is none.
+static func picture_of(id: StringName) -> Texture2D:
+	var path: String = PICTURES % ["woman" if is_woman() else "man", id]
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
+
+
+static func cloths_for(worn: FigureLook) -> Array[Color]:
+	return CLOTHS_TODAY if worn.is_today() else CLOTHS
+
+
 static func name_of(one: Dictionary) -> String:
 	return Words.of(one, "name_woman" if is_woman() and one.has("name_woman") else "name")
 
@@ -153,6 +174,11 @@ static func _all() -> Array:
 # --- The look -------------------------------------------------------------------
 
 static func look(time: StringName = time_of(WorldTime.year)) -> FigureLook:
+	return look_in(clothes(time))
+
+
+## This person in these clothes: {"outfit": id, and single pieces}.
+static func look_in(worn: Dictionary) -> FigureLook:
 	var made := FigureLook.new()
 	made.set_meta(MARK, true)
 	var form: Dictionary = body()
@@ -167,9 +193,7 @@ static func look(time: StringName = time_of(WorldTime.year)) -> FigureLook:
 	made.age = form[&"age"]
 	made.height = form[&"height"]
 	made.stoutness = form[&"build"]
-	made.beard = BEARD_LENGTH.get(form[&"beard"], 0.0)
-	made.moustache = form[&"beard"] == &"moustache"
-	var worn: Dictionary = clothes(time)
+	made.beard_style = form[&"beard"] if form[&"beard"] != &"none" else &""
 	dress(made, outfit(worn[&"outfit"]))
 	for what: StringName in worn:
 		if what != &"outfit":
@@ -197,6 +221,8 @@ static func _value(what: String, written: Variant) -> Variant:
 			return FigureLook.Headwear[written]
 		"legs":
 			return FigureLook.Legs[written]
+		"shoes":
+			return FigureLook.Shoes[written]
 	return written
 
 

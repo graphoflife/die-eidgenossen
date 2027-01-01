@@ -21,7 +21,7 @@ enum State {FOOT, RIDE, AIR, TIPPED, RIGHTING}
 ## Tightest bend, metres.
 @export var tightest_turn: Array[float] = [7.0, 9.0, 11.0]
 ## The horns answer so quickly, 1/s.
-@export var horn_speed: Array[float] = [4.2, 2.6, 2.0]
+@export var horn_speed: Array[float] = [6.0, 3.6, 2.8]
 ## With one runner in the air they answer so much quicker.
 @export var lifted_answer: float = 1.2
 @export var pull_speed: Array[float] = [2.0, 1.45, 1.05]
@@ -88,10 +88,27 @@ var _pose: SledgePose
 var _effects: SledgeEffects
 var _warned: bool = false
 var _on_one: float = 0.0
+## What the pose reads and the physics changes.
+var _between: Between
 
 
 func _init(what: HornSledge) -> void:
 	sledge = what
+	runs_smooth = true
+	paints_itself = true
+	process_priority = -1
+
+
+func goes_far() -> bool:
+	return true
+
+
+func carries() -> Array[Node3D]:
+	return [sledge]
+
+
+func is_steady() -> bool:
+	return state in [State.FOOT, State.RIDE]
 
 
 func _begin() -> void:
@@ -104,8 +121,9 @@ func _begin() -> void:
 	_effects = SledgeEffects.new()
 	_effects.ride = self
 	add_child(_effects)
-	_feel_ground()
+	_feel_ground(1.0)
 	_pose.set_up()
+	_between = Between.new(self, [&"speed", &"slip", &"horns", &"weight", &"heels", &"seat", &"tilt", &"knock", &"spray", &"push_over", &"normal"], [&"yaw"])
 
 
 func _end() -> void:
@@ -130,11 +148,17 @@ func _advance(delta: float) -> void:
 		State.RIGHTING:
 			_set_up_again()
 	figure.global_rotation.y = yaw
+	_between.step()
+	var walks: float = (1.0 - seat) * smoothstep(0.2, 1.0, absf(speed)) * (0.15 + 0.35 * sledge.share())
+	survival.effort = clampf(maxf(walks, maxf(heels * 0.55 * smoothstep(1.0, 4.0, speed), 0.5 if state == State.RIGHTING else 0.0)), 0.0, 1.0)
+
+
+func _picture(delta: float) -> void:
+	_between.lend()
 	_pose.advance(delta)
 	_effects.live(delta)
 	_look(delta)
-	var walks: float = (1.0 - seat) * smoothstep(0.2, 1.0, absf(speed)) * (0.15 + 0.35 * sledge.share())
-	survival.effort = clampf(maxf(walks, maxf(heels * 0.55 * smoothstep(1.0, 4.0, speed), 0.5 if state == State.RIGHTING else 0.0)), 0.0, 1.0)
+	_between.back()
 
 
 ## One value of a load, less as pieces are lost.
@@ -239,15 +263,15 @@ func _friction(wish: Vector2) -> float:
 	return lerpf(bare_friction, value, snow)
 
 
-func _feel_ground() -> void:
+func _feel_ground(how_quick: float = 0.30) -> void:
 	var at: Vector3 = player.global_position
-	snow = smoothstep(needed_snow * 0.6, needed_snow * 1.5, Weather.snow_cover_at(at.y))
+	snow = 1.0 if SkiSnow.everywhere else smoothstep(needed_snow * 0.6, needed_snow * 1.5, Weather.snow_cover_at(at.y))
 	packed = smoothstep(2.6, 1.2, shape.trodden_distance(at.x, at.z))
 	var hit: Dictionary = ground_under(at, 0.7, 1.4)
 	var found := Vector3.UP
 	if not hit.is_empty():
 		found = shape.normal_at(at.x, at.z) if absf(hit.position.y - shape.height_at(at.x, at.z)) < 0.12 else hit.normal
-	normal = normal.lerp(found, 0.30).normalized() if normal.dot(found) > 0.3 else found
+	normal = normal.lerp(found, how_quick).normalized() if normal.dot(found) > 0.3 else found
 	if snow < 0.3 and not _warned:
 		_warned = true
 		Prompt.tell("Not enough snow: the runners stick", 3.5)
@@ -369,6 +393,12 @@ func _set_up_again() -> void:
 
 func _leaves_ground(v: Vector3) -> bool:
 	if v.length() < 3.0:
+		# Slow over an edge, or the ground has become another one: down, never along through the air.
+		if player.is_on_floor() or not ground_under(player.global_position, 0.7, 0.7).is_empty():
+			return false
+		air_time = 0.0
+		_enter(State.AIR)
+		player.floor_snap_length = 0.0
 		return false
 	const SOON: float = 0.20
 	var there: Vector3 = player.global_position + v * SOON
@@ -453,7 +483,6 @@ func _look(delta: float) -> void:
 	var fast: float = level(player.velocity).length()
 	var falling: float = -player.velocity.y / maxf(fast, 1.0) if fast > 2.0 else 0.0
 	lead_camera(delta, yaw, -(0.37 if sledge.kind == HornSledge.Load.HAY else 0.22) - clampf(falling, -0.3, 0.7) * GRAVITY_LOOK, lerpf(0.7, 1.4, smoothstep(1.0, 9.0, fast)))
-	var ease_in: float = 1.0 - exp(-1.8 * delta)
-	rig.set("extra_distance", lerpf(float(rig.get("extra_distance")), 2.2 + 1.2 * smoothstep(3.0, 14.0, fast), ease_in))
-	rig.set("lower", lerpf(float(rig.get("lower")), -lerpf(0.25, 1.45 if sledge.kind == HornSledge.Load.HAY else 0.4, sledge.share()), ease_in))
+	ease_camera(delta, &"extra_distance", 2.2 + 1.2 * smoothstep(3.0, 14.0, fast), 1.8)
+	ease_camera(delta, &"lower", -lerpf(0.25, 1.45 if sledge.kind == HornSledge.Load.HAY else 0.4, sledge.share()), 1.8)
 	rig.set("rush", 7.0 * smoothstep(6.0, 15.0, fast))

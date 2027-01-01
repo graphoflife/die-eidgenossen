@@ -13,18 +13,21 @@ signal arrived(seconds: float, best: bool)
 ## starts as far behind it.
 @export var before_start: float = 3.0
 @export var clock_after: float = 4.0
-## After a fall one stands on the skis again so soon, seconds, and glides on so fast, m/s.
-@export var up_again: float = 1.3
+## After a fall one glides on so fast, m/s. How soon, how fast and how hard a course is
+## stands in "feel" of its file in data/ski/, see FEEL.
 @export var goes_on_with: float = 9.0
-## Landing harder than this throws one over, m/s into the snow; the practice piste is stricter.
-@export var hard_landing: float = 17.0
-@export var hits_from: float = 6.0
 ## Whoever is so far beside the groomed snow, metres, for so long, is set back.
 @export var too_far: float = 28.0
 @export var lost_seconds: float = 1.2
 ## Who arrives this near to the start stands on the skis at once, metres.
 @export var starts_within: float = 45.0
 
+## What a course may set, and what holds if it does not: `speed` 1.1 = a tenth faster on the
+## same slope; `grip` 1.2 = tighter bends; a landing harder than `hard_landing`, m/s into the
+## snow, throws one over (the practice piste is stricter), from `hits_from` it is felt;
+## `up_again` = seconds until one stands again; gates: metres from one to the next, half opening.
+const FEEL: Dictionary[String, float] = {"speed": 1.0, "grip": 1.0, "hard_landing": 17.0, "hits_from": 6.0, "up_again": 1.3,
+		"gates_apart": CourseFittings.GATES_APART, "gate_open": CourseFittings.GATE_OPEN}
 const BEST_FILE: String = "user://ski_times.cfg"
 
 var course: SkiCourse
@@ -43,8 +46,14 @@ var _splits: Array[StringName] = []
 var _ribbons: Array[CourseRibbon] = []
 var _lost: float = 0.0
 var _fallen: float = -1.0
+## Over the line: from now on one skis wherever one likes, and nobody is set back.
+var _is_over: bool = false
 var _start: float = 0.0
 var _finish: float = 0.0
+
+
+static func feel(of: SkiCourse, what: String) -> float:
+	return (of.card.get("feel", {}) as Dictionary).get(what, FEEL[what])
 
 
 func _enter_tree() -> void:
@@ -97,7 +106,6 @@ func _ready() -> void:
 		add_child(CourseThings.rail_bridge(course, course.marks[StringName(course.card.bridge.at)] + float(course.card.bridge.after), course.card.bridge.half))
 	_offer(course.middle(_start - before_start - 1.5), "ski.put_on")
 	_offer(course.middle(_finish + 24.0) + Vector2(4.0, 0.0), "ski.to_the_start")
-	_credit()
 	_welcome()
 
 
@@ -110,15 +118,6 @@ func _offer(at: Vector2, words: String) -> void:
 		if skis == null:
 			start())
 	add_child(spot)
-
-
-func _credit() -> void:
-	var layer := CanvasLayer.new()
-	add_child(layer)
-	var credit: Label = Ink.over_picture(Ink.label("©swisstopo", Ink.SMALL, Ink.SOFT))
-	credit.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 24)
-	credit.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	layer.add_child(credit)
 
 
 ## Who comes to the start in winter stands on the skis as soon as the picture is there.
@@ -147,10 +146,15 @@ func start() -> void:
 	var ahead: Vector2 = course.ahead_at(down)
 	who.put_at(TerrainShape.shared().on_ground(course.middle(down), 0.05), atan2(-ahead.x, -ahead.y))
 	skis = AlpineSkiing.new(true)
-	skis.run.hard_landing = hard_landing
-	skis.run.hits_from = hits_from
+	skis.run.hard_landing = feel(course, "hard_landing")
+	skis.run.hits_from = feel(course, "hits_from")
+	skis.grip = feel(course, "grip")
+	# Air sets the speed: half the drag for 1.4 times the speed.
+	skis.run.drag_upright /= pow(feel(course, "speed"), 2.0)
+	skis.run.drag_tuck /= pow(feel(course, "speed"), 2.0)
 	who.go_by(skis)
 	skis.did.connect(_on_did)
+	_is_over = false
 	_fallen = -1.0
 	_lost = 0.0
 	Prompt.hints(HowTo.pairs(HowTo.find(&"piste")))
@@ -174,12 +178,15 @@ func _process(delta: float) -> void:
 		start()
 		return
 	_live_run(who)
+	var at: Vector2 = course.nearest(who.global_position.x, who.global_position.z)
+	_is_over = _is_over or at != Vector2.INF and at.x > _finish and not race.running
+	if _is_over:
+		return
 	if _fallen >= 0.0:
 		_fallen += delta
-		if _fallen > up_again:
+		if _fallen > feel(course, "up_again"):
 			set_back()
 		return
-	var at: Vector2 = course.nearest(who.global_position.x, who.global_position.z)
 	var off: bool = at == Vector2.INF or absf(at.y) > course.half_at(at.x) + too_far
 	_lost = _lost + delta if off else 0.0
 	if _lost > lost_seconds:

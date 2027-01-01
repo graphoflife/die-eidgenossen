@@ -20,6 +20,7 @@ var _old_ditch_half: float = 5.0
 
 func _prepare() -> void:
 	zero = Plan1478.ZERO
+	_know_around()
 	# Read once before the threads ask for it.
 	Plan1478.rings()
 	Plan1478.wall_distance(0.0, 0.0)
@@ -66,12 +67,12 @@ func _with_water(x: float, z: float, height: float) -> float:
 		var bed: Vector2 = (shores as TownShores).bed_at(x, z)
 		var wall: float = (1.0 - smoothstep(4.5, 5.5, town_distance(x, z))) * WALL_FOOT
 		return -minf(0.25 + wall - shore * bed.x, maxf(bed.y, 0.0))
-	var built: float = 1.0 - smoothstep(1.0, 9.0, town_distance(x, z))
+	var in_town: float = 1.0 - smoothstep(1.0, 9.0, town_distance(x, z))
 	# In the open the shore rises gently, in the town behind a wall of stone.
 	height = maxf(height, minf(shore * BEACH_RISE, 0.9) + 0.1)
 	var open: float = lerpf(0.05 + shore * BEACH_RISE * 2.0, height, smoothstep(0.0, 14.0, shore))
-	if built > 0.0:
-		height = lerpf(open, maxf(height, QUAY + shore * 0.004), built)
+	if in_town > 0.0:
+		height = lerpf(open, maxf(height, QUAY + shore * 0.004), in_town)
 		# The stones of the quay stand in front; the ground behind them must not show.
 		if shore < 1.5 and town_distance(x, z) < 5.0 and (shores as TownShores).bank_distance(x, z) < 1.5:
 			height = lerpf(-0.25 - WALL_FOOT, height, smoothstep(0.4, 1.5, shore))
@@ -82,7 +83,7 @@ func _with_water(x: float, z: float, height: float) -> float:
 		if river.x < 0.0:
 			return river.y - river.z
 		height = maxf(height, river.y + 0.6)
-		height = lerpf(river.y + river.x * 0.35, height, smoothstep(0.0, lerpf(9.0, 0.8, built), river.x))
+		height = lerpf(river.y + river.x * 0.35, height, smoothstep(0.0, lerpf(9.0, 0.8, in_town), river.x))
 	return height
 
 
@@ -151,6 +152,11 @@ func forest_at(x: float, z: float, height: float) -> float:
 
 func lone_tree_chance(x: float, z: float) -> float:
 	return 0.0 if town_distance(x, z) < 12.0 else 0.008
+
+
+## The lake reached further than today: neither may a tree stand in the drawn one nor in the painted one.
+func is_open_water(x: float, z: float, margin: float = 0.0) -> bool:
+	return maxf(absf(x), absf(z)) < ShoreMap.REACH and shores.lake_distance(x, z) < margin or super(x, z, margin)
 
 
 func outer_forest_at(x: float, z: float) -> bool:
@@ -235,12 +241,12 @@ func _make_trodden_image() -> Image:
 		var middle := Vector2(square.x, square.y)
 		all.append(GradedWay.new(PackedVector2Array([middle, middle + Vector2(0.1, 0.0)]), GradedWay.Kind.STREET, square.z, false))
 	for work: Dictionary in Plan1478.works():
-		var half: Vector2 = work.half
-		if half == Vector2.ZERO or work.kind in [&"bleaching", &"herb_garden"]:
+		var half_size: Vector2 = work.half
+		if half_size == Vector2.ZERO or work.kind in [&"bleaching", &"herb_garden"]:
 			continue
-		var out := Vector2(sin(work.facing), cos(work.facing)) if half.y > half.x else Vector2(cos(work.facing), -sin(work.facing))
-		var long: float = maxf(absf(half.x - half.y), 0.1)
-		all.append(GradedWay.new(PackedVector2Array([work.at - out * long, work.at + out * long]), GradedWay.Kind.FOOT, minf(half.x, half.y) + 1.4, false))
+		var out := Vector2(sin(work.facing), cos(work.facing)) if half_size.y > half_size.x else Vector2(cos(work.facing), -sin(work.facing))
+		var long: float = maxf(absf(half_size.x - half_size.y), 0.1)
+		all.append(GradedWay.new(PackedVector2Array([work.at - out * long, work.at + out * long]), GradedWay.Kind.FOOT, minf(half_size.x, half_size.y) + 1.4, false))
 		if work.road != Vector2.INF:
 			all.append(GradedWay.new(PackedVector2Array([work.at, work.road]), GradedWay.Kind.FOOT, 2.0, false))
 	var picture: Image = Trodden.new().paint(all, _yard_distance, Rect2(-480, -200, 610, 560))

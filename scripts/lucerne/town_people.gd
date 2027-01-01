@@ -32,8 +32,8 @@ const WOMEN: Array[StringName] = [&"woman_1", &"woman_2", &"woman_3", &"woman_4"
 ## Lines in the faces of women who are no longer young.
 const AGES: Dictionary[StringName, float] = {&"woman_3": 0.25, &"woman_5": 0.15, &"woman_6": 0.48}
 const OLD_MEN: Array[StringName] = [&"old_man", &"old_man_2"]
-const MEN_HAIR: Array[StringName] = [&"parted", &"jaw", &"short", &"page", &"curls", &"short"]
-const MAID_HAIR: Array[StringName] = [&"tail", &"tied", &"long", &"crown", &"crown"]
+const MEN_HAIR: Array[StringName] = [&"parted", &"jaw", &"swept", &"page", &"shaggy", &"bowl"]
+const MAID_HAIR: Array[StringName] = [&"one_plait", &"knot", &"shoulder", &"crown", &"two_plaits"]
 ## Most men were shaved in 1478; one in so many has a beard.
 const BEARDED: int = 6
 ## Who does the same about 1890, in the order of Kind.
@@ -42,7 +42,7 @@ const LATER: Array[GlarusPeople.Kind] = [GlarusPeople.Kind.JOURNEYMAN, GlarusPeo
 ## Share of wives who are old.
 const OLD_WIVES: float = 0.2
 ## From fair to weathered brown.
-const SKINS: Array[Color] = [Color(0.600, 0.450, 0.375), Color(0.560, 0.405, 0.320), Color(0.525, 0.355, 0.265), Color(0.470, 0.305, 0.215), Color(0.400, 0.245, 0.160), Color(0.335, 0.195, 0.120)]
+const SKINS: Array[Color] = [Color(0.565, 0.395, 0.305), Color(0.545, 0.372, 0.280), Color(0.525, 0.355, 0.265), Color(0.470, 0.305, 0.215), Color(0.400, 0.245, 0.160), Color(0.335, 0.195, 0.120)]
 ## Of the skins above, for people who work out of doors, and for those who do not.
 const OUTDOORS := Vector2i(2, 5)
 const INDOORS := Vector2i(0, 3)
@@ -73,7 +73,6 @@ static func dress_1478(kind: Kind, rng: RandomNumberGenerator) -> FigureLook:
 	look.armed = false
 	look.feather = false
 	look.tall_boots = false
-	look.slashed_sleeves = false
 	look.height = rng.randf_range(0.93, 1.03)
 	look.stoutness = rng.randf_range(0.95, 1.12)
 	look.head_size = rng.randf_range(1.03, 1.08)
@@ -91,11 +90,12 @@ static func dress_1478(kind: Kind, rng: RandomNumberGenerator) -> FigureLook:
 	match kind:
 		Kind.CRAFTSMAN:
 			look.garment = FigureLook.Garment.TUNIC
-			look.trimmed = rng.randf() < 0.5
-			look.main_color = _any([BLUES, BROWNS, GREYS, GREENS, YELLOWS][rng.randi() % 5], rng)
+			var wool: Array[Color] = [BLUES, BROWNS, GREYS, GREENS, YELLOWS][rng.randi() % 5]
+			look.main_color = _any(wool, rng)
 			look.headwear = [FigureLook.Headwear.COIF, FigureLook.Headwear.CAP, FigureLook.Headwear.NONE][rng.randi() % 3]
 			look.hat_color = _plain(rng)
-			look.second_color = _any([LINENS, BROWNS][rng.randi() % 2], rng)
+			# Apron and hems stand out from the tunic.
+			look.second_color = _any(LINENS if wool in [BROWNS, YELLOWS] else [LINENS, BROWNS][rng.randi() % 2], rng)
 			look.apron = true
 		Kind.WIFE:
 			_make_woman(look, rng)
@@ -106,7 +106,6 @@ static func dress_1478(kind: Kind, rng: RandomNumberGenerator) -> FigureLook:
 				look.age = 0.9
 				look.stoop = rng.randf_range(0.2, 0.6)
 				look.hair = Color(0.300, 0.280, 0.255)
-			look.trimmed = rng.randf() < 0.6
 			look.stoutness = rng.randf_range(0.98, 1.16)
 			look.carries = FigureLook.Carries.HAND_BASKET if rng.randf() < 0.6 else FigureLook.Carries.NOTHING
 		Kind.MAID:
@@ -115,9 +114,10 @@ static func dress_1478(kind: Kind, rng: RandomNumberGenerator) -> FigureLook:
 			# Unmarried women may go bareheaded with braids.
 			look.headwear = FigureLook.Headwear.KERCHIEF if rng.randf() < 0.5 else FigureLook.Headwear.NONE
 			look.hair_style = _any_name(MAID_HAIR, rng)
-			if look.headwear == FigureLook.Headwear.KERCHIEF and look.hair_style in [&"long", &"crown"]:
-				look.hair_style = &"tied"
+			if look.headwear == FigureLook.Headwear.KERCHIEF and look.hair_style in [&"shoulder", &"crown", &"two_plaits"]:
+				look.hair_style = &"knot"
 			look.second_color = _any([LINENS, YELLOWS, GREYS][rng.randi() % 3], rng)
+			look.hat_color = _plain(rng)
 			look.apron = true
 			look.carries = FigureLook.Carries.HAND_BASKET if rng.randf() < 0.5 else FigureLook.Carries.NOTHING
 		Kind.MERCHANT:
@@ -159,6 +159,7 @@ static func dress_1478(kind: Kind, rng: RandomNumberGenerator) -> FigureLook:
 				# Short, to run in.
 				look.garment = FigureLook.Garment.TUNIC
 				look.headwear = FigureLook.Headwear.KERCHIEF
+				look.hat_color = _plain(rng)
 			else:
 				look.face = &"boy"
 				look.hair_style = &"page"
@@ -167,7 +168,6 @@ static func dress_1478(kind: Kind, rng: RandomNumberGenerator) -> FigureLook:
 			look.main_color = _any([YELLOWS, GREYS, BLUES, BROWNS, GREENS][rng.randi() % 5], rng)
 			look.hat_color = _plain(rng)
 		Kind.ELDER:
-			look.trimmed = true
 			look.stoop = rng.randf_range(0.55, 1.0)
 			look.age = rng.randf_range(0.85, 1.0)
 			look.face = _any_name(OLD_MEN, rng)
@@ -227,7 +227,7 @@ static func _make_woman(look: FigureLook, rng: RandomNumberGenerator) -> void:
 	look.beard = 0.0
 	look.face = _any_name(WOMEN, rng)
 	look.age = AGES.get(look.face, 0.0) + rng.randf_range(0.0, 0.10)
-	look.hair_style = &"tied"
+	look.hair_style = &"knot"
 
 
 static func _make_face(look: FigureLook, rng: RandomNumberGenerator) -> void:
@@ -237,6 +237,21 @@ static func _make_face(look: FigureLook, rng: RandomNumberGenerator) -> void:
 	look.ruddy = rng.randf_range(0.6, 0.95)
 	look.eyes = FigureHead.EYES[rng.randi() % FigureHead.EYES.size()]
 	look.stubble = rng.randf_range(0.2, 0.8)
+
+
+## No twins side by side: whoever has the face of somebody near gets another one of the same kind.
+static func tell_apart(look: FigureLook, near: Array[FigureLook]) -> void:
+	for kinds: Array[StringName] in [MEN, WOMEN, OLD_MEN]:
+		var first: int = kinds.find(look.face)
+		if first < 0:
+			continue
+		for i: int in kinds.size():
+			var face: StringName = kinds[(first + i) % kinds.size()]
+			if not near.any(func(other: FigureLook) -> bool: return other.face == face):
+				if kinds == WOMEN:
+					look.age += AGES.get(face, 0.0) - AGES.get(look.face, 0.0)
+				look.face = face
+				return
 
 
 static func _any_name(names: Array[StringName], rng: RandomNumberGenerator) -> StringName:

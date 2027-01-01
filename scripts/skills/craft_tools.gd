@@ -8,6 +8,10 @@ extends RefCounted
 ## not mirror the blue sky.
 const DULL := Color(0.37, 0.33, 0.30)
 const EDGE := Color(0.74, 0.73, 0.70)
+## Paint of the big heads, times DULL: light enough to see their planes.
+const WROUGHT := Color(0.86, 0.87, 0.92)
+## Middle of the cutting edge of the axe: along the shaft, and ahead of it.
+const AXE_EDGE := Vector2(0.642, 0.282)
 
 
 static func _forged(iron: MeshSketch, wood: MeshSketch, color: Color = DULL) -> Node3D:
@@ -16,34 +20,21 @@ static func _forged(iron: MeshSketch, wood: MeshSketch, color: Color = DULL) -> 
 	return tool
 
 
-## Felling axe: narrow blade with a socket, straight shaft of ash.
+## Felling axe: a big fan of iron with a beard, a heavy poll behind, a straight shaft of ash.
 static func axe() -> Node3D:
 	var iron := MeshSketch.new()
 	var steel := MeshSketch.new()
 	var wood := MeshSketch.new()
 	wood.stick(Vector3(0, -0.20, 0.004), Vector3(0, 0.20, 0), 0.0165, 0.0155, 8, Tools.ASH, true)
-	wood.stick(Vector3(0, 0.20, 0), Vector3(0, 0.71, -0.004), 0.0155, 0.0150, 8, Tools.ASH, true)
-	# Socket behind, then a blade that grows wider towards the edge.
-	iron.stick(Vector3(0, 0.625, 0), Vector3(0, 0.690, 0), 0.028, 0.028, 9, Tools.IRON, true)
-	iron.box(Vector3(0, 0.658, 0.030), Vector3(0.034, 0.052, 0.022), Tools.IRON)
-	_blade(iron, [Vector3(0.020, 0.630, 0.687), Vector3(0.011, 0.615, 0.702), Vector3(0.0065, 0.588, 0.722)], [-0.018, -0.085, -0.150], Tools.IRON)
-	_blade(steel, [Vector3(0.0065, 0.588, 0.722), Vector3(0.0006, 0.576, 0.732)], [-0.150, -0.183], Tools.STEEL)
+	wood.stick(Vector3(0, 0.20, 0), Vector3(0, 0.76, -0.004), 0.0155, 0.0190, 8, Tools.ASH, true)
+	IronShapes.arm(iron, [Vector3(0.085, 0.660, 0.042), Vector3(0.050, 0.660, 0.050), Vector3(-0.045, 0.660, 0.056)], [0.030, 0.036, 0.034], WROUGHT)
+	IronShapes.blade(iron, steel,
+			[Vector2(0.606, -0.035), Vector2(0.590, -0.090), Vector2(0.535, -0.160), Vector2(0.482, -0.200), Vector2(0.462, -0.232)],
+			[Vector2(0.714, -0.035), Vector2(0.722, -0.090), Vector2(0.764, -0.160), Vector2(0.806, -0.200), Vector2(0.822, -0.232)],
+			[0.031, 0.021, 0.015, 0.012, 0.0006], [0.0, 0.004, 0.018, 0.036, 0.050], WROUGHT, Color.WHITE)
 	var tool: Node3D = _forged(iron, wood)
 	tool.add_child(_forged(steel, null, EDGE))
 	return tool
-
-
-## sections: x = half thickness, y and z = lower and upper end; depths: along z.
-static func _blade(sketch: MeshSketch, sections: Array[Vector3], depths: Array[float], color: Color) -> void:
-	for i: int in sections.size() - 1:
-		var a: Vector3 = sections[i]
-		var b: Vector3 = sections[i + 1]
-		var za: float = depths[i]
-		var zb: float = depths[i + 1]
-		sketch.quad(Vector3(a.x, a.y, za), Vector3(a.x, a.z, za), Vector3(b.x, b.z, zb), Vector3(b.x, b.y, zb), color)
-		sketch.quad(Vector3(-b.x, b.y, zb), Vector3(-b.x, b.z, zb), Vector3(-a.x, a.z, za), Vector3(-a.x, a.y, za), color)
-		sketch.quad(Vector3(-a.x, a.z, za), Vector3(-b.x, b.z, zb), Vector3(b.x, b.z, zb), Vector3(a.x, a.z, za), color)
-		sketch.quad(Vector3(a.x, a.y, za), Vector3(b.x, b.y, zb), Vector3(-b.x, b.y, zb), Vector3(-a.x, a.y, za), color)
 
 
 ## Pole with a beak to draw logs.
@@ -57,14 +48,18 @@ static func hook() -> Node3D:
 	return _forged(iron, wood)
 
 
-## Pickaxe: a slightly bent iron with a point ahead and a narrow edge behind.
+## Pickaxe: a heavy bent iron with a point ahead and a broad edge behind.
 static func pick() -> Node3D:
 	var iron := MeshSketch.new()
+	var steel := MeshSketch.new()
 	var wood := MeshSketch.new()
-	wood.stick(Vector3(0, -0.20, 0), Vector3(0, 0.62, 0), 0.0175, 0.0165, 8, Tools.ASH, true)
-	iron.box(Vector3(0, 0.600, 0), Vector3(0.044, 0.060, 0.070), Tools.IRON)
-	iron.stick(Vector3(0, 0.604, -0.02), Vector3(0, 0.594, -0.16), 0.022, 0.017, 6, Tools.IRON)
-	iron.stick(Vector3(0, 0.594, -0.16), Vector3(0, 0.560, -0.30), 0.017, 0.002, 6, Tools.IRON)
-	iron.stick(Vector3(0, 0.604, 0.02), Vector3(0, 0.588, 0.17), 0.021, 0.015, 6, Tools.IRON)
-	iron.box(Vector3(0, 0.580, 0.20), Vector3(0.038, 0.012, 0.07), Tools.IRON)
-	return _forged(iron, wood)
+	wood.stick(Vector3(0, -0.20, 0), Vector3(0, 0.20, 0), 0.0175, 0.0165, 8, Tools.ASH, true)
+	wood.stick(Vector3(0, 0.20, 0), Vector3(0, 0.71, 0), 0.0165, 0.0200, 8, Tools.ASH, true)
+	IronShapes.arm(iron, [Vector3(0.055, 0.626, 0.052), Vector3(-0.055, 0.626, 0.052)], [0.040, 0.040], WROUGHT)
+	IronShapes.arm(iron, [Vector3(-0.050, 0.628, 0.040), Vector3(-0.150, 0.618, 0.036), Vector3(-0.240, 0.590, 0.029), Vector3(-0.300, 0.561, 0.022)], [0.031, 0.029, 0.024, 0.018], WROUGHT)
+	IronShapes.arm(steel, [Vector3(-0.298, 0.562, 0.022), Vector3(-0.380, 0.510, 0.002)], [0.018, 0.0015], Color.WHITE)
+	IronShapes.arm(iron, [Vector3(0.050, 0.628, 0.038), Vector3(0.140, 0.617, 0.030), Vector3(0.215, 0.592, 0.021)], [0.031, 0.034, 0.046], WROUGHT)
+	IronShapes.arm(steel, [Vector3(0.213, 0.593, 0.021), Vector3(0.285, 0.556, 0.002)], [0.046, 0.058], Color.WHITE)
+	var tool: Node3D = _forged(iron, wood)
+	tool.add_child(_forged(steel, null, EDGE))
+	return tool

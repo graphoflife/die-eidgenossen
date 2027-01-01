@@ -77,6 +77,7 @@ var _announced: String = ""
 ## Nobody may still be reading the map while the game takes itself apart.
 func _exit_tree() -> void:
 	SwissLand.forget()
+	WayFinder.rest()
 
 
 func _ready() -> void:
@@ -84,6 +85,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(stream)
 	add_child(farewell)
+	add_child(LandCredit.new())
 	_dark.color = Ink.DARK
 	_dark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -137,7 +139,7 @@ func travel(to: StringName, year: int = 0, season: StringName = &"") -> void:
 	trip.words = Words.of(region, "words" if region.has("words") else "name") if not region.is_empty() else WORDS.get(to, "")
 	# A place of another time takes one there.
 	if not region.is_empty():
-		trip.year = clampi(trip.year, int(region.get("from", trip.year)), int(region.get("to", trip.year)))
+		trip.year = Regions.year_in(region, trip.year)
 	await _go(trip)
 
 
@@ -176,6 +178,7 @@ func _trip_to(point: Vector2, year: int, words: String = "") -> Trip:
 	trip.year = year
 	var region: Dictionary = Regions.at(point, 0.0, year)
 	trip.to = StringName(region.get("id", &"open"))
+	trip.year = Regions.year_in(region, year)
 	trip.words = words if words != "" or region.is_empty() else Words.of(region, "name")
 	return trip
 
@@ -215,7 +218,7 @@ func _go(trip: Trip, at_once: bool = false) -> void:
 	arrive_at = trip.point
 	arrive_turn = trip.turn
 	arrives_swimming = trip.swims
-	await stream.settle()
+	await stream.settle(not at_once and way_of(trip) == &"flight")
 	card = {}
 	_next_card = trip.card
 	last_way = &"card" if at_once else way_of(trip)
@@ -278,7 +281,7 @@ func _step_over(hour: float) -> void:
 	var arrive: Callable = func(now: bool) -> Vector3:
 		if now:
 			player.put_at(there)
-			place.call(&"_step_free", player)
+			place.call(&"step_free", player)
 			if hour >= 0.0:
 				DayClock.set_hours(hour)
 		return there + Vector3.UP * 2.0

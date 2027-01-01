@@ -44,7 +44,6 @@ func _ready() -> void:
 		look.hose_left = HOSES[i]
 		look.hose_right = HOSES[i]
 		look.hat_color = HOODS[i]
-		look.trimmed = false
 		look.garment = FigureLook.Garment.TUNIC
 		look.carries = FigureLook.Carries.NOTHING
 		look.tall_boots = false

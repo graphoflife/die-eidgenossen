@@ -14,6 +14,7 @@ varying float brightness;
 varying float shift;
 varying float foot;  // 1 where the stone meets the ground
 #define FINE_SURFACE
+#define SNOWY_SURFACE
 #include "include/surface_light.gdshaderinc"
 
 void vertex() {

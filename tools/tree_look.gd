@@ -34,7 +34,7 @@ func _ready() -> void:
 		var at := Vector3((i - (kinds.size() - 1) * 0.5) * apart, 0, 0)
 		var far: String = TreeKinds.KINDS[kinds[i]][0]
 		_put(TreeKinds.near(kinds[i]), kinds[i], Transform3D(Basis.IDENTITY, at))
-		_put(TreeKinds.far(far), kinds[i], Transform3D(Basis.from_scale(TreeKinds.far_scale(kinds[i])), Vector3(at.x * 1.45 + apart * 0.72, 7.0, -26)))
+		_put(TreeKinds.far(far), kinds[i], Transform3D(Basis.IDENTITY, Vector3(at.x * 1.45 + apart * 0.72, 7.0, -26)), true)
 		print("LOOK %-14s near %5d triangles, far %4d" % [kinds[i], _triangles(TreeKinds.near(kinds[i])), _triangles(TreeKinds.far(far))])
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, 38, 0)
@@ -61,10 +61,14 @@ func _ready() -> void:
 	get_tree().quit()
 
 
-func _put(mesh: ArrayMesh, kind: String, place: Transform3D) -> void:
+func _put(mesh: ArrayMesh, kind: String, place: Transform3D, simple: bool = false) -> void:
+	var material: ShaderMaterial = TreeKinds.lasting_material()
+	if simple:
+		material = material.duplicate()
+		TreeKinds.show_always(material, TreeKinds.Shape.SIMPLE)
 	var places: Array[Transform3D] = [place]
 	var customs: Array[Color] = [Color(1.0, 1.0, 0.5, TreeKinds.KINDS[kind][1])]
-	add_child(Planting.make(mesh, places, customs, place.origin, TreeKinds.material()))
+	add_child(Planting.make(mesh, places, customs, place.origin, material))
 
 
 func _triangles(mesh: ArrayMesh) -> int:

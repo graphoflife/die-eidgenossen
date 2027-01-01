@@ -39,6 +39,8 @@ var climate_share: float = 1.0:
 		RenderingServer.global_shader_parameter_set(&"climate_share", value)
 ## Above this height snow lies all year, metres. Set by the place, INF = nowhere.
 var snow_line: float = INF
+## Rain and snow come out of the clouds at this height, metres; above it nothing falls. Set by the sky.
+var falls_below: float = INF
 ## Above this height the weather prefers to turn to snow and storm.
 @export var mountain_weather_from: float = 160.0
 ## No new valley fog while the sun stands higher than this, degrees.
@@ -195,11 +197,15 @@ func snow_share_at(height: float) -> float:
 
 
 func snowfall_at(height: float) -> float:
-	return current.precipitation * snow_share_at(height)
+	return current.precipitation * snow_share_at(height) * _below_clouds(height)
 
 
 func rainfall_at(height: float) -> float:
-	return current.precipitation * (1.0 - snow_share_at(height))
+	return current.precipitation * (1.0 - snow_share_at(height)) * _below_clouds(height)
+
+
+func _below_clouds(height: float) -> float:
+	return 1.0 if is_inf(falls_below) else smoothstep(falls_below, falls_below - 300.0, height)
 
 
 ## Snow on the ground, 0 = bare, 1 = everything white.

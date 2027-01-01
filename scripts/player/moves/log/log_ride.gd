@@ -42,6 +42,21 @@ var _level: float = 0.0
 
 func _init(what: FloatLog) -> void:
 	log_ = what
+	runs_smooth = true
+
+
+func goes_far() -> bool:
+	return true
+
+
+func carries() -> Array[Node3D]:
+	return [log_]
+
+
+func land_changed(by: Vector3) -> void:
+	super(by)
+	_from += by
+	_level += by.y
 
 
 func _begin() -> void:
@@ -161,14 +176,14 @@ func _place(delta: float, at: Vector3) -> void:
 	var nose: float = clampf(_rise * 0.05, -0.16, 0.2) if height > 0.0 else 0.04 * sin(_time * 4.1) * quick
 	log_.global_position = Vector3(at.x, at.y + height + bob, at.z)
 	log_.global_basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, nose) * Basis(Vector3.BACK, -0.18 * _lean + 0.10 * _shaken * sin(_time * 30.0))
-	var stands: Vector3 = log_.global_position + Vector3.UP * log_.top()
+	var on_log: Vector3 = log_.global_position + Vector3.UP * log_.top()
 	var arc: float = 0.7 * sin(_on * PI)
 	player.velocity = heading(yaw) * speed
-	player.global_position = _from.lerp(stands, smoothstep(0.0, 1.0, _on)) + Vector3.UP * arc if _on < 1.0 else stands
+	player.global_position = _from.lerp(on_log, smoothstep(0.0, 1.0, _on)) + Vector3.UP * arc if _on < 1.0 else on_log
 	figure.global_rotation.y = yaw
 	_pose(quick)
 	lead_camera(delta, yaw, -0.20, 1.3)
-	rig.set("extra_distance", 1.0 + 0.8 * quick)
+	ease_camera(delta, &"extra_distance", 1.0 + 0.8 * quick, 8.0)
 	rig.set("rush", 9.0 * smoothstep(0.4, 1.0, quick))
 	survival.effort = 0.1
 	_until_sound -= delta

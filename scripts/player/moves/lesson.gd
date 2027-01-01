@@ -12,6 +12,12 @@ static var _known: Dictionary = {}
 var _lines: Array[Dictionary] = []
 var _now: int = -1
 var _left: float = 0.4
+var _shown: float = 0.0
+
+
+## All lines of a topic in their order, for the help.
+static func of(topic: String) -> Array:
+	return (JSON.parse_string(FileAccess.get_file_as_string(FILE)) as Array).filter(func(line: Dictionary) -> bool: return str(line.id).begins_with(topic + "_lesson_"))
 
 
 ## topic: beginning of the ids. Nobody hears the same lesson twice in a run,
@@ -41,14 +47,18 @@ static func remark(group: String, seconds: float = 3.0) -> void:
 
 
 ## The actions stand in `keys` of the line: [[["move_left", "move_right"], "reins"], ...].
-static func _show(line: Dictionary, seconds: float) -> void:
-	Prompt.say(line, seconds)
+static func _show(line: Dictionary, seconds: float, teaches: bool = false) -> void:
+	if teaches:
+		Prompt.teach(line, seconds)
+	else:
+		Prompt.say(line, seconds)
 	if line.get("keys"):
 		Prompt.hints(line.keys, seconds)
 
 
 func _process(delta: float) -> void:
 	_left -= delta
+	_shown += delta
 	if _left > 0.0:
 		return
 	_now += 1
@@ -56,12 +66,14 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	var line: Dictionary = _lines[_now]
-	_left = float(line.get("seconds", 8.0))
-	_show(line, _left)
+	_left = maxf(float(line.get("seconds", 8.0)), Prompt.reading_time(line))
+	_shown = 0.0
+	_show(line, _left, true)
 
 
 func _on_did(what: StringName) -> void:
 	if _now < 0 or _now >= _lines.size() or str(_lines[_now].get("until", "")) != String(what):
 		return
 	_known[_lines[_now].id] = true
-	_left = minf(_left, PAUSE)
+	# Whoever is quick still has time to read.
+	_left = minf(_left, maxf(PAUSE, Prompt.reading_time(_lines[_now]) - _shown))

@@ -1,0 +1,28 @@
+{"id": "piste_nationale", "name": "Piste Nationale", "name_de": "Piste Nationale", "ground": "piste_nationale",
+ "notes": "Middle line of the course, Swiss coordinates LV03: metres east, metres north, half of the groomed width. Start, Cry d'Er and finish lie at their published heights. Below Les Houles the line follows the smooth lane that shows in the measured ground (©swisstopo) between the rough wood; that this lane is the race course is our guess, and so are the places of the other names. See docs/SKI_2026.md.",
+ "line": [
+  [603622, 132672, 8], [603617, 132655, 8], [603598, 132605, 10], [603572, 132530, 13], [603535, 132440, 15], [603485, 132350, 15], [603435, 132255, 15],
+  [603375, 132160, 15], [603305, 132070, 15], [603240, 131995, 14], [603192, 131928, 14], [603165, 131882, 14], [603151, 131838, 14], [603150, 131795, 13],
+  [603164, 131755, 13], [603191, 131715, 13], [603228, 131670, 13], [603280, 131610, 14], [603345, 131548, 14], [603430, 131510, 14], [603520, 131475, 14],
+  [603620, 131445, 14], [603715, 131412, 14], [603800, 131360, 13], [603852, 131285, 12], [603868, 131195, 11], [603870, 131105, 11], [603878, 131025, 12],
+  [603895, 130945, 13], [603913, 130870, 14], [603932, 130800, 14], [603962, 130735, 14], [604004, 130675, 14], [604050, 130615, 14], [604095, 130565, 14],
+  [604150, 130528, 14], [604208, 130490, 13], [604252, 130435, 12], [604278, 130370, 11], [604292, 130300, 11], [604300, 130230, 11], [604298, 130165, 12],
+  [604297, 130100, 14], [604315, 130035, 15], [604350, 129975, 16], [604392, 129920, 16], [604445, 129868, 16]],
+ "off_camber": 0.05,
+ "feel": {"speed": 1.0, "grip": 1.0, "hard_landing": 17.0, "hits_from": 6.0, "up_again": 1.3, "gates_apart": 95.0, "gate_open": 4.6},
+ "marks": [
+  {"id": "start", "name": "Start", "name_de": "Start", "at": [603617, 132655]},
+  {"id": "bella", "name": "Bella Lui", "name_de": "Bella Lui", "at": [603485, 132350]},
+  {"id": "cry", "name": "Cry d'Er", "name_de": "Cry d'Er", "at": [603159, 131764], "edge": true},
+  {"id": "houles", "name": "Les Houles", "name_de": "Les Houles", "at": [603870, 131105]},
+  {"id": "mur", "name": "Mur des Mélèzes", "name_de": "Mur des Mélèzes", "at": [603888, 130972], "edge": true},
+  {"id": "bosses", "name": "Bumps in the wood", "name_de": "Wellen im Wald", "at": [603970, 130720]},
+  {"id": "last", "name": "Last jump", "name_de": "Letzter Sprung", "at": [604298, 130176], "edge": true},
+  {"id": "wall", "name": "Finish wall", "name_de": "Zielhang", "at": [604306, 130058]},
+  {"id": "finish", "name": "Finish", "name_de": "Ziel", "at": [604371, 129945]}],
+ "crowds": [["cry", 20, 100, 20], ["mur", 20, 100, 22], ["finish", -40, 40, 44]],
+ "splits": ["cry", "houles", "bosses", "last"],
+ "flat": [{"from": "finish", "after": -20, "long": 200, "lean": 0.05}],
+ "snow": [
+  {"from": "bella", "after": -40, "long": 120, "kind": "ICE"},
+  {"from": "bosses", "after": 0, "long": 100, "kind": "RUTS"}]}

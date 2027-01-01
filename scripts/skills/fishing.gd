@@ -63,6 +63,7 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _begin() -> void:
+	motion.grip_thick = [0.012, 0.0125]
 	_rng.randomize()
 	add_child(_tackle)
 	add_child(reading)
@@ -147,7 +148,7 @@ func _ahead() -> Vector3:
 
 func _change_bait() -> void:
 	bait = ((bait + 1) % 4) as FishKind.Bait
-	sound(&"gear", player.global_position + Vector3.UP, -12.0, 1.3)
+	sound(&"tools/gear", player.global_position + Vector3.UP, -12.0, 1.1)
 	Prompt.tell(tr("On the hook: %s") % tr(FishKind.BAIT_NAMES[bait]), 1.8)
 
 
@@ -175,7 +176,7 @@ func _cast() -> void:
 	const SECONDS: float = 0.75
 	_tackle.put_float(_tackle.tip())
 	_flying = (_spot - _tackle.tip()) / SECONDS + Vector3.UP * 4.9 * SECONDS
-	sound(&"life_flutter", _tackle.tip(), -8.0, 1.6)
+	sound(&"arms/swish_light", _tackle.tip(), -10.0, 0.85)
 	_go(State.FLY)
 
 
@@ -189,12 +190,12 @@ func _fly(delta: float) -> void:
 		Lines.say("fish_grass")
 		_go(State.READY)
 		return
-	sound(&"life_plop", _spot, -6.0, 1.5)
+	sound(&"tools/plop", _spot, -9.0, 1.1)
 	reading.ring(_spot, 0.5, 1.0)
 	WaterRipples.touch(_spot, 0.10, -0.02)
 	_early = 0
 	if reading.startle(_spot):
-		sound(&"life_plop", _spot, 0.0, 0.8)
+		sound(&"tools/plop", _spot, -4.0, 0.9)
 		Lines.say("fish_scared")
 	_wait_again()
 
@@ -232,7 +233,7 @@ func _wait_for_fish(_delta: float) -> void:
 		Rumble.bite()
 		reading.ring(_spot, 0.32, 1.0)
 		WaterRipples.touch(_spot, 0.10, -0.012)
-		sound(&"life_plop", _spot, -4.0 if bite.sits(_time) else -10.0, 0.8 if bite.sits(_time) else 1.6)
+		sound(&"tools/plop", _spot, -6.0 if bite.sits(_time) else -13.0, 0.85 if bite.sits(_time) else 1.2)
 	state = State.BITE if bite.sits(_time) else State.NIBBLE
 	if bite.over(_time):
 		Lines.say("fish_missed")
@@ -262,7 +263,7 @@ func _strike() -> void:
 		_hook()
 	elif state == State.NIBBLE:
 		_early += 1
-		sound(&"life_plop", _spot, -4.0, 1.2)
+		sound(&"tools/plop", _spot, -7.0, 1.05)
 		if _early == 1 and _rng.randf() < forgiven:
 			Lines.say("fish_early")
 			_go(State.WAIT)
@@ -285,8 +286,7 @@ func _hook() -> void:
 	distance = Vector2(_spot.x - player.global_position.x, _spot.z - player.global_position.z).length()
 	fight = FishFight.new(fish_kind, kilos, distance, bite.firmness(_time), _rng)
 	fight.began.connect(_fish_changes)
-	sound(&"life_flutter", _tackle.tip(), -4.0, 1.1)
-	sound(&"life_plop", _spot, 0.0, 0.7)
+	sound(&"tools/fish", _spot, -5.0, 1.05)
 	_go(State.FIGHT)
 
 
@@ -297,13 +297,13 @@ func _fish_changes(what: FishFight.Mode) -> void:
 		FishFight.Mode.WARN:
 			# Two nods of the rod tip say that something is coming.
 			_nod = 1.0
-			sound(&"oar_creak", _tackle.tip(), -12.0, 2.2)
+			sound(&"tools/rod_bends", _tackle.tip(), -8.0, 1.1)
 		FishFight.Mode.LEAP:
-			sound(&"life_plop", _spot, 3.0, 0.75)
+			sound(&"tools/fish", _spot, 1.0, 0.95)
 			reading.ring(_spot, 1.0, 1.4)
 			WaterRipples.touch(_spot, 0.30, 0.05)
 		FishFight.Mode.RUN, FishFight.Mode.DIVE:
-			sound(&"life_flutter", _spot, -6.0, 0.8)
+			sound(&"tools/fish", _spot, -5.0, 0.85)
 
 
 func _fight(delta: float) -> void:
@@ -326,7 +326,7 @@ func _fight(delta: float) -> void:
 			elif ended == FishFight.End.UNHOOKED:
 				how = "fish_torn"
 			Lines.say(how, 4.5)
-			sound(&"life_plop", _spot, 2.0, 0.7)
+			sound(&"tools/fish", _spot, -2.0, 1.0)
 			reading.ring(_spot, 1.1, 1.2)
 			lost.emit(how)
 			_go(State.READY)
@@ -349,7 +349,7 @@ func _move_fish(delta: float) -> void:
 		reading.ring(_spot, 0.45 + 0.1 * minf(kilos, 5.0), 1.0)
 		WaterRipples.touch(_spot, 0.16, 0.02 + 0.01 * minf(kilos, 4.0))
 		if _rng.randf() < 0.25:
-			sound(&"life_plop", _spot, -4.0, 0.9)
+			sound(&"tools/plop", _spot, -7.0, 0.95)
 
 
 func _land() -> void:
@@ -360,7 +360,7 @@ func _land() -> void:
 	_catch.top_level = true
 	add_child(_catch)
 	_catch.global_position = _spot
-	sound(&"life_plop", _spot, 4.0, 0.6)
+	sound(&"tools/fish", _spot, 0.0, 0.9)
 	reading.ring(_spot, 0.8, 1.3)
 	landed.emit(fish_kind.gsw, kilos)
 	_go(State.SHOW)
@@ -385,11 +385,11 @@ func _admire() -> void:
 		return
 	if Input.is_action_just_pressed(&"interact"):
 		kept += 1
-		sound(&"gear", player.global_position + Vector3.UP, -8.0, 0.8)
+		sound(&"tools/gear", player.global_position + Vector3.UP, -8.0, 0.95)
 		_go(State.READY)
 	elif pressed() or _time > show_seconds + 2.0:
 		var at: Vector3 = _on_water(player.global_position + _first * 1.8)
-		sound(&"life_plop", at, 0.0, 0.8)
+		sound(&"tools/plop", at, -4.0, 0.9)
 		reading.ring(at, 0.7, 1.2)
 		WaterRipples.touch(at, 0.2, -0.03)
 		_go(State.READY)
@@ -490,7 +490,7 @@ func _fight_line() -> Vector3:
 		_catch = null
 		reading.ring(_spot, 1.1, 1.4)
 		WaterRipples.touch(_spot, 0.35, -0.06)
-		sound(&"life_plop", _spot, 3.0, 0.6)
+		sound(&"tools/fish", _spot, 0.0, 0.9)
 	_tackle.put_float(_spot + Vector3.DOWN * under, 0.3, fight.mode != FishFight.Mode.DIVE)
 	return _catch.global_position if _catch != null else _spot + Vector3.DOWN * under
 
@@ -526,10 +526,10 @@ func _show_catch(world: Transform3D, delta: float) -> void:
 		motion.look_at = Vector2(0, -0.45)
 		motion.look_weight = come
 		return
-	var rod: Transform3D = figure.global_transform.affine_inverse() * world
+	var rod: Transform3D = Smooth.seen(figure).affine_inverse() * world
 	hold(rod, 0.30, 0.0)
 	_tackle.bend = 0.10 + 0.10 * kilos
-	var at: Vector3 = figure.to_global(Vector3(0.12, 1.45, -0.95))
+	var at: Vector3 = Smooth.seen(figure) * (Vector3(0.12, 1.45, -0.95))
 	at = _spot.lerp(at, come)
 	_tackle.draw(world, at, delta)
 	_tackle.put_float(at.lerp(_tackle.tip(), 0.45), 0.1)

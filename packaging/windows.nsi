@@ -2,11 +2,11 @@
 ; makensis packaging/windows.nsi   (expects the exported game in build/windows and build/icon.ico)
 Unicode true
 !include "MUI2.nsh"
-!define GAME "Die Eidgenossen"
+!define GAME "Game of the Alps"
 !define UNINSTALL "Software\Microsoft\Windows\CurrentVersion\Uninstall\DieEidgenossen"
 
 Name "${GAME}"
-OutFile "..\build\out\Die-Eidgenossen-Windows-Setup.exe"
+OutFile "..\build\out\Game-of-the-Alps-Windows-Setup.exe"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\${GAME}"
 InstallDirRegKey HKCU "Software\DieEidgenossen" "folder"
@@ -29,6 +29,9 @@ Section
   File "..\build\windows\*.*"
   File "..\build\icon.ico"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
+  ; The name until version 0.2.0.
+  Delete "$SMPROGRAMS\Die Eidgenossen.lnk"
+  Delete "$DESKTOP\Die Eidgenossen.lnk"
   CreateShortcut "$SMPROGRAMS\${GAME}.lnk" "$INSTDIR\DieEidgenossen.exe" "" "$INSTDIR\icon.ico"
   CreateShortcut "$DESKTOP\${GAME}.lnk" "$INSTDIR\DieEidgenossen.exe" "" "$INSTDIR\icon.ico"
   WriteRegStr HKCU "Software\DieEidgenossen" "folder" "$INSTDIR"

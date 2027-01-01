@@ -1,7 +1,7 @@
 class_name CraftTeacher
 extends Node3D
 ## Someone who knows a craft: stands by, turns to whoever comes, and says what
-## matters, once. The words are in data/craft_lines.json.
+## matters; every line waits until the player goes on. The words are in data/craft_lines.json.
 
 @export var look: FigureLook
 @export var notice: float = 14.0
@@ -10,6 +10,8 @@ extends Node3D
 var figure := Figure.new()
 var _lesson: Array[String] = []
 var _left: float = 0.0
+## The lines wait to be read, see Reading.
+var _told: bool = false
 var _home: float = 0.0
 
 
@@ -22,14 +24,24 @@ func _ready() -> void:
 	_home = rotation.y
 
 
-## Says all lines of a group in their order, one after the other.
-func teach(group: String) -> void:
-	_lesson = Lines.ids(group)
-	_left = 0.0
+## Says all lines of a group in their order. called_out: the player has no hand
+## free for reading, the lines go on by themselves.
+func teach(group: String, called_out: bool = false) -> void:
+	Prompt.reading.forget()
+	_told = not called_out
+	_lesson.clear()
+	if _told:
+		Lines.tell_all(group)
+	else:
+		_lesson = Lines.ids(group)
+		_left = 0.0
 
 
 func stop() -> void:
 	_lesson.clear()
+	if _told:
+		Prompt.reading.forget()
+	_told = false
 
 
 func _process(delta: float) -> void:
@@ -42,7 +54,9 @@ func _teach(delta: float) -> void:
 	if not _lesson.is_empty() and _left <= 0.0:
 		_left = line_seconds
 		Lines.say_id(_lesson.pop_front(), line_seconds)
-	figure.motion.talking = move_toward(figure.motion.talking, 1.0 if _left > 0.8 else 0.0, delta * 2.0)
+	_told = _told and not Prompt.reading.is_empty()
+	var speaks: bool = _told and Prompt.reading.is_writing() or _left > 0.8
+	figure.motion.talking = move_toward(figure.motion.talking, 1.0 if speaks else 0.0, delta * 2.0)
 
 
 func _turn_to_player(delta: float) -> void:

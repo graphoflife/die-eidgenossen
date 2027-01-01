@@ -73,7 +73,8 @@ func _meet(what: Object, point: Vector3, out: Vector3, key: Variant) -> void:
 			stuck = false
 			by = what
 			return
-	SkillSounds.play(self, &"chop", point, -2.0, 0.75)
+	else:
+		SkillSounds.play(self, &"arms/arrow_wood", point)
 	if what.has_method(&"arrow_hit"):
 		what.call(&"arrow_hit", point, self)
 	elif Hit.answers(what) is Figure:

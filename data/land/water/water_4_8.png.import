@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cwiram713oj2f"
+path="res://.godot/imported/water_4_8.png-9015c73fe67cfff3761b785044232ff2.image"
+
+[deps]
+
+source_file="res://data/land/water/water_4_8.png"
+dest_files=["res://.godot/imported/water_4_8.png-9015c73fe67cfff3761b785044232ff2.image"]
+
+[params]
+

@@ -34,7 +34,6 @@ func _init() -> void:
 	look.armed = false
 	look.feather = false
 	look.has_cloak = false
-	look.slashed_sleeves = false
 	look.garment = FigureLook.Garment.JACKET
 	look.headwear = FigureLook.Headwear.KNIT_CAP
 	look.main_color = Color(0.62, 0.10, 0.06)
@@ -55,6 +54,8 @@ func _init() -> void:
 	_sling.scale = Vector3(1.05, 2.2, 1.0)
 	_sling.hide()
 	add_child(_sling)
+	for part: Node in [figure, _sling]:
+		Smooth.off(part)
 
 
 func _ready() -> void:
@@ -76,6 +77,7 @@ func wait() -> void:
 
 ## The rope says where, every frame; the hook sits at the breast.
 func hang(at: Vector3, yaw: float) -> void:
+	var begins: bool = false
 	if state != State.HANGS:
 		state = State.HANGS
 		_sling.show()
@@ -84,9 +86,14 @@ func hang(at: Vector3, yaw: float) -> void:
 		_went = Vector3.ZERO
 		_swing = Vector2.ZERO
 		_swing_goes = Vector2.ZERO
+		# The rope moves it in the beat of the physics; everything else in the beat of the screen.
+		Smooth.on(self)
+		begins = true
 	rotation = Vector3(0, yaw + 0.35 * sin(_clock * 0.6), 0)
 	# The hook sits before the breast, the rope runs up past the face.
 	global_position = at + Vector3.DOWN * 1.32 + global_basis.z * ROPE_AHEAD
+	if begins:
+		Smooth.jump(self)
 	_trail(at, get_physics_process_delta_time())
 
 
@@ -104,6 +111,7 @@ func _trail(at: Vector3, delta: float) -> void:
 ## seat: Callable that gives the place on the bench, Transform3D.
 func sit_in(seat: Callable) -> void:
 	state = State.INSIDE
+	Smooth.off(self)
 	_sling.hide()
 	_seat = seat
 

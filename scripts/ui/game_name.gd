@@ -3,11 +3,11 @@ extends Control
 ## The name of the game on the title: large, pale like the sky after a flash
 ## above and warm like the fire below, with a stroke of the pen that fades out.
 
-const FIRST: String = "Die"
-const SECOND: String = "Eidgenossen"
+const FIRST: String = "Game of the"
+const SECOND: String = "Alps"
 const FIRST_SIZE: int = 52
-const SECOND_SIZE: int = 132
-const TALL: float = 232.0
+const SECOND_SIZE: int = 176
+const TALL: float = 286.0
 
 @export var above := Color(0.985, 0.955, 0.890)
 @export var below := Color(0.985, 0.640, 0.270)
@@ -17,7 +17,7 @@ func _ready() -> void:
 	custom_minimum_size = Vector2(0, TALL)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_line(FIRST, FIRST_SIZE, Vector2(2, 0))
-	_line(SECOND, SECOND_SIZE, Vector2(-4, 34))
+	_line(SECOND, SECOND_SIZE, Vector2(-4, 30))
 
 
 ## Twice: a wide soft shadow, and the letters with their glow of the fire.

@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/line_start_test.gd" id="1"]
+
+[node name="LineStartTest" type="Node"]
+script = ExtResource("1")
+begins = 2
+to = &"ruetli_1291"
+whole = true

@@ -16,7 +16,7 @@ extends Node
 @export var over_ground: float = 160.0
 ## Main thread per frame for the stream itself, milliseconds; on a busy computer single frames take longer.
 @export var most_ms: float = 3.0
-@export var limit: float = 170.0
+@export var limit: float = 280.0
 @export var pictures: String = ""
 ## At the end a journey begins while no place stands.
 @export var travels: bool = false
@@ -69,7 +69,8 @@ func _ready() -> void:
 	while _stream.state != WorldStream.State.AWAY:
 		_steer(corners[1])
 		await _frame()
-	_check(TerrainShape.place == home and get_tree().current_scene != null, "out of %s without another place" % home)
+	# Between two places one stands in none: that is called open. No other one has come in.
+	_check(TerrainShape.place == &"open" and _stream.arrived == 0 and get_tree().current_scene != null, "out of %s without another place" % home)
 	_check(_stream._far_land.fits_everywhere(), "the land is seen at every height")
 	_errors_of("leaving")
 	var before: float = OS.get_static_memory_usage() / 1048576.0
@@ -92,14 +93,14 @@ func _ready() -> void:
 	if travels:
 		await _travel()
 	print("stream cross test: %d failure(s)" % _failures)
-	get_tree().quit(_failures)
+	Journey.farewell.quit(_failures)
 
 
 func _watch() -> void:
 	while Time.get_ticks_msec() < limit * 1000.0:
 		await get_tree().process_frame
 	print("FAIL  in time, state %d %s" % [Journey.stream.state, Journey.stream.doing])
-	get_tree().quit(1)
+	Journey.farewell.quit(1)
 
 
 func _corner(i: int) -> void:
@@ -204,16 +205,18 @@ func _steer(towards: Vector2) -> void:
 ## The end of all heights: held softly, no reload.
 func _end() -> void:
 	var shape := TerrainShape.shared() as TrueShape
-	var west: Vector2 = shape.from_swiss(Vector2(486500, 125000))
+	var west: Vector2 = shape.from_swiss(Vector2(AlpsLand.area().position.x + 6500.0, 25000))
 	_leap(Vector3(west.x, 900.0, west.y))
 	var least: float = INF
-	var began: int = Time.get_ticks_msec()
-	while Time.get_ticks_msec() - began < 12000:
-		_steer(Vector2(300000, 125000))
+	# Twelve seconds of the game, not of the clock: a busy computer flies slower.
+	var began: int = Engine.get_physics_frames()
+	while Engine.get_physics_frames() - began < 12 * Engine.physics_ticks_per_second:
+		_steer(Vector2(150000, 25000))
 		await _frame()
 		shape = TerrainShape.shared()
 		least = minf(least, shape.to_swiss(_player.global_position.x, _player.global_position.z).x)
-	_check(least > SwissLand.WIDE_CORNER.x and least < 483500.0 and _stream.state == WorldStream.State.AWAY, "the end of the country holds, %.1f km before the last height" % ((least - SwissLand.WIDE_CORNER.x) / 1000.0))
+	var last: float = AlpsLand.area().position.x
+	_check(least > last and least < last + 3500.0 and _stream.state == WorldStream.State.AWAY, "the end of the Alps holds, %.1f km before the last height" % ((least - last) / 1000.0))
 	if pictures != "":
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_jpg("%s/%s_end.jpg" % [pictures, season], 0.9)

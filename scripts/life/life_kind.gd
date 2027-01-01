@@ -13,6 +13,10 @@ const SIDE: float = 0.45
 ## Beyond this every second frame is enough, metres.
 const HALF_FROM: float = 20.0
 
+## Seconds from the last blow to the smoke, and until the body is gone in it.
+const VANISH_AFTER: float = 0.16
+const VANISH_TAKES: float = 0.10
+
 ## How many frames until the bounds of the drawn animals are measured again.
 const MEASURE_FRAMES: int = 12
 
@@ -37,6 +41,8 @@ var home_heights := PackedVector2Array()
 @export var searches: int = 1
 ## Bites of a sword that an animal of one metre bears.
 @export var bears: float = 2.5
+## Bees, butterflies: a blade or an arrow goes through as if nothing were there.
+@export var is_insect: bool = false
 ## Slow kinds move only every so many frames, even close by.
 @export var every_frames: int = 1
 @export_group("When it is out")
@@ -136,6 +142,8 @@ func groups_now() -> float:
 
 func hit_spots(at: Vector3, reach: float) -> Array[HitSpot]:
 	var spots: Array[HitSpot] = []
+	if is_insect:
+		return spots
 	for animal: Animal in animals:
 		if animal.at.distance_squared_to(at) < (reach + 2.5) * (reach + 2.5) and animal.shown > 0.5:
 			var long: float = length_of(animal)
@@ -145,6 +153,8 @@ func hit_spots(at: Vector3, reach: float) -> Array[HitSpot]:
 
 
 func take_hit(hit: Hit) -> StringName:
+	if is_insect:
+		return Hit.MISSED
 	var animal := hit.key as Animal
 	if animal == null:
 		for one: Animal in animals:
@@ -152,31 +162,29 @@ func take_hit(hit: Hit) -> StringName:
 				animal = one
 	if animal == null:
 		return Hit.MISSED
-	if animal.lies:
+	if animal.is_dead():
 		return &"flesh"
 	Surroundings.make_noise(animal.at, 14.0, 0.8)
 	var large: float = clampf(length_of(animal), 0.3, 2.4)
 	animal.hurt += hit.bite(&"flesh") / (large * bears)
 	if animal.hurt >= 1.0 and Hit.can_die:
-		animal.lies = true
-		if large > 0.6 and hit.tool not in Hit.BLUNT:
-			Blood.pool(self, animal.at)
-		animal.fold = 1.0
+		animal.vanishing = 0.0
 		return &"flesh"
 	be_struck(animal, hit)
 	return &"flesh"
 
 
-## It has fallen on its side and stays there until nobody is near any more.
-func _lie(animal: Animal, delta: float) -> void:
-	var share: float = 1.0 - exp(-7.0 * delta)
+## A short jolt, then only smoke is left where it was, on the ground or in the air.
+func _vanish(animal: Animal, delta: float) -> void:
+	var before: float = animal.vanishing
+	animal.vanishing += delta
 	animal.going = 0.0
-	animal.thrust = lerpf(animal.thrust, 0.0, share)
-	animal.lean = lerpf(animal.lean, 0.0, share)
-	animal.sink = 0.0
-	animal.nod = lerpf(animal.nod, 0.0, share)
-	animal.roll = lerpf(animal.roll, 1.45 * (1.0 if animal.luck > 0.5 else -1.0), share)
-	animal.at.y = lerpf(animal.at.y, sense.shape.height_at(animal.at.x, animal.at.z) + length_of(animal) * 0.10, share)
+	animal.nod = animal.ease_to(animal.nod, 0.5, 14.0, delta)
+	if before < VANISH_AFTER and animal.vanishing >= VANISH_AFTER:
+		var large: float = length_of(animal)
+		VanishPuff.burst(self, animal.at + Vector3.UP * large * 0.30, large)
+	animal.shown = 1.0 - smoothstep(VANISH_AFTER, VANISH_AFTER + VANISH_TAKES, animal.vanishing)
+	animal.gone = animal.vanishing > VANISH_AFTER + VANISH_TAKES
 
 
 ## Birds fly off at once; whoever does more says so in its own kind.
@@ -231,8 +239,8 @@ func live(delta: float) -> void:
 			continue
 		animal.shown = minf(animal.shown + animal.late * 0.5, 1.0)
 		animal.clock += animal.late
-		if animal.lies:
-			_lie(animal, animal.late)
+		if animal.is_dead():
+			_vanish(animal, animal.late)
 		else:
 			act(animal, animal.late)
 		animal.late = 0.0

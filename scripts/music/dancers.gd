@@ -43,7 +43,6 @@ func _ready() -> void:
 		look.armed = false
 		look.feather = false
 		look.has_cloak = false
-		look.slashed_sleeves = false
 		look.tall_boots = false
 		person.look = look
 		person.motion_seed = 40 + i

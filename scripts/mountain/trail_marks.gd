@@ -65,9 +65,7 @@ func _build_cross(index: int, high: float) -> void:
 	var wood: Color = BuildingParts.OLD_LOG
 	_sketch.box(foot + Vector3.UP * (high * 0.5 - 0.2), Vector3(0.14, high + 0.4, 0.11), wood, turn)
 	_sketch.box(foot + Vector3.UP * high * 0.74, Vector3(high * 0.52, 0.13, 0.10), wood, turn)
-	for side: float in [-1.0, 1.0]:
-		_sketch.box(foot + Vector3.UP * (high + 0.10) + turn * Vector3(side * 0.17, 0, 0), Vector3(0.42, 0.035, 0.30), BuildingParts.shade(BuildingParts.SHINGLE, _rng),
-				turn * Basis(Vector3.BACK, -side * 0.6))
+	CrossRoof.build(_sketch.box, Transform3D(turn, foot + Vector3.UP * high), 0.14, Vector3(0.42, 0.035, 0.30), wood, BuildingParts.shade(BuildingParts.SHINGLE, _rng))
 	for i: int in 14:
 		var out: Vector3 = Vector3(_rng.randf_range(0.1, 0.5), 0, 0).rotated(Vector3.UP, _rng.randf() * TAU)
 		_sketch.box(foot + out + Vector3.UP * (0.24 - out.length() * 0.4), Vector3(0.3, 0.2, 0.24) * _rng.randf_range(0.7, 1.2), BuildingParts.shade(BuildingParts.STONE, _rng), Basis(Vector3.UP, _rng.randf() * TAU))

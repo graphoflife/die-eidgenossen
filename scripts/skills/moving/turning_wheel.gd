@@ -64,8 +64,8 @@ func _physics_process(delta: float) -> void:
 	var by: HeavyThing = _in_the_way()
 	if by != stopped_by:
 		if by != null:
-			SkillSounds.play(self, &"land_wood", by.global_position, 4.0, 0.55)
-			SkillSounds.play(self, &"creak", global_position, 4.0, 0.6)
+			SkillSounds.play(self, &"tools/log_lands", by.global_position, 3.0, 0.85)
+			SkillSounds.play(self, &"tools/tree_creak", global_position, 0.0, 1.05)
 			_shaken = 1.0
 			if stopped_by == null:
 				_met_at = rotation.y
@@ -85,7 +85,7 @@ func _physics_process(delta: float) -> void:
 	_creaks -= delta * absf(_now)
 	if _creaks < 0.0:
 		_creaks = TAU / arms
-		SkillSounds.play(self, &"creak", global_position + Vector3.UP, -8.0, 0.7)
+		SkillSounds.play(self, &"tools/tree_creak", global_position + Vector3.UP, -10.0, 1.2)
 	_shove()
 
 
@@ -135,6 +135,6 @@ func _shove() -> void:
 		if flat.dot(way) > 0.0 and ahead > -0.25 and ahead < 0.55:
 			_hurt[player] = _clock
 			player.stagger(0.45, before * shoves + Vector3.UP * 1.5)
-			SkillSounds.play(self, &"fight_thud", player.global_position + Vector3.UP, 0.0, 0.9)
+			SkillSounds.play(self, &"arms/blunt", player.global_position + Vector3.UP, 0.0, 0.9)
 			Rumble.hit(0.6)
 			return

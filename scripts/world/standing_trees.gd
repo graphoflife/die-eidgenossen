@@ -33,16 +33,60 @@ class Cell:
 const NOT_FOR_THE_AXE: Array[String] = ["young", "hazel"]
 const NOWHERE := Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
 
-static var _cells: Dictionary[Vector2i, Cell] = {}
-static var _cell_size: float = 64.0
-## Middle and radius of the woods where trees may be felled.
-static var _allowed: Array[Vector3] = []
+
+## The trees of one place.
+class Store:
+	var cells: Dictionary[Vector2i, Cell] = {}
+	var cell_size: float = 64.0
+	## Middle and radius of the woods where trees may be felled.
+	var allowed: Array[Vector3] = []
+
+static var _now := Store.new()
+## Those of the next place while it is built and the old one still stands; null = there is none.
+static var _next: Store
+## Those of the place just left: to take apart thousands of lists takes 10 ms and more.
+static var _left: Store
 
 
 static func forget() -> void:
+	if _next != null and not Ahead.is_game():
+		_next = Store.new()
+		return
 	PreparedTree.forget()
-	_cells.clear()
-	_allowed.clear()
+	_now = Store.new()
+
+
+## From now on other cores build the next place, while the game goes on in this one.
+static func begin_next() -> void:
+	_next = Store.new()
+
+
+## The next place takes over, or it is not needed after all.
+static func end_next(takes_over: bool) -> void:
+	if takes_over and _next != null:
+		PreparedTree.forget()
+		_left = _now
+		_now = _next
+	_next = null
+
+
+## The trees of the place that goes, cell by cell until then. True = none are left.
+static func gives_back(until_usec: int) -> bool:
+	var cells: Dictionary[Vector2i, Cell] = (_left if _left != null else _now).cells
+	for key: Vector2i in cells.keys():
+		if Time.get_ticks_usec() >= until_usec:
+			return false
+		cells.erase(key)
+	return true
+
+
+## After the change, once the old place has gone.
+static func drop_left() -> void:
+	_left = null
+
+
+static func _store() -> Store:
+	return _next if _next != null and not Ahead.is_game() else _now
 
 
 ## A tree that no forest has planted, in the world's metres: for a yard, a
@@ -59,7 +103,7 @@ static func single(kind: String, foot: Vector3, high: float, turn: float = 0.0) 
 
 ## All trees of one cell of the forest.
 static func keep(key: Vector2i, size: float, kinds: Dictionary) -> void:
-	_cell_size = size
+	_store().cell_size = size
 	_cell(key).kinds = kinds
 
 
@@ -78,24 +122,42 @@ static func keep_body(key: Vector2i, body: RID, feet: PackedVector3Array) -> voi
 
 
 static func allow(middle: Vector2, radius: float) -> void:
-	_allowed.append(Vector3(middle.x, middle.y, radius))
+	_store().allowed.append(Vector3(middle.x, middle.y, radius))
 
 
 static func may_fell(at: Vector3) -> bool:
-	for wood: Vector3 in _allowed:
+	for wood: Vector3 in _store().allowed:
 		if Vector2(at.x - wood.x, at.z - wood.y).length() < wood.z:
 			return true
+	return false
+
+
+## Will a trunk of the place that is only coming in stand so close to this spot, given in its own numbers?
+static func next_stands_at(at: Vector2, reach: float) -> bool:
+	if _next == null:
+		return false
+	var from := Vector2i(((at - Vector2.ONE * reach) / _next.cell_size).floor())
+	var to := Vector2i(((at + Vector2.ONE * reach) / _next.cell_size).floor())
+	for z: int in range(from.y, to.y + 1):
+		for x: int in range(from.x, to.x + 1):
+			var cell: Cell = _next.cells.get(Vector2i(x, z))
+			if cell == null:
+				continue
+			for kind: String in cell.kinds:
+				for place: Transform3D in cell.kinds[kind]:
+					if Vector2(place.origin.x - at.x, place.origin.z - at.y).length_squared() < reach * reach:
+						return true
 	return false
 
 
 ## All full-grown trees around a point. young: small ones as well.
 static func around(at: Vector3, reach: float, young: bool = false) -> Array[One]:
 	var found: Array[One] = []
-	var from := Vector2i(((Vector2(at.x, at.z) - Vector2.ONE * reach) / _cell_size).floor())
-	var to := Vector2i(((Vector2(at.x, at.z) + Vector2.ONE * reach) / _cell_size).floor())
+	var from := Vector2i(((Vector2(at.x, at.z) - Vector2.ONE * reach) / _store().cell_size).floor())
+	var to := Vector2i(((Vector2(at.x, at.z) + Vector2.ONE * reach) / _store().cell_size).floor())
 	for z: int in range(from.y, to.y + 1):
 		for x: int in range(from.x, to.x + 1):
-			var cell: Cell = _cells.get(Vector2i(x, z))
+			var cell: Cell = _store().cells.get(Vector2i(x, z))
 			if cell == null:
 				continue
 			for kind: String in cell.kinds:
@@ -117,11 +179,11 @@ static func around(at: Vector3, reach: float, young: bool = false) -> Array[One]
 ## Every tree with its foot in a square, young ones too: [kind, place] each.
 static func in_area(area: Rect2) -> Array[Array]:
 	var found: Array[Array] = []
-	var from := Vector2i((area.position / _cell_size).floor())
-	var to := Vector2i((area.end / _cell_size).floor())
+	var from := Vector2i((area.position / _store().cell_size).floor())
+	var to := Vector2i((area.end / _store().cell_size).floor())
 	for z: int in range(from.y, to.y + 1):
 		for x: int in range(from.x, to.x + 1):
-			var cell: Cell = _cells.get(Vector2i(x, z))
+			var cell: Cell = _store().cells.get(Vector2i(x, z))
 			if cell == null:
 				continue
 			for kind: String in cell.kinds:
@@ -134,7 +196,7 @@ static func in_area(area: Rect2) -> Array[Array]:
 ## The kinds that grow in this place.
 static func all_kinds() -> Array[String]:
 	var found: Array[String] = []
-	for cell: Cell in _cells.values():
+	for cell: Cell in _store().cells.values():
 		for kind: String in cell.kinds:
 			if not found.has(kind):
 				found.append(kind)
@@ -152,7 +214,7 @@ static func nearest(at: Vector3, reach: float) -> One:
 ## The tree is gone from the forest, for good.
 static func take(tree: One) -> void:
 	var foot: Vector3 = tree.foot()
-	var cell: Cell = _cells.get(Vector2i(floori(foot.x / _cell_size), floori(foot.z / _cell_size)))
+	var cell: Cell = _store().cells.get(Vector2i(floori(foot.x / _store().cell_size), floori(foot.z / _store().cell_size)))
 	if cell == null:
 		return
 	for entry: Array in cell.drawn:
@@ -173,6 +235,6 @@ static func take(tree: One) -> void:
 
 
 static func _cell(key: Vector2i) -> Cell:
-	if not _cells.has(key):
-		_cells[key] = Cell.new()
-	return _cells[key]
+	if not _store().cells.has(key):
+		_store().cells[key] = Cell.new()
+	return _store().cells[key]

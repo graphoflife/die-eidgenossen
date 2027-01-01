@@ -139,4 +139,4 @@ func _add_sparks(at: Vector3) -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	for i: int in _lights.size():
-		_lights[i].light_energy = lamp_energy * (1.0 + 0.14 * sin(_time * 7.3 + i * 2.1) + 0.10 * sin(_time * 12.9 + i) + 0.12 * sin(_time * 2.7 + i * 0.7))
+		_lights[i].light_energy = lamp_energy * FireFlicker.brightness(_time + i * 9.7, 0.25)

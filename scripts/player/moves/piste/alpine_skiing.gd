@@ -2,7 +2,8 @@ class_name AlpineSkiing
 extends OtherWay
 ## Modern skis for any figure on any snow: player.go_by(AlpineSkiing.new(race, outfit)).
 ## Reads the hands, lets SkiRun do the mechanics and shows the result. It moves
-## in _process, not in the physics steps: at 40 m/s the picture would tremble.
+## in _process, not in the physics steps: at 40 m/s the picture would tremble. So
+## nothing may be drawn in between here either: runs_smooth stays false, see Smooth.
 ##   stick left/right or A D   edge the skis, further = tighter
 ##   right trigger, left mouse or W   crouch in the tuck
 ##   left trigger, right mouse or S   skis across: brake, drift, stop
@@ -15,8 +16,8 @@ enum State {RIDE, FALLEN, RISING}
 @export var vibration: float = 1.0
 @export_group("Keyboard")
 ## Seconds for a full lean with a key, slow and fast; the way back is quicker.
-@export var key_seconds: float = 0.42
-@export var key_seconds_fast: float = 0.72
+@export var key_seconds: float = 0.16
+@export var key_seconds_fast: float = 0.30
 ## Keys ease the edge off before it breaks out; Shift presses on.
 @export var key_help: bool = true
 @export_group("Edge")
@@ -29,6 +30,8 @@ enum State {RIDE, FALLEN, RISING}
 @export var crash_speed: float = 5.0
 @export_group("Camera")
 @export var camera_low: float = 0.42
+## Higher = the feet follow every small edge of the ground more exactly.
+@export var soles_follow: float = 12.0
 @export var camera_back: float = 0.35
 @export var camera_back_fast: float = 0.55
 ## How far it looks into the bend, radians.
@@ -44,6 +47,8 @@ var fall_side: float = 1.0
 var pad: bool = false
 ## Blow of the last landing, dies away, 0-1.
 var knock: float = 0.0
+## A course may give more or less hold than the snow itself, 1 = as it is.
+var grip: float = 1.0
 ## Skis lie in the snow somewhere behind.
 var skis_off: float = 0.0
 
@@ -59,6 +64,7 @@ var _pressed: float = 0.0
 var _tap_left: float = 0.0
 var _was_held: bool = false
 var _set_at := Vector3.INF
+var _sole: float = NAN
 var _set_speed := Vector3.ZERO
 var _deck: Dictionary = {}
 var _rig_before: Dictionary = {}
@@ -74,11 +80,28 @@ func _init(p_race: bool = true, p_outfit: SkiOutfit.Kind = SkiOutfit.Kind.RACE) 
 	if not race:
 		run.sidecut = 17.0
 		run.most_edge = deg_to_rad(50.0)
-		run.edge_speed = 7.5
+		run.edge_speed = 12.0
 		run.skill = 1.06
 		run.hard_landing = 10.5
 		run.drag_upright = 0.0058
 		run.drag_tuck = 0.0021
+
+
+func goes_far() -> bool:
+	return true
+
+
+func is_steady() -> bool:
+	return state == State.RIDE and not run.flying
+
+
+func land_changed(by: Vector3) -> void:
+	super(by)
+	run.shift(by)
+	_deck = {}
+	if _set_at != Vector3.INF:
+		_set_at += by
+	effects.jump()
 
 
 func _begin() -> void:
@@ -172,6 +195,7 @@ func _notice_jump() -> void:
 		_enter(State.RIDE)
 		skis_off = 0.0
 		if moved:
+			_sole = NAN
 			pose.jump()
 			effects.jump()
 
@@ -191,7 +215,7 @@ func _read_hands(delta: float) -> void:
 			_ease = clampf(1.0 - (run.strain - 0.86) * 2.2, 0.35, 1.0)
 		goal *= _ease
 		var back: bool = absf(goal) < absf(_steer) or signf(goal) != signf(_steer)
-		_steer = move_toward(_steer, goal, delta / (0.22 if back else lerpf(key_seconds, key_seconds_fast, fast)))
+		_steer = move_toward(_steer, goal, delta / (0.12 if back else lerpf(key_seconds, key_seconds_fast, fast)))
 	run.steer = _steer
 	# With keys W and S do everything; on the pad the stick may roll freely up while turning.
 	var up: float = maxf(s.y, 0.0)
@@ -217,8 +241,10 @@ func _read_hands(delta: float) -> void:
 # --- Riding -----------------------------------------------------------------------------
 
 func _ride(delta: float) -> void:
+	# After a fall on the spot the skis come back under the feet while one already gets up.
+	skis_off = move_toward(skis_off, 0.0, delta * 3.5)
 	_read_hands(delta)
-	run.skill = lerpf(1.0, survival.speed_factor(), 0.35) * (1.0 if race else 1.06)
+	run.skill = lerpf(1.0, survival.speed_factor(), 0.35) * (1.0 if race else 1.06) * grip
 	var before: Vector3 = run.body
 	run.advance(delta)
 	_meet_walls(before)
@@ -254,13 +280,16 @@ func fall() -> void:
 
 ## Stands on the skis again at another spot, already gliding.
 func put_back(at: Vector3, fast: Vector3) -> void:
+	var far: bool = at.distance_to(run.body) > 3.0
 	run.recover()
 	run.place(at, atan2(-fast.x, -fast.z), fast)
-	skis_off = 0.0
 	_enter(State.RIDE)
 	_steer = 0.0
-	pose.jump()
-	effects.jump()
+	_sole = NAN
+	if far:
+		skis_off = 0.0
+		pose.jump()
+		effects.jump()
 	_show(0.001)
 
 
@@ -311,7 +340,8 @@ func _slide(delta: float) -> void:
 	run.pressure = 1.0
 	run.slip = 0.0
 	skis_off = move_toward(skis_off, 1.0, delta * 5.0)
-	if state_time > 0.7 and v.length() < 0.6 or state_time > slide_most_seconds + 1.5:
+	# Whoever slides over a cliff falls first: nobody gets up in the air.
+	if up < 0.7 and (state_time > 0.7 and v.length() < 0.6 or state_time > slide_most_seconds + 1.5):
 		run.velocity = Vector3.ZERO
 		_enter(State.RISING)
 
@@ -390,8 +420,20 @@ func _meet_walls(before: Vector3) -> void:
 
 # --- Showing ---------------------------------------------------------------------------------
 
+## The feet as one sees them. The land consists of small flat pieces, and at 100 km/h fifteen edges of them come
+## in a second: whoever stood exactly on it would tremble by centimetres. The weight of the skier glides over them
+## smoothly, so its speed up and down leads, and the ground only draws the feet softly towards itself.
+func _soles(delta: float) -> Vector3:
+	var at: Vector3 = run.feet()
+	if is_nan(_sole):
+		_sole = at.y
+	_sole += run.velocity.y * delta
+	_sole = clampf(lerpf(_sole, at.y, 1.0 - exp(-soles_follow * delta)), at.y - 0.02, at.y + 0.05)
+	return Vector3(at.x, _sole, at.z)
+
+
 func _show(delta: float) -> void:
-	player.global_position = run.feet()
+	player.global_position = _soles(delta)
 	player.velocity = run.velocity
 	_set_at = player.global_position
 	_set_speed = player.velocity

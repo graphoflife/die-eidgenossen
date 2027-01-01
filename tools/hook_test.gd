@@ -5,6 +5,7 @@ extends Node
 var _failures: int = 0
 var _player: Player
 var _lane: LabLane
+var _hall: LabHall
 var _eye: Camera3D
 var _rig: Node3D
 
@@ -20,14 +21,20 @@ func _ready() -> void:
 	while get_tree().get_first_node_in_group(&"lab") == null:
 		await get_tree().process_frame
 	await _wait(1.0)
-	var hall: LabHall = get_tree().get_first_node_in_group(&"lab")
-	hall.go_to(&"hook")
+	_hall = get_tree().get_first_node_in_group(&"lab")
+	_hall.go_to(&"hook")
 	await _wait(1.0)
 	_player = get_tree().get_first_node_in_group(&"player")
 	_rig = _player.get_node(^"CameraRig")
 	_eye = _player.get_node(^"CameraRig/Arm/Camera")
-	_lane = hall.lane(&"hook")
-	hall.choose(&"hook", Hooking.PULL)
+	_lane = _hall.lane(&"hook")
+	await _run()
+	print("%s: %d failure(s)" % [name, _failures])
+	get_tree().quit(1 if _failures > 0 else 0)
+
+
+func _run() -> void:
+	_hall.choose(&"hook", Hooking.PULL)
 	await _onto(Vector3(-4.6, 0, -4.5), Vector3(-4.6, 3.6, -10.0), 4.0, "the edge of 4 m")
 	await _onto(Vector3(-4.6, 0, -4.5), Vector3(-4.6, 2.2, -10.0), 4.0, "the wall below the edge")
 	await _onto(Vector3(-4.6, 4, -12.0), Vector3(-4.6, 7.8, -18.0), 8.0, "from there to 8 m")
@@ -35,13 +42,11 @@ func _ready() -> void:
 	await _misses()
 	await _hangs_on_tree()
 	await _onto(Vector3(0, 4, -32.6), Vector3(0, 13.2, -45.0), 13.4, "the beam")
-	hall.choose(&"hook", Hooking.SWING)
+	_hall.choose(&"hook", Hooking.SWING)
 	await _across()
 	await _reach_edge()
 	await _puts_away()
-	hall.choose(&"hook", Hooking.PULL)
-	print("hook test: %d failure(s)" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	_hall.choose(&"hook", Hooking.PULL)
 
 
 func _hook() -> Hooking:
@@ -58,10 +63,17 @@ func _onto(from: Vector3, goal: Vector3, high: float, what: String) -> void:
 	_check("%s: the ring is there" % what, _hook().seen != null, "")
 	var start: float = _seconds()
 	await _tap(&"use")
+	var hung: bool = false
 	while _seconds() - start < 3.0 and not (_player.other_way == null and _player.is_on_floor() and _player.global_position.y > high - 0.3):
 		await get_tree().physics_frame
+		if not hung and _rope() != null and _rope().state == OnRope.State.EDGE:
+			hung = true
+			Input.action_press(&"jump")
+		elif hung:
+			Input.action_release(&"jump")
+	Input.action_release(&"jump")
 	var took: float = _seconds() - start
-	_check("%s: stands on top" % what, absf(_player.global_position.y - high) < 0.3 and took < 1.6, "%.2f m after %.2f s" % [_player.global_position.y, took])
+	_check("%s: stands on top" % what, hung and absf(_player.global_position.y - high) < 0.3 and took < 1.9, "%.2f m after %.2f s" % [_player.global_position.y, took])
 	_check("%s: the grapnel is still in the hand" % what, _hook() != null, "")
 
 

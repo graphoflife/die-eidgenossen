@@ -13,25 +13,37 @@ extends Node3D
 @export var tasks_at_once: int = 2
 @export var looks_per_second: float = 3.0
 
+## No town reaches further from its middle, metres.
+const WIDEST: float = 3500.0
 const FAR_TOWNS: GDScript = preload("res://scripts/land/far_towns.gd")
 
 ## Its zero never changes: this whole node is moved instead.
 var shape: StreamShape
 
 var _all: Array[Dictionary] = Settlements.valid()
+## The houses of today where they really stand; null in other years. Then towns by rule are only for abroad.
+var real: HouseTiles
 ## Number in _all -> its node, null while it is being built.
 var _towns: Dictionary[int, Node3D] = {}
 ## Number -> [task, node].
 var _tasks: Dictionary[int, Array] = {}
 var _wait: float = 0.0
 var _filled: bool = false
+var _left_out: float = 0.0
 
 
 func _init(land: StreamShape) -> void:
 	shape = land
+	if RealHouses.stand():
+		real = HouseTiles.new(land)
+		real.led = true
+		add_child(real)
+		_all = _all.filter(func(town: Dictionary) -> bool: return not RealHouses.covers(Settlements.middle_of(town)))
 
 
 func follow(at: Vector3, velocity: Vector3, delta: float) -> void:
+	if real != null:
+		real.follow(at, velocity, delta)
 	_hang_up()
 	_wait -= delta
 	if _wait > 0.0:
@@ -44,7 +56,7 @@ func follow(at: Vector3, velocity: Vector3, delta: float) -> void:
 			_towns[i].queue_free()
 			_towns.erase(i)
 	_filled = false
-	while _tasks.size() < tasks_at_once and Ahead.has_room():
+	while _tasks.size() < tasks_at_once and Ahead.has_room(true):
 		var best: int = -1
 		var nearest: float = INF
 		for i: int in _all.size():
@@ -58,17 +70,36 @@ func follow(at: Vector3, velocity: Vector3, delta: float) -> void:
 		_begin(best)
 
 
+## No houses within so many metres of zero, to each side: a place stands there with real ones. 0 = everywhere.
+func leave_out(half: float) -> void:
+	_left_out = half
+	if real != null:
+		real.leave_out(half)
+	for i: int in _towns:
+		if _towns[i] != null:
+			_cut(i)
+
+
+func _cut(i: int) -> void:
+	if (_middle(i) + Vector2(position.x, position.z)).length() > WIDEST + 4000.0:
+		return
+	for part: Node in _towns[i].find_children("*", "MultiMeshInstance3D", true, false):
+		((part as MultiMeshInstance3D).multimesh.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter(&"left_out", _left_out)
+
+
 func is_complete() -> bool:
-	return _tasks.is_empty() and not _towns.is_empty()
+	return _tasks.is_empty() and (not _towns.is_empty() if real == null else real.is_filled())
 
 
 func count() -> int:
-	return _towns.size()
+	# All real houses together are one.
+	var others: int = int(real != null and real.houses() > 0)
+	return others + _towns.size()
 
 
 ## All houses that really stand there, for tests: a town without any is a mistake.
 func houses() -> int:
-	var sum: int = 0
+	var sum: int = real.houses() if real != null else 0
 	for i: int in _towns:
 		if _towns[i] != null:
 			for part: Node in _towns[i].find_children("*", "MultiMeshInstance3D", true, false):
@@ -86,12 +117,47 @@ func empty_towns() -> Array[String]:
 	return names
 
 
+## Ground plans of the houses within so many metres of a point in the world, each one metre wide.
+## ruled: only those made by rule, the real ones have solid walls of their own.
+func houses_near(at: Vector2, far: float, ruled: bool = false) -> Array[Transform3D]:
+	var found: Array[Transform3D] = []
+	if real != null and not ruled:
+		found = real.near(at, far)
+	for i: int in _towns:
+		if _towns[i] == null or _middle(i).distance_to(at - Vector2(position.x, position.z)) > WIDEST + far:
+			continue
+		for built: Node3D in _towns[i].get_children():
+			found.append_array(houses_of(built, position, at, far))
+	return found
+
+
+## The same for one FarTowns that stands at `zero`.
+static func houses_of(built: Node3D, zero: Vector3, at: Vector2, far: float) -> Array[Transform3D]:
+	var found: Array[Transform3D] = []
+	var lists: Dictionary = built.get(&"_places")
+	for some: Array in lists.values() + [built.get(&"today")]:
+		for house: Transform3D in some:
+			if Vector2(house.origin.x + zero.x, house.origin.z + zero.z).distance_to(at) < far + (house.basis.x.length() + house.basis.z.length()) * 0.5:
+				found.append(house.translated(zero))
+	return found
+
+
+## Metres from a point to the wall of such a house, below 0 inside.
+static func from_wall(house: Transform3D, at: Vector2) -> float:
+	var size := Vector2(house.basis.x.length(), house.basis.z.length())
+	var here: Vector3 = house.affine_inverse() * Vector3(at.x, house.origin.y, at.y)
+	return maxf((absf(here.x) - 0.56) * size.x, (absf(here.z) - 0.56) * size.y)
+
+
 ## No town within reach is missing any more.
 func is_filled() -> bool:
 	return is_complete() and _filled
 
 
-func _exit_tree() -> void:
+## Not in _exit_tree(): these hang now here, now there, and each time the picture would wait for the towns in work.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
 	for i: int in _tasks:
 		Ahead.wait_for(_tasks[i][0])
 		(_tasks[i][1] as Node).free()
@@ -99,7 +165,7 @@ func _exit_tree() -> void:
 
 
 func is_idle() -> bool:
-	return _tasks.values().all(func(one: Array) -> bool: return WorkerThreadPool.is_task_completed(one[0]))
+	return (real == null or real.is_idle()) and _tasks.values().all(func(one: Array) -> bool: return WorkerThreadPool.is_task_completed(one[0]))
 
 
 func _middle(i: int) -> Vector2:
@@ -143,4 +209,5 @@ func _hang_up() -> void:
 			_tasks.erase(i)
 			_towns[i] = town
 			add_child(town)
+			_cut(i)
 			return  # one per frame

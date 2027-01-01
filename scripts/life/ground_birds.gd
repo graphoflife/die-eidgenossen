@@ -13,6 +13,8 @@ const LANDING: float = 0.82
 const RIDGE_REACH: float = 1.8
 ## Two that stand too close part at least this fast, metres per second.
 const LEAST_WAY: float = 0.30
+## Its flock has taken fright within this time, seconds: only then one hears the wings.
+const FRIGHTENED: float = 2.0
 
 @export_group("On the ground")
 ## Distance kept to the next bird, in body lengths.
@@ -43,6 +45,8 @@ const LEAST_WAY: float = 0.30
 ## Small birds beat their wings in bursts and dip in between.
 @export var bounding: bool = false
 @export_group("Voice")
+## How its wings sound when it flies up, see LifeSounds.wings.
+@export var wings: StringName = &"small"
 @export var voice: StringName = &""
 @export var voices: int = 1
 @export var voice_db: float = -8.0
@@ -196,9 +200,7 @@ func _watch_out(animal: Animal, delta: float) -> void:
 	if threatened and animal.fright < 0.0:
 		if group.calm > 1.0:
 			group.goal = _refuge(animal)
-			if flies:
-				sounds.say(&"flutter", 3, animal.at, -7.0)
-			elif voice != &"":
+			if not flies and voice != &"":
 				say(voice, voices, animal.at, voice_db + 3.0)
 		group.calm = 0.0
 		for other: Animal in group.members:
@@ -268,6 +270,8 @@ func _escape(animal: Animal) -> void:
 			animal.velocity = Vector3.ZERO
 		return
 	take_off(animal, animal.group.goal if not animal.leaving else NOWHERE)
+	if animal.state == FLY and animal.group.calm < FRIGHTENED:
+		sounds.wings(wings, animal)
 
 
 func take_off(animal: Animal, target: Vector3) -> void:

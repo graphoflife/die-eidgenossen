@@ -44,7 +44,6 @@ func _ready() -> void:
 	look.has_cloak = false
 	look.armed = false
 	look.feather = false
-	look.slashed_sleeves = false
 	look.garment = FigureLook.Garment.TUNIC
 	look.age = 0.5
 	look.face = &"man_3"

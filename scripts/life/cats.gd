@@ -21,7 +21,12 @@ func find_place() -> Vector3:
 	if spots.is_empty():
 		return NOWHERE
 	var spot: Vector3 = spots.pick_random()
-	return spot if spot.distance_to(sense.eye) > nearest and sense.is_outside(spot) else NOWHERE
+	return spot if spot.distance_to(sense.eye) > nearest and _is_free(spot) else NOWHERE
+
+
+## The eaves may reach over a doorstep, but nothing may stand on it.
+func _is_free(spot: Vector3) -> bool:
+	return sense.is_open(spot + Vector3.UP * 1.4, spot + Vector3.UP * 0.12)
 
 
 func _doorsteps(at: Vector3, reach: float) -> Array[Vector3]:

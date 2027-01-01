@@ -29,6 +29,7 @@ func _ready() -> void:
 	woman.look.face = &"woman_3"
 	woman.look.headwear = FigureLook.Headwear.KERCHIEF
 	woman.look.second_color = Color(0.070, 0.066, 0.066)
+	woman.look.hat_color = woman.look.second_color
 	woman.look.main_color = BLACK
 	woman.look.carries = FigureLook.Carries.NOTHING
 	woman.look.apron = false
@@ -57,7 +58,6 @@ func _man(rng: RandomNumberGenerator, face: StringName, coat: Color) -> FigureLo
 	look.face = face
 	look.hair_style = &"short"
 	look.apron = false
-	look.trimmed = false
 	look.main_color = coat
 	look.hose_left = Color(0.090, 0.070, 0.050)
 	look.hose_right = look.hose_left

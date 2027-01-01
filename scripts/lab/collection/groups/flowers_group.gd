@@ -50,9 +50,9 @@ func _word_of(kind: int) -> String:
 
 func _paint() -> ShaderMaterial:
 	if _material == null:
-		_material = TreeKinds.material().duplicate()
+		_material = TreeKinds.lasting_material().duplicate()
 		_material.set_shader_parameter(&"tree_height", 3.0)
-		_material.set_shader_parameter(&"dissolve_distance", 0.0)
+		_material.set_shader_parameter(&"draws_back", 0.0)
 	return _material
 
 

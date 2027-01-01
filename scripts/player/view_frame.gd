@@ -88,7 +88,7 @@ static func sight(shape: TerrainShape, from: Vector3, way: Vector3) -> float:
 	while far < WIDE:
 		var x: float = from.x + way.x * far
 		var z: float = from.z + way.z * far
-		var ground: float = shape.height_at(x, z) if maxf(absf(x), absf(z)) < TerrainShape.HALF else shape.compute_height(x, z)
+		var ground: float = shape.height_at(x, z) if maxf(absf(x), absf(z)) < shape.half else shape.compute_height(x, z)
 		if ground > from.y + far * 0.02 or shape.forest_at(x, z, ground) > 0.5 and ground + 12.0 > from.y:
 			return far
 		far *= 1.25

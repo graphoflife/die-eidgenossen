@@ -34,7 +34,7 @@ func _begin() -> void:
 	_master.mind.temper = slow
 	speaker.quiet = true
 	super()
-	Lines.say("lesson_guard", 6.0)
+	Lines.teach("lesson_guard", 6.0)
 
 
 func _end() -> void:
@@ -68,7 +68,7 @@ func _on_struck(outcome: Combatant.Outcome, by_hero: bool) -> void:
 			if not by_hero and outcome == Combatant.Outcome.PARRIED:
 				_go_on(Stage.ANSWER, "lesson_answer")
 			elif not by_hero and outcome == Combatant.Outcome.GUARDED:
-				Lines.say("lesson_early", 2.6)
+				Lines.teach("lesson_early", 2.6)
 		Stage.ANSWER:
 			if by_hero and outcome == Combatant.Outcome.HIT:
 				_go_on(Stage.STEP, "lesson_step")
@@ -81,4 +81,4 @@ func _on_struck(outcome: Combatant.Outcome, by_hero: bool) -> void:
 func _go_on(next: Stage, line: String) -> void:
 	stage = next
 	_stepped = false
-	Lines.say(line, 6.0)
+	Lines.teach(line, 6.0)

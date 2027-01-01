@@ -11,6 +11,7 @@ varying vec3 lit_pos;
 varying float dye;
 varying float away;
 #define FINE_SURFACE
+#define SNOWY_SURFACE
 #include "include/surface_light.gdshaderinc"
 
 void vertex() {

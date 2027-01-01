@@ -70,11 +70,17 @@ static func sword(wooden: bool) -> Node3D:
 	return assemble(null if wooden else blade, grip)
 
 
+## From the middle of its shaft to the face of the smith's hammer, and half the thickness of the hot iron.
+const HAMMER_FACE: float = 0.092
+const HOT_IRON: float = 0.012
+
+
 static func hammer() -> Node3D:
 	var head := MeshSketch.new()
-	head.box(Vector3(0, 0.27, -0.015), Vector3(0.042, 0.045, 0.115), IRON)
+	# A thick block, a little wider at the face, the back drawn out to a blunt wedge.
+	IronShapes.arm(head, [Vector3(-HAMMER_FACE, 0.270, 0.036), Vector3(-0.070, 0.270, 0.040), Vector3(-0.058, 0.270, 0.032), Vector3(0.036, 0.270, 0.034), Vector3(0.100, 0.270, 0.012)], [0.036, 0.040, 0.030, 0.032, 0.036], IRON)
 	var shaft := MeshSketch.new()
-	shaft.stick(Vector3(0, -0.10, 0), Vector3(0, 0.30, 0), 0.014, 0.012, 7, ASH)
+	shaft.stick(Vector3(0, -0.10, 0), Vector3(0, 0.325, 0), 0.014, 0.014, 7, ASH, true)
 	return assemble(head, shaft, IRON, 0.5)
 
 
@@ -109,7 +115,8 @@ static func crossbow() -> Node3D:
 	var wood := MeshSketch.new()
 	wood.box(Vector3(0, 0.12, 0), Vector3(0.044, 0.78, 0.055), Color(0.30, 0.16, 0.07, 0.0))
 	wood.box(Vector3(0, -0.24, -0.012), Vector3(0.048, 0.10, 0.085), Color(0.30, 0.16, 0.07, 0.0))
-	iron.stick(Vector3(0, -0.10, -0.05), Vector3(0, 0.10, -0.075), 0.006, 0.006, 5, IRON)
+	# The long trigger hangs below; the bolt lies on the side of -z.
+	iron.stick(Vector3(0, 0.12, 0.028), Vector3(0, -0.12, 0.066), 0.006, 0.006, 5, IRON)
 	# Foot stirrup.
 	for side: float in [-1.0, 1.0]:
 		iron.stick(Vector3(side * 0.020, 0.50, 0), Vector3(side * 0.055, 0.62, 0), 0.006, 0.006, 5, IRON)

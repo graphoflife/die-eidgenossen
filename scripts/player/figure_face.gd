@@ -6,10 +6,10 @@ extends Resource
 ## Surface 0: skin, eyes, teeth. Surface 1: brows and lashes.
 @export var near: ArrayMesh
 @export var far: ArrayMesh
-## Locks of a trimmed and of a full beard; only men have them.
-@export var beard: ArrayMesh
-@export var long_beard: ArrayMesh
-@export var moustache: ArrayMesh
+## Beards in the simple manner by name: moustache, goatee, short, full, long.
+@export var beards: Dictionary[StringName, ArrayMesh] = {}
 @export var skull := PackedVector3Array()
 ## How much wider, higher and deeper than usual this skull is.
 @export var hair_scale := Vector3.ONE
+## Size of eyes, nose and mouth within the head, against the drawn one: see tools/people/face_size.gd.
+@export var face_size: float = 1.0

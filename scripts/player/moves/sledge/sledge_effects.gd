@@ -53,6 +53,11 @@ func _dig() -> void:
 	way.initial_velocity_max = 1.4 + absf(ride.speed) * 0.34
 
 
+## Zero has moved: no groove across the gap.
+func land_changed(_by: Vector3) -> void:
+	_last = [Vector3.INF, Vector3.INF]
+
+
 func _press_grooves() -> void:
 	if ride.state in [Sledging.State.AIR, Sledging.State.TIPPED, Sledging.State.RIGHTING] or ride.snow < 0.2:
 		_last = [Vector3.INF, Vector3.INF]

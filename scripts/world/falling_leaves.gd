@@ -27,7 +27,7 @@ func _init(leaf_map: Texture2D) -> void:
 		multimesh.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), rng.randf()))
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# The shader puts the leaves around the viewer, wherever that is.
-	custom_aabb = AABB(Vector3.ONE * -5000.0, Vector3.ONE * 10000.0)
+	custom_aabb = AABB(Vector3.ONE * -60000.0, Vector3.ONE * 120000.0)
 
 
 func _ready() -> void:

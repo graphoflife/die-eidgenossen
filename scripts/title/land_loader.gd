@@ -15,7 +15,9 @@ static func begin(place: StringName, year: int) -> void:
 		Ahead.do_here(TerrainShape.shared)
 		return
 	_thread = Thread.new()
-	_thread.start(func() -> void: TerrainShape.shared())
+	_thread.start(func() -> void:
+		ShaderShelf.make_first()
+		TerrainShape.shared())
 
 
 static func is_done() -> bool:

@@ -127,6 +127,7 @@ func draw() -> void:
 		foot.boxes.append_array(_forge.boxes(look, wall_top))
 	else:
 		foot.boxes.append([Vector3(0, wall_top * 0.5, 0), Vector3(look.width, wall_top, look.depth), Basis.IDENTITY])
+	_roof_faces = RoofSolid.faces_of(_brush.base, foot.place)
 	# Upper floors that lean out over the street.
 	var leans: float = _front - look.depth * 0.5
 	if leans > 0.05:
@@ -216,6 +217,8 @@ func _draw_floors() -> float:
 	return y
 
 var _front: float
+## Roof, gables and what stands out of the walls, for the body.
+var _roof_faces := PackedVector3Array()
 
 
 ## Back and sides of an upper floor. The front may lean out, so the sides grow.
@@ -256,11 +259,6 @@ func _draw_roof(y: float) -> void:
 		ends[1] = maxf(ends[1], 1.2)
 	roof.over = over
 	roof.ends = ends
-	var solid := PackedVector3Array()
-	for z: float in [-roof.long * 0.5 - ends[0], roof.long * 0.5 + ends[1]]:
-		for x: float in [-roof.span * 0.5 - over[0], 0.0, roof.span * 0.5 + over[1]]:
-			solid.append(roof.brush.at * Vector3(x, roof.height_at(x), z))
-	foot.ramps.append(solid)
 	var hips: Array[bool] = [look.hipped, look.hipped]
 	roof.draw(hips)
 	roof.draw_gable(-1.0, not along, hips[0], ends[0])
@@ -346,6 +344,7 @@ func node() -> Node3D:
 
 func _body() -> StaticBody3D:
 	var body := StaticBody3D.new()
+	RoofSolid.add_faces(body, _roof_faces)
 	for box: Array in foot.boxes:
 		BuildingParts.add_box(body, box[0], box[1], box[2])
 	for corners: PackedVector3Array in foot.ramps:

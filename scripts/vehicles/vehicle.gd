@@ -31,6 +31,8 @@ var air_time: float = 0.0
 ## In the space of the seats: hips and feet of the driver, metres.
 var seat := Vector3(-0.34, 0.60, 0.34)
 var feet := Vector3(-0.34, 0.36, -0.52)
+## Dark glass: the driver is not seen while they drive.
+var closed: bool = false
 ## Where one gets out, the best first.
 var ways_out: Array[Vector3] = []
 ## May one jump out into the water?
@@ -70,6 +72,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	# All of it is moved in _physics_process(), also what nods and turns on it, see Smooth.
+	Smooth.on(self)
 	_yaw = global_rotation.y
 	_door = Interactable.new()
 	_door.text = door_text
@@ -80,7 +84,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	var free: bool = driver == null
+	var free: bool = _is_open_for(get_tree().get_first_node_in_group(&"player") as Player)
 	if free and not _door.enabled:
 		_door.start_cooling()
 	_door.enabled = free
@@ -88,8 +92,13 @@ func _process(_delta: float) -> void:
 
 func _let_in() -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Player
-	if player != null and driver == null and (player.other_way == null or player.other_way is Swimmer):
+	if _is_open_for(player):
 		player.go_by(taken_by())
+
+
+## Not for somebody who falls past it, just out of it.
+func _is_open_for(player: Player) -> bool:
+	return player != null and driver == null and (player.other_way == null or player.other_way is Swimmer)
 
 
 ## How somebody sits in it and steers.
@@ -101,11 +110,18 @@ func taken_by() -> Driving:
 func put_at(at: Vector3, yaw: float) -> void:
 	_yaw = yaw
 	global_transform = Transform3D(Basis(Vector3.UP, yaw), at)
+	Smooth.jump(self)
 	velocity = Vector3.ZERO
 	speed = 0.0
 	drifts = 0.0
 	sliding = 0.0
 	flying = false
+
+
+## Zero has moved, or the next place lies a little higher: it goes on as if nothing had happened.
+func shift(by: Vector3) -> void:
+	global_position += by
+	Smooth.jump(self)
 
 
 func heading() -> float:

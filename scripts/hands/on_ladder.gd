@@ -22,6 +22,7 @@ var _rung: int = 0
 func _init(which: Ladder, from: float) -> void:
 	ladder = which
 	height = from
+	runs_smooth = true
 
 
 func hands_needed() -> int:

@@ -2,7 +2,9 @@ extends Control
 ## Lower left, only while it matters: a flame when the cold gets through, a
 ## breath while a fight or a wrestling bout costs strength. Each with one stroke
 ## of the pen that gets shorter.
+## Switched off for now at the wish of the user (26 December 2026).
 
+@export var is_wanted: bool = false
 @export var survival: Survival
 @export var stroke := Vector2(210.0, 11.0)
 @export var margin := Vector2(64.0, 64.0)
@@ -23,6 +25,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	visible = is_wanted
+	set_process(is_wanted)
 
 
 func _process(delta: float) -> void:

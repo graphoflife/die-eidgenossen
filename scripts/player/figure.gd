@@ -12,13 +12,17 @@ extends Node3D
 @export var exposed: float = 1.0
 @export var motion_seed: int = 1
 
+## Share of the full number of corners, for the main character and for everybody else.
+const DETAIL_FINE: float = 0.90
+const DETAIL: float = 0.56
 ## A woman's head sits lower over her narrower neck, metres.
-const NECK_DROP_WOMAN: float = 0.044
-const NECK_DROP_MAN: float = 0.014
+const NECK_DROP_WOMAN: float = 0.050
+const NECK_DROP_MAN: float = 0.024
 ## Children have short necks.
 const NECK_DROP_CHILD: float = 0.036
 ## How much a skirt follows the legs under a doublet, as in FigureMotion.
 const USUAL_SKIRT := Vector2(0.35, 0.35)
+const DRESS_SLACK: float = 0.08
 
 ## Struck by somebody. The body answers by itself, see FigureBlow.
 signal struck(hit: Hit)
@@ -32,6 +36,8 @@ var _chest: BoneAttachment3D
 var _body: MeshInstance3D
 var _head: MeshInstance3D
 var _hair: MeshInstance3D
+## Null for short hair.
+var _swing: HairSwing
 var _beard: MeshInstance3D
 var _far_head: MeshInstance3D
 var _cloak: Cloak
@@ -120,6 +126,7 @@ func build_ahead() -> void:
 	_tell_motion()
 	motion.settle()
 	motion.advance(0.0)
+	FigureJoints.follow(_bones)
 	Ahead.listen(Season.changed, _dress_for)
 	_dress_for(Season.current)
 
@@ -131,6 +138,7 @@ func wear(new_look: FigureLook, like: Figure = null) -> void:
 		if part != null:
 			part.free()
 	_hair = null
+	_swing = null
 	_beard = null
 	_far_head = null
 	_cloak = null
@@ -145,6 +153,7 @@ func wear(new_look: FigureLook, like: Figure = null) -> void:
 	_tell_motion()
 	_dress_for(Season.current)
 	motion.advance(0.0)
+	FigureJoints.follow(_bones)
 
 
 func _tell_motion() -> void:
@@ -155,9 +164,15 @@ func _tell_motion() -> void:
 		motion.skirt_share = Vector2(0.5, 0.75)
 	else:
 		motion.skirt_share = USUAL_SKIRT
+	motion.skirt_slack = DRESS_SLACK if look.has_knee_skirt() else 0.0
+	if not motion.long_skirt:  # nothing left of a long skirt worn before
+		for hem: int in range(FigureRig.HEM_L, FigureRig.HEM_BR + 1):
+			_bones.set_bone_pose_rotation(hem, Quaternion.IDENTITY)
 	motion.carries = look.carries
 	motion.has_sword = look.armed
 	motion.has_cape = look.cape
+	motion.arm_in = FigureBuild.ARM_IN_WOMAN if look.woman else 0.0
+	motion.stance.choose(look.armed, look.has_long_skirt(), look.carries == FigureLook.Carries.NOTHING or look.carries == FigureLook.Carries.BACK_BASKET)
 	motion.has_hat = look.headwear == FigureLook.Headwear.FELT_HAT or look.headwear == FigureLook.Headwear.STRAW_HAT
 	if _cloak == null:
 		motion.has_cloak = false
@@ -184,23 +199,35 @@ func animate(delta: float) -> void:
 	motion.advance(delta)
 	if blow != null:
 		blow.after()
+	FigureJoints.follow(_bones)
 	_snowed = lerpf(_snowed, smoothstep(0.1, 0.6, Weather.snowfall_at(global_position.y) * exposed) * 0.85, 1.0 - exp(-0.25 * delta))
 	_body.set_instance_shader_parameter(&"snowed", _snowed)
 	if _head.visible and not motion.simple:
 		_show_face()
+		if _swing != null:
+			_swing.advance(_bones, _hair, delta)
 		_shade_face()
 	if _cloak != null and _cloak.visible:
 		_cloak.wind = wind
+		_cloak.swims = motion.act == &"swim"
 		_cloak.floor_height = 0.0 if motion.act in FigureActs.ON_GROUND else -100.0
 		_cloak.set_instance_shader_parameter(&"snowed", _snowed)
 		_cloak.advance(delta)
+
+
+## Smiling eyes stay open: so much of the shade of closed lids falls on them.
+const SMILE_SHADE: float = 0.10
+## A mouth that is open less than x stays closed, from y on it opens fully: a tiny gap would show specks of teeth.
+const LIPS_MEET := Vector2(0.09, 0.20)
+## Tone of hair on the skin under a beard; over 1 = grown, see head.gdshader.
+const UNDER_BEARD: float = 2.0
 
 
 func _show_face() -> void:
 	for part: MeshInstance3D in [_head, _beard]:
 		if part != null:
 			part.set(&"blend_shapes/blink", motion.blink)
-			part.set(&"blend_shapes/open", motion.mouth_open)
+			part.set(&"blend_shapes/open", motion.mouth_open * smoothstep(LIPS_MEET.x, LIPS_MEET.y, motion.mouth_open))
 			part.set(&"blend_shapes/smile", motion.smile)
 			part.set(&"blend_shapes/frown", motion.frown)
 			part.set(&"blend_shapes/raise", motion.raised)
@@ -208,18 +235,18 @@ func _show_face() -> void:
 			part.set(&"blend_shapes/joy", motion.joy)
 			part.set(&"blend_shapes/doubt", motion.doubt)
 	var eyes: Vector2 = motion.eye_turn()
-	_head.set_instance_shader_parameter(&"gaze", Vector4(eyes.x, eyes.y, maxf(motion.blink, motion.joy * 0.45), smoothstep(6.0, -6.0, DayClock.sun_height())))
+	_head.set_instance_shader_parameter(&"gaze", Vector4(eyes.x, eyes.y, maxf(motion.blink, motion.joy * SMILE_SHADE), smoothstep(6.0, -6.0, DayClock.sun_height())))
 
 
 ## Tells the skin where the brim of the hat is.
 func _shade_face() -> void:
 	if not motion.has_hat:
 		return
-	var hat: Transform3D = _bones.global_transform * _bones.get_bone_global_pose(FigureRig.HAT)
+	var hat: Transform3D = Smooth.seen(_bones) * _bones.get_bone_global_pose(FigureRig.HAT)
 	var middle: Vector3 = hat * Vector3(0, 0.0, -0.014)
 	for part: MeshInstance3D in [_head, _hair, _beard]:
 		if part != null:
-			part.set_instance_shader_parameter(&"brim", Vector4(middle.x, middle.y, middle.z, 0.222 * look.height))
+			part.set_instance_shader_parameter(&"brim", Vector4(middle.x, middle.y, middle.z, 0.222 * look.height * FigureBuild.head(look)))
 			part.set_instance_shader_parameter(&"brim_up", hat.basis.y.normalized())
 
 
@@ -272,6 +299,7 @@ func settle() -> void:
 	motion.turning = 0.0
 	motion.settle()
 	motion.advance(0.0)
+	FigureJoints.follow(_bones)
 	if _cloak != null:
 		_cloak.reset()
 
@@ -279,12 +307,18 @@ func settle() -> void:
 ## Everything that needs no scene; crowds call it in threads before _ready().
 func draw() -> void:
 	var sketch := BodySketch.new()
-	sketch.detail = 0.64 if look.fine else 0.46
-	(FigureClothes1890.new(look, sketch) if look.is_late() else FigureClothes.new(look, sketch)).build()
+	sketch.detail = DETAIL_FINE if look.fine else DETAIL
+	_tailor(sketch).build()
 	FigureHats.new(look, sketch).build()
 	FigureGear.new(look, sketch).build()
 	_drawn = sketch.commit(not look.fine)
 	_hair_drawn = FigureHead.hair(look)
+
+
+func _tailor(sketch: BodySketch) -> FigureClothes:
+	if look.is_today():
+		return FigureClothesOutdoor.new(look, sketch) if look.is_outdoor() else FigureClothesToday.new(look, sketch)
+	return FigureClothes1890.new(look, sketch) if look.is_late() else FigureClothes.new(look, sketch)
 
 
 func _build() -> void:
@@ -296,10 +330,11 @@ func _build() -> void:
 
 func _put_on() -> void:
 	_bones.scale = Vector3(lerpf(1.0, look.height, 0.75), look.height, lerpf(1.0, look.height, 0.75))
-	_bones.set_bone_pose_scale(FigureRig.HEAD, Vector3.ONE * look.head_size)
+	FigureBuild.shape(_bones, look)
 	if _drawn == null:
 		draw()
 	_body = _hang_up(_drawn, _material)
+	_body.set_instance_shader_parameter(&"age", look.age)
 	var face: FigureFace = FigureHead.face(look)
 	_head = _hang_up(face.near, null)
 	_head.set_surface_override_material(0, _skin)
@@ -311,15 +346,14 @@ func _put_on() -> void:
 		# Its shadow on the face would be a grid of dots.
 		_hair.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_color_head(_hair)
-	if look.beard > FigureHead.GROWN and face.beard != null:
-		_beard = _hang_up(face.long_beard if look.beard > FigureHead.FULL_BEARD else face.beard, _hairs)
+		_swing = HairSwing.new() if FigureHead.swings(look) else null
+	var beard: ArrayMesh = face.beards.get(FigureHead.beard_of(look))
+	if beard != null:
+		_beard = _hang_up(beard, _hairs)
 		_beard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_color_head(_beard)
-		_make_own(_beard)
-	elif look.moustache and face.moustache != null:
-		_beard = _hang_up(face.moustache, _hairs)
-		_beard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_color_head(_beard)
+		var tone: Color = FigureHead.beard_tone(look)
+		_beard.set_instance_shader_parameter(&"hair_color", Vector3(tone.r, tone.g, tone.b))
 		_make_own(_beard)
 	if not look.fine:
 		_far_head = _hang_up(face.far, _skin)
@@ -338,7 +372,7 @@ static func _make_materials() -> void:
 		_skin = _paint(preload("res://shaders/head.gdshader"), {&"noise_tex": NoiseTextures.soft(), &"skins": preload("res://assets/people/skins.webp")})
 		_hairs = _paint(preload("res://shaders/hair_soft.gdshader"), {&"noise_tex": NoiseTextures.soft(), &"strands": preload("res://assets/people/hair.webp")})
 		_trims = _paint(preload("res://shaders/trim.gdshader"), {&"strands": preload("res://assets/people/hair.webp")})
-		_material = _paint(preload("res://shaders/figure.gdshader"), {&"noise_tex": NoiseTextures.soft(), &"hand_paint": preload("res://assets/people/hands.webp")})
+		_material = _paint(preload("res://shaders/figure.gdshader"), {&"noise_tex": NoiseTextures.soft()})
 	_lock.unlock()
 
 
@@ -374,9 +408,14 @@ func _color_head(head: MeshInstance3D) -> void:
 	head.set_instance_shader_parameter(&"skin_color", Vector3(look.skin.r, look.skin.g, look.skin.b))
 	head.set_instance_shader_parameter(&"hair_color", Vector3(look.hair.r, look.hair.g, look.hair.b))
 	var eyes: Color = FigureHead.eyes(look)
+	if look.headwear in FigureHead.CAPS:
+		head.set_instance_shader_parameter(&"brim", Vector4(0.0, 0.0, 0.0, -1.0))
 	head.set_instance_shader_parameter(&"eye_color", Vector3(eyes.r, eyes.g, eyes.b))
-	var shaved: float = look.stubble if look.beard <= FigureHead.GROWN and not look.woman and look.childlike < 0.3 else (1.1 if look.beard > FigureHead.GROWN else 0.0)
-	head.set_instance_shader_parameter(&"traits", Vector4(look.age, shaved, -1.0 if look.garment == FigureLook.Garment.HABIT else look.freckles, look.ruddy * (-1.0 if FigureHead.hides_ears(look) else 1.0)))
+	var beard: StringName = FigureHead.beard_of(look)
+	# Under a beard round the jaw the skin has a soft tone of it.
+	var shaved: float = 0.0 if look.woman or look.childlike > 0.3 else (UNDER_BEARD if beard in [&"short", &"full", &"long"] else look.stubble)
+	var cut: StringName = FigureHead.cut_of(look)
+	head.set_instance_shader_parameter(&"traits", Vector4(look.age, shaved, -2.0 if cut == &"rim" or look.headwear in FigureHead.OPEN_CLOTHS else -1.0 if cut == &"ring" else look.freckles, look.ruddy * (-1.0 if FigureHead.hides_ears(look) else 1.0)))
 
 
 ## Fur around the neck in winter; the cloak stays at home in summer.

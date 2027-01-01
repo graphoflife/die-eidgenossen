@@ -7,6 +7,8 @@ func _fill() -> void:
 	column.offset_top = 84.0
 	column.offset_bottom = -104.0
 	heading("menu.howto")
+	choice("howto.lessons", func() -> void: asked.emit(LessonsPage.new()), Ink.TEXT)
+	space(10.0)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

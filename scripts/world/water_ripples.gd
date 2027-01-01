@@ -43,7 +43,8 @@ static func touch(at: Vector3, radius: float, push: float) -> void:
 		_touches.append(Vector4(at.x, at.z, radius, push))
 
 
-func _ready() -> void:
+## Not _ready: the stream takes a place out of the tree and hangs it in again.
+func _enter_tree() -> void:
 	_touches.clear()
 	_device = RenderingServer.get_rendering_device()
 	if _device == null:
@@ -57,6 +58,9 @@ func _exit_tree() -> void:
 	if _device != null:
 		_shown.texture_rd_rid = RID()
 		RenderingServer.call_on_render_thread(_clean_up.bind(_device, [_pipeline, _program] + _pictures))
+		_pictures = []
+		_reading.clear()
+		_writing.clear()
 		_device = null
 
 

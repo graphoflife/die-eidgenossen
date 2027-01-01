@@ -1,10 +1,10 @@
-// The rarer clouds of the sky: fleecy rows, broken layers, the lenses and the
-// wall of the foehn, pouches after a storm, torn scraps below rain clouds.
+// The rarer clouds of the sky, flat and far: fleecy rows, the lenses and the
+// wall of the foehn, pouches after a storm.
 // Needs the uniforms of sky.gdshader. All colours are multiplied by alpha.
 
 // Fleecy rows (altocumulus) four kilometres up.
 vec4 fleecy_rows(vec3 dir, vec2 here, float sun_amount, vec3 lit_color, vec3 belly) {
-	vec2 km = here * 0.7 + dir.xz / (dir.y + 0.09) * FLEECE_BASE;
+	vec2 km = here * 0.7 + dir.xz / (dir.y + 0.09) * max(FLEECE_BASE - above_ground, 0.8);
 	float depth = fleece_depth(km, cell_tex, noise_tex, fleece);
 	if (depth <= 0.0) {
 		return vec4(0.0);
@@ -18,30 +18,6 @@ vec4 fleecy_rows(vec3 dir, vec2 here, float sun_amount, vec3 lit_color, vec3 bel
 	color += glow_color * pow(sun_amount, 14.0) * (1.0 - a * 0.6) * 1.1;
 	a *= smoothstep(0.02, 0.15, dir.y) * 0.92;
 	return vec4(color * a, a);
-}
-
-// Broken layers (stratocumulus): dark cores, bright rims, and through the gaps
-// one sees the lit upper half of the clouds.
-vec4 broken_layer(vec3 dir, vec2 here, float sun_amount, vec3 lit_color) {
-	vec2 per_height = dir.xz / (dir.y + 0.075);
-	vec2 km = here + per_height * LAYER_BASE;
-	float low = layer_depth(km, cell_tex, noise_tex, layered);
-	float high = layer_depth(km + per_height * min(0.24, 0.6 / length(per_height + 0.001)), cell_tex, noise_tex, layered) - 0.05;
-	float a_low = smoothstep(0.0, 0.13, low);
-	float a_high = smoothstep(0.0, 0.10, high);
-	float towards = pow(sun_amount, 5.0);
-	// Neutral grey, or the cores would pass for blue sky.
-	vec3 dark = mix(mix(vec3(dot(cloud_shadow, vec3(0.333))), cloud_shadow, 0.35) * 0.60, vec3(0.36, 0.28, 0.46) * sky_pastel_light, sky_pastel * 0.85);
-	vec3 unused = dark;
-	set_on_fire(unused, dark, LAYER_BASE + 0.4, dir, sun_dir);
-	vec3 under = mix(mix(lit_color * 0.80, mix(cloud_shadow * 1.05, dark, sky_fire.x * smoothstep(5.0, 1.0, sky_fire.y)), 0.55), dark, smoothstep(0.04, 0.46, low));
-	under += (glow_color * 1.5 + lit_color * 0.30) * towards * exp(-max(low, 0.0) * 9.0);
-	vec3 side = lit_color * mix(0.84, 0.98, smoothstep(0.0, 0.3, high));
-	float a = 1.0 - (1.0 - a_low) * (1.0 - a_high);
-	vec3 color = mix(side * a_high, under, a_low);
-	float near = exp(-max(0.0, 0.20 - dir.y) * 3.2);
-	color = mix(sky_gradient(dir, sun_dir) * a, color, near);
-	return vec4(color, a) * smoothstep(0.0, 0.05, dir.y);
 }
 
 // Lenses of the foehn. They stand still over the land while the wind blows
@@ -135,15 +111,4 @@ vec4 hanging_pouches(vec3 dir, vec2 here, vec3 eye, float sun_amount, vec3 lit_c
 	vec3 bright = mix(cloud_shadow * 1.08, lit_color * 0.92, 0.22 + 0.62 * low_sun);
 	float a = smoothstep(0.0, 0.7, shield) * smoothstep(0.0, 0.08, dir.y) * 0.97;
 	return vec4(mix(dark, bright, light) * a, a);
-}
-
-// Torn scraps that chase along below the rain clouds.
-vec4 torn_scraps(vec3 dir, vec2 here) {
-	vec2 km = here * 1.5 + dir.xz / (dir.y + 0.10) * 0.55;
-	float big = textureLod(noise_tex, km * vec2(0.17, 0.21), 0.0).r;
-	float fine = textureLod(noise_tex, km * 0.71 + big * 0.3, 0.0).r;
-	float body = big * 0.70 + fine * 0.42 - mix(0.92, 0.60, scraps);
-	float a = smoothstep(0.0, 0.17, body) * 0.80 * smoothstep(0.01, 0.10, dir.y) * smoothstep(0.95, 0.45, dir.y);
-	vec3 color = mix(cover_light * 0.80, cover_dark * 0.80, smoothstep(0.0, 0.22, body));
-	return vec4(color * a, a);
 }

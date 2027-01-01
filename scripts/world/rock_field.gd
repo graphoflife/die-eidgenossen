@@ -37,8 +37,8 @@ class Rock:
 	var lichen: float
 	var luck: float
 
-static var _shared: RockField
-static var _land: TerrainShape
+static var _lands: Array[TerrainShape] = []
+static var _fields: Array[RockField] = []
 static var _lock := Mutex.new()
 
 ## The quays of Lucerne end here, x; so far from the houses no stone lies.
@@ -64,16 +64,26 @@ var _lonely: bool
 
 ## The rocks of the current place.
 static func shared() -> RockField:
-	var land: TerrainShape = TerrainShape.shared()
+	return of(TerrainShape.shared())
+
+
+## Those of one land. The last two are kept: the old place still stands while the next one is built.
+static func of(land: TerrainShape) -> RockField:
 	_lock.lock()
-	if _shared == null or _land != land:
-		var fresh := RockField.new()
-		fresh._lay_out(land)
-		_shared = fresh
-		_land = land
-	var found: RockField = _shared
+	for i: int in _lands.size():
+		if _lands[i] == land:
+			var known: RockField = _fields[i]
+			_lock.unlock()
+			return known
+	var fresh := RockField.new()
+	fresh._lay_out(land)
+	_lands.append(land)
+	_fields.append(fresh)
+	if _lands.size() > 2:
+		_lands.pop_front()
+		_fields.pop_front()
 	_lock.unlock()
-	return found
+	return fresh
 
 
 ## Does a rock stand here? margin = so many metres around count as well.

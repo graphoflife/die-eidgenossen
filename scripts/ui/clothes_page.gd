@@ -1,87 +1,117 @@
 class_name ClothesPage
 extends MenuPage
-## Clothes: first a whole outfit, below its single pieces. What suits the time one is in
-## comes first, but everything can be worn everywhere. Kept for each time.
+## The wardrobe: a small picture of every outfit, sorted by time, the present one first.
+## The large figure shows at once what one looks at; the button puts it on, and pressed
+## again leads to its colours. Everything can be worn everywhere. Kept for each time.
 
-var _stage := FigureStage.new()
+const IN_A_ROW: int = 5
+const GAP: int = 6
+
+## False while nobody walks about: then one says for which time one chooses.
+var _in_a_world: bool = true
 var _time: StringName = OwnPerson.time_of(WorldTime.year)
-var _rows: Dictionary[StringName, MenuValue] = {}
+var _stage := FigureStage.new()
+var _name := Ink.label("", Ink.TEXT, Ink.GOLD)
+var _scroll := ScrollContainer.new()
+var _tiles: Dictionary[StringName, OutfitTile] = {}
+## What the large figure wears.
+var _shown: StringName
 
 
 func _init() -> void:
 	super()
-	hints = [[[&"ui_left", &"ui_right"], "hint.change"], [[&"look_left", &"look_right"], "hint.turn"], [&"ui_cancel", "hint.back"]]
+	hints = [[&"ui_accept", "hint.wear"], [[&"look_left", &"look_right"], "hint.turn"], [&"ui_cancel", "hint.back"]]
 
 
 func _fill() -> void:
+	_in_a_world = get_tree().get_first_node_in_group(&"player") != null
 	PersonPage.set_up_stage(self, _stage)
-	column.offset_top = 84.0
+	column.offset_top = 64.0
 	column.offset_bottom = -104.0
 	column.offset_right = LEFT + PersonPage.COLUMN
-	heading("menu.clothes")
-	var look: FigureLook = OwnPerson.look(_time)
-	var all: Array[Dictionary] = OwnPerson.outfits(_time)
-	var ids: Array = all.map(func(one: Dictionary) -> StringName: return StringName(one.id))
-	var outfit: MenuValue = MenuValue.words_of("clothes.outfit", all.map(OwnPerson.name_of), ids, StringName(OwnPerson.clothes(_time)[&"outfit"]))
-	outfit.moved.connect(func(id: StringName) -> void:
-		OwnPerson.put_on(_time, id)
-		_show_pieces())
-	column.add_child(outfit)
-	space(18.0)
-	for piece: Array in [[&"main_color", "clothes.main"], [&"top_color", "clothes.top"], [&"second_color", "clothes.second"], [&"hose_left", "clothes.left_leg"], [&"hose_right", "clothes.right_leg"]]:
-		_add(piece[0], PickRow.of(piece[1], OwnPerson.CLOTHS, look.get(piece[0]), OwnPerson.CLOTHS))
-	var hats: Array = _hats()
-	_add(&"headwear", MenuValue.words_of("clothes.hat", hats.map(_hat_word), hats, look.headwear))
-	_add(&"hat_color", PickRow.of("clothes.hat_color", OwnPerson.CLOTHS, look.hat_color, OwnPerson.CLOTHS))
-	_add(&"has_cloak", MenuValue.words_of("clothes.cloak", SettingsPage.SWITCH, [false, true], look.has_cloak))
-	_add(&"cloak_color", PickRow.of("clothes.cloak_color", OwnPerson.CLOTHS, look.cloak_color, OwnPerson.CLOTHS))
-	space(14.0)
-	choice("clothes.done", done.emit, Ink.TEXT)
-	_show_pieces()
+	column.add_child(Ink.label("menu.clothes", Ink.HEADING, Ink.PAPER, &"light"))
+	column.add_child(_name)
+	if not _in_a_world:
+		var times: Array = OwnPerson.TIMES.map(func(one: StringName) -> String: return "clothes.time_" + one)
+		var when: MenuValue = MenuValue.words_of("clothes.when", times, OwnPerson.TIMES, _time)
+		when.moved.connect(func(time: StringName) -> void:
+			_time = time
+			_refresh())
+		column.add_child(when)
+	space(8.0)
+	_scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
+	column.add_child(_scroll)
+	_build_tiles()
+	space(8.0)
+	choice("clothes.pieces", _open_pieces, Ink.TEXT)
+	_refresh()
+	last_focus = _tiles.get(_worn())
 
 
-## All of the time the outfit comes from, and the one it has.
-func _hats() -> Array:
-	var outfit: Dictionary = OwnPerson.outfit(OwnPerson.clothes(_time)[&"outfit"])
-	var now: int = OwnPerson.look(_time).headwear
-	var found: Array = OwnPerson.HATS[StringName(outfit.time)].map(func(id: String) -> int: return FigureLook.Headwear[id])
-	if not found.has(now):
-		found.append(now)
-	return found
+func _build_tiles() -> void:
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = SIZE_EXPAND_FILL
+	list.mouse_filter = MOUSE_FILTER_PASS
+	_scroll.add_child(list)
+	var time: String = ""
+	var grid: GridContainer
+	for one: Dictionary in OwnPerson.outfits(_time):
+		if one.time != time:
+			time = one.time
+			list.add_child(Ink.label("clothes.time_" + time, Ink.SMALL, Ink.SOFT))
+			grid = GridContainer.new()
+			grid.columns = IN_A_ROW
+			grid.mouse_filter = MOUSE_FILTER_PASS
+			grid.add_theme_constant_override(&"h_separation", GAP)
+			grid.add_theme_constant_override(&"v_separation", GAP)
+			list.add_child(grid)
+		var id := StringName(one.id)
+		var tile := OutfitTile.new(OwnPerson.picture_of(id))
+		tile.focus_entered.connect(_show.bind(id))
+		tile.pressed.connect(_wear.bind(id))
+		grid.add_child(tile)
+		_tiles[id] = tile
 
 
-static func _hat_word(id: int) -> String:
-	return "hat." + (FigureLook.Headwear.find_key(id) as String).to_lower()
+func _worn() -> StringName:
+	return StringName(OwnPerson.clothes(_time)[&"outfit"])
 
 
-func _add(what: StringName, row: MenuValue) -> void:
-	_rows[what] = row
-	row.custom_minimum_size.y = 46.0
-	row.moved.connect(func(value: Variant) -> void:
-		OwnPerson.change_piece(_time, what, value)
-		_show_pieces())
-	column.add_child(row)
+func _show(id: StringName) -> void:
+	_shown = id
+	_name.text = OwnPerson.name_of(OwnPerson.outfit(id))
+	_stage.show_look(OwnPerson.look(_time) if id == _worn() else OwnPerson.look_in({&"outfit": id}))
 
 
-## Only pieces that can be seen on this outfit.
-func _show_pieces() -> void:
-	var look: FigureLook = OwnPerson.look(_time)
-	var hats: Array = _hats()
-	_rows[&"headwear"].values = hats
-	_rows[&"headwear"].words = hats.map(_hat_word)
-	for what: StringName in _rows:
-		var row: MenuValue = _rows[what]
-		row.value = (row as PickRow).nearest(look.get(what)) if row is PickRow else look.get(what)
-		row.queue_redraw()
-	var long: bool = look.has_long_skirt() or look.woman and look.is_late()
-	_rows[&"top_color"].visible = look.garment in [FigureLook.Garment.KNIT_JACKET, FigureLook.Garment.WINTER_COAT]
-	_rows[&"hose_left"].visible = not long
-	_rows[&"hose_right"].visible = not long and (not look.is_late() or look.legs == FigureLook.Legs.KNICKERBOCKERS)
-	_rows[&"hat_color"].visible = look.headwear != FigureLook.Headwear.NONE
-	_rows[&"has_cloak"].visible = not look.is_late()
-	_rows[&"cloak_color"].visible = look.has_cloak and not look.is_late()
-	_stage.show_look(look)
+func _wear(id: StringName) -> void:
+	if id == _worn():
+		_open_pieces()
+		return
+	OwnPerson.put_on(_time, id)
+	_refresh()
 
 
+func _open_pieces() -> void:
+	asked.emit(ClothesPiecesPage.new(_time))
+
+
+## The worn outfit is marked, and the figure has it on.
+func _refresh() -> void:
+	for id: StringName in _tiles:
+		_tiles[id].worn = id == _worn()
+	_show(_worn())
+
+
+## Comes back from the colours, too.
+func first_focus() -> Control:
+	_refresh()
+	var target: Control = _tiles.get(_worn(), super())
+	_scroll.ensure_control_visible.call_deferred(target)
+	return target
+
+
+## What was only looked at is not put on.
 func _exit_tree() -> void:
-	PersonPage.dress_player(get_tree(), _stage)
+	PersonPage.dress_player(get_tree(), _stage if _shown == _worn() else null)

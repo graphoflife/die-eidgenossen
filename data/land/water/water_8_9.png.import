@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://borxfoxovcnhb"
+path="res://.godot/imported/water_8_9.png-15fde7a2f613cba8dfbab1e22006e6fc.image"
+
+[deps]
+
+source_file="res://data/land/water/water_8_9.png"
+dest_files=["res://.godot/imported/water_8_9.png-15fde7a2f613cba8dfbab1e22006e6fc.image"]
+
+[params]
+

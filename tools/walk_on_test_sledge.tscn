@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/walk_on_test.gd" id="1"]
+
+[node name="WalkOnTest" type="Node"]
+script = ExtResource("1")
+ride = &"sledge"
+metres = 85.0
+pace = 6.0
+from = Vector2(637060, 160362)
+seconds_most = 60.0

@@ -12,6 +12,9 @@ extends Node
 ## Middle of the first jug on a cord in the lane of the bow.
 const JUG := Vector3(3.1, 2.1, -14.4)
 
+## Seen a little from the side, so that the back does not hide the tool, radians.
+const ASIDE: float = 0.45
+
 var _hall: LabHall
 var _player: Player
 var _rig: Node3D
@@ -65,26 +68,29 @@ func _film_wrestling() -> void:
 
 func _film_felling() -> void:
 	await _go(&"felling", Vector3(0, 0, -8.0), &"axe")
-	var blows: int = pictures - 5
-	for i: int in blows:
+	_rig.set("yaw", ASIDE)
+	for i: int in 3:
 		await _tap(&"use")
-		await _shot(0.40)
-		await _wait(0.5)
-	for i: int in 5:
-		await _shot(0.42)
+		await _shot(0.16)
+		if i < 2:
+			await _shot(0.22)
+		await _wait(0.55)
+	for i: int in 3:
+		await _shot(0.55)
 
 
 ## The largest rock but one: it bursts with the last blow.
 func _film_rock() -> void:
 	await _go(&"rock", Vector3(1.8, 0, -6.1), &"pickaxe")
-	await _shot(0.0)
+	_rig.set("yaw", ASIDE)
 	for i: int in 3:
 		await _tap(&"use")
-		await _shot(0.48)
+		await _shot(0.16)
+		await _shot(0.32)
 		if i < 2:
 			await _wait(0.5)
-	for i: int in 4:
-		await _shot(0.16)
+	for i: int in 2:
+		await _shot(0.22)
 
 
 ## A jug on a cord, and the dot that shows where the arrow goes.
@@ -130,20 +136,26 @@ func _film_fight() -> void:
 	await _shot(0.2)
 
 
-## From the floor onto the first block.
+## From the floor to the edge of the first block: throw, fly, hang, climb over it.
 func _film_hook() -> void:
 	_hall.choose(&"hook", Hooking.PULL)
-	await _go(&"hook", Vector3(-3.6, 0, -1.6), &"hook")
+	await _go(&"hook", Vector3(-4.0, 0, -5.0), &"hook")
 	_player.skill.hud.visible = true
-	await _aim(_hall.lane(&"hook").to_global(Vector3(-4.4, 3.8, -10.0)), 30)
+	await _aim(_hall.lane(&"hook").to_global(Vector3(-4.6, 3.6, -10.0)), 30)
 	await _shot(0.0)
 	Input.action_press(&"use")
 	await _shot(0.05)
-	await _shot(0.05)
 	Input.action_release(&"use")
-	for i: int in 4:
-		await _shot(0.07)
-	await _shot(0.5)
+	await _shot(0.12)
+	await _shot(0.22)
+	await _until(func() -> bool: return _player.other_way is OnRope and (_player.other_way as OnRope).state == OnRope.State.EDGE, 3.0)
+	await _shot(0.35)
+	Input.action_press(&"move_forward")
+	await _shot(0.30)
+	await _shot(0.30)
+	Input.action_release(&"move_forward")
+	await _until(func() -> bool: return _player.other_way == null and not _player.moves.busy() and _player.is_on_floor(), 3.0)
+	await _shot(0.4)
 
 
 ## Up against a block, and over it.
@@ -311,3 +323,10 @@ func _release() -> void:
 func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 	await get_tree().process_frame
+
+
+func _until(done: Callable, longest: float) -> void:
+	var seconds: float = 0.0
+	while not done.call() and seconds < longest:
+		await get_tree().physics_frame
+		seconds += 1.0 / 60.0

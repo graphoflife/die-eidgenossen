@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cvhamod5v6tp7"
+path="res://.godot/imported/water_3_0.png-7f3aa889c6c2dc710af862bbec024087.image"
+
+[deps]
+
+source_file="res://data/land/water/water_3_0.png"
+dest_files=["res://.godot/imported/water_3_0.png-7f3aa889c6c2dc710af862bbec024087.image"]
+
+[params]
+

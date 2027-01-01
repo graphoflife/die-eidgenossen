@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/stream_ground_test.gd" id="1"]
+
+[node name="StreamGroundTest" type="Node"]
+script = ExtResource("1")
+from = Vector2(664000, 211350)
+legs = Array[Array]([[Vector2(1, 0), Vector2(665900, 211700), "town"]])

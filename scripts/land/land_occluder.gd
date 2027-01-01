@@ -13,6 +13,9 @@ const FAR: float = 4096.0
 ## The net stays so far below the ground, metres.
 const NEAR_BELOW: float = 0.6
 const FAR_BELOW: float = 5.0
+## Measured heights every 32 m leave more out than the soft coarse ones.
+const KNOWN_BELOW: float = 16.0
+const KNOWN_LEVEL: int = 4
 
 var _points := PackedVector3Array()
 var _corners := PackedInt32Array()
@@ -22,7 +25,13 @@ func build(shape: TrueShape) -> void:
 	_add_land(TerrainShape.HALF, 0.0, NEAR_STEP, NEAR_LOOK, NEAR_BELOW, shape.height_at)
 	var land: SwissLand = shape.land
 	var zero: Vector2 = shape.zero
-	_add_land(FAR, TerrainShape.HALF, FAR_STEP, FAR_LOOK, FAR_BELOW, func(x: float, z: float) -> float:
+	var modelled: PackedVector3Array = ModelledSquares.around(zero) if shape.known != null else PackedVector3Array()
+	_add_land(FAR, TerrainShape.HALF, FAR_STEP, FAR_LOOK, FAR_BELOW if shape.known == null else KNOWN_BELOW, func(x: float, z: float) -> float:
+		# Between the two kinds of heights the lower one counts: see ModelledSquares.
+		if shape.known != null and ModelledSquares.free_share(modelled, x, z) > 0.0:
+			var found: float = shape.known.height_at(zero.x + x, zero.y - z, KNOWN_LEVEL)
+			if not is_nan(found):
+				return minf(found, land.height_at(zero.x + x, zero.y - z)) - TrueShape.SEA_LEVEL_OF_ZERO
 		return land.height_at(zero.x + x, zero.y - z) - TrueShape.SEA_LEVEL_OF_ZERO)
 	var net := ArrayOccluder3D.new()
 	net.set_arrays(_points, _corners)

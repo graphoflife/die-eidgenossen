@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://vwm2dkaltuic"
+path="res://.godot/imported/water_10_9.png-81471813f5aab129b416dfd72cda5e06.image"
+
+[deps]
+
+source_file="res://data/land/water/water_10_9.png"
+dest_files=["res://.godot/imported/water_10_9.png-81471813f5aab129b416dfd72cda5e06.image"]
+
+[params]
+

@@ -15,6 +15,9 @@ const COMBED_AT_EDGE: float = 3.0
 const EDGE_REACH: float = 30.0
 ## Never leans further aside than this, rise over run.
 const MOST_LEAN: float = 0.34
+## Bends between these radii are built up more and more, metres, where the course sets
+## `off_camber`: in a bend the snow falls outwards no more than that, rise over run.
+const BUILT := Vector2(420.0, 220.0)
 ## The nearest point is looked up in cells of this size, for land this near, metres.
 const CELL: float = 16.0
 const FAR: float = 72.0
@@ -158,12 +161,27 @@ func groom(ground: Callable) -> void:
 	for i: int in raw.size():
 		heights[i] = _smooth(raw, i, _combed_at(i * APART))
 		leans[i] = _smooth(lean, i, 12.0)
+	if card.has("off_camber"):
+		_build_up_bends(float(card.off_camber))
 	for flat: Dictionary in card.get("flat", []):
 		# Here people have built up the snow: it leans no further aside than this.
 		var from: float = marks[StringName(flat.from)] + float(flat.get("after", 0.0))
 		for i: int in raw.size():
 			var share: float = smoothstep(from, from + 40.0, i * APART) * smoothstep(from + float(flat.long) + 40.0, from + float(flat.long), i * APART)
 			leans[i] = lerpf(leans[i], clampf(leans[i], -float(flat.lean), float(flat.lean)), share)
+
+
+## Snow is pushed to the outside of the bends, so that they carry the skier.
+func _build_up_bends(most: float) -> void:
+	var built := PackedFloat32Array()
+	for i: int in leans.size():
+		# Positive = to the right; then the right side should not be the higher one.
+		var turn: float = ahead_at(i * APART - 16.0).angle_to(ahead_at(i * APART + 16.0)) / 32.0
+		var outwards: float = leans[i] * signf(turn)
+		var share: float = smoothstep(1.0 / BUILT.x, 1.0 / BUILT.y, absf(turn))
+		built.append(leans[i] if outwards <= most else lerpf(leans[i], most * signf(turn), share))
+	for i: int in leans.size():
+		leans[i] = _smooth(built, i, 10.0)
 
 
 ## Edges named in the card stay sharp.

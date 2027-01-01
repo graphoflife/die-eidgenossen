@@ -20,7 +20,7 @@ extends Node3D
 
 const MIST_SHADER: Shader = preload("res://shaders/mountain_mist.gdshader")
 const HUT_SHADER: Shader = preload("res://shaders/far_hut.gdshader")
-const FALL_SHADER: Shader = preload("res://shaders/far_waterfall.gdshader")
+const FALL_WIDTH: float = 4.0  ## metres at the lip of the widest
 const PLACEMENT_SEED: int = 1478
 const TRIES: int = 1600
 enum Kind { VALLEY, FLANK, SUMMIT, SMOKE }
@@ -177,8 +177,7 @@ func _build_houses() -> void:
 func _build_waterfalls() -> void:
 	const PARTS: int = 9
 	const PART_LENGTH: float = 6.0
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var falls := FarFalls.new()
 	var left: int = waterfalls
 	for i: int in TRIES:
 		var at: Vector3 = _random_spot(700.0, 2300.0)
@@ -186,39 +185,19 @@ func _build_waterfalls() -> void:
 			break
 		if at.y < 90.0 or _around(at, 22.0).x < at.y + 1.0:
 			continue
-		var way: Array[Vector3] = [at]
+		var way := PackedVector3Array([at])
 		for part: int in PARTS:
-			var last: Vector3 = way.back()
+			var last: Vector3 = way[-1]
 			var fall := Vector2(_shape.compute_height(last.x - 6.0, last.z) - _shape.compute_height(last.x + 6.0, last.z),
 					_shape.compute_height(last.x, last.z - 6.0) - _shape.compute_height(last.x, last.z + 6.0))
 			var next: Vector2 = Vector2(last.x, last.z) + fall.normalized() * PART_LENGTH
 			way.append(Vector3(next.x, _shape.compute_height(next.x, next.y), next.y))
-		if at.y - way.back().y < fall_height:
+		if at.y - way[-1].y < fall_height:
 			continue
 		left -= 1
-		_add_thread(tool, way, _rng.randf_range(0.45, 1.0))
-	var falls := MeshInstance3D.new()
-	falls.mesh = tool.commit()
-	falls.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if falls.mesh.get_surface_count() > 0:
-		var material := ShaderMaterial.new()
-		material.shader = FALL_SHADER
-		material.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
-		falls.material_override = material
+		falls.add_fall(way, _rng.randf_range(0.45, 1.0) * FALL_WIDTH)
+	falls.finish()
 	add_child(falls)
-
-
-## Colour red = width, green = how solid; it thins out at both ends.
-func _add_thread(tool: SurfaceTool, way: Array[Vector3], wide: float) -> void:
-	var along: float = 0.0
-	for i: int in way.size() - 1:
-		var next: float = along + way[i].distance_to(way[i + 1])
-		for corner: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
-			var ends: float = 0.0 if i + corner.y == 0 or i + corner.y == way.size() - 1 else 1.0
-			tool.set_color(Color(wide, ends, 0.0))
-			tool.set_uv(Vector2(corner.x, next if corner.y == 1 else along))
-			tool.add_vertex(way[i + corner.y])
-		along = next
 
 
 func _add_house(places: Array[Transform3D], customs: Array[Color], at: Vector3, size: float, white_share: float) -> void:

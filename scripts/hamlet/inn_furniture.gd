@@ -43,7 +43,6 @@ func _build_hearth(at: Vector3) -> void:
 	var fire := HearthFire.new()
 	fire.light_energy = fire_energy
 	fire.light_range = maxf(room.x, 7.0)
-	fire.sway = 1.0 + (fire_energy - 2.5)
 	fire.position = at + Vector3(0, 0.43, 0)
 	add_child(fire)
 

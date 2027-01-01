@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/streams_look.gd" id="1"]
+
+[node name="StreamsLook" type="Node"]
+script = ExtResource("1")
+only = Array[String](["loetschen", "verzasca", "lucerne", "emmental"])

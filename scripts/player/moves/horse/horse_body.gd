@@ -6,7 +6,7 @@ extends Node3D
 ## Middle of the seat, tread of the right stirrup, ring of the bit on the right:
 ## metres, on the standing horse. HorsePlan draws them there.
 const SEAT := Vector3(0.0, 1.475, -0.085)
-const STIRRUP := Vector3(0.355, 0.735, -0.165)
+const STIRRUP := Vector3(0.355, 0.840, -0.200)
 const BIT := Vector3(0.062, 1.405, -1.230)
 const REIN := Color(0.060, 0.030, 0.016)
 
@@ -32,6 +32,9 @@ var _lean: float = 0.0
 var _sink: float = 0.0
 var _nod: float = 0.0
 var _look: float = 0.0
+## What the shader shows, in this physics step and the one before: stride, on the ground, nod, look; going, 0, lean, sink.
+var _shows: Array[Color] = [Color(0, 1, 0, 0), Color(0, 0, 0, 0)]
+var _showed: Array[Color] = [Color(0, 1, 0, 0), Color(0, 0, 0, 0)]
 var _down: Array[bool] = [true, true, true, true]
 
 
@@ -51,8 +54,12 @@ func _ready() -> void:
 	_show.multimesh = one
 	_show.material_override = _paint
 	_show.custom_aabb = AABB(Vector3(-1.2, -0.5, -2.2), Vector3(2.4, 3.2, 4.2))
+	# Its limbs are moved in _process(), it is only carried along.
+	Smooth.off(_show)
 	add_child(_show)
 	advance(0.016, 0.0, 0.0)
+	# Once now: where nothing moves, as in the collection, it has to stand rightly too.
+	_process(0.0)
 
 
 ## Radians the head goes down until the mouth is in the grass.
@@ -81,9 +88,24 @@ func advance(delta: float, speed: float, turning: float) -> void:
 	_paint.set_shader_parameter(&"breaths", 0.25)
 	_paint.set_shader_parameter(&"breath", lerpf(0.005, 0.016, blown))
 	_paint.set_shader_parameter(&"tail_raised", 0.15 + 0.45 * smoothstep(3.0, 9.0, absf(speed)))
-	_show.multimesh.set_instance_custom_data(0, Color(phase, 1.0 - tucked, _nod, _look))
-	_show.multimesh.set_instance_color(0, Color(going, 0.0, _lean, _sink))
+	_showed = _shows
+	_shows = [Color(phase, 1.0 - tucked, _nod, _look), Color(going, 0.0, _lean, _sink)]
 	_listen()
+
+
+## Between two physics steps, as Smooth draws the horse itself.
+func _process(_delta: float) -> void:
+	var share: float = Engine.get_physics_interpolation_fraction()
+	var before: Color = _showed[0]
+	# The end of a stride is the beginning of the next.
+	if _shows[0].r - before.r < -0.5:
+		before.r -= 1.0
+	elif _shows[0].r - before.r > 0.5:
+		before.r += 1.0
+	var now: Color = before.lerp(_shows[0], share)
+	now.r = fposmod(now.r, 1.0)
+	_show.multimesh.set_instance_custom_data(0, now)
+	_show.multimesh.set_instance_color(0, _showed[1].lerp(_shows[1], share))
 
 
 func _listen() -> void:

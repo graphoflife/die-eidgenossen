@@ -61,5 +61,21 @@
 {"id": "move.skis_across_brake", "de": "quer stellen, bremsen", "en": "skis across, brake", "reviewed": false},
 {"id": "move.tap_before_the_edge", "de": "vor der Kante tippen: tief bleiben; halten und loslassen: springen", "en": "tap before the edge: stay low; hold and let go: leap", "reviewed": false},
 {"id": "move.the_car_finds_no_way_to_here", "de": "Das Auto findet keinen Weg hierher.", "en": "The car finds no way to here.", "reviewed": false},
-{"id": "move.not_in_here_whistle_outside", "de": "Nicht hier drin. Pfeif draussen.", "en": "Not in here. Whistle outside.", "reviewed": false}
+{"id": "move.the_aeroplane_lands_d_m_from_here", "de": "Das Flugzeug landet %d m von hier.", "en": "The aeroplane lands %d m from here.", "reviewed": false},
+{"id": "move.the_helicopter_lands_d_m_from_here", "de": "Der Helikopter landet %d m von hier.", "en": "The helicopter lands %d m from here.", "reviewed": false},
+{"id": "move.the_jet_lands_d_m_from_here", "de": "Der Alpensegler landet %d m von hier.", "en": "The Alpine Swift lands %d m from here.", "reviewed": false},
+{"id": "move.no_flat_free_land_for_the_aeroplane_near_here", "de": "Hier in der Nähe ist kein flaches freies Land für das Flugzeug.", "en": "No flat free land for the aeroplane near here.", "reviewed": false},
+{"id": "move.no_flat_free_land_for_the_helicopter_near_here", "de": "Hier in der Nähe ist kein flaches freies Land für den Helikopter.", "en": "No flat free land for the helicopter near here.", "reviewed": false},
+{"id": "move.no_flat_free_land_for_the_jet_near_here", "de": "Hier in der Nähe ist kein flaches freies Land für den Alpensegler.", "en": "No flat free land for the Alpine Swift near here.", "reviewed": false},
+{"id": "move.look_around_freely", "de": "Frei umsehen: es fliegt geradeaus weiter", "en": "Look around freely: it flies straight on", "reviewed": false},
+{"id": "move.view_flies_along", "de": "Der Blick fliegt wieder mit", "en": "The view flies along again", "reviewed": false},
+{"id": "move.there_is_no_water_near_here", "de": "Hier ist kein Wasser in der Nähe.", "en": "There is no water near here.", "reviewed": false},
+{"id": "move.there_is_no_room_for_it_here", "de": "Hier ist kein Platz dafür.", "en": "There is no room for it here.", "reviewed": false},
+{"id": "move.not_in_here_whistle_outside", "de": "Nicht hier drin. Pfeif draussen.", "en": "Not in here. Whistle outside.", "reviewed": false},
+{"id": "names.on", "de": "Ortsnamen an", "en": "Names on", "reviewed": false},
+{"id": "names.off", "de": "Ortsnamen aus", "en": "Names off", "reviewed": false},
+{"id": "names.peaks_on", "de": "Alle Berge", "en": "All mountains", "reviewed": false},
+{"id": "names.peaks_off", "de": "Nicht mehr alle Berge", "en": "No longer all mountains", "reviewed": false},
+{"id": "names.none", "de": "Hier gibt es keine Ortsnamen", "en": "No names here", "reviewed": false},
+{"id": "plane.alpensegler", "de": "Alpensegler", "en": "Alpine Swift", "reviewed": false}
 ]

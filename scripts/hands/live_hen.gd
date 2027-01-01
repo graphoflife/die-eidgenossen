@@ -116,7 +116,7 @@ func _put_down() -> void:
 
 
 func _let_go() -> void:
-	SkillSounds.play(self, &"life_flutter", global_position, -2.0)
+	SkillSounds.play(self, &"life/wings_pigeon", global_position, -3.0, 0.92)
 	_say(0.0)
 	velocity += Vector3.UP * 1.6 + _from_people() * flutter
 	_bolts = true

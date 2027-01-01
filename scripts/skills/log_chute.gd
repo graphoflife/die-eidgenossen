@@ -135,9 +135,9 @@ func _physics_process(delta: float) -> void:
 	_rumble -= speed * delta
 	if _rumble <= 0.0:
 		_rumble = 2.2
-		SkillSounds.play(self, &"cart", ahead, clampf(speed * 1.6 - 6.0, -6.0, 12.0), 0.7 + speed * 0.05, 0.9)
+		SkillSounds.play(self, &"tools/scrape", ahead, clampf(speed * 1.6 - 6.0, -6.0, 12.0), 0.7 + speed * 0.05, 0.9)
 		if randf() < 0.6:
-			SkillSounds.play(self, &"land_wood", ahead, 6.0, randf_range(0.55, 0.8))
+			SkillSounds.play(self, &"tools/log_lands", ahead, 3.0, randf_range(0.85, 1.1))
 		if not wood:
 			WoodChips.burst(self, ahead, Vector3.UP, WoodChips.Shape.DUST, Color(0.36, 0.30, 0.20, 0.5), 8, 2.5, 1.5, 80.0, 1.3)
 	_watch(ahead, behind)
@@ -185,5 +185,5 @@ func _to_pile() -> void:
 		piece.global_transform = from.interpolate_with(goal, t).translated(Vector3.UP * sin(t * PI) * 0.25), 0.0, 1.0, 1.1).set_trans(Tween.TRANS_SINE)
 	roll.tween_callback(func() -> void:
 		piece.set_moving(false)
-		SkillSounds.play(self, &"land_wood", piece.global_position, 8.0, 0.55)
+		SkillSounds.play(self, &"tools/log_lands", piece.global_position, 6.0, 0.85)
 		arrived.emit(piece))

@@ -270,8 +270,7 @@ static func grave_cross(site: SiteSketch, at: Vector2, facing: float) -> void:
 	site.near.box(foot + turn * Vector3(0, high * 0.70, 0) - site.origin, Vector3(high * 0.52, 0.09, 0.055), wood, turn)
 	if site.rng.randf() < 0.55:
 		# Two small boards keep the rain off.
-		for side: float in [-1.0, 1.0]:
-			site.near.box(foot + turn * Vector3(side * 0.14, high + 0.02, 0) - site.origin, Vector3(0.34, 0.03, 0.16), wood * 0.8, turn * Basis(Vector3.BACK, side * -0.7))
+		CrossRoof.build(site.near.box, Transform3D(turn, foot + turn * Vector3(0, high, 0) - site.origin), 0.095, Vector3(0.30, 0.03, 0.16), wood, wood * 0.8)
 	# The mound of earth, more or less sunken.
 	var mound: float = site.rng.randf_range(0.02, 0.13)
 	site.near.box(foot + turn * Vector3(0, mound * 0.5 - 0.05, 0.95) - site.origin, Vector3(0.62, mound, 1.65), site.shade(Color(0.085, 0.092, 0.036, 1.0), 0.2), Basis(Vector3.UP, facing), MeshSketch.ALL_FACES - 4)
@@ -284,8 +283,7 @@ static func wayside_cross(site: SiteSketch, at: Vector2, facing: float) -> void:
 	site.block(foot + Vector3.UP * 0.1, Vector3(0.95, 0.8, 0.95), site.shade(TownParts.STONE), turn)
 	site.block(foot + turn * Vector3(0, 1.9, 0), Vector3(0.20, 3.4, 0.17), BuildingParts.OLD_LOG, turn)
 	site.block(foot + turn * Vector3(0, 2.75, 0), Vector3(1.5, 0.18, 0.15), BuildingParts.OLD_LOG, turn)
-	for side: float in [-1.0, 1.0]:
-		site.block(foot + turn * Vector3(side * 0.42, 3.62, 0), Vector3(1.05, 0.05, 0.5), BuildingParts.SHINGLE, turn * Basis(Vector3.BACK, side * -0.62))
+	CrossRoof.build(site.block, Transform3D(turn, foot + turn * Vector3(0, 3.6, 0)), 0.20, Vector3(1.05, 0.05, 0.5), BuildingParts.OLD_LOG, BuildingParts.SHINGLE)
 	site.solid(foot + Vector3.UP * 0.1, Vector3(0.95, 0.8, 0.95), turn)
 	site.solid(foot + turn * Vector3(0, 1.9, 0), Vector3(0.24, 3.4, 0.24), turn)
 

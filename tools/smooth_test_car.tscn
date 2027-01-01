@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/smooth_test.gd" id="1"]
+
+[node name="SmoothTest" type="Node"]
+script = ExtResource("1")
+region = &"open"
+season = &"summer"
+from = Vector2(668600, 233500)
+way = Vector2(0.1, 1)
+ride = &"car"
+begins = 0.0
+metres = 900.0
+pace = 30.0
+seconds_most = 45.0

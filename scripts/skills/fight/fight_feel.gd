@@ -103,25 +103,25 @@ func blow(outcome: Combatant.Outcome, heavy: bool, side: SwordPlay.Cut, point: V
 			var force: float = maxf(fighters[0].play.force, 1.6 if heavy else 1.0)
 			_stop(stop_heavy if force > 1.3 else stop_hit, fighters, figures, style.rows)
 			_kick(shake_hit * force, side)
-			SkillSounds.play(self, &"fight_thud", point, 3.0 if heavy else 2.0 * (force - 1.0), lerpf(1.0, 0.80, clampf((force - 1.0) / 0.7, 0.0, 1.0)))
+			SkillSounds.play(self, &"arms/blunt", point, 3.0 if heavy else 2.0 * (force - 1.0), lerpf(1.0, 0.85, clampf((force - 1.0) / 0.7, 0.0, 1.0)))
 			if not style.rows:
 				puff(point, Color(0.62, 0.55, 0.43, 0.55), int(10 * force))
 			else:
 				# Dust out of the cloth and a few chips of the wooden blade.
 				puff(point, Color(0.90, 0.85, 0.74, 0.85), int(14 * force), 0.12, dust_size)
 				splinters(point, int(7 * force))
-				# Below the clap of the wood the dull body, and the air that leaves it.
-				SkillSounds.play(self, &"fight_thud", point, -4.0 + 3.0 * force, randf_range(0.50, 0.60))
+				# Over the dull body the clap of the wood, and the air that leaves it.
+				SkillSounds.play(self, &"arms/clack", point, -7.0 + 3.0 * force, 0.9)
 				if fighters.size() > 1:  # a straw man has no breath
 					SkillSounds.play(self, &"breath_out", fighters[1].at() + Vector3.UP * 1.6, 2.0 * force, randf_range(0.85, 1.05))
 			Rumble.hit(minf(0.55 * force, 1.0))
 		Combatant.Outcome.PARRIED:
 			_stop(stop_parry, fighters, figures)
 			_kick(shake_guard * 1.6, side)
-			SkillSounds.play(self, &"fight_clack", point, 4.0, 1.22)
+			SkillSounds.play(self, &"arms/clack", point, 3.0, 1.1)
 			splinters(point, 12)
 			if style.rows:
-				SkillSounds.play(self, &"fight_boss", point, 0.0, 1.45)
+				SkillSounds.play(self, &"arms/clash", point, -5.0, 1.0)
 				if fighters[0].weapon().covers_all or fighters[1].weapon().covers_all:
 					sparks(point)
 			# A bright ring in the hand, not a thud.
@@ -130,14 +130,15 @@ func blow(outcome: Combatant.Outcome, heavy: bool, side: SwordPlay.Cut, point: V
 			var broken: bool = outcome == Combatant.Outcome.BROKEN
 			_stop(stop_heavy if broken else stop_guard, fighters, figures)
 			_kick(shake_hit if broken else shake_guard, side)
-			SkillSounds.play(self, &"fight_boss" if fighters[1].weapon().covers_all else &"fight_clack", point, 3.0 if heavy else 0.0, 0.8 if heavy else 1.0)
+			SkillSounds.play(self, &"arms/shield" if fighters[1].weapon().covers_all else &"arms/clack", point, 2.0 if heavy else -1.0, 0.85 if heavy else 1.0)
 			splinters(point, 9 if broken else 5)
 			Rumble.hit(0.9 if broken else 0.4)
 
 
-func swing(from: Vector3, heavy: bool, weapon: FightWeapon) -> void:
-	var low: float = {FightWeapon.Kind.HALBERD: 0.72, FightWeapon.Kind.DAGGER: 1.45}.get(weapon.kind, 1.0)
-	SkillSounds.play(self, &"fight_whoosh", from, -3.0 if heavy else -8.0, low * (0.85 if heavy else 1.0))
+## From now on one hears the air of this one's blows.
+func hear(who: Combatant) -> void:
+	var tool: StringName = {FightWeapon.Kind.HALBERD: &"halberd", FightWeapon.Kind.DAGGER: &"dagger"}.get(who.weapon().kind, &"sword")
+	add_child(SwingAir.new(who.play, tool, func() -> Vector3: return who.at() + Vector3.UP * 1.3, -2.0))
 
 
 func _stop(seconds: float, fighters: Array[Combatant], figures: Array[Figure], answers: bool = false) -> void:

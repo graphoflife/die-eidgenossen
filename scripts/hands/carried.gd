@@ -209,6 +209,11 @@ func take_hit(hit: Hit) -> StringName:
 
 # --- What each thing says --------------------------------------------------------
 
+## Half as thick as what the fist closes around, metres.
+func grip_thick() -> float:
+	return FigureFist.USUAL
+
+
 ## Where the fist holds it: a handle along y with the thumb towards +y.
 func grip() -> Transform3D:
 	return Transform3D(Basis.IDENTITY, Vector3(0, 0.12, 0))

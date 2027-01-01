@@ -8,13 +8,13 @@ signal changed
 
 const SETTINGS_FILE: String = "user://settings.cfg"
 const LEVELS: Dictionary = {
-	&"low": {render_scale = 0.67, sharpness = 0.2, shadow_size = 2048, shafts = false, ssao = false, beams = false, cloud_steps = 5,
+	&"low": {render_scale = 0.67, sharpness = 0.2, shadow_size = 2048, shafts = false, ssao = false, beams = false, cloud_steps = 44, cloud_stride = 1.7, cloud_pixel = 3,
 		grass_share = 0.45, grass_reach = 45.0, tree_detail = 45.0},
-	&"medium": {render_scale = 0.8, sharpness = 0.2, shadow_size = 2048, shafts = true, ssao = false, beams = true, cloud_steps = 13,
+	&"medium": {render_scale = 0.8, sharpness = 0.2, shadow_size = 2048, shafts = true, ssao = false, beams = true, cloud_steps = 64, cloud_stride = 1.25, cloud_pixel = 2,
 		grass_share = 0.7, grass_reach = 60.0, tree_detail = 65.0},
-	&"high": {render_scale = 0.8, sharpness = 1.0, shadow_size = 3072, shafts = true, ssao = false, beams = true, cloud_steps = 15,
+	&"high": {render_scale = 0.8, sharpness = 1.0, shadow_size = 3072, shafts = true, ssao = false, beams = true, cloud_steps = 72, cloud_stride = 1.0, cloud_pixel = 2,
 		grass_share = 1.0, grass_reach = 70.0, tree_detail = 85.0},
-	&"very_high": {render_scale = 1.0, sharpness = 1.0, shadow_size = 3072, shafts = true, ssao = true, beams = true, cloud_steps = 15,
+	&"very_high": {render_scale = 1.0, sharpness = 1.0, shadow_size = 3072, shafts = true, ssao = true, beams = true, cloud_steps = 88, cloud_stride = 0.8, cloud_pixel = 2,
 		grass_share = 1.0, grass_reach = 70.0, tree_detail = 85.0},
 }
 

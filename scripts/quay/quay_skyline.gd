@@ -16,6 +16,7 @@ func _ready() -> void:
 	_musegg()
 	var tower := MeshSketch.new()
 	WaterTower.build(tower, _body, QuayPlan.water_tower(), tower_roof)
+	RoofSolid.add(_body, tower)
 	BuildingParts.add_mesh(self, tower)
 	var bridge := ChapelBridge.new()
 	bridge.line = QuayPlan.chapel_bridge()
@@ -36,8 +37,7 @@ func _great_church() -> void:
 		instance.position = site.origin
 		instance.visibility_range_end = 110.0 if mesh == site.near_mesh else 0.0
 		add_child(instance)
-	for i: int in site.box_places.size():
-		BuildingParts.add_box(_body, site.box_places[i].origin, site.box_sizes[i], site.box_places[i].basis)
+	site.add_solids(_body)
 
 
 ## Nine towers on the hill, most of them outside the square: simple shapes.
@@ -52,10 +52,13 @@ func _musegg() -> void:
 			var turn := Basis(Vector3.UP, atan2(-(foot.z - before.z), foot.x - before.x))
 			var long: float = Vector2(foot.x - before.x, foot.z - before.z).length()
 			sketch.box((foot + before) * 0.5 + Vector3.UP * (musegg_wall.y * 0.5 - 3.0), Vector3(long, musegg_wall.y + 6.0, musegg_wall.x), TownParts.STONE * 1.25, turn)
+			BuildingParts.add_box(_body, (foot + before) * 0.5 + Vector3.UP * (musegg_wall.y * 0.5 - 3.0), Vector3(long, musegg_wall.y + 6.0, musegg_wall.x), turn)
 		before = foot
 		var high: float = tower[3]
 		if high < 8.0:
 			continue
 		sketch.box(foot + Vector3.UP * (high * 0.5 - 2.0), Vector3(8.6, high + 4.0, 8.6), TownParts.STONE * 1.35)
+		BuildingParts.add_box(_body, foot + Vector3.UP * (high * 0.5 - 2.0), Vector3(8.6, high + 4.0, 8.6))
 		TownParts.spire(sketch, foot + Vector3.UP * high, 6.6, 15.0 if tower[4] == "spire" else 7.5, 4, TownParts.TILE, PI * 0.25)
+	RoofSolid.add(_body, sketch)
 	BuildingParts.add_mesh(self, sketch)

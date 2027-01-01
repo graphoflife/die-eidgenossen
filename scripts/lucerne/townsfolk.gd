@@ -7,7 +7,7 @@ extends Node3D
 @export var pace: float = 1.15
 ## Beyond this distance people are not drawn.
 @export var reach: float = 120.0
-## Moved in every picture only up to here, further away in every second to eighth.
+## Moved in every picture only up to here, further away they take turns, see FigureTurns.
 @export var smooth_reach: float = 12.0
 ## Faces, hair and springy movements up to here; plain ones beyond.
 @export var fine_reach: float = 12.0
@@ -27,6 +27,10 @@ extends Node3D
 
 ## More of them in front of the market stalls.
 const MEETING_POINTS: Array[Vector2] = [Vector2(-119.4, -98.4), Vector2(-106.2, -100.2), Vector2(-116.5, -88.5), Vector2(-33.0, -80.6), Vector2(56.0, 85.0)]
+
+
+## So many people in a row have different faces.
+const NEIGHBOURS: int = 5
 
 
 class Walker:
@@ -65,6 +69,8 @@ var _shape: TerrainShape = TerrainShape.shared()
 var _walkers: Array[Walker] = []
 var _rng := RandomNumberGenerator.new()
 var _picture: int = 0
+## People within the smooth reach in the last picture.
+var _near: int = 0
 var _player: Node3D
 
 
@@ -122,6 +128,7 @@ func _trade(kind: TownPeople.Kind) -> StringName:
 
 func _add_person(walker: Walker, kind: TownPeople.Kind) -> void:
 	var look: FigureLook = _dress(kind)
+	TownPeople.tell_apart(look, _looks_before())
 	walker.speed = pace * _rng.randf_range(0.85, 1.25) * lerpf(1.0, 0.55, look.stoop)
 	walker.figure = Figure.new()
 	walker.figure.look = look
@@ -131,6 +138,14 @@ func _add_person(walker: Walker, kind: TownPeople.Kind) -> void:
 	walker.talker = Talker.give(walker.figure, _trade(kind))
 	walker.place = _spot(walker)
 	_walkers.append(walker)
+
+
+## Those made just before stand beside this one in a group, or walk the same streets.
+func _looks_before() -> Array[FigureLook]:
+	var looks: Array[FigureLook] = []
+	for walker: Walker in _walkers.slice(-NEIGHBOURS):
+		looks.append(walker.figure.look)
+	return looks
 
 
 ## A group at the side of a street.
@@ -170,6 +185,7 @@ func _process(delta: float) -> void:
 	var eye := Vector2(camera.global_position.x, camera.global_position.z)
 	var ahead := Vector2(-camera.global_basis.z.x, -camera.global_basis.z.z).normalized()
 	var out: bool = DayClock.april_hour() > 5.5 and DayClock.april_hour() < 20.5
+	var near: int = 0
 	for i: int in _walkers.size():
 		var walker: Walker = _walkers[i]
 		# Who is out of sight walks on in larger steps.
@@ -189,15 +205,15 @@ func _process(delta: float) -> void:
 		if not seen:
 			walker.shown = false
 			continue
-		# People behind the camera only throw shadows.
-		var each: int = 1 if far < smooth_reach else (2 if far < smooth_reach * 2.0 else (4 if far < smooth_reach * 4.0 else 8))
-		if far > 4.0 and away.dot(ahead) < far * 0.2:
-			each = 12
+		if far < smooth_reach:
+			near += 1
+		var each: int = FigureTurns.each(far, away.dot(ahead), _near, smooth_reach)
 		if walker.shown and not struck and (_picture + i) % each != 0:
 			continue
 		_show(walker, minf(walker.skipped, 0.25), far)
 		walker.skipped = 0.0
 		walker.shown = true
+	_near = near
 
 
 func _spot(walker: Walker) -> Vector2:
@@ -289,7 +305,7 @@ func _show(walker: Walker, delta: float, far: float) -> void:
 	motion.talking = move_toward(motion.talking, 1.0 if talks and walker.now < 0.1 else 0.0, delta * 1.5)
 	_look_about(walker, talks)
 	walker.talker.pose(delta)
-	motion.gestures = far < smooth_reach * 2.0
+	motion.gestures = far < fine_reach
 	figure.animate(delta)
 
 

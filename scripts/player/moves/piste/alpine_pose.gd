@@ -31,8 +31,11 @@ var _time: float = 0.0
 var _lie: float = 0.0
 var _air: float = 0.0
 var _bed: float = 0.0
+## 1 = stands and waits: upright, poles in the snow beside the boots.
+var _rests: float = 1.0
 ## Where a lost ski slides, and its speed.
 var _lost: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
+var _uneven: Array[float] = [0.0, 0.0]
 var _lost_speed: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 
 
@@ -51,6 +54,8 @@ func jump() -> void:
 	_hand_l.set_to(Vector3(-0.36, 1.0, -0.42))
 	_hand_r.set_to(Vector3(0.36, 1.0, -0.42))
 	_lie = 0.0
+	_uneven = [0.0, 0.0]
+	_rests = 1.0 if _a.run.speed() < 0.5 else 0.0
 	_bed = _bed_here()
 
 
@@ -63,14 +68,18 @@ func advance(delta: float) -> void:
 	_time += delta
 	var r: SkiRun = _a.run
 	_n = _n.lerp(r.normal if not r.flying else (r.normal + Vector3.UP * 0.25).normalized(), 1.0 - exp(-(18.0 if not r.flying else 3.0) * delta)).normalized()
-	_tuck = lerpf(_tuck, r.tuck, 1.0 - exp(-7.0 * delta))
+	# Nobody skates in the egg: first the arms and legs work, then the body goes down.
+	_tuck = lerpf(_tuck, r.tuck * (1.0 - smoothstep(0.0, 0.5, r.pushing)), 1.0 - exp(-7.0 * delta))
+	var waits: bool = r.speed() < 0.5 and r.pushing < 0.05 and not r.flying and _a.state == AlpineSkiing.State.RIDE
+	_rests = move_toward(_rests, 1.0 if waits else 0.0, delta * (1.6 if waits else 3.2))
 	_lean = lerpf(_lean, clampf(atan(r.tilt), -MOST, MOST), 1.0 - exp(-16.0 * delta))
 	_air = move_toward(_air, 1.0 if r.flying else 0.0, delta * (3.0 if r.flying else 7.0))
-	_lie = 0.0
+	var lies: float = 0.0
 	if _a.state == AlpineSkiing.State.FALLEN:
-		_lie = smoothstep(0.0, 0.35, _a.state_time)
+		lies = smoothstep(0.0, 0.35, _a.state_time)
 	elif _a.state == AlpineSkiing.State.RISING:
-		_lie = 1.0 - smoothstep(0.1, 0.9, _a.state_time / _a.rise_seconds)
+		lies = 1.0 - smoothstep(0.1, 0.9, _a.state_time / _a.rise_seconds)
+	_lie = move_toward(_lie, lies, delta * 4.5)
 	_bed = lerpf(_bed, _bed_here(), 1.0 - exp(-8.0 * delta))
 	_lay_skis(delta)
 	_move_body(delta)
@@ -101,7 +110,10 @@ func _lay_skis(delta: float) -> void:
 		var at: Vector3 = middle + facing * Vector3(side * apart, 0.0, -ahead)
 		var h: float = _a._height(at.x, at.z)
 		var on: float = middle.y - (_n.x * (at.x - middle.x) + _n.z * (at.z - middle.z)) / _n.y
-		at.y = maxf(h, on) if r.flying else lerpf(h, on, 0.3) if absf(h - on) < 0.25 else maxf(h, on)
+		# How the ground under this ski lies against the slope of the body, softly: see AlpineSkiing._soles().
+		var off: float = 0.0 if r.flying else (h - on) * 0.7 if absf(h - on) < 0.25 else maxf(h - on, 0.0)
+		_uneven[i] = lerpf(_uneven[i], off, 1.0 - exp(-12.0 * delta))
+		at.y = maxf(h, on) if r.flying else on + _uneven[i]
 		at += _n * (lift + _bed)
 		var z: Vector3 = -OtherWay.heading(r.yaw - turned)
 		z = (z - _n * z.dot(_n)).normalized()
@@ -148,11 +160,18 @@ func _move_body(delta: float) -> void:
 	var fast: float = smoothstep(2.0, 14.0, r.speed())
 	var skates: float = r.pushing
 	var stands: float = (1.0 - fast) * (1.0 - _tuck)
+	var rests: float = smoothstep(0.0, 1.0, _rests)
+	var stroke: float = maxf(sin(r.beat), 0.0)
+	var glides: float = skates * (1.0 - r.climbing)
 	# The leg's length comes from the mechanics: every wave can be seen in the knees.
-	var long: float = clampf(r.height - 0.07 + 0.15 * stands, 0.38, 0.88) - 0.07 * _tuck - 0.05 * absf(sin(_lean))
+	var long: float = clampf(r.height - 0.07 + 0.21 * stands, 0.38, 0.90) - 0.07 * _tuck - 0.05 * absf(sin(_lean))
 	long = lerpf(long, clampf(r.height, 0.45, 0.62) if r.absorb else lerpf(0.70, 0.56, _tuck), _air)
 	long -= 0.13 * r.want_brake * fast
-	long -= 0.06 * _a.knock + 0.05 * skates * maxf(sin(r.beat), 0.0)
+	# Between the pushes the legs are nearly straight, with each push the body falls onto the poles.
+	long = lerpf(long, 0.90 - 0.11 * absf(sin(r.beat)), glides)
+	long = lerpf(long, 0.88, r.climbing)
+	long = lerpf(long, 0.955 + 0.005 * sin(_time * 1.7), rests)
+	long -= 0.06 * _a.knock + 0.05 * r.climbing * stroke
 	var lean: float = _lean
 	var axis: Vector3 = n.rotated(Vector3.BACK, -lean).normalized()
 	# On slow skis the body stands upright, at speed square to the snow.
@@ -160,14 +179,17 @@ func _move_body(delta: float) -> void:
 	var goal: Vector3 = axis * (long + 0.06 * absf(sin(lean)) + PisteGear.TOP)
 	# A chair behind the heels: hips back, knees and chest ahead.
 	# The weight goes over the ski that glides.
-	goal.x += 0.09 * sin(r.beat) * skates * (1.0 - r.climbing)
-	goal += Vector3(0, 0, 0.12 + 0.10 * _tuck + 0.12 * clampf(0.80 - long, 0.0, 0.4))
+	goal.x += 0.21 * sin(r.beat) * glides
+	var chair: float = lerpf(0.08 + 0.13 * _tuck + 0.16 * clampf(0.80 - long, 0.0, 0.4), 0.02, maxf(rests, skates * 0.7))
+	goal += Vector3(0.022 * sin(_time * 0.8) * rests, 0, chair)
 	var hips: Vector3 = _hips.follow(goal * tall, delta)
 	hips.y = maxf(hips.y, 0.33)
 
 	var slope_ahead: float = atan2(n.z, n.y)
-	var bend: float = lerpf(0.72, 1.32, _tuck) - 0.24 * stands + 0.20 * _a.knock + 0.16 * skates * maxf(sin(r.beat), 0.0) + 0.20 * clampf(0.8 - long, 0.0, 0.4)
+	var bend: float = lerpf(0.72, 1.32, _tuck) - 0.24 * stands + 0.20 * _a.knock + 0.16 * r.climbing * stroke + 0.20 * clampf(0.8 - long, 0.0, 0.4)
+	bend = lerpf(bend, 0.40 + 0.34 * absf(sin(r.beat)), glides)
 	bend -= slope_ahead * lerpf(0.35, 0.85, fast)
+	bend = lerpf(bend, 0.12 + 0.02 * sin(_time * 1.7), rests)
 	var shaky: float = 1.0 - r.balance
 	# The trunk stays more upright than the legs: that is what presses the outer ski.
 	var bank: float = -lean * lerpf(0.36, 0.28, absf(lean)) + shaky * 0.22 * sin(_time * 8.7)
@@ -178,7 +200,8 @@ func _move_body(delta: float) -> void:
 	_pose.curl = rad_to_deg(trunk.y) * 0.46
 	_pose.twist = trunk.z * 0.8
 	_pose.head = -rad_to_deg(trunk.y) * 0.90 + 2.0
-	_pose.look = clampf(-lean * 0.45 + r.slip * 0.5, -0.7, 0.7)
+	# Whoever waits looks around.
+	_pose.look = clampf(-lean * 0.45 + r.slip * 0.5 + 0.35 * rests * sin(_time * 0.55) * absf(sin(_time * 0.31)), -0.7, 0.7)
 	for i: int in 2:
 		var ski: Transform3D = into * skis[i]
 		if _a.skis_off > 0.0:
@@ -191,7 +214,7 @@ func _move_body(delta: float) -> void:
 		_pose.yaws[i] = atan2(ski.basis.z.x, ski.basis.z.z)
 	if _lie > 0.0:
 		_lie_down(n)
-	_arms(delta, n, fast, stands, shaky)
+	_arms(delta, n, fast, stands, shaky, rests)
 
 
 func _loose_foot(i: int, n: Vector3) -> void:
@@ -219,7 +242,7 @@ func _lie_down(n: Vector3) -> void:
 	_pose.look = lerpf(_pose.look, 0.0, _lie)
 
 
-func _arms(delta: float, n: Vector3, fast: float, stands: float, shaky: float) -> void:
+func _arms(delta: float, n: Vector3, fast: float, stands: float, shaky: float, rests: float) -> void:
 	var r: SkiRun = _a.run
 	var size: float = maxf(_a.figure.look.height, 0.5)
 	var chest: Vector3 = (_pose.hips + _pose.turn * Vector3(0, 0.44, -0.04)) * size
@@ -241,11 +264,26 @@ func _arms(delta: float, n: Vector3, fast: float, stands: float, shaky: float) -
 		if push > 0.02:
 			var swing: float = sin(r.beat * (1.0 if r.climbing < 0.5 else 0.5) + (0.0 if r.climbing < 0.5 else PI * i))
 			var way: float = cos(r.beat + (0.0 if r.climbing < 0.5 else PI * i))
-			var planted := Vector3(side * 0.42, 0.0, -0.05 - 0.45 * way)
-			planted.y = ground.call(planted.x, planted.z) + 0.12 * maxf(-swing, 0.0)
-			var top := Vector3(side * 0.30, _pose.hips.y * size + 0.30 - 0.14 * maxf(swing, 0.0), -0.30 - 0.25 * way)
+			# The basket stays where it bites while the body goes past it; the hands go from the chest to the hips.
+			var gone: float = (1.0 - way) * 0.5
+			var planted := Vector3(side * 0.44, 0.0, lerpf(-0.24, 0.98, gone))
+			planted.y = ground.call(planted.x, planted.z) + 0.20 * maxf(-swing, 0.0)
+			var top := Vector3(side * lerpf(0.27, 0.31, gone), _pose.hips.y * size + lerpf(0.34, 0.02, smoothstep(0.0, 1.0, gone)) + 0.05 * maxf(-swing, 0.0), lerpf(-0.52, 0.10, gone))
+			if r.climbing > 0.0:
+				var step := Vector3(side * 0.42, 0.0, -0.05 - 0.45 * way)
+				step.y = ground.call(step.x, step.z) + 0.12 * maxf(-swing, 0.0)
+				planted = planted.lerp(step, r.climbing)
+				top = top.lerp(Vector3(side * 0.30, _pose.hips.y * size + 0.30 - 0.14 * maxf(swing, 0.0), -0.30 - 0.25 * way), r.climbing)
 			hand = hand.lerp(top, push)
 			back = back.lerp((planted - top).normalized(), push)
+		if rests > 0.0:
+			# Both poles stand in the snow, the hands lie on them.
+			var spot := Vector3(side * 0.40, 0.0, -0.20)
+			spot.y = ground.call(spot.x, spot.z)
+			var held := Vector3(side * 0.34, 0.0, -0.27)
+			held.y = spot.y + PisteGear.POLE - 0.075
+			hand = hand.lerp(held, rests)
+			back = back.normalized().lerp((spot - held).normalized(), rests)
 		if _air > 0.0:
 			# Arms spread for balance.
 			hand += Vector3(side * 0.12, 0.06 + 0.05 * sin(_time * 5.0 + i * 2.0), 0.0) * _air * (1.0 - _tuck)
@@ -276,4 +314,4 @@ func _arms(delta: float, n: Vector3, fast: float, stands: float, shaky: float) -
 	_pose.hands[1] = grips[1].origin
 	for i: int in 2:
 		var side: float = -1.0 if i == 0 else 1.0
-		_pose.elbows[i] = Vector3(side, -0.55, 0.35).lerp(Vector3(side * 0.25, -1.0, 0.1), _tuck)
+		_pose.elbows[i] = Vector3(side, -0.55, 0.35).lerp(Vector3(side * 0.45, -0.9, 0.5), clampf(rests + push, 0.0, 1.0)).lerp(Vector3(side * 0.25, -1.0, 0.1), _tuck)

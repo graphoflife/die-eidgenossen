@@ -24,6 +24,7 @@ enum Job {NONE, STANDING, LIMBS, ACROSS}
 
 var job: Job = Job.NONE
 var swing := HeavySwing.new()
+var _air_moves: bool = false
 ## The tree in work, or a tree of the forest that nobody has touched yet.
 var tree: FallingTree
 var candidate: StandingTrees.One
@@ -49,8 +50,13 @@ func hints() -> Array:
 	return [[&"use", "hold to swing the axe"], [&"aim", "read the tree"], [&"put_away", "put away"]]
 
 
+func sounds() -> Array[StringName]:
+	return [&"arms/swish_heavy", &"arms/clack", &"tools/axe_wood", &"tools/axe_out", &"tools/branch", &"tools/leaves", &"tools/log_lands", &"tools/tree_creak", &"tools/tree_crack", &"tools/tree_lands"]
+
+
 func _begin() -> void:
 	_axe = CraftTools.axe()
+	close_around(_axe, -0.17, 0.04)
 	_axe.top_level = true
 	add_child(_axe)
 	add_child(_marks)
@@ -76,6 +82,10 @@ func _work(delta: float) -> void:
 	_read_tree(reads)
 	player.speed_limit = player.walk_speed * (0.55 if reads else 1.0)
 	var struck: bool = swing.advance(delta, held(), job != Job.NONE and not reads)
+	if swing.state == HeavySwing.State.STRIKE and not _air_moves:
+		var row: Array = ArmsSounds.swish(&"axe")
+		SwingAir.at(self, row[0], player.global_position + Vector3.UP * 1.3, float(row[1]) + lerpf(-8.0, 0.0, clampf(swing.power, 0.0, 1.0)), row[2], swing.strike_seconds - SwingAir.BEFORE_HIT)
+	_air_moves = swing.state == HeavySwing.State.STRIKE
 	hud.spread = swing.ring()
 	player.rooted = swing.busy()
 	player.facing = NAN
@@ -256,20 +266,20 @@ func _strike() -> void:
 			at.y += wood.w
 			if force > 0.5:
 				tree.strip_bundle(_bundle, -_side)
-				sound(&"chop", at, -2.0, 1.35)
-				sound(&"land_leaves", at, 4.0, 1.1)
+				sound(&"tools/branch", at, 0.0, 1.0)
+				sound(&"tools/leaves", at, -2.0, 1.15)
 				if tree.is_bare():
 					_say_once("fell_bare", 5.0)
 			else:
-				sound(&"chop", at, -10.0, 1.7)
+				sound(&"arms/clack", at, -8.0, 1.2)
 			_bundle = null
 		Job.ACROSS:
 			at.y += wood.w
 			if tree.hew_across(across_bite * force):
-				sound(&"land_wood", at, 8.0, 0.6)
+				sound(&"tools/log_lands", at, 5.0, 1.0)
 				_say_once("fell_log", 5.0)
 	if job != Job.LIMBS:
-		sound(&"chop", at, lerpf(-9.0, 4.0, clampf(force, 0.0, 1.0)), 1.32 if not swing.good else randf_range(0.80, 0.92))
+		sound(&"tools/axe_wood", at, lerpf(-9.0, 4.0, clampf(force, 0.0, 1.0)), 1.15 if not swing.good else randf_range(0.92, 1.0))
 		WoodChips.burst(self, at, _side + Vector3.UP * 0.9, WoodChips.Shape.CHIP, Color(0.72, 0.54, 0.30), 12 if swing.good else 3, 4.2 if swing.good else 2.0, 1.2, 38.0, 1.25 if swing.good else 0.6)
 
 
@@ -372,7 +382,7 @@ func _offer_hook() -> void:
 	if piece == null:
 		return
 	Prompt.offer("Take the hook to this log")
-	if Input.is_action_just_pressed(&"interact"):
+	if Input.is_action_just_pressed(&"interact") and not Reading.takes(&"interact"):
 		var haul := Hauling.new()
 		haul.piece = piece
 		haul.stake = stake
@@ -389,7 +399,7 @@ func _pose(delta: float) -> void:
 	var lifted: Transform3D = rest
 	var between: Transform3D = rest
 	if swing.busy():
-		var into: Transform3D = figure.global_transform.affine_inverse()
+		var into: Transform3D = Smooth.seen(figure).affine_inverse()
 		var wood: Vector4 = _wood()
 		var middle := Vector3(wood.x, wood.y, wood.z)
 		var left: Vector3 = Vector3.UP.cross(-_side)
@@ -402,14 +412,14 @@ func _pose(delta: float) -> void:
 			var edge: Vector3 = (-_side + (Vector3.DOWN * 0.85 if steep else Vector3.UP * 0.12)).normalized()
 			var handle: Vector3 = (left * 0.80 - _side * 0.40 + Vector3.DOWN * 0.12).normalized()
 			var point: Vector3 = middle + _side * wood.w * (1.0 - 1.7 * deep)
-			hit = into * Skill.pointing(point - handle * 0.655 - edge * 0.150, handle, edge)
+			hit = into * Skill.pointing(point - handle * CraftTools.AXE_EDGE.x - edge * (CraftTools.AXE_EDGE.y - 0.03), handle, edge)
 			lifted = Skill.pointing(Vector3(0.30, 1.36, -0.12), Vector3(0.42, 0.66, 0.62), Vector3(0.1, 0.75, -0.65))
 			between = Skill.pointing(Vector3(0.44, 1.28, -0.42), Vector3(0.86, 0.38, -0.34), Vector3(-0.35, 0.1, -0.93))
 		else:
 			var edge: Vector3 = (Vector3.DOWN - _side * 0.25).normalized()
 			var handle: Vector3 = (-_side * 0.90 + Vector3.DOWN * 0.24).normalized()
 			var point: Vector3 = middle + Vector3.UP * wood.w * 0.9
-			hit = into * Skill.pointing(point - handle * 0.655 - edge * 0.160, handle, edge)
+			hit = into * Skill.pointing(point - handle * CraftTools.AXE_EDGE.x - edge * (CraftTools.AXE_EDGE.y - 0.02), handle, edge)
 			lifted = Skill.pointing(Vector3(0.13, 1.58, -0.20), Vector3(0.12, 0.66, 0.72), Vector3(0, 0.75, -0.65))
 			between = Skill.pointing(Vector3(0.10, 1.48, -0.50), Vector3(0.05, 0.92, -0.38), Vector3(0, -0.4, -0.9))
 	var tool: Transform3D = swing.pose(delta, rest, hit, lifted, between)

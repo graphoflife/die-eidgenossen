@@ -42,5 +42,6 @@ func _fill() -> void:
 	choice("menu.practice", _as_somebody.bind(_practise))
 	space(20.0)
 	choice("menu.person", func() -> void: asked.emit(PersonPage.new()), 24)
+	choice("menu.clothes", func() -> void: asked.emit(ClothesPage.new()), 24)
 	choice("menu.settings", func() -> void: asked.emit(SettingsPage.new()), 24)
 	choice("menu.quit", Journey.farewell.quit, 24)

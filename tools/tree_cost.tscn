@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/tree_cost.gd" id="1"]
+
+[node name="TreeCost" type="Node"]
+script = ExtResource("1")
+scene = "res://scenes/valley.tscn"
+tag = "valley"
+level = &"high"
+alone = false
+settle_seconds = 3.0
+looks = Array[Array]([["wood", Vector3(-132, 1.7, -91), Vector3(-185, 2, -108), &"summer", 12.0, &"clear", 62.0], ["edge", Vector3(-58, 1.7, -20), Vector3(-118, 9, -80), &"summer", 12.0, &"clear", 62.0]])
+cost_at = Array[String](["wood", "edge"])

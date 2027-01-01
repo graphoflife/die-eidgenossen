@@ -15,6 +15,7 @@
 {"id": "do.throw_hold_to_steer", "de": "werfen, halten zum Lenken", "en": "throw, hold to steer", "reviewed": false},
 {"id": "do.throw_hold_to_mark_several", "de": "werfen, halten für mehrere Ziele", "en": "throw, hold to mark several", "reviewed": false},
 {"id": "do.wipe_the_marks", "de": "Ziele löschen", "en": "wipe the marks", "reviewed": false},
+{"id": "do.climb_over_the_edge", "de": "über die Kante klettern", "en": "climb over the edge", "reviewed": false},
 {"id": "brought", "de": "gebracht", "en": "brought", "reviewed": false},
 {"id": "gear.hoist", "de": "Hebeseil", "en": "Hoist", "reviewed": false},
 {"id": "gear.hoist_text", "de": "Hebt und stapelt die schwersten Dinge und schwingt sie.", "en": "Lifts and stacks the heaviest things, and swings them.", "reviewed": false},

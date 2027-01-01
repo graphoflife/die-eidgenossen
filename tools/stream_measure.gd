@@ -44,7 +44,7 @@ func _ready() -> void:
 		_player.get_node(^"CameraRig").set("yaw", -deg_to_rad(spots[0].turn))
 		await _fly(speed)
 	print("MEASURE done")
-	get_tree().quit()
+	Journey.farewell.quit()
 
 
 func _look(spot: Dictionary) -> void:
@@ -79,6 +79,11 @@ func _fly(speed: float) -> void:
 	Input.action_release(&"move_forward")
 	Input.action_release(&"run")
 	print("MEASURE flight %.0f m/s: %.0f pictures a second, %d of %d over 33 ms, %.1f s behind cloud while loading" % [speed, frames.size() / seconds, frames.filter(func(one: Array) -> bool: return one[0] > 33.3).size(), frames.size(), loads])
+	var layers: TrueLayers = _stream._far_land.true_layers() if _stream != null else null
+	if layers != null:
+		print("        measured heights: %.1f ms of the main thread in the longest frame" % layers.longest_ms)
+		layers.longest_ms = 0.0
+	print("        %d pictures over 25 ms" % frames.filter(func(one: Array) -> bool: return one[0] > 25.0).size())
 	for i: int in 3:
 		var row: Array = frames.map(func(one: Array) -> float: return one[i])
 		row.sort()

@@ -26,8 +26,21 @@ void fragment() {
 	if (layer > 2.5) {
 		// Painted heads: closed shapes, brows a little softer at the ends.
 		float lash = step(3.5, layer);
-		ALPHA = mix(smoothstep(0.0, 0.14, UV.y) * smoothstep(0.0, 0.30, 0.5 - abs(UV.x - 0.5)) * 0.94, smoothstep(1.0, 0.70, UV.x) * smoothstep(0.0, 0.25, UV.y) * 0.96, lash);
-		ALBEDO = mix(hair_color * 0.42, hair_color * 0.10 + vec3(0.006, 0.003, 0.002), lash);
+		// Brow, fold over the eye (UV.x + 2) and line of the lower lid (UV.x + 4) are one strip after the other.
+		float which = floor(UV.x / 2.0 + 0.1);
+		float across = 0.5 - abs(UV.x - which * 2.0 - 0.5);
+		if (lash > 0.5) {
+			ALPHA = smoothstep(0.0, 0.18, UV.x) * smoothstep(1.0, 0.72, UV.x) * smoothstep(0.0, 0.12, UV.y) * 0.97;
+			ALBEDO = hair_color * 0.06 + vec3(0.005, 0.003, 0.002);
+		} else if (which < 0.5) {
+			ALPHA = smoothstep(0.0, 0.18, UV.y) * smoothstep(0.0, 0.36, across) * 0.88;
+			ALBEDO = hair_color * 0.32 + vec3(0.008, 0.004, 0.002);
+		} else {
+			// The shade of the lids: near to see, far away it melts into the skin.
+			bool fold = which < 1.5;
+			ALPHA = smoothstep(0.0, 0.5, across) * smoothstep(0.0, fold ? 0.25 : 0.6, UV.y) * smoothstep(1.02, 0.85, UV.y) * (fold ? 0.42 : 0.40);
+			ALBEDO = vec3(0.110, 0.045, 0.032);
+		}
 	}
 	NORMAL = normalize(VIEW + VIEW_MATRIX[1].xyz * 0.3);  // not like a thin strip
 	ROUGHNESS = 1.0;

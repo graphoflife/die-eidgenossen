@@ -24,21 +24,33 @@ const FIRS := Vector2(0.35, 1.9)
 var dice := RandomNumberGenerator.new()
 
 var _noise: Image = NoiseTextures.soft_image()
-## Share of the noise that is darker than each of 256 steps.
-var _ranks := PackedFloat32Array()
+## Share of the noise that is darker than each of 256 steps. The same for all, and long to count.
+static var _counted := PackedFloat32Array()
+static var _lock := Mutex.new()
+var _ranks: PackedFloat32Array
 
 
 func _init(number: int) -> void:
 	dice.seed = number
+	_lock.lock()
 	if _noise.is_compressed():
 		_noise.decompress()
-	_ranks.resize(256)
+	if _counted.is_empty():
+		_counted = _count()
+	_ranks = _counted
+	_lock.unlock()
+
+
+func _count() -> PackedFloat32Array:
+	var ranks := PackedFloat32Array()
+	ranks.resize(256)
 	var side: int = NoiseTextures.SIZE
 	for y: int in side:
 		for x: int in side:
-			_ranks[int(_noise.get_pixel(x, y).r * 255.0)] += 1.0 / (side * side)
+			ranks[int(_noise.get_pixel(x, y).r * 255.0)] += 1.0 / (side * side)
 	for i: int in range(1, 256):
-		_ranks[i] += _ranks[i - 1]
+		ranks[i] += ranks[i - 1]
+	return ranks
 
 
 ## Leaves or needles? share = how many of the trees here have leaves.

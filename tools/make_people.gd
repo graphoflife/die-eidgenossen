@@ -6,9 +6,9 @@ extends SceneTree
 const INPUT: String = "res://.godot/faces/people"
 const OUTPUT: String = "res://assets/people/"
 ## The neck beside and behind is not wider than this: height and half width,
-## metres. It has to go into the collar, or for women into the open neckline.
+## metres. It has to go into the collar; the skin of an open neckline belongs to the clothes.
 const NECK: Array[Vector2] = [Vector2(1.610, 0.130), Vector2(1.585, 0.082), Vector2(1.560, 0.064), Vector2(1.515, 0.060), Vector2(1.400, 0.058)]
-const NECK_WOMAN: Array[Vector2] = [Vector2(1.605, 0.120), Vector2(1.580, 0.080), Vector2(1.555, 0.053), Vector2(1.530, 0.049), Vector2(1.495, 0.058), Vector2(1.475, 0.072), Vector2(1.450, 0.058)]
+const NECK_WOMAN: Array[Vector2] = [Vector2(1.605, 0.120), Vector2(1.580, 0.080), Vector2(1.555, 0.053), Vector2(1.530, 0.049), Vector2(1.500, 0.048), Vector2(1.475, 0.046), Vector2(1.450, 0.044)]
 const NECK_BACK: float = 0.018
 ## Share of the triangles that is left for a distance.
 const FAR_SHARE: float = 0.12
@@ -39,6 +39,8 @@ func _init() -> void:
 			_make_face(name, _table.faces[name])
 	var parts := FigureParts.new()
 	for name: String in _table.hair:
+		if not name.begins_with("painted_"):
+			continue
 		var one: Dictionary = _table.hair[name]
 		parts.hair[StringName(name)] = {uvs = _flipped(_flat(one.uvs)), order = _turned(_whole(one.order)), normals = _spots(one.normals), where = _whole(one.where), shares = _spots(one.shares), off = _spots(one.off), tones = _spots(one.tones), layer = float(one.get("layer", 0))}
 	for name: String in _table.hands:
@@ -227,14 +229,14 @@ func _make_face(name: String, one: Dictionary) -> void:
 	for part: Surface in [skin, trims]:
 		face.near.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part.arrays(), part.others())
 	face.far = _plain(skin)
-	var kind: String = "painted_" if one.has("painted") else ""
 	if (name.contains("man") or name.begins_with("player") or name == "apprentice") and not woman:
-		face.beard = _make_beard(skin, _table.beards[kind + "short"], own)
-		face.long_beard = _make_beard(skin, _table.beards[kind + "long"], own)
-		face.moustache = _make_beard(skin, _table.beards[kind + "moustache"], own)
+		for style: String in _table.beards:
+			if style.begins_with("painted_"):
+				face.beards[StringName(style.trim_prefix("painted_"))] = _make_beard(skin, _table.beards[style], own)
 	face.skull = _spots(one.skull)
 	face.hair_scale = Vector3(one.hair_scale[0], one.hair_scale[1], one.hair_scale[2])
 	print("  %s: %d + %d points, far %d triangles" % [name, skin.points.size(), trims.points.size(), face.far.surface_get_array_index_len(0) / 3])
+	FaceSize.apply(face, name)
 	_save(face, "face_%s.res" % name)
 
 
@@ -253,6 +255,7 @@ func _shape(one: Dictionary, shape: StringName) -> Dictionary:
 func _add_teeth(to: Surface, one: Dictionary) -> void:
 	var order: PackedInt32Array = _turned(_whole(one.get("teeth_form", _table.teeth).order))
 	var points: PackedVector3Array = _spots(one.teeth)
+	var tongue: int = one.teeth_form.tongue if one.has("teeth_form") and one.teeth_form.has("tongue") else points.size()
 	var moved: Array[Array] = []
 	for shape: StringName in FigureParts.SHAPES:
 		var there: PackedVector3Array = _spots(_shape(one, shape).teeth)
@@ -263,7 +266,8 @@ func _add_teeth(to: Surface, one: Dictionary) -> void:
 	for i: int in points.size():
 		colors.append(Color(0, 0, 0, 1))
 		stuffs.append(Vector2(BodySketch.Stuff.SKIN, -2.0))
-		uvs.append(Vector2.ZERO)
+		# 1 = tongue
+		uvs.append(Vector2(1.0 if i >= tongue else 0.0, 0.0))
 	to.add(points, _soft(points, order), colors, uvs, stuffs, order, moved, PackedInt32Array([FigureRig.HEAD]))
 
 

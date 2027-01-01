@@ -52,14 +52,15 @@ func build_ahead() -> void:
 		# So far from the middle of the bridge its roof is as high as this one.
 		var meets := Vector2(maxf((0.22 + out * steep) / steep - 0.05, 0.0), 0.2)
 		_roof(Vector3(side * out, low, meets.x), Vector3(side * out, low, to + 0.1), Vector3(0, ridge, to + 0.1), Vector3(0, ridge, meets.y))
-	BuildingParts.add_box(body, _place * Vector3(0, 1.0, (from + to) * 0.5), Vector3(width, 3.8, to - from), _place.basis)
+	BuildingParts.add_box(body, _place * Vector3(0, (plate - 0.9) * 0.5, (from + to) * 0.5), Vector3(width, plate + 0.9, to - from), _place.basis)
 	# The lower shed.
 	var x: float = width * 0.5
 	var start: float = to - shed.y
 	_room(Vector2(x, x + shed.x), Vector2(start, to), Vector2(2.15, 1.25))
 	_roof(Vector3(x + shed.x + 0.4, 1.12, start - 0.25), Vector3(x + shed.x + 0.4, 1.12, to + 0.1), Vector3(x - 0.05, 2.22, to + 0.1), Vector3(x - 0.05, 2.22, start - 0.25))
-	BuildingParts.add_box(body, _place * Vector3(x + shed.x * 0.5, 0.5, (start + to) * 0.5), Vector3(shed.x, 2.8, shed.y), _place.basis)
+	BuildingParts.add_box(body, _place * Vector3(x + shed.x * 0.5, 0.17, (start + to) * 0.5), Vector3(shed.x, 2.16, shed.y), _place.basis)
 	_piles(-x + 0.25, x + shed.x - 0.25, start, to)
+	RoofSolid.add(body, _sketch)
 	BuildingParts.add_mesh(self, _sketch)
 
 

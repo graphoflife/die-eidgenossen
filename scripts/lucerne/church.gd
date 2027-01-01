@@ -56,7 +56,7 @@ func _draw() -> void:
 		_ridge_turret(front * 0.3)
 	# The aisles begin a metre behind the nave, and end before the towers.
 	_site.solid(_place * Vector3(0, nave.y * 0.5 - 1.5, 0), Vector3(nave.x, nave.y + 3.0, nave.z), _place.basis)
-	var aisles: float = AISLE_WALL + 1.2 + FOOT
+	var aisles: float = AISLE_WALL - 0.25 + FOOT
 	_site.solid(_place * Vector3(0, aisles * 0.5 - FOOT, (back + 1.0 + aisle_front) * 0.5), Vector3(nave.x + AISLE * 2.0, aisles, aisle_front - back - 1.0), _place.basis)
 
 

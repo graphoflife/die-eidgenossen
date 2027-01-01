@@ -31,7 +31,13 @@ const float IRIS_DEPTH = 0.26;
 const float EYE_RADIUS = 0.0159;
 const float EYE_UNIT = 0.0068;
 // The iris of a painted head is larger by so much.
-const float PAINTED_IRIS = 1.14;
+const float PAINTED_IRIS = 1.34;
+// The outer corner of a painted eye lies higher, radians: the lids shade it on this axis.
+const float SLANT = 0.105;
+// Colour of the skin under a grown beard, beside that of the hair.
+const vec3 BEARD_ON_SKIN = vec3(0.64, 0.59, 0.55);
+// What is left of the light of the sky on places that look down.
+const float MODELLED = 0.48;
 // How far behind the face its shadow begins, metres.
 const float SHADOW_BACK = 0.16;
 varying vec3 lit_pos;
@@ -42,6 +48,9 @@ varying vec3 strand_way;
 #include "include/person_light.gdshaderinc"
 #include "include/room.gdshaderinc"
 #include "include/figure_surface.gdshaderinc"
+#include "include/painted_skin.gdshaderinc"
+// Skin next to the hair lies in its shade.
+const float BESIDE_HAIR = 0.72;
 
 void vertex() {
 	lit_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -87,10 +96,11 @@ vec3 eyeball(vec2 place, vec2 deep, float right, float near, float corner) {
 // OPENING: COLOR of an eye = height above and below the pupil in cm, half width
 // in 2 cm, middle to the outside in cm + 0.5. Returns distance to the upper and
 // lower lid and the place between the corners (-1 to 1); 1 = UNIT metres. place: on the eye without its turn.
-vec3 between_lids(vec2 place, float right, vec4 open) {
+vec3 between_lids(vec2 place, float right, vec4 open, float slant) {
 	const float UNIT = EYE_UNIT;
 	vec2 there = place;
 	there.x *= right > 0.5 ? 1.0 : -1.0;
+	there = vec2(there.x * cos(slant) + there.y * sin(slant), there.y * cos(slant) - there.x * sin(slant));
 	float across = clamp((there.x * UNIT - (open.a - 0.5) * 0.01) / (open.b * 0.02), -1.0, 1.0);
 	float arch = 1.0 - across * across;
 	float below = (-open.g * 0.01 / UNIT - 0.04) * arch - 0.13;
@@ -122,9 +132,9 @@ void fragment() {
 		vec2 aside = vec2(dot(VIEW, to_right), dot(VIEW, to_top)) * inversesqrt(size);
 		vec2 deep = place - aside * IRIS_DEPTH / max(dot(VIEW, n), 0.45) * near;
 		color = eyeball(place, deep, right, near, still ? 0.6 * smoothstep(1.95, 2.35, to_nose) : smoothstep(1.55, 2.10, to_nose));
-		vec3 lids = between_lids(still ? UV : UV + vec2(-gaze.x, gaze.y) * EYE_RADIUS / EYE_UNIT, right, COLOR);
+		vec3 lids = between_lids(still ? UV : UV + vec2(-gaze.x, gaze.y) * EYE_RADIUS / EYE_UNIT, right, COLOR, still ? SLANT : 0.0);
 		float shade = mix(0.30, 1.0, smoothstep(-0.05, 0.62, lids.x)) * mix(0.72, 1.0, smoothstep(0.0, 0.22, lids.y));
-		shade *= 1.0 - 0.32 * lids.z * lids.z;
+		shade *= 1.0 - (still ? 0.22 : 0.32) * lids.z * lids.z;
 		// The lashes: a dark line that also far away draws the eye.
 		shade *= mix(0.45, 1.0, smoothstep(0.02, 0.16, lids.x));
 		color *= shade;
@@ -138,41 +148,54 @@ void fragment() {
 		AO = 1.0;
 		AO_LIGHT_AFFECT = 0.0;
 	} else if (layer < -0.5) {
-		color = layer < -1.5 ? vec3(0.50, 0.42, 0.33) : vec3(0.27, 0.085, 0.070);
-		color *= layer < -1.5 ? 0.75 : 0.45;
+		// Teeth, tongue (UV.x = 1), and the soft red inside of the mouth: never a black hole.
+		bool teeth = layer < -1.5 && UV.x < 0.5;
+		bool tongue = layer < -1.5 && !teeth;
+		color = teeth ? vec3(0.56, 0.50, 0.42) : tongue ? vec3(0.40, 0.170, 0.145) : vec3(0.150, 0.050, 0.042);
+		BACKLIGHT = teeth ? vec3(0.05, 0.04, 0.03) : vec3(0.045, 0.016, 0.013);
+		AO = 1.0;
 		ROUGHNESS = 0.6;  // no blue sky in the shade of the mouth
 		SPECULAR = 0.05;
-		AO_LIGHT_AFFECT = 0.8;
+		AO_LIGHT_AFFECT = 0.0;
 	} else if (layer > 8.0) {
 		strand_way.x = 1.0;  // light() paints it softer
 		// Painted head: even skin. COLOR.b = warmth of cheeks, nose and ears, UV = place on the lips.
-		color = skin_color * vec3(1.16, 1.18, 1.20);
-		color = mix(color, color * vec3(1.05, 0.72, 0.66), COLOR.b * clamp(abs(traits.w), 0.0, 1.5) * 0.36);
-		// A fine change of colour and a few freckles; UV in cm on the face.
-		vec2 cm = UV * vec2(1.7, 0.6);
-		color *= mix(vec3(0.97, 0.99, 1.0), vec3(1.03, 0.98, 0.95), texture(noise_tex, cm * 0.11).r);
-		color *= mix(vec3(1.0), vec3(0.84, 0.72, 0.62), smoothstep(0.66, 0.78, texture(noise_tex, cm * 1.7).r) * COLOR.b * near * clamp(0.25 + traits.z, 0.0, 0.8));
-		color = mix(color, mix(color * vec3(0.62, 0.66, 0.72), hair_color, 0.2), smoothstep(0.05, 0.9, COLOR.g) * min(traits.y, 1.0) * 0.42);
+		color = painted_skin(skin_color, COLOR.b * clamp(abs(traits.w), 0.0, 1.5));
+		if (traits.y > 1.0) {
+			// Under a grown beard its colour runs out softly beyond its edge.
+			color = mix(color, hair_color * BEARD_ON_SKIN, smoothstep(0.12, 0.85, COLOR.g) * 0.55);
+		} else {
+			color = mix(color, mix(color * vec3(0.62, 0.66, 0.72), hair_color, 0.2), smoothstep(0.05, 0.9, COLOR.g) * traits.y * 0.42);
+		}
 		float x = min(abs(UV.x), 1.0);
-		float edge = UV.y > 0.0 ? pow(1.0 - pow(x, 1.7), 0.9) - 0.20 * exp(-x * x * 60.0) : pow(1.0 - x * x, 0.75);
-		float lip = smoothstep(0.10, -0.10, abs(UV.y) - edge) * step(abs(UV.x), 1.0);
-		color = mix(color, color * vec3(0.90, 0.50, 0.50) * (UV.y > 0.0 ? 0.88 : 1.0), lip * (0.55 + 0.25 * step(traits.y, 0.05)));
+		float edge = UV.y > 0.0 ? pow(1.0 - pow(x, 1.5), 0.95) - 0.22 * exp(-x * x * 45.0) + 0.10 * exp(-(x - 0.30) * (x - 0.30) * 40.0) : pow(1.0 - pow(x, 2.2), 0.8);
+		float lip = smoothstep(0.16, -0.14, abs(UV.y) - edge) * step(abs(UV.x), 1.0);
+		// Close to the skin on men, a little fresher on women; the upper lip lies in its own shade.
+		float womanly = step(traits.y, 0.05);
+		color = mix(color, color * mix(vec3(0.94, 0.62, 0.60), vec3(0.96, 0.50, 0.51), womanly) * (UV.y > 0.0 ? 0.86 : 1.02), lip * mix(0.72, 0.85, womanly));
 		// One calm line between the lips.
-		color *= mix(vec3(1.0), vec3(0.46, 0.36, 0.36), smoothstep(0.16, 0.02, abs(UV.y)) * smoothstep(1.06, 0.92, abs(UV.x)));
+		color *= mix(vec3(1.0), vec3(0.42, 0.28, 0.27), smoothstep(0.15, 0.02, abs(UV.y)) * smoothstep(1.10, 0.80, abs(UV.x)));
 		// Old skin is paler.
-		color = mix(color, vec3(grey(color)) * vec3(1.32, 0.92, 0.72), 0.38 * smoothstep(0.5, 1.0, traits.x));
+		color = old_skin(color, traits.x);
 		// Soft warm shade below nose and jaw.
-		color *= mix(vec3(0.82, 0.73, 0.69), vec3(1.0), smoothstep(0.30, 0.85, COLOR.a));
-		float under_hair = smoothstep(0.32, 0.81, COLOR.r);
+		color *= mix(vec3(0.80, 0.75, 0.73), vec3(1.0), smoothstep(0.30, 0.85, COLOR.a));
+		// A soft tone, no single hairs.
+		float under_hair = smoothstep(0.50, 0.95, COLOR.r) * step(-1.5, traits.z);  // below -1.5: bald
 		under_hair *= traits.z < 0.0 ? 1.0 - 0.85 * smoothstep(0.92, 0.98, COLOR.r) : 1.0;  // a friar's crown is shaved
-		color = mix(color, hair_color * 0.55, under_hair);
-		BACKLIGHT = mix(vec3(0.060, 0.018, 0.010) * (1.0 + 2.0 * COLOR.b), hair_color * 0.1, under_hair);
-		ROUGHNESS = mix(mix(0.66, 0.50, lip), 0.40, soaked);
-		SPECULAR = mix(mix(0.10, 0.30, lip), 0.02, under_hair);
+		// Toned down like the hair itself; skin is lit warmer, that is taken off again.
+		vec3 on_skin = mix(hair_color, vec3(dot(hair_color, vec3(0.35, 0.50, 0.15))), 0.22) * vec3(0.94, 1.0, 1.04);
+		color = mix(color, on_skin * 1.02, under_hair);
+		BACKLIGHT = mix(PAINTED_GLOW, hair_color * 0.1, under_hair);
+		ROUGHNESS = mix(mix(PAINTED_ROUGH, 0.50, lip), 0.40, soaked);
+		SPECULAR = mix(mix(PAINTED_SHINE, 0.30, lip), 0.02, under_hair);
 		if (dirt > 0.0) {
 			soiled(color, UV * vec2(0.020, 0.0066), dirt, noise_tex);
 		}
-		AO = mix(1.0, COLOR.a, 0.6);
+		// The sky lights from above: soft shade below brows, nose, lips and chin, also on a grey day.
+		float to_sky = dot(n, VIEW_MATRIX[1].xyz);
+		AO = mix(1.0, COLOR.a, 0.75) * mix(MODELLED, 1.0, smoothstep(-0.75, 0.30, to_sky)) * sky_under_hat(lit_pos);
+		AO *= mix(1.0, BESIDE_HAIR, smoothstep(0.0, 0.5, COLOR.r) * step(0.0, traits.z));
+		AO_LIGHT_AFFECT = 0.30;
 	} else {
 		vec3 photo = texture(skins, vec3(UV, layer)).rgb / AVERAGE;
 		float light_here = grey(photo);
@@ -215,13 +238,14 @@ void fragment() {
 		SPECULAR = mix(0.28, 0.01, max(cap, traits.y > 1.0 ? grown : 0.0));
 	}
 	if (!FRONT_FACING) {
-		color = layer < -0.5 ? vec3(0.045, 0.010, 0.008) : skin_color * 0.35;
+		color = layer < -0.5 ? vec3(0.13, 0.034, 0.028) : skin_color * 0.35;
 		SPECULAR = 0.0;
 		BACKLIGHT = vec3(0.0);
 	}
 	ALBEDO = color;
 	EMISSION = in_room(lit_pos) ? color * ROOM_FILL * (kind == 4 ? 0.5 : 1.0) : vec3(0.0);
 	NORMAL = FRONT_FACING ? n : -n;
+	LIGHT_VERTEX = past_the_cap(VERTEX, VIEW_MATRIX);
 	// Last, or its neighbours would lack their slopes.
 	if (traits.w < 0.0 && ear > 0.20) {
 		discard;

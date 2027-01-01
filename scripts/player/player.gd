@@ -4,10 +4,12 @@ extends CharacterBody3D
 ## in moves/moves.gd. Slopes, snow and water slow the player down.
 
 const LEVEL: StringName = &"running"
+## A change of height of the ground in one step of the physics that counts as a stair, metres.
+const STEP_SEEN: float = 0.04
 ## What the level playful changes: the body answers at once, hills and snow
 ## hardly slow it down, and it jumps higher. Middle and real: the values below.
 const LIGHT: Dictionary = {&"walk_speed": 3.2, &"run_speed": 7.2, &"sneak_speed": 2.0, &"start_response": 13.0, &"stop_response": 15.0, &"air_response": 4.5,
-	&"run_response": 1.0, &"turn_speed": 15.0, &"climb_factor": 0.80, &"steepest_slope_deg": 52.0, &"snow_drag": 0.12, &"wading_factor": 0.75,
+	&"run_response": 1.0, &"turn_speed": 15.0, &"turn_rate_walk": 14.0, &"turn_rate_run": 8.0, &"push": 46.0, &"brake": 55.0, &"climb_factor": 0.80, &"steepest_slope_deg": 52.0, &"snow_drag": 0.12, &"wading_factor": 0.75,
 	&"jump_speed": 6.0, &"gravity": 16.0, &"hard_landing": 13.0, &"stumble_seconds": 0.25, &"roll_length": 4.4, &"roll_seconds": 0.48, &"roll_effort": 0.0,
 	&"climb_height": 2.6, &"climb_effort": 0.0, &"climb_time": 0.62}
 
@@ -25,6 +27,18 @@ const LIGHT: Dictionary = {&"walk_speed": 3.2, &"run_speed": 7.2, &"sneak_speed"
 @export var downhill_gain: float = 0.10
 ## How quickly the body turns towards the walking direction.
 @export var turn_speed: float = 9.0
+@export_subgroup("Steering")
+## How quickly the direction of walking swings round, radians per second: walking, running.
+@export var turn_rate_walk: float = 8.0
+@export var turn_rate_run: float = 4.5
+## Share of the speed left in the sharpest corner.
+@export var corner_speed: float = 0.72
+## The legs push no harder than this, and brake so hard to turn back, m/s².
+@export var push: float = 18.0
+@export var brake: float = 26.0
+## A run back to where one came from: from this angle and this speed on one brakes on the front foot.
+@export var turn_back_deg: float = 125.0
+@export var turn_back_from: float = 4.4
 @export_group("Slopes")
 ## Share of speed left when climbing straight up a 45° slope.
 @export var climb_factor: float = 0.42
@@ -89,6 +103,7 @@ const LIGHT: Dictionary = {&"walk_speed": 3.2, &"run_speed": 7.2, &"sneak_speed"
 @onready var _influence: Influence = $Influence
 
 var moves: Moves
+var steering: Steering
 ## What the player carries, one thing in each hand.
 var hands: TwoHands
 ## What can be drawn and is chosen, and what blows do to the player.
@@ -120,12 +135,21 @@ var _stumble: float = 0.0
 var _crouch: float = 0.0
 ## A quick bow, seconds left.
 var _ducks: float = 0.0
-## Height the body still has to catch up with after a step, metres.
+var _flying: bool = false
+## Share of the speed left on a slope, without the jumps of steps.
+var _uphill: float = 1.0
+## Turning of the body now, radians per second.
+var _spin: float = 0.0
+## Height the body still has to catch up with after a step up (or down, negative), metres.
 var _step_left: float = 0.0
+## Where the last physics step ended.
+var _stood := Vector3.INF
 var _foot_ray := PhysicsRayQueryParameters3D.new()
 
 
 func _ready() -> void:
+	Smooth.carry(self)
+	Smooth.carry(_body)
 	for id: StringName in LIGHT:
 		_usual[id] = get(id)
 	_fit_level()
@@ -133,12 +157,16 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(steepest_slope_deg)
 	floor_snap_length = 0.45
 	moves = Moves.new(self)
+	steering = Steering.new(self)
 	life = PlayerLife.new()
 	add_child(life)
 	gear = Gear.new()
 	add_child(gear)
 	_camera_rig.add_child.call_deferred(UnderWater.new())
 	add_child(OwnCar.new())
+	add_child(OwnPlane.new())
+	add_child(OwnHelicopter.new())
+	add_child(OwnJet.new())
 	add_child(OwnHorse.new())
 	var shape: TerrainShape = TerrainShape.shared()
 	global_position.y = shape.height_at(global_position.x, global_position.z) + 0.1
@@ -161,13 +189,23 @@ func _fit_level() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# Set down somewhere else by a journey, a story or a test.
+	if global_position.distance_to(_stood) > 1.0 + velocity.length() * delta * 3.0:
+		Smooth.jump(self)
+	_step(delta)
+	_stood = global_position
+
+
+func _step(delta: float) -> void:
 	if other_way != null:
 		other_way.advance(delta)
 		return
 	var wish: Vector3 = _wish()
-	_since_jump = 0.0 if Input.is_action_just_pressed(&"jump") else _since_jump + delta
+	_since_jump = 0.0 if Input.is_action_just_pressed(&"jump") and not Reading.takes(&"jump") else _since_jump + delta
 	_stumble = maxf(_stumble - delta, 0.0)
 	if moves.busy():
+		steering.forget()
+		_spin = 0.0
 		moves.advance(delta, wish)
 		_animate_move(delta)
 		return
@@ -179,18 +217,19 @@ func _physics_process(delta: float) -> void:
 		return
 	_ducks = maxf(_ducks - delta, 0.0)
 	_crouch = move_toward(_crouch, 1.0 if sneaking else (0.75 if _ducks > 0.0 else 0.0), delta * (9.0 if _ducks > 0.0 else 5.5))
-	var goal: Vector3 = wish * _speed_now() * _slope_factor(wish)
+	# The edges of steps are steep for a moment: only what lasts slows down.
+	_uphill = lerpf(_uphill, _slope_factor(wish), 1.0 - exp(-10.0 * delta))
+	var goal: Vector3 = wish * _speed_now() * _uphill
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
-	var response: float = start_response if goal.length() > flat.length() else stop_response
-	if not on_floor:
-		response = air_response
-	elif goal != Vector3.ZERO:
-		response *= lerpf(1.0, run_response, smoothstep(walk_speed, run_speed, flat.length()))
-	# Quick at first, then soft; the small constant part brings it to an end.
-	flat = flat.lerp(goal, 1.0 - exp(-response * delta)).move_toward(goal, 0.8 * delta)
+	if on_floor:
+		flat = steering.advance(flat, goal, delta)
+	else:
+		steering.forget()
+		flat = flat.lerp(goal, 1.0 - exp(-air_response * delta)).move_toward(goal, 0.8 * delta)
 	flat = _wade(flat, delta)
 	velocity.x = flat.x
 	velocity.z = flat.z
+	var high: float = global_position.y
 	if on_floor:
 		_step_up(flat, delta)
 		if acrobat != null:
@@ -207,6 +246,10 @@ func _physics_process(delta: float) -> void:
 		if velocity.y > 0.0 and Input.is_action_just_released(&"jump") and (acrobat == null or not acrobat.is_own_jump()):
 			velocity.y *= short_jump
 	move_and_slide()
+	var by_step: float = global_position.y - high
+	if on_floor and is_on_floor() and absf(by_step) > STEP_SEEN and absf(by_step) > flat.length() * delta * 0.8:
+		# Up or down a step at once: the body follows softly.
+		_step_left = clampf(_step_left + by_step, -step_height, step_height)
 	if is_on_floor() and _fall_speed > 0.0:
 		_land(flat)
 	_animate_body(flat, delta)
@@ -321,7 +364,6 @@ func _step_up(flat: Vector3, delta: float) -> void:
 	var higher: float = step_height + hit.get_travel().y
 	if higher > 0.03:
 		global_position += Vector3.UP * (higher + 0.01) + flat.normalized() * 0.03
-		_step_left = minf(_step_left + higher, step_height)
 
 
 func _has_headroom() -> bool:
@@ -351,6 +393,7 @@ func go_by(way: OtherWay) -> void:
 	hands.make_room(way.hands_needed())
 	moves.stop()
 	other_way = way
+	_draw_between(way.runs_smooth)
 	_body.position.y = 0.0
 	way.begin(self)
 
@@ -360,18 +403,36 @@ func is_walking() -> bool:
 	return other_way == null and _boat == null and skill == null and not rooted and is_on_floor()
 
 
+func land_changed(by: Vector3) -> void:
+	if _stood != Vector3.INF:
+		_stood += by
+
+
 func on_foot() -> void:
 	if other_way == null:
 		return
 	var old: OtherWay = other_way
 	other_way = null
 	old.end()
+	_draw_between(true)
 	floor_max_angle = deg_to_rad(steepest_slope_deg)
 	floor_snap_length = 0.45
 	floor_stop_on_slope = true
 	_body.position.y = 0.0
 	_fall_speed = 0.0
 	_step_left = 0.0
+
+
+## In between the physics steps, or as the thing one sits on is drawn.
+func _draw_between(yes: bool) -> void:
+	if yes == is_physics_interpolated():
+		return
+	for part: Node in [self, _body]:
+		if yes:
+			Smooth.on(part)
+		else:
+			Smooth.off(part)
+	Smooth.jump(self)
 
 
 ## Puts the player somewhere else at once, whatever he does now: tools, saddle,
@@ -385,6 +446,8 @@ func put_at(at: Vector3, yaw: float = NAN) -> void:
 	on_foot()
 	put_away()
 	moves.stop()
+	steering.forget()
+	_spin = 0.0
 	sneaking = false
 	velocity = Vector3.ZERO
 	_stumble = 0.0
@@ -429,10 +492,10 @@ func take_hit(hit: Hit) -> StringName:
 	return life.take(hit)
 
 
-## A blow: the body gives way for a moment. push: metres per second.
-func stagger(seconds: float, push: Vector3 = Vector3.ZERO) -> void:
+## A blow: the body gives way for a moment. shove: metres per second.
+func stagger(seconds: float, shove: Vector3 = Vector3.ZERO) -> void:
 	_stumble = maxf(_stumble, minf(seconds, stumble_seconds))
-	velocity += push
+	velocity += shove
 
 
 ## Hands are needed for something else.
@@ -465,13 +528,14 @@ func stand_up(at: Vector3) -> void:
 	global_position = at
 	_shape.disabled = false
 	_boat = null
+	_draw_between(true)
 	_body.stand()
 	_camera_rig.set("extra_distance", 0.0)
 	set_physics_process(true)
 
 
 func _process(_delta: float) -> void:
-	RenderingServer.global_shader_parameter_set(&"player_position", global_position)
+	RenderingServer.global_shader_parameter_set(&"player_position", Smooth.place(self))
 	if _boat != null:
 		_hold_oars()
 		_animate_head()
@@ -481,7 +545,7 @@ func _process(_delta: float) -> void:
 func _hold_oars() -> void:
 	var handles: Array[Vector3] = []
 	for point: Vector3 in _boat.call("handles"):
-		handles.append(_body.to_local(point))
+		handles.append(Smooth.seen(_body).affine_inverse() * point)
 	_body.motion.handles = handles
 
 
@@ -528,10 +592,14 @@ func _slope_factor(direction: Vector3) -> float:
 func _animate_body(flat: Vector3, delta: float) -> void:
 	var speed: float = flat.length()
 	if not is_nan(facing):
-		_body.rotation.y = lerp_angle(_body.rotation.y, facing, 1.0 - exp(-turn_speed * 1.4 * delta))
+		_turn_to(facing, turn_speed * 2.0, delta)
+	elif steering.turning_back:
+		_turn_to(atan2(steering.travel.x, steering.travel.z), turn_speed * 1.25, delta)
 	elif speed > 0.2:
-		_body.rotation.y = lerp_angle(_body.rotation.y, atan2(-flat.x, -flat.z), 1.0 - exp(-turn_speed * delta))
-	_step_left = _step_left * exp(-14.0 * delta)
+		_turn_to(atan2(-flat.x, -flat.z), turn_speed * 1.6, delta)
+	else:
+		_turn_to(_body.rotation.y, turn_speed * 1.6, delta)
+	_step_left = _step_left * exp((-11.0 if _step_left > 0.0 else -18.0) * delta)
 	_body.position.y = -_step_left
 	_set_height(_crouch)
 	var motion: FigureMotion = _body.motion
@@ -542,19 +610,45 @@ func _animate_body(flat: Vector3, delta: float) -> void:
 	_footsteps.quiet = lerpf(1.0, 0.35, _crouch)
 	motion.velocity = flat if is_on_floor() else Vector3(velocity.x, 0.0, velocity.z)
 	motion.snow = Weather.snow_cover_at(global_position.y) * (1.0 - _survival.inside)
-	motion.airborne = not is_on_floor()
+	motion.airborne = _flies()
 	if acrobat != null:
 		acrobat.pose(_body, delta)
 		motion.airborne = motion.airborne and acrobat.wall == Vector3.ZERO
 	motion.rising = velocity.y
-	motion.slope = Vector2.ZERO
+	var slope := Vector2.ZERO
 	if is_on_floor():
 		var up: Vector3 = get_floor_normal()
-		motion.slope = -Vector2(up.dot(-_body.basis.z), up.dot(_body.basis.x)) / maxf(up.y, 0.3)
+		slope = -Vector2(up.dot(-_body.basis.z), up.dot(_body.basis.x)) / maxf(up.y, 0.3)
+	# The edges of steps point everywhere: the body feels the way, not every edge.
+	motion.slope = motion.slope.lerp(slope, 1.0 - exp(-12.0 * delta))
 	var shape: TerrainShape = TerrainShape.shared()
 	var at: Vector3 = global_position
 	motion.water = shape.water_depth_at(at.x, at.z) if at.y < shape.water_level_at(at.x, at.z) else 0.0
 	_animate_head()
+
+
+## In the air, but not where the feet only change over the edge of a step.
+func _flies() -> bool:
+	if is_on_floor():
+		_flying = false
+	elif not _flying:
+		_flying = velocity.y > 0.5 or not test_move(global_transform, Vector3.DOWN * 0.35)
+	return _flying
+
+
+## The body turns like something with weight: softly on, softly off, without swinging past.
+func _turn_to(yaw: float, stiff: float, delta: float) -> void:
+	var left: float = angle_difference(_body.rotation.y, yaw)
+	var side: float = _body.motion.feet.turn_side
+	if side != 0.0 and absf(left) > 2.2 and signf(left) != side:
+		left += TAU * side  # over the foot that stands, so that the legs do not cross
+	_spin += (left * stiff * stiff - 2.0 * stiff * _spin) * delta
+	_body.rotation.y = wrapf(_body.rotation.y + _spin * delta, -PI, PI)
+
+
+## Another way hands the body over in the middle of a movement: no picture of it standing in between.
+func show_move() -> void:
+	_animate_move(0.0)
 
 
 ## Roll, vault, climb, slide and swim have poses of their own.
@@ -577,6 +671,7 @@ func _animate_move(delta: float) -> void:
 	motion.act = Moves.POSES[moves.kind]
 	motion.act_time = moves.time
 	motion.act_height = moves.edge_height
+	motion.act_hangs = moves.hangs
 	motion.crouch = 0.0
 	motion.velocity = Vector3(velocity.x, 0.0, velocity.z)
 	motion.airborne = false
@@ -608,7 +703,12 @@ func _animate_head() -> void:
 
 ## Height of whatever a foot would stand on there: grass, stairs, planks.
 func _ground_at(point: Vector3) -> float:
-	_foot_ray.from = Vector3(point.x, global_position.y + 0.55, point.z)
-	_foot_ray.to = Vector3(point.x, global_position.y - 0.55, point.z)
+	# A long step down a slope ends far below the body: look along the slope, too.
+	var way: Vector3 = _body.basis.inverse() * (point - global_position)
+	var slope: Vector2 = _body.motion.slope
+	var even: float = clampf(-way.z * slope.x + way.x * slope.y, -FigureFeet.LONG_FALL, FigureFeet.LONG_FALL)
+	_foot_ray.from = Vector3(point.x, global_position.y + maxf(even + FigureFeet.SLOPE_ROOM, 0.55), point.z)
+	_foot_ray.to = Vector3(point.x, global_position.y + minf(even - FigureFeet.SLOPE_ROOM, -0.55), point.z)
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(_foot_ray)
-	return hit.position.y if not hit.is_empty() else global_position.y
+	# Flying, the ground is out of reach; over an edge a standing foot stays level.
+	return hit.position.y if not hit.is_empty() else global_position.y - (0.55 if _flying else 0.0)

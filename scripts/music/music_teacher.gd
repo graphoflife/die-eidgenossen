@@ -57,8 +57,10 @@ func teach(player: Player) -> void:
 	_say("teach_%s" % tune.id if tune.id not in known else "teach_again", State.SHOW)
 
 
+## Goes on when the player has read it.
 func _say(line: String, then: State) -> void:
-	Lines.say(line, 3.6)
+	Prompt.reading.forget()
+	Lines.tell(line)
 	_then = then
 	_go(State.SPEAK)
 
@@ -81,11 +83,13 @@ func _process(delta: float) -> void:
 	if state == State.REST:
 		return
 	if not is_instance_valid(_playing) or _playing.is_queued_for_deletion():
+		if state == State.SPEAK:
+			Prompt.reading.forget()
 		_go(State.REST)
 		return
 	match state:
 		State.SPEAK:
-			if _time > 2.4:
+			if Prompt.reading.is_empty():
 				if _then == State.TOGETHER:
 					_phrase = 0
 				_go(_then)
@@ -156,7 +160,7 @@ func _finish_phrase() -> void:
 	# The last two notes sound out together.
 	state = State.REST
 	_playing.strip.phrase = []
-	Lines.say("teach_done", 4.0)
+	Lines.tell("teach_done")
 
 
 func _on_note_end() -> void:

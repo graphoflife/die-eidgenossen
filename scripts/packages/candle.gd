@@ -58,7 +58,7 @@ func shake() -> void:
 func _process(delta: float) -> void:
 	_clock += delta
 	_unrest = maxf(_unrest - delta * 1.6, 0.0)
-	var flicker: float = 1.0 + 0.06 * sin(_clock * 11.0) + 0.04 * sin(_clock * 23.0) - 0.6 * _unrest * (0.5 + 0.5 * sin(_clock * 41.0))
+	var flicker: float = FireFlicker.brightness(_clock, 0.08) - 0.6 * _unrest * (0.5 + 0.5 * sin(_clock * 41.0))
 	_light.light_energy = strength * flicker
 	_flame.scale = Vector3(1.0, flicker, 1.0)
 	_flame.rotation.z = 0.5 * _unrest * sin(_clock * 29.0)

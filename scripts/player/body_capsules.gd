@@ -9,45 +9,48 @@ const COUNT: int = 21
 ## Hips and legs, and the left forearm, touch the cloak from here downwards, share of its length.
 const LOW_FROM: float = 0.30
 const FOREARM_FROM: float = 0.22
-## The blanket roll sticks out backwards: cloth lies on top of it instead of beside it.
-const ROLL: int = 20
+## The lid of the bag sticks out backwards: cloth lies on top of it instead of beside it.
+const LID: int = 20
 ## The scabbard does so too when it lies flat, as in a boat.
 const SCABBARD: int = 16
 ## Cloth up to this far inside of the scabbard is lifted over it, metres.
 const BEHIND: float = 0.16
 ## The same for the left arm, which the cloak covers.
 const SLEEVED: Array[int] = [6, 7]
-const PACKED: Array[int] = [18, 19, ROLL]
+const PACKED: Array[int] = [18, 19, LID]
 const BEHIND_ARM: float = 0.12
 ## Thin rods slip through between two corners more easily: a little more distance.
 const NARROW: Array[int] = [7, 8, 10, 11, SCABBARD]
 const THIN: float = 0.006
+## The elbow is pointed; the cloth keeps this much more room there.
+const ELBOW: float = 0.018
+const UPPER_ARMS: Array[int] = [6, 9]
 ## Upward share of the trunk's direction where it counts as leaning, and as lying.
 const TILT_FROM: float = 0.77
 const TILT_ALL: float = 0.45
 ## Bone, from, to (standing figure, metres), radius there and there, which part of the cloak it can touch.
 const RODS: Array[Array] = [
-	[FigureRig.CHEST, Vector3(-0.072, 1.370, 0.018), Vector3(-0.062, 1.240, 0.012), 0.130, 0.122, For.ALL],
-	[FigureRig.CHEST, Vector3(0.072, 1.370, 0.018), Vector3(0.062, 1.240, 0.012), 0.130, 0.122, For.ALL],
-	[FigureRig.SPINE, Vector3(-0.050, 1.230, 0.010), Vector3(-0.052, 1.080, 0.004), 0.122, 0.116, For.ALL],
-	[FigureRig.SPINE, Vector3(0.050, 1.230, 0.010), Vector3(0.052, 1.080, 0.004), 0.122, 0.116, For.ALL],
-	[FigureRig.HIPS, Vector3(-0.060, 1.040, 0.008), Vector3(-0.078, 0.900, 0.045), 0.124, 0.148, For.LOW],
-	[FigureRig.HIPS, Vector3(0.060, 1.040, 0.008), Vector3(0.078, 0.900, 0.045), 0.124, 0.148, For.LOW],
-	[FigureRig.ARM_L, Vector3(-0.165, 1.408, 0.010), Vector3(-0.204, 1.150, 0.018), 0.084, 0.072, For.LEFT],
-	[FigureRig.FOREARM_L, Vector3(-0.204, 1.147, 0.018), Vector3(-0.222, 0.900, 0.004), 0.070, 0.045, For.FOREARM],
-	[FigureRig.HAND_L, Vector3(-0.222, 0.880, 0.000), Vector3(-0.222, 0.770, -0.004), 0.042, 0.050, For.LEFT],
-	[FigureRig.ARM_R, Vector3(0.165, 1.408, 0.010), Vector3(0.204, 1.150, 0.018), 0.084, 0.072, For.RIGHT],
-	[FigureRig.FOREARM_R, Vector3(0.204, 1.147, 0.018), Vector3(0.222, 0.900, 0.004), 0.070, 0.045, For.RIGHT],
-	[FigureRig.HAND_R, Vector3(0.222, 0.880, 0.000), Vector3(0.222, 0.770, -0.004), 0.042, 0.050, For.RIGHT],
-	[FigureRig.THIGH_L, Vector3(-0.092, 0.900, 0.010), Vector3(-0.096, 0.495, -0.002), 0.105, 0.070, For.LOW_LEFT],
-	[FigureRig.THIGH_R, Vector3(0.092, 0.900, 0.010), Vector3(0.096, 0.495, -0.002), 0.105, 0.070, For.LOW_RIGHT],
-	[FigureRig.SHIN_L, Vector3(-0.096, 0.495, -0.002), Vector3(-0.098, 0.200, 0.012), 0.080, 0.080, For.LOW_LEFT],
-	[FigureRig.SHIN_R, Vector3(0.096, 0.495, -0.002), Vector3(0.098, 0.200, 0.012), 0.080, 0.080, For.LOW_RIGHT],
-	[FigureRig.SWORD, Vector3(-0.215, 1.03, -0.055), Vector3(-0.298, 0.400, 0.410), 0.030, 0.024, For.LEFT],
+	[FigureRig.CHEST, Vector3(-0.072, 1.370, 0.018), Vector3(-0.062, 1.240, 0.012), 0.116, 0.104, For.ALL],
+	[FigureRig.CHEST, Vector3(0.072, 1.370, 0.018), Vector3(0.062, 1.240, 0.012), 0.116, 0.104, For.ALL],
+	[FigureRig.SPINE, Vector3(-0.050, 1.230, 0.010), Vector3(-0.052, 1.080, 0.004), 0.100, 0.092, For.ALL],
+	[FigureRig.SPINE, Vector3(0.050, 1.230, 0.010), Vector3(0.052, 1.080, 0.004), 0.100, 0.092, For.ALL],
+	[FigureRig.HIPS, Vector3(-0.060, 1.040, 0.008), Vector3(-0.078, 0.900, 0.045), 0.100, 0.130, For.LOW],
+	[FigureRig.HIPS, Vector3(0.060, 1.040, 0.008), Vector3(0.078, 0.900, 0.045), 0.100, 0.130, For.LOW],
+	[FigureRig.ARM_L, Vector3(-0.165, 1.408, 0.010), Vector3(-0.204, 1.150, 0.018), 0.076, 0.058, For.LEFT],
+	[FigureRig.FOREARM_L, Vector3(-0.204, 1.147, 0.018), Vector3(-0.222, 0.900, 0.004), 0.050, 0.042, For.FOREARM],
+	[FigureRig.HAND_L, Vector3(-0.222, 0.880, 0.000), Vector3(-0.222, 0.770, -0.004), 0.040, 0.040, For.LEFT],
+	[FigureRig.ARM_R, Vector3(0.165, 1.408, 0.010), Vector3(0.204, 1.150, 0.018), 0.076, 0.058, For.RIGHT],
+	[FigureRig.FOREARM_R, Vector3(0.204, 1.147, 0.018), Vector3(0.222, 0.900, 0.004), 0.050, 0.042, For.RIGHT],
+	[FigureRig.HAND_R, Vector3(0.222, 0.880, 0.000), Vector3(0.222, 0.770, -0.004), 0.040, 0.040, For.RIGHT],
+	[FigureRig.THIGH_L, Vector3(-0.092, 0.900, 0.010), Vector3(-0.096, 0.495, -0.002), 0.096, 0.060, For.LOW_LEFT],
+	[FigureRig.THIGH_R, Vector3(0.092, 0.900, 0.010), Vector3(0.096, 0.495, -0.002), 0.096, 0.060, For.LOW_RIGHT],
+	[FigureRig.SHIN_L, Vector3(-0.096, 0.495, -0.002), Vector3(-0.098, 0.200, 0.012), 0.080, 0.070, For.LOW_LEFT],
+	[FigureRig.SHIN_R, Vector3(0.096, 0.495, -0.002), Vector3(0.098, 0.200, 0.012), 0.080, 0.070, For.LOW_RIGHT],
+	[FigureRig.SWORD, Vector3(-0.215, 1.03, -0.055), Vector3(-0.298, 0.400, 0.410), 0.035, 0.029, For.LEFT],
 	[FigureRig.SWORD, Vector3(-0.215, 1.05, -0.075), Vector3(-0.195, 1.185, -0.170), 0.026, 0.032, For.LEFT],
 	[FigureRig.BAG, Vector3(0.250, 0.900, 0.175), Vector3(0.250, 0.810, 0.175), 0.074, 0.080, For.LOW_RIGHT],
 	[FigureRig.BAG, Vector3(0.160, 0.900, 0.080), Vector3(0.160, 0.810, 0.080), 0.074, 0.080, For.LOW_RIGHT],
-	[FigureRig.BAG, Vector3(0.343, 1.06, 0.270), Vector3(0.067, 1.06, 0.014), 0.072, 0.072, For.RIGHT]]
+	[FigureRig.BAG, Vector3(0.249, 0.940, 0.166), Vector3(0.161, 0.940, 0.084), 0.060, 0.060, For.RIGHT]]
 
 ## Where they are now, in the space of the skeleton.
 var from := PackedVector3Array()
@@ -62,7 +65,7 @@ var along := Vector3.UP
 var tilted: float = 0.0
 
 # The same once more, ready for push_out(): way along each rod, one through its
-# squared length, how much thicker it gets, and does it lie flat like the roll.
+# squared length, how much thicker it gets, and does it lie flat like the lid.
 var _along := PackedVector3Array()
 var _per_length := PackedFloat32Array()
 var _start := PackedFloat32Array()
@@ -78,8 +81,9 @@ func _init(armed: bool) -> void:
 	to.resize(COUNT)
 	for i: int in COUNT:
 		var gear: bool = i >= 16
-		thick.append(Vector2(RODS[i][3], RODS[i][4]) if armed or not gear else Vector2.ZERO)
-		_start.append(thick[i].x + (THIN if i in NARROW or i == ROLL else 0.0))
+		var round_it: Vector2 = Vector2(RODS[i][3], RODS[i][4])
+		thick.append(round_it if armed or not gear else Vector2.ZERO)
+		_start.append(thick[i].x + (THIN if i in NARROW or i == LID else (ELBOW if i in UPPER_ARMS else 0.0)))
 		_more.append(thick[i].y - thick[i].x)
 		_bone.append(RODS[i][0])
 		_from_rest.append(RODS[i][1] - FigureRig.JOINTS[_bone[i]])
@@ -102,7 +106,7 @@ func follow(bones: Skeleton3D) -> void:
 		var axis: Vector3 = to[i] - from[i]
 		_along[i] = axis
 		_per_length[i] = 1.0 / axis.length_squared()
-		_flat[i] = 1 if i == ROLL or i == SCABBARD and axis.y * axis.y < 0.3 * axis.length_squared() else 0
+		_flat[i] = 1 if i == LID or i == SCABBARD and axis.y * axis.y < 0.3 * axis.length_squared() else 0
 	hips = bones.get_bone_global_pose(FigureRig.HIPS).origin
 	chest = bones.get_bone_global_pose(FigureRig.CHEST) * Vector3(0, 0.12, 0.005)
 	var trunk: Vector3 = (chest - hips).normalized()
@@ -111,10 +115,10 @@ func follow(bones: Skeleton3D) -> void:
 
 
 ## The rods a point of the cloak can touch. column: 0-1 across the cloak.
-func rods_for(column: float, down: float) -> PackedInt32Array:
+func rods_for(column: float, down: float, more: float = 0.04) -> PackedInt32Array:
 	var result := PackedInt32Array()
 	for i: int in COUNT:
-		if thick[i].x > 0.0 and touches(i, column, down):
+		if thick[i].x > 0.0 and touches(i, column, down, more):
 			result.append(i)
 	return result
 
@@ -172,14 +176,16 @@ func push_out(p: Vector3, rods: PackedInt32Array, gap: float) -> Vector3:
 
 
 ## How deep a point is inside, metres; 0 = outside.
-func depth(p: Vector3, column: float, down: float) -> float:
+## rods: those it can touch, from rods_for() with nothing more beside them.
+func depth(p: Vector3, rods: PackedInt32Array) -> float:
 	var deepest: float = 0.0
-	for i: int in COUNT:
-		if thick[i].x == 0.0 or not touches(i, column, down, 0.0):
-			continue
-		var axis: Vector3 = to[i] - from[i]
-		var t: float = clampf((p - from[i]).dot(axis) / axis.length_squared(), 0.0, 1.0)
-		deepest = maxf(deepest, lerpf(thick[i].x, thick[i].y, t) - (p - from[i] - axis * t).length())
+	for i: int in rods:
+		var beside: Vector3 = p - from[i]
+		var axis: Vector3 = _along[i]
+		var t: float = clampf(beside.dot(axis) * _per_length[i], 0.0, 1.0)
+		var deep: float = lerpf(thick[i].x, thick[i].y, t) - (beside - axis * t).length()
+		if deep > deepest:
+			deepest = deep
 	return deepest
 
 

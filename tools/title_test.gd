@@ -1,7 +1,7 @@
 extends Node
 ## Open tools/title_test.tscn in a real window. Opens the title again and again for
 ## about a minute and looks for infinite pixels in the picture before it goes to the
-## screen: once everything behind the men was black with white seams. The cause was
+## screen: once everything was black with white seams. The cause was
 ## the map of shadows, read before it had been drawn, see mountain_shadow.gd.
 ## Also says how long the picture stood still meanwhile. Things made once per program
 ## start are only new in the first round: start the test several times.
@@ -45,7 +45,7 @@ func _process(_delta: float) -> void:
 	_longest = maxi(_longest, now - _last)
 	_last = now
 	if with_shadowed_fog and _tree.current_scene is Node and _tree.current_scene.get("stage") != null:
-		var environment: Environment = _tree.current_scene.stage.light.get("_environment")
+		var environment: Environment = _tree.current_scene.stage.get("_environment")
 		if environment != null:
 			environment.volumetric_fog_enabled = true
 
@@ -81,7 +81,7 @@ func _start() -> void:
 		print("      maps when the picture opens: ", _maps(stage))
 	stage.camera.compositor = BadPixels.all()
 	if break_it:
-		stage.light.get("_glow").light_energy = INF
+		(stage.place.get_node("Sky/Sun") as Light3D).light_energy = INF
 	_starts += 1
 	for i: int in looks:
 		await RenderingServer.frame_post_draw
@@ -133,7 +133,7 @@ func _search(stage: TitleStage) -> void:
 	for i: int in 5:
 		await RenderingServer.frame_post_draw
 	print("      5 pictures later: ", _state(stage))
-	var environment: Environment = stage.light.get("_environment")
+	var environment: Environment = stage.get("_environment")
 	(sky.get_node("FogQuad") as Node3D).visible = false
 	for i: int in 3:
 		await RenderingServer.frame_post_draw

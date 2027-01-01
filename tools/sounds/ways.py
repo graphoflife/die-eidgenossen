@@ -1,9 +1,7 @@
-"""Skis, hoofs, sail and the world under water: sounds of the ways to move."""
-import array
+"""Skis, sail and the world under water: sounds of the ways to move."""
 import math
 
 from .dsp import *
-from .voices import throat
 
 
 def ski_glide(rng):
@@ -62,37 +60,3 @@ def ship_creak(rng):
         add(y, int(at * RATE), piece, rng.uniform(0.3, 1.0))
         at += seconds + rng.uniform(0.2, 1.5)
     return level(y, -24)
-
-
-def hoof(rng):
-    """A hoof on firm soil: a round knock, the weight behind it, a little earth."""
-    hz = rng.uniform(150, 190)
-    x = silence(0.32)
-    add(x, 0, ring_down([(hz, 0.7, 0.016), (hz * 2.3, 0.30, 0.009), (hz * 4.4, 0.10, 0.005)], 0.12, rng, 0.0015), 0.8)
-    add(x, int(0.006 * RATE), ring_down([(58, 0.9, 0.050), (92, 0.5, 0.030)], 0.30, rng, 0.004), 0.9)
-    earth = band(noise(0.16, rng), 900, 0.6)
-    earth = times(level(earth, -24), envelope(len(earth), [(0, 0), (0.06, 1), (0.35, 0.35), (1, 0)]))
-    add(x, int(0.004 * RATE), earth)
-    return fade_ends(peak(x, 0.55))
-
-
-def horse_snort(rng):
-    """Air through loose nostrils: noise that flutters and falls."""
-    s = 0.85
-    x = mix(level(band(noise(s, rng), 480, 0.7), -20), level(band(noise(s, rng), 1500, 0.5), -23), level(band(noise(s, rng), 3300, 0.6), -29))
-    n = len(x)
-    flutter = array.array("d", bytes(8 * n))
-    phase = 0.0
-    for i in range(n):
-        part = i / n
-        phase += TAU * (31 - 13 * part) / RATE
-        flutter[i] = 1.0 - (0.75 * min(part * 5, 1.0)) * (0.5 + 0.5 * math.sin(phase)) ** 1.5
-    x = times(x, flutter)
-    return fade_ends(peak(times(x, envelope(n, [(0, 0), (0.05, 1), (0.30, 0.75), (0.7, 0.35), (1, 0)])), 0.5))
-
-
-def horse_neigh(rng):
-    """High start, a long shaken fall, and a grumble at the end."""
-    pitch = [520, 980, 1080, 960, 820, 640, 430, 250]
-    tracks = ((700, 1100, 1000, 750, 520), 160, 1.0), ((1700, 2100, 1900, 1600, 1300), 260, 0.6), ((2900, 3300, 3000, 2700, 2500), 420, 0.28)
-    return peak(throat(rng, 1.7, pitch, tracks, loud=((0, 0), (0.08, 0.7), (0.3, 1), (0.75, 0.7), (1, 0)), jitter=0.02, rough=0.25, breath=0.16, tilt=3200, shake=0.085, shake_hz=11.5), 0.6)

@@ -1,4 +1,4 @@
-{"name": "Piste Nationale", "picture": "piste_nationale.png", "corner": [602817.0, 132919.0], "step": 2, "base": 1489, "unit": 0.025, "around": {"picture": "piste_nationale_around.png", "corner": [601013.0, 132987.0], "step": 26, "base": 651, "unit": 0.05}, "source": "swissALTI3D 2 m, 2024, ©swisstopo", "published": {"start": 2514, "finish": 1545, "length": 3670},
+{"name": "Piste Nationale", "picture": "piste_nationale.png", "corner": [602817.0, 132919.0], "step": 2, "base": 1489, "unit": 0.025, "soft": true, "around": {"picture": "piste_nationale_around.png", "corner": [601013.0, 132987.0], "step": 26, "base": 651, "unit": 0.05}, "source": "swissALTI3D 2 m, 2024, ©swisstopo", "published": {"start": 2514, "finish": 1545, "length": 3670},
  "line": [
   {"at": [603620, 132655], "height": 2515.0, "passage": "Bella Lui", "place_from": "height", "along": 0},
   {"at": [603560, 132500], "height": 2465.2, "along": 174},

@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/line_start_test.gd" id="1"]
+
+[node name="LineStartTest" type="Node"]
+script = ExtResource("1")
+from = &"stellisee_2025"
+to = &"lucerne_1478"
+year = 2025

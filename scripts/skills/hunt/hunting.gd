@@ -266,7 +266,7 @@ func _on_hit(clean: bool) -> void:
 	stage = Stage.FOLLOW
 	_follow_for = 0.0
 	reached.emit(stage)
-	sound(&"fight_thud", field.quarry.struck.at, -4.0, 1.25)
+	sound(&"arms/arrow_body", field.quarry.struck.at, -2.0)
 	_say(&"hunt_clean" if clean else &"hunt_hurt")
 
 

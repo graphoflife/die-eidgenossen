@@ -44,16 +44,18 @@ const BRIDGE_CLEAR: float = 14.0
 ## x = metres down, y = metres aside, z = half the opening.
 static func gates(course: SkiCourse) -> Array[Vector3]:
 	var found: Array[Vector3] = []
-	var down: float = course.marks[&"start"] + GATES_APART * 0.6
+	var apart: float = DownhillRun.feel(course, "gates_apart")
+	var widest: float = DownhillRun.feel(course, "gate_open")
+	var down: float = course.marks[&"start"] + apart * 0.6
 	while down < course.marks[&"finish"] - 25.0:
 		var free: float = course.half_at(down)
-		var open: float = minf(GATE_OPEN, free - PisteGate.CLOTH - 1.0)
+		var open: float = minf(widest, free - PisteGate.CLOTH - 1.0)
 		if open < LEAST_OPEN or _is_in_the_air(course, down) or _at_bridge(course, down):
 			down += 8.0
 			continue
 		var room: float = maxf(free - open - PisteGate.CLOTH - 1.0, 0.0)
 		found.append(Vector3(down, clampf(turn_at(course, down) * SHARP, -1.0, 1.0) * room * TO_THE_INSIDE, open))
-		down += GATES_APART
+		down += apart
 	return found
 
 

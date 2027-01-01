@@ -5,6 +5,7 @@ extends OtherWay
 ## DIVE: speed is the fuel: dive to gain it, pull up to spend it.
 ## Near the rock it gets faster and counts points. Jump opens the parachute; it
 ## also opens by itself before level ground. A hard touch makes one tumble.
+## FALLS: out of a craft high up. One button spreads the wings and folds them again.
 
 signal crashed
 signal landed
@@ -12,7 +13,7 @@ signal landed
 signal skimmed(points: int)
 
 enum Kind {GLIDE, DIVE}
-enum State {FLIES, HANGS, TUMBLES}
+enum State {FLIES, HANGS, TUMBLES, FALLS}
 
 @export_group("Glide: speed m/s, angle down")
 ## Stick back, middle, forward.
@@ -39,17 +40,33 @@ enum State {FLIES, HANGS, TUMBLES}
 @export var bears := Vector2(12.0, 8.5)
 @export var tumble_seconds: float = 0.9
 @export var opens_at: float = 34.0
+## Air never takes more speed than this, m/s each second: out of a jet one comes with 330 m/s.
+@export var air_brakes: float = 42.0
+@export_group("Free fall: back, middle, forward")
+@export var fall_pace := Vector3(-4.0, 3.0, 24.0)
+@export var fall_sink := Vector3(43.0, 54.0, 68.0)
+@export var fall_turn: float = 1.3
+## The parachute opens by itself so high over the land, seconds of falling and metres.
+@export var fall_opens := Vector2(1.8, 45.0)
+@export var fall_brakes: float = 14.0
 @export_group("Parachute: back, middle, forward")
+## The canopy brakes harder than the air alone, m/s each second.
+@export var hang_brakes: float = 85.0
 @export var hang_pace := Vector3(4.5, 9.0, 13.0)
 @export var hang_sink := Vector3(2.4, 4.6, 7.5)
+## Touching something and sinking no more for so long, seconds: that is a landing too.
+@export var hang_rests: float = 0.5
 
 const HEART: float = 1.0
+## Steps for guessing where one lands: seconds each, and at most so many.
+const GUESS_STEP: float = 0.2
+const GUESS_MOST: int = 600
 const TRICK: float = 0.6
 const FEELERS: Array[Vector3] = [Vector3(0, -1, 0), Vector3(-1, -0.4, 0), Vector3(1, -0.4, 0), Vector3(-0.6, 0.8, 0), Vector3(0.6, 0.8, 0), Vector3(0, -0.7, -0.7)]
 
 var kind: Kind
 var state: State = State.FLIES
-## HANGS: out of an aeroplane, at once under the parachute. TUMBLES: thrown out near the ground.
+## FALLS or HANGS: out of a craft, high up or low. TUMBLES: thrown out near the ground.
 var begins: State = State.FLIES
 var pace: float = 16.0
 ## Radians, positive = downwards.
@@ -65,6 +82,7 @@ var _pose: GivenPose
 var _outfit := SkiOutfit.new()
 var _cloth := WingCloth.new()
 var _wings := Node3D.new()
+var _rested: float = 0.0
 var _chute: Parachute
 var _hud := SpeedHud.new()
 var _near_hud := NearHud.new()
@@ -76,7 +94,10 @@ var _away: float = 9.0
 var _trick: float = 0.0
 var _trick_side: float = 1.0
 var _spin := Vector3.ZERO
+## Fell out of a craft: then the wings can be folded again.
+var _can_fall: bool = false
 var _swing: float = 0.0
+var _tips: float = 0.4
 var _rig_follow := Vector2(14.0, 9.0)
 var _query := PhysicsRayQueryParameters3D.new()
 
@@ -84,6 +105,16 @@ var _query := PhysicsRayQueryParameters3D.new()
 func _init(p_kind: Kind = Kind.GLIDE, p_begins: State = State.FLIES) -> void:
 	kind = p_kind
 	begins = p_begins
+	runs_smooth = true
+
+
+func goes_far() -> bool:
+	return true
+
+
+func land_changed(by: Vector3) -> void:
+	super(by)
+	_trails.shift(by)
 
 
 func _begin() -> void:
@@ -102,7 +133,9 @@ func _begin() -> void:
 	camera_follow = 4.0
 	player.floor_snap_length = 0.0
 	_hud.of = func() -> float: return player.velocity.length()
+	_hud.more = func() -> String: return SpeedHud.over_sea(player.global_position.y)
 	add_child(_hud)
+	add_child(PlaceNames.new())
 	add_child(_near_hud)
 	add_child(_trails)
 	for one: Array in [[_wind, &"piste_wind"], [_flap, &"wing_flap"]]:
@@ -115,13 +148,17 @@ func _begin() -> void:
 	did.emit(&"flies")
 	_spread(1.0)
 	stand_ready()
-	if begins == State.HANGS:
+	if begins == State.FALLS:
+		_can_fall = true
+		_fall_again()
+	elif begins == State.HANGS:
 		_open()
 	elif begins == State.TUMBLES:
 		_crash(player.velocity, Vector3.UP, 6.0)
 
 
 func _end() -> void:
+	PlaceEnd.stop_at(player)
 	_outfit.take_off()
 	_wings.queue_free()
 	if _chute != null:
@@ -135,6 +172,9 @@ func _end() -> void:
 func _advance(delta: float) -> void:
 	_time += delta
 	_outfit.keep_on()
+	# Zero and place may have changed since the last step.
+	shape = Journey.stream.land_now() if Journey.stream.is_away() else TerrainShape.shared()
+	PlaceEnd.pass_through(player, player.velocity, 1.2)
 	match state:
 		State.FLIES:
 			_fly(delta)
@@ -142,6 +182,8 @@ func _advance(delta: float) -> void:
 			_hang(delta)
 		State.TUMBLES:
 			_tumble(delta)
+		State.FALLS:
+			_fall(delta)
 	if player == null or player.other_way != self:
 		return
 	_look(delta)
@@ -173,6 +215,9 @@ func _fly(delta: float) -> void:
 	if _time > 0.5 and (Input.is_action_just_pressed(&"jump") or _must_open()):
 		_open()
 		return
+	if _can_fall and _time > 0.3 and Input.is_action_just_pressed(&"use"):
+		_fall_again()
+		return
 	if player.get_slide_collision_count() > 0:
 		_touch(wanted)
 
@@ -189,7 +234,7 @@ func _glide(push: Vector2, delta: float) -> void:
 		var room: float = player.global_position.y - keeps_off - shape.height_at(there.x, there.z)
 		goal_dip = minf(goal_dip, maxf(atan2(room, flat), -0.45))
 	dip = lerpf(dip, goal_dip, 1.0 - exp(-(3.4 if goal_dip < dip else 2.2) * delta))
-	pace = lerpf(pace, goal_pace, 1.0 - exp(-1.3 * delta))
+	pace = maxf(lerpf(pace, goal_pace, 1.0 - exp(-1.3 * delta)), pace - air_brakes * delta)
 
 
 ## Height becomes speed, speed becomes height.
@@ -199,8 +244,108 @@ func _dive(push: Vector2, delta: float) -> void:
 	goal = maxf(goal, lerpf(0.75, -climb_most, smoothstep(needs * 0.75, needs * 1.5, pace)))
 	dip = lerpf(dip, goal, 1.0 - exp(-lerpf(1.6, 3.2, smoothstep(12.0, 40.0, pace)) * delta))
 	var held: float = drag * (1.0 - 0.4 * _nearness()) * (1.0 + 0.35 * absf(bank))
-	pace += (pull * sin(dip) - held * pace * pace) * delta
-	pace = clampf(pace, 9.0, fastest)
+	pace += maxf(pull * sin(dip) - held * pace * pace, -air_brakes) * delta
+	pace = clampf(pace, 9.0, maxf(fastest, pace - air_brakes * delta))
+
+
+# --- Free fall -------------------------------------------------------------------------
+
+func _fall_again() -> void:
+	state = State.FALLS
+	_time = 0.0
+	streak = 0.0
+	_trick = 0.0
+	_cloth.visible = false
+	_trails.on = false
+	_near_hud.show_state(0.0, 0.0)
+	camera_waits = 2.0
+	camera_follow = 1.8
+	Prompt.hints([[&"use", tr("air.wings")], [&"jump", tr("air.chute")]], 7.0)
+	did.emit(&"falls")
+
+
+func _spread_wings() -> void:
+	state = State.FLIES
+	_time = 0.0
+	_cloth.visible = true
+	_trails.on = true
+	camera_waits = 0.35
+	camera_follow = 4.0
+	pace = maxf(player.velocity.length(), 16.0)
+	# On from just how one falls: out of the depth it swings into the glide.
+	dip = asin(clampf(-player.velocity.y / pace, -1.0, 1.0))
+	var flat: Vector3 = level(player.velocity)
+	if flat.length() > 8.0:
+		yaw = atan2(-flat.x, -flat.z)
+	SkillSounds.play(self, &"chute_open", player.global_position, -4.0, 1.5)
+	Rumble.hit(0.3)
+	Prompt.hints([[&"use", tr("air.fold")], [&"jump", tr("air.chute")]], 7.0)
+	did.emit(&"spread")
+
+
+func _fall(delta: float) -> void:
+	var push: Vector2 = stick()
+	bank = lerpf(bank, -push.x * 0.6, 1.0 - exp(-4.0 * delta))
+	yaw = wrapf(yaw + bank / 0.6 * fall_turn * delta, -PI, PI)
+	var flat: Vector3 = level(player.velocity)
+	var goal: Vector3 = heading(yaw) * _three(fall_pace, push.y)
+	# What the craft gave along goes slowly, what the stick asks for comes softly.
+	flat = flat.move_toward(goal, minf(air_brakes, 5.0 + flat.distance_to(goal) * 0.8) * delta)
+	var sink: float = -player.velocity.y
+	var most: float = _three(fall_sink, push.y)
+	sink += (9.8 * (1.0 - sink * absf(sink) / (most * most)) if sink < most else -minf(fall_brakes, (sink - most) * 1.2)) * delta
+	var wanted: Vector3 = flat + Vector3.DOWN * sink
+	player.velocity = wanted
+	pace = wanted.length()
+	player.move_and_slide()
+	_lie(delta)
+	if _time > 0.3 and (Input.is_action_just_pressed(&"jump") or _ground_comes(wanted)):
+		_open()
+	elif _time > 0.3 and Input.is_action_just_pressed(&"use"):
+		_spread_wings()
+	elif player.get_slide_collision_count() > 0:
+		_touch(wanted)
+
+
+## About there the feet will touch if nobody steers: for whoever builds the place below. After a jet that is up to
+## 1300 metres further on than where one got out. Falls and hangs by the same rules as the real one, in big steps.
+func lands_about() -> Vector3:
+	var at: Vector3 = player.global_position
+	var flat: Vector3 = level(player.velocity)
+	var ahead: Vector3 = heading(yaw)
+	if state == State.FLIES:
+		# With wings one mostly steers: the air takes the speed evenly, unless the land comes first.
+		var over: float = maxf(at.y - shape.height_at(at.x, at.z), 0.0)
+		var seconds: float = minf(flat.length() / air_brakes, over / 40.0 + 2.0)
+		var far: float = (flat.length() - air_brakes * seconds * 0.5) * seconds + over / tan(glide_dip.y)
+		return at + (flat.normalized() if flat.length() > 1.0 else ahead) * far
+	var sink: float = -player.velocity.y
+	var hangs: bool = state != State.FALLS
+	for i: int in GUESS_MOST:
+		if at.y <= maxf(shape.height_at(at.x, at.z), shape.water_level_at(at.x, at.z)):
+			break
+		if hangs:
+			var goal: Vector3 = ahead * hang_pace.y
+			var away: float = flat.distance_to(goal)
+			flat = flat.move_toward(goal, minf(away * (1.0 - exp(-2.6 * GUESS_STEP)), hang_brakes * GUESS_STEP))
+			sink = move_toward(sink, hang_sink.y, minf(absf(sink - hang_sink.y) * (1.0 - exp(-4.5 * GUESS_STEP)), hang_brakes * GUESS_STEP))
+		else:
+			var goal: Vector3 = ahead * fall_pace.y
+			flat = flat.move_toward(goal, minf(air_brakes, 5.0 + flat.distance_to(goal) * 0.8) * GUESS_STEP)
+			sink += (9.8 * (1.0 - sink * absf(sink) / (fall_sink.y * fall_sink.y)) if sink < fall_sink.y else -minf(fall_brakes, (sink - fall_sink.y) * 1.2)) * GUESS_STEP
+			hangs = _ground_comes(flat + Vector3.DOWN * sink, at)
+		at += (flat + Vector3.DOWN * sink) * GUESS_STEP
+	return at
+
+
+## Below, or where one gets in the next moments.
+func _ground_comes(goes: Vector3, from: Vector3 = player.global_position) -> bool:
+	var least: float = fall_opens.y + maxf(-goes.y, 0.0) * fall_opens.x
+	for ahead: float in [0.0, 0.7, 1.4]:
+		var there: Vector3 = from + level(goes) * ahead
+		if there.y - maxf(shape.height_at(there.x, there.z), shape.water_level_at(there.x, there.z)) < least:
+			return true
+	return false
 
 
 func _nearness() -> float:
@@ -277,7 +422,10 @@ func _open() -> void:
 	state = State.HANGS
 	_time = 0.0
 	_chute = Parachute.new()
+	Smooth.carry(_chute)
 	add_child(_chute)
+	_chute.global_position = player.global_position + Vector3.UP * 1.45
+	Smooth.jump(_chute)
 	_cloth.visible = false
 	_near_hud.show_state(0.0, 0.0)
 	_trails.on = false
@@ -298,15 +446,19 @@ func _hang(delta: float) -> void:
 		# The last metres are always soft.
 		sink = minf(sink, 1.6)
 	var share: float = 1.0 - exp(-2.6 * delta)
-	var flat: Vector3 = level(player.velocity).lerp(goal, share)
-	player.velocity = Vector3(flat.x, lerpf(player.velocity.y, -sink, 1.0 - exp(-4.5 * delta)), flat.z)
+	var before: Vector3 = level(player.velocity)
+	var flat: Vector3 = before.move_toward(goal, minf(before.distance_to(goal) * share, hang_brakes * delta))
+	player.velocity = Vector3(flat.x, move_toward(player.velocity.y, -sink, minf(absf(player.velocity.y + sink) * (1.0 - exp(-4.5 * delta)), hang_brakes * delta)), flat.z)
 	pace = player.velocity.length()
 	player.move_and_slide()
 	_dangle(delta)
 	var here: Vector3 = player.global_position
 	var wet: bool = shape.water_level_at(here.x, here.z) > here.y and shape.water_depth_at(here.x, here.z) > 0.6
 	var ground: Dictionary = ground_under(here, 0.5, 0.25)
-	if wet or not ground.is_empty() and ground.normal.y > 0.7:
+	# On a ridge or between two rocks nothing below is level, and still one hangs there no longer.
+	var rests: bool = player.get_slide_collision_count() > 0 and player.get_real_velocity().y > -0.3
+	_rested = _rested + delta if rests else 0.0
+	if wet or not ground.is_empty() and ground.normal.y > 0.7 or _rested > hang_rests:
 		_land()
 
 
@@ -325,6 +477,7 @@ func _leave_chute() -> void:
 	var left: Parachute = _chute
 	_chute = null
 	left.reparent(player.get_parent())
+	Smooth.off(left)
 	var falls: Tween = left.create_tween().set_parallel()
 	falls.tween_property(left, ^"position", left.position + Basis(Vector3.UP, yaw) * Vector3(0, -5.2, 2.5), 1.3).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
 	falls.tween_property(left, ^"rotation:x", 1.1, 1.3)
@@ -374,7 +527,11 @@ func _tumble(delta: float) -> void:
 func _lie(delta: float) -> void:
 	_spread(1.0 - exp(-8.0 * delta))
 	var rolls: float = bank + TAU * smoothstep(0.0, 1.0, 1.0 - _trick) * -_trick_side * (1.0 if _trick > 0.0 else 0.0)
-	var turn: Basis = Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, rolls) * Basis(Vector3.RIGHT, -PI * 0.5 - dip * 0.85 + 0.20)
+	var falls: bool = state == State.FALLS
+	# Falling one lies flat on the air; forward the head goes down.
+	var tips: float = 0.10 + maxf(stick().y, 0.0) * 0.55 if falls else dip * 0.85 - 0.20
+	_tips = lerpf(_tips, tips, 1.0 - exp(-7.0 * delta))
+	var turn: Basis = Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, rolls) * Basis(Vector3.RIGHT, -PI * 0.5 - _tips)
 	figure.global_transform = Transform3D(turn, player.global_position + Vector3.UP * HEART - turn * Vector3(0, 0.95, 0))
 	_cloth.set_instance_shader_parameter(&"flutter", 0.3 + pace * 0.035)
 	_trails.follow([figure.global_transform * (WingCloth.HAND * Vector3(-1, 1, 1)), figure.global_transform * WingCloth.HAND], smoothstep(22.0, 42.0, pace))
@@ -397,6 +554,12 @@ func _spread(share: float) -> void:
 		_pose.toes[i] = 0.0
 		_pose.hands[i] = _pose.hands[i].lerp(WingCloth.HAND * Vector3(side, 1, 1) + Vector3(0, push * side, 0), share)
 		_pose.elbows[i] = Vector3(0.0, 0.2, 1.0)
+		if state == State.FALLS:
+			# Arms bent beside the head, shins in the wind.
+			var shakes: float = sin(_time * 9.0 + i * 1.7) * 0.012
+			_pose.hands[i] = _pose.hands[i].lerp(Vector3(side * 0.50, 1.66 + push * side + shakes, 0.10), share)
+			_pose.elbows[i] = Vector3(side, -0.2, 0.3)
+			_pose.ankles[i] = _pose.ankles[i].lerp(Vector3(side * 0.24, 0.24 + shakes, 0.26), share)
 
 
 func _dangle(delta: float) -> void:
@@ -407,7 +570,7 @@ func _dangle(delta: float) -> void:
 	var shoulders: Vector3 = player.global_position + Vector3.UP * 1.45
 	figure.global_transform = Transform3D(turn, shoulders - turn * Vector3(0, 1.45, 0))
 	_chute.global_position = shoulders
-	_chute.global_basis = Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, bank) * Basis.from_scale(_chute.scale)
+	_chute.global_basis = Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, bank)
 	var near_ground: float = 1.0 if not ground_under(player.global_position, 0.2, 3.0).is_empty() else 0.0
 	_pose.hips = _pose.hips.lerp(Vector3(0, 0.90, 0.02), share)
 	_pose.curl = 4.0
@@ -435,20 +598,27 @@ func _curl_up() -> void:
 # --- Camera and ear --------------------------------------------------------------------
 
 func _look(delta: float) -> void:
+	if state == State.FALLS:
+		ease_camera(delta, &"extra_distance", 1.6, 2.0)
+		ease_camera(delta, &"rush", 10.0 * smoothstep(20.0, 60.0, pace), 2.0)
+		rig.set("follow_speed", _rig_follow.x + pace * 2.2)
+		rig.set("follow_height", _rig_follow.y + pace * 2.2)
+		ease_camera(delta, &"roll", 0.0, 3.0)
+		lead_camera(delta, yaw, -0.62, 1.0)
+		return
 	var fast: float = smoothstep(15.0, 48.0, pace) if state == State.FLIES else 0.0
-	var soft: float = 1.0 - exp(-3.0 * delta)
-	rig.set("extra_distance", lerpf(float(rig.get("extra_distance")), 0.9 - 0.4 * fast if state == State.FLIES else 6.0, soft))
-	rig.set("rush", 24.0 * fast + 3.0 * _nearness())
+	ease_camera(delta, &"extra_distance", 0.9 - 0.4 * fast if state == State.FLIES else 6.0, 3.0)
+	ease_camera(delta, &"rush", 24.0 * fast + 3.0 * _nearness(), 6.0)
 	rig.set("follow_speed", _rig_follow.x + pace * 2.2)
 	rig.set("follow_height", _rig_follow.y + pace * 2.2)
-	rig.set("roll", lerpf(float(rig.get("roll")), bank * 0.30 if state == State.FLIES else 0.0, soft))
+	ease_camera(delta, &"roll", bank * 0.12 if state == State.FLIES else 0.0, 3.0)
 	if state != State.TUMBLES:
 		lead_camera(delta, yaw, -dip * 0.72 + 0.02 if state == State.FLIES else -0.10, 1.0)
 
 
 func _hear(delta: float) -> void:
 	var fast: float = clampf(pace / 45.0, 0.0, 1.15)
-	var loud: float = pow(fast, 1.4) * (1.0 + 0.5 * _nearness()) if state == State.FLIES else 0.12
+	var loud: float = pow(fast, 1.4) * (1.0 + 0.5 * _nearness()) if state in [State.FLIES, State.FALLS] else 0.12
 	var soft: float = 1.0 - exp(-6.0 * delta)
 	_wind.volume_linear = lerpf(_wind.volume_linear, clampf(loud, 0.0, 1.3), soft)
 	_wind.pitch_scale = lerpf(0.70, 1.45, fast) * (1.0 + 0.12 * _nearness())

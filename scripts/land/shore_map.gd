@@ -2,7 +2,8 @@ class_name ShoreMap
 extends RefCounted
 ## Lakes and rivers around one place, in its own metres: how far it is to the
 ## water and how high its surface lies. The lakes come from marks 25 metres
-## apart; here they get smooth, slightly winding shores.
+## apart; here they get smooth, slightly winding shores. All other lakes and ponds have their measured
+## shores, see StandingWater; but not inside a modelled place, whose ground knows nothing of them.
 
 const REACH: float = 750.0        ## half the side of the square that is worked out
 const STEP: float = SwissLand.MIDDLE_STEP
@@ -25,16 +26,24 @@ var _levels := PackedFloat32Array()
 ## Cell -> pieces: from x, z, to x, z; half width, level and depth at both ends.
 var _pieces: Dictionary[Vector2i, Array] = {}
 var _winding := FastNoiseLite.new()
+var _winds: float = 5.0           ## metres; 0 = every shore here is measured
 
 
-func _init(land: SwissLand, zero: Vector2) -> void:
+## known: the measured heights every 2 m, if the land stands on them: then the rivers do too, but not inside
+## the squares of modelled places, see ModelledSquares.
+## streams: also those of StreamNet.
+func _init(land: SwissLand, zero: Vector2, known: TrueHeights = null, modelled := PackedVector3Array(), streams: bool = false) -> void:
 	_winding.seed = 434
 	_winding.frequency = 0.014
 	_winding.offset = Vector3(zero.x - 660000.0, 200000.0 - zero.y, 0.0)
-	_find_lakes(land, zero)
+	_find_lakes(land, zero, modelled)
 	for river: Rivers in land.rivers:
 		if river.box.grow(REACH).has_point(zero):
-			_sort_in(river, zero)
+			_sort_in(river if known == null else river.laid_on(known, Rect2(zero, Vector2.ZERO).grow(REACH + CELL), zero, modelled), zero)
+	if streams:
+		var ground: Callable = func(east: float, north: float) -> float: return known.height_at(east, north) if known != null and known.has(east, north) else land.smooth_height_at(east, north)
+		for stream: Rivers in StreamNet.rivers_in(Rect2(zero, Vector2.ZERO).grow(REACH + CELL), ground):
+			_sort_in(stream, zero)
 
 
 ## Metres to the shore of the nearest lake, negative on the water.
@@ -47,13 +56,13 @@ func lake_distance(x: float, z: float) -> float:
 	var j: int = int(row)
 	if absf(_distances[j * _side + i]) > SMOOTH_WITHIN:
 		return _distances[j * _side + i]
-	var across: PackedFloat32Array = _spline(column - i)
-	var down: PackedFloat32Array = _spline(row - j)
+	var across: PackedFloat32Array = _spline(column - i) if _winds > 0.0 else _through(column - i)
+	var down: PackedFloat32Array = _spline(row - j) if _winds > 0.0 else _through(row - j)
 	var sum: float = 0.0
 	for k: int in 4:
 		var at: int = (j + k - 1) * _side + i - 1
 		sum += down[k] * (across[0] * _distances[at] + across[1] * _distances[at + 1] + across[2] * _distances[at + 2] + across[3] * _distances[at + 3])
-	return sum + _winding.get_noise_2d(x, z) * 5.0 if absf(sum) < 60.0 else sum
+	return sum + _winding.get_noise_2d(x, z) * _winds if absf(sum) < 60.0 else sum
 
 
 func lake_level(x: float, z: float) -> float:
@@ -137,20 +146,45 @@ func _spline(t: float) -> PackedFloat32Array:
 	return PackedFloat32Array([back * back * back / 6.0, (3.0 * t * t * t - 6.0 * t * t + 4.0) / 6.0, (3.0 * back * back * back - 6.0 * back * back + 4.0) / 6.0, t * t * t / 6.0])
 
 
-func _find_lakes(land: SwissLand, zero: Vector2) -> void:
+## The same through the values themselves: the round one would dry up a small pond.
+func _through(t: float) -> PackedFloat32Array:
+	return PackedFloat32Array([((2.0 - t) * t - 1.0) * t * 0.5, ((3.0 * t - 5.0) * t * t + 2.0) * 0.5, ((4.0 - 3.0 * t) * t + 1.0) * t * 0.5, (t - 1.0) * t * t * 0.5])
+
+
+## Does SwissLand itself mark a lake here? If not, the net is laid on the points of the measured shores.
+func _has_marks(land: SwissLand, east: float, north: float) -> bool:
+	for row: int in _side:
+		for column: int in _side:
+			if land.is_lake(east + column * STEP, north - row * STEP):
+				return true
+	return false
+
+
+func _find_lakes(land: SwissLand, zero: Vector2, modelled: PackedVector3Array) -> void:
 	# The first point of the stored net inside the square.
 	var east: float = land.corner.x + ceilf((zero.x - REACH - land.corner.x) / STEP) * STEP
 	var north: float = land.corner.y - ceilf((land.corner.y - zero.y - REACH) / STEP) * STEP
-	_corner = Vector2(east - zero.x, zero.y - north)
 	_side = int(REACH * 2.0 / STEP)
+	if not _has_marks(land, east, north):
+		east = TrueHeights.CORNER.x + (floorf((zero.x - REACH - TrueHeights.CORNER.x) / STEP) + 0.5) * STEP
+		north = TrueHeights.CORNER.y - (floorf((TrueHeights.CORNER.y - zero.y - REACH) / STEP) + 0.5) * STEP
+	_corner = Vector2(east - zero.x, zero.y - north)
 	var wet := PackedByteArray()
 	wet.resize(_side * _side)
+	var measured: PackedByteArray = wet.duplicate()
 	for row: int in _side:
 		for column: int in _side:
-			wet[row * _side + column] = int(land.is_lake(east + column * STEP, north - row * STEP))
+			var at := Vector2(east + column * STEP, north - row * STEP)
+			if land.is_lake(at.x, at.y):
+				wet[row * _side + column] = 1
+			elif StandingWater.metres_at(at.x, at.y) > 0.0 and ModelledSquares.free_share(modelled, at.x - zero.x, zero.y - at.y) > 0.0:
+				wet[row * _side + column] = 1
+				measured[row * _side + column] = 1
 	has_lake = wet.has(1)
 	if not has_lake:
 		return
+	if wet == measured:
+		_winds = 0.0
 	_distances.resize(wet.size())
 	_levels.resize(wet.size())
 	var to_water: PackedInt32Array = _nearest_rows(wet, 1)
@@ -162,7 +196,14 @@ func _find_lakes(land: SwissLand, zero: Vector2) -> void:
 			var away: float = (sqrt(float(nearest.z)) - 0.5) * STEP
 			_distances[i] = -away if wet[i] else away
 			var water := Vector2i(column, row) if wet[i] else Vector2i(nearest.x, nearest.y)
-			_levels[i] = land.height_at(east + water.x * STEP, north - water.y * STEP) - TrueShape.SEA_LEVEL_OF_ZERO
+			var there := Vector2(east + water.x * STEP, north - water.y * STEP)
+			if measured[water.y * _side + water.x] == 0:
+				_levels[i] = land.height_at(there.x, there.y) - TrueShape.SEA_LEVEL_OF_ZERO
+				continue
+			_levels[i] = land.water_level_at(there.x, there.y) - TrueShape.SEA_LEVEL_OF_ZERO
+			var metres: float = StandingWater.metres_at(east + column * STEP, north - row * STEP)
+			if absf(metres) < 60.0:
+				_distances[i] = -metres
 
 
 ## For every point the row of the nearest point of this kind in its column.

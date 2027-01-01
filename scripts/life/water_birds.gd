@@ -165,7 +165,7 @@ func _take_off(animal: Animal) -> void:
 	animal.state = FLY
 	animal.velocity = animal.ahead() * 2.0
 	marks.ring(animal.at, 0.9, 0.9)
-	sounds.say(&"flutter", 3, animal.at, -5.0)
+	sounds.wings(&"water", animal)
 
 
 func _fly(animal: Animal, delta: float) -> void:

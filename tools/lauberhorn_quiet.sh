@@ -1,6 +1,6 @@
 #!/bin/bash
 # bash tools/lauberhorn_quiet.sh <command that waits for a turn alone>   All measurements of the
-# Lauberhorn in one go, for a quiet computer: about 4 minutes. Prints one short table at the end.
+# three ski courses in one go, for a quiet computer: about 6 minutes. Prints one short table at the end.
 turn="$1"
 out=.godot/quiet
 mkdir -p "$out"
@@ -13,6 +13,8 @@ measure way_into_lauberhorn first_visit
 measure way_into_lauberhorn second_visit
 measure lauberhorn_speed speed_1
 measure lauberhorn_speed speed_2
+measure corviglia_speed corviglia
+measure piste_nationale_speed nationale
 cp "$out/course.json" data/ski/lauberhorn.json
-grep -ah "WAY\|steps\|^speed" "$out"/first_visit.log "$out"/second_visit.log "$out"/speed_1.log "$out"/speed_2.log
+grep -ah "WAY\|steps\|^speed" "$out"/first_visit.log "$out"/second_visit.log "$out"/speed_1.log "$out"/speed_2.log "$out"/corviglia.log "$out"/nationale.log
 echo "errors: $(cat "$out"/*.log | grep -ac 'SCRIPT ERROR\|visibility parent')"

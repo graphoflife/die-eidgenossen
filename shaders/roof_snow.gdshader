@@ -8,6 +8,7 @@ uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
 uniform float thickness = 0.34;
 uniform float bulge = 0.10;
 varying vec3 lit_pos;
+#define SNOWY_SURFACE
 #include "include/surface_light.gdshaderinc"
 
 void vertex() {

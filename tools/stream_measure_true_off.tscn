@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/stream_measure.gd" id="1"]
+
+[node name="StreamMeasureTrue" type="Node"]
+script = ExtResource("1")
+spots = Array[Dictionary]([{"at": Vector2(681000, 166700), "name": "goeschenen", "over": 220.0, "pitch": -7.0, "turn": 262.0}])
+speeds = Array[float]([100.0, 330.0])
+true_heights = false
+true_cover = false

@@ -14,6 +14,8 @@ signal opened
 @export var held_most: float = 1.4
 @export var strong: float = 2.0
 @export var last_of_row: float = 1.5
+## At work the tool is lifted so long, seconds: the eye must see it go over the shoulder.
+@export var lifts_at_work: float = 0.36
 @export var row_ends: float = 0.55
 ## A button pressed too early is remembered, seconds.
 @export var remembers: float = 0.22
@@ -43,17 +45,37 @@ signal opened
 ## After a blow the view stays open so long, seconds.
 @export var clears_for: float = 1.2
 @export_group("Legs")
+## So far the hand with a weapon swings to and fro in walking, metres.
+@export var sway_most: float = 0.055
 ## The weapon sinks after so long without a blow, seconds.
 @export var lowers_after: float = 3.5
 
 ## A blow that goes round meets so much ahead at first, half an angle; and it walks on, m/s.
+## The step to a tree or a rock, at most, metres.
+const MOST_TO_WORK: float = 0.7
 const FIRST_OF_ROUND: float = 0.35
 const ROUND_PACE: float = 0.9
+## Carrying, in the figure's own space: the hand beside the hip, the top of the right shoulder,
+## the hand in front that holds a shaft on it, the hand on a pole that stands.
+const SIDE_HAND := Vector3(0.265, 0.905, -0.115)
+const SHOULDER := Vector3(0.185, 1.500, 0.015)
+const SHOULDER_HAND := Vector3(0.150, 1.265, -0.30)
+## On the march the hand holds a pole nearer to its lower end.
+const MARCHES_AT: float = -0.22
+## A shaft on the shoulder dips so much with each step, metres at the hand, walking and running,
+## and so much later than the foot, radians.
+const DIPS := Vector2(0.012, 0.030)
+const DIPS_LATER: float = 1.0
+const STAFF_HAND := Vector3(0.38, 1.16, -0.19)
 
 var id: StringName = &"sword"
 var way: FightWay
 var strikes_at_once: bool = false
 var play: SwordPlay
+## The blow goes into wood or stone, at one certain place; null = a blow as in a fight.
+var _job: WorkSwing
+## The iron sticks in the wood: how it comes free will still be heard.
+var _sticks: bool = false
 var target: HitSpot
 
 var _row: Dictionary
@@ -96,6 +118,9 @@ var _next_look: float = 0.0
 ## Blood on the blade, 0-1.
 var _stained: float = 0.0
 var _stain: StandardMaterial3D
+## 0 = the pole stands on the ground, 1 = on the shoulder. And its lower end.
+var _march: float = 0.0
+var _butt: float = 0.0
 var _low := Follower.new(3.4, 0.85)
 var _low_way := Follower.new(3.4, 0.85)
 
@@ -127,6 +152,10 @@ func just_stepped() -> bool:
 	return _since_step < 0.45
 
 
+func sounds() -> Array[StringName]:
+	return ArmsSounds.all_of(id)
+
+
 func _begin() -> void:
 	_row = WieldWeapon.TABLE[id]
 	play = SwordPlay.new(WieldWeapon.make(id))
@@ -142,7 +171,10 @@ func _begin() -> void:
 	_model.top_level = true
 	add_child(_model)
 	add_child(_trail)
+	add_child(SwingAir.new(play, id, func() -> Vector3: return player.global_position + Vector3.UP * 1.3))
 	_long = _measure(_model)
+	_butt = -_measure(_model, true)
+	close_around(_model, float(_row.left), 0.0)
 	# Whatever sword it is: the one at the hip is in the hand now.
 	motion.sword_drawn = id in [&"sword", &"two_hander"]
 	motion.twist_hips = 0.62 if play.weapon.bashes else 0.45
@@ -150,7 +182,7 @@ func _begin() -> void:
 	_low_way.set_to(_lowered().basis.y)
 	if strikes_at_once:
 		_asked_for = remembers
-	sound(&"fight_whoosh", player.global_position + Vector3.UP, -12.0, 1.3)
+	_say(ArmsSounds.drawn(id))
 
 
 ## Another way of fighting, also in the middle of a fight.
@@ -166,6 +198,8 @@ func use_way(which: FightWay) -> void:
 
 
 func _end() -> void:
+	if is_inside_tree():
+		_say(ArmsSounds.put_away(id))
 	motion.lunge.follow_blow(null)
 	_camera.let_go()
 	rig.set("extra_aside", 0.0)
@@ -183,7 +217,8 @@ func _wait(delta: float) -> void:
 	motion.twist = 0.0
 	motion.lunge.follow_blow(null)
 	_trail.follow(_model.global_transform, _long, false, delta)
-	_model.global_transform = figure.global_transform * motion.hand_place(1)
+	_job = null
+	_model.global_transform = out(motion.hand_place(1))
 
 
 func _work(delta: float) -> void:
@@ -231,33 +266,57 @@ func _strike() -> void:
 		_asked_for = -1.0
 		_count = _count + 1 if _since_blow < row_ends + play.seconds_to_hit() and _count < way.row - 1 else 0
 		_since_blow = 0.0
-		play.strike(_row.row[_count % 3] as SwordPlay.Cut)
+		_job = _find_job()
+		_sticks = _job != null and _job.in_wood
+		play.strike(_row.row[_count % 3] as SwordPlay.Cut if _job == null else SwordPlay.Cut.RIGHT if _job.way == WorkSwing.Way.SIDE else SwordPlay.Cut.ABOVE)
+		if _job != null:
+			play.lifts_for(lifts_at_work)
 		play.held_back = held()
 		if _count == way.row - 1 or not player.is_on_floor():
 			play.force = last_of_row
-			if player.is_on_floor():
+			if player.is_on_floor() and _job == null:
 				play.go_round()
 		_aim_blow()
-		_whoosh(1.0)
 	if play.held_back and (not held() or play.held_for > held_most):
 		var ripe: bool = play.held_for > strong_after
 		play.let_fall(ripe)
 		_since_blow = 0.0
 		if ripe:
 			play.force = strong
-			if player.is_on_floor():
+			if player.is_on_floor() and _job == null:
 				play.go_round()
 			_aim_blow()
-			_whoosh(0.8)
 
 
-func _whoosh(pitch: float) -> void:
-	sound(&"fight_whoosh", player.global_position + Vector3.UP * 1.3, -6.0 if pitch >= 1.0 else -2.0, float(_row.voice) * pitch)
+## A row of ArmsSounds, at the chest.
+func _say(row: Array, louder: float = 0.0, pitch: float = 1.0) -> void:
+	sound(row[0], player.global_position + Vector3.UP * 1.3, float(row[1]) + louder, float(row[2]) * pitch)
+
+
+## Nobody to fight near by, but wood or stone in front of the axe.
+func _find_job() -> WorkSwing:
+	if target != null or player.other_way != null or not player.is_on_floor() or not _in_view(play.weapon.reach).is_empty():
+		return null
+	return WorkSwing.find(player, id, _wanted(), play.weapon.reach)
+
+
+## One small step, so that the iron comes down where it shall, also back if one stands too near.
+func _step_to_work() -> void:
+	var here: Vector3 = player.global_position
+	_goal = null
+	_struck_at = null
+	_way = _flat(_job.at - here).normalized()
+	var missing: Vector3 = (_flat(_job.place_to_stand(here) - here)).limit_length(MOST_TO_WORK)
+	_lunge_for = maxf(play.seconds_to_hit() - play.seconds_of_fall() - play.time, 0.06) if missing.length() > 0.03 else 0.0
+	_lunge = missing / maxf(_lunge_for, 0.06)
 
 
 ## Where the blow goes: to the one in view, to somebody close to where the
 ## stick or the camera points, or straight there.
 func _aim_blow() -> void:
+	if _job != null:
+		_step_to_work()
+		return
 	var wanted: Vector3 = _wanted()
 	_way = wanted
 	_lunge_for = 0.0
@@ -320,7 +379,11 @@ func _go_into_it(delta: float) -> void:
 		_lunge_for = 0.0
 		player.velocity -= along * maxf(player.velocity.dot(along), 0.0)
 		return
-	player.velocity += along * maxf(_lunge.length() - player.velocity.dot(along), 0.0)
+	var fast: float = _lunge.length()
+	if _goal != null:
+		# The ground brakes the body all the time: what is still missing sets the speed, not the first guess.
+		fast = clampf((_far_from_goal() - play.weapon.reach * _closes()) / maxf(_lunge_for, maxf(delta, 0.03)), 0.0, maxf(fast, way.leap_speed) * 1.15)
+	player.velocity += along * maxf(fast - player.velocity.dot(along), 0.0)
 
 
 ## True as long as the step has not brought the blade to whom it is meant for.
@@ -371,6 +434,8 @@ func _meet(ahead: Vector3, wide: float) -> void:
 			if who != null and who in _met_already:
 				continue
 			_met_already.append(who)
+		if _job != null and Hit.answers(HitFinder.thing(hit)) == _job.thing and hit.at.distance_to(_job.at) < 1.2:
+			hit.at = _job.at
 		hit.tool = id
 		hit.push = way.push * (float(_row.get("shoves", 1.0)) if is_big else 1.0)
 		hit.fells = way.each_fells or way.last_fells and _count == way.row - 1 or is_big and _row.get("fells", false)
@@ -413,7 +478,7 @@ func _ground() -> void:
 	var at: Vector3 = _model.global_transform * Vector3(0, _long, 0)
 	at.y = player.global_position.y + 0.06
 	_feel.puff(at, Color(0.55, 0.47, 0.35, 0.45), 14, 0.25, 0.09)
-	sound(&"land_stone", at, 2.0, 0.7)
+	sound(&"arms/arrow_earth", at, -10.0, 0.7)
 	Rumble.hit(0.5)
 
 
@@ -505,7 +570,7 @@ func _in_view(reach: float) -> Array[HitSpot]:
 		var one := spot.thing as Figure
 		if one != null and (one.blow != null and one.blow.is_down() or one.look.childlike > 0.3):
 			return false
-		if spot.key is Animal and ((spot.key as Animal).lies or spot.height < 0.45):
+		if spot.key is Animal and ((spot.key as Animal).is_dead() or spot.height < 0.45):
 			return false
 		return _flat(spot.foot - here).length() - spot.radius < reach and absf(spot.foot.y - here.y) < 2.5)
 
@@ -550,7 +615,8 @@ func defend(hit: Hit) -> StringName:
 		return &"flesh"
 	var at: Vector3 = player.global_position + Vector3.UP * 1.3 + front * 0.5
 	if play.parried_for < float(Levels.pick(&"fighting", 0.42, 0.28, 0.18)):
-		sound(&"fight_clack", at, 5.0, 1.25)
+		if id not in ArmsSounds.BLADES:
+			_block_sound(at, 0.0)
 		if id != &"fist" and id != &"cudgel":
 			_feel.sparks(at)
 		var one := hit.by as Figure
@@ -558,11 +624,16 @@ func defend(hit: Hit) -> StringName:
 			one.blow.will.shaken()
 		_open_up()
 	else:
-		sound(&"fight_clack", at, 1.0, 0.95)
+		_block_sound(at, -1.0)
 		_feel.bump(0.05, 0.03, SwordPlay.Cut.THRUST, play, figure)
 		player.velocity += _flat(hit.way).normalized() * 1.6
 	Rumble.hit(0.5)
 	return Hit.SILENT
+
+
+func _block_sound(at: Vector3, louder: float) -> void:
+	var row: Array = ArmsSounds.blocked(id)
+	sound(row[0], at, float(row[1]) + louder, row[2])
 
 
 ## At the last moment: slow for a blink, and the next blows count twice.
@@ -571,7 +642,8 @@ func _open_up() -> void:
 		return
 	_opening = opening_seconds
 	_feel.slow(slow_share, slow_seconds)
-	sound(&"fight_boss", player.global_position + Vector3.UP * 1.4, -4.0, 1.7)
+	# Clear and full where a blade has caught it, softer for a step aside.
+	sound(ArmsSounds.RING, player.global_position + Vector3.UP * 1.4, 0.0 if play.parrying else -7.0)
 	opened.emit()
 
 
@@ -583,12 +655,15 @@ func _set_legs() -> void:
 	player.facing = NAN
 	player.speed_limit = INF
 	if play.striking():
-		player.facing = atan2(-_way.x, -_way.z) + play.turned()
+		player.facing = atan2(-_way.x, -_way.z) + play.turned() if _job == null else _job.facing(player.global_position)
 		if play.goes_round and play.met:
 			figure.rotation.y = player.facing
 			if play.gone_round() < 0.6:
 				player.velocity += _way * maxf(ROUND_PACE - player.velocity.dot(_way), 0.0)
 		player.speed_limit = way.pace_striking
+		if play.goes_round and not play.held_back and play.gone_round() < 0.9:
+			# Two wide steps carry the body round; faster than they are the feet would slide.
+			player.speed_limit = minf(player.speed_limit, ROUND_PACE)
 	elif _guards:
 		player.speed_limit = way.pace_guarding
 		if target != null:
@@ -604,19 +679,25 @@ func _show(delta: float) -> void:
 	var fights: bool = play.striking() or _guards or _since_blow < lowers_after and player.velocity.length() < 3.2
 	_ready_share = move_toward(_ready_share, 1.0 if fights else 0.0, delta * (14.0 if fights else 3.5))
 	var share: float = smoothstep(0.0, 1.0, _ready_share)
+	_march = move_toward(_march, 1.0 if motion.moving > 0.15 else 0.0, delta * 3.0)
 	var low: Transform3D = _lowered()
 	low = Skill.pointing(_low.follow(low.origin, delta), _low_way.follow(low.basis.y, delta), Vector3.DOWN if absf(low.basis.y.y) < 0.8 else Vector3.FORWARD)
-	var place: Transform3D = low.interpolate_with(play.place(delta), share)
-	motion.twist = play.twist_now() * share
+	if _guards:
+		_job = null
+	var place: Transform3D = low.interpolate_with(play.place(delta) if _job == null else _at_work(), share)
+	motion.twist = (play.twist_now() if _job == null else _job.twist) * share
+	motion.lunge.works = _job != null
+	motion.lunge.over_head = _job != null and _job.way == WorkSwing.Way.DOWN
 	motion.lunge.follow_blow(play)
-	place.origin += motion.lunge.carries()
+	if _job == null:
+		place.origin += motion.lunge.carries()
 	if play.goes_round and play.met:
 		# The head stays with whom it is meant for as long as it can, and is there first again.
 		var there: float = angle_difference(figure.rotation.y, atan2(-_way.x, -_way.z))
 		motion.look_at = Vector2(clampf(there, -1.2, 1.2), 0.0)
 		motion.look_weight = 1.0
 	motion.crouch = maxf(motion.crouch, 0.16 * share)
-	hold(place, motion.along(0, place, play.left_now()) if _row.pole else float(_row.left), play.right_now())
+	hold(place, motion.along(0, place, play.left_now()) if _row.pole else float(_row.left), lerpf(_carried_at(), play.right_now() if _job == null else _job.right, share))
 	var left_free: bool = player.hands.is_free(0) and player.other_way == null
 	if id == &"fist":
 		# Both fists up; the left one stays before the chin.
@@ -628,11 +709,23 @@ func _show(delta: float) -> void:
 	_trail.follow(_model.global_transform, _long, id != &"fist" and play.is_falling() and play.swung() > -0.8, 0.0 if play.frozen > 0.0 else delta)
 
 
-## From the hand to the tip.
-static func _measure(model: Node3D) -> float:
-	var tip: float = 0.5
+func _at_work() -> Transform3D:
+	var place: Transform3D = _job.place(play, play.from_where(), Smooth.seen(figure).affine_inverse()) if play.striking() else _job.rests()
+	if _sticks and play.striking() and _job.is_pulled(play):
+		_sticks = false
+		if play.met:
+			_say(ArmsSounds.comes_free())
+	if play.frozen <= 0.0:
+		play.is_led(place)
+	return place
+
+
+## From the hand to the tip, or to the lower end.
+static func _measure(model: Node3D, down: bool = false) -> float:
+	var tip: float = 0.0 if down else 0.5
 	for part: Node in model.find_children("*", "MeshInstance3D", true, false):
-		tip = maxf(tip, (part as MeshInstance3D).get_aabb().end.y)
+		var box: AABB = (part as MeshInstance3D).get_aabb()
+		tip = maxf(tip, -box.position.y if down else box.end.y)
 	return tip
 
 
@@ -688,13 +781,39 @@ func _clean(delta: float) -> void:
 	_stain.albedo_color = Color(Blood.FRESH, _stained)
 
 
-## Carried, not raised: blade down beside the leg, long things on the shoulder.
+## Carried, not raised: short things beside the leg, pointing ahead and down; axes and long swords
+## on the shoulder; poles stand on the ground, and lie on the shoulder as soon as one walks.
+## The arm swings a little with the steps, less than an empty one.
 func _lowered() -> Transform3D:
-	if _row.pole:
-		return Skill.pointing(Vector3(0.36, 1.02, -0.20), Vector3(0.02, 1.0, 0.0), Vector3.FORWARD)
+	var walks: float = clampf(motion.moving, 0.0, 1.0)
+	var sway: float = cos(motion.feet.phase + 0.12) * motion.feet.forward * walks
+	if _row.pole and _march < 1.0:
+		var stands := Skill.pointing(STAFF_HAND + Vector3.DOWN * _carried_at(), Vector3.UP, Vector3.FORWARD)
+		stands.origin.y = maxf(stands.origin.y, 0.02 - _butt)
+		return stands.interpolate_with(_shouldered(sway), smoothstep(0.0, 1.0, _march)) if _march > 0.0 else stands
 	if _row.both:
-		return Skill.pointing(Vector3(0.24, 1.18, -0.22), Vector3(0.12, 0.72, 0.68), Vector3.UP)
-	return Skill.pointing(Vector3(0.28, 0.86, -0.12), Vector3(0.1, -0.85, -0.4), Vector3.FORWARD)
+		return _shouldered(sway)
+	var run: float = motion.feet.run
+	var hand: Vector3 = SIDE_HAND + Vector3(0.0, 0.10 * run, -0.05 * run - sway_most * sway)
+	# With the hips, not with the chest: the hand would pull the trunk after it.
+	hand.y += motion.pelvis.origin.y - FigureMotion.HIP_HEIGHT
+	return Skill.pointing(hand, Vector3(0.07, -0.50 + 0.20 * run + 0.14 * sway, -0.90), Vector3.DOWN)
+
+
+## The shaft lies on the right shoulder, the hand holds it down in front.
+func _shouldered(sway: float) -> Transform3D:
+	# Leaning forward in a run, the hand is lifted, or the shaft would stand up beside the head.
+	# And with each step the heavy end dips: the hand in front goes up a little.
+	var give: float = cos(2.0 * motion.feet.phase - DIPS_LATER) * lerpf(DIPS.x, DIPS.y, motion.feet.run) * clampf(motion.moving, 0.0, 1.0)
+	var hand: Vector3 = SHOULDER_HAND + Vector3(0.0, 0.012 * sway + give + 0.09 * motion.feet.run, 0.0)
+	var along: Vector3 = (SHOULDER + Vector3.UP * motion.grip_thick[1] - hand).normalized()
+	return motion.with_chest(Skill.pointing(hand - along * _carried_at(), along, Vector3.DOWN))
+
+
+## Where the right hand is on the shaft while it is only carried; it slides from there to its usual place.
+func _carried_at() -> float:
+	var at: float = float(_row.get("carried_at", 0.0))
+	return lerpf(at, MARCHES_AT, smoothstep(0.0, 1.0, _march)) if _row.pole else at
 
 
 static func _flat(it: Vector3) -> Vector3:

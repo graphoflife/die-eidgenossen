@@ -47,9 +47,9 @@ var look: float = 0.0
 var shown: float = 1.0
 ## Seconds until it takes fright, negative = calm.
 var fright: float = -1.0
-## 0-1: what it has borne of blows; and it lies still on its side.
+## 0-1: what it has borne of blows. Then it vanishes: seconds since its death, negative = alive.
 var hurt: float = 0.0
-var lies: bool = false
+var vanishing: float = -1.0
 ## Wants to leave: weather or time of day no longer suit it.
 var leaving: bool = false
 var gone: bool = false
@@ -71,6 +71,10 @@ func face(direction: Vector3, speed: float, delta: float) -> void:
 ## Moves the legs on by a distance; `length` of a full stride at size 1.
 func stride(metres: float, length: float) -> void:
 	phase = fposmod(phase + metres / maxf(length * size, 0.001), 1.0)
+
+
+func is_dead() -> bool:
+	return vanishing >= 0.0
 
 
 func pose() -> Color:

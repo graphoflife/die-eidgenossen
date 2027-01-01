@@ -21,6 +21,15 @@ func _init(is_round: bool) -> void:
 	material.set_shader_parameter(&"is_round", is_round)
 
 
+## The land a map shows to who stands there. The game goes over to the simple land between the places long before
+## their border (WorldStream): as long as the place still stands around oneself, its own map counts.
+static func land_at(at: Vector3) -> TerrainShape:
+	var between := TerrainShape.between as StreamShape
+	if between != null and between.inner != null and between.inner == TerrainShape.built() and maxf(absf(at.x), absf(at.z)) < between.inner.half:
+		return between.inner
+	return TerrainShape.shared()
+
+
 ## Every frame while the map is seen. True when the land is a new one, with new signs.
 func use(shape: TerrainShape) -> bool:
 	var id: int = shape.get_instance_id()

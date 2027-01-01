@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://oqkll7yhvsl5"
+path="res://.godot/imported/clouds_settle.glsl-8493a54e2545e74ceebb8807256d9d36.res"
+
+[deps]
+
+source_file="res://shaders/clouds_settle.glsl"
+dest_files=["res://.godot/imported/clouds_settle.glsl-8493a54e2545e74ceebb8807256d9d36.res"]
+
+[params]
+

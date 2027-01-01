@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/all_ways_test.gd" id="1"]
+
+[node name="AllWaysTest" type="Node"]
+script = ExtResource("1")
+legs = Array[Dictionary]([{"name": "into Lucerne by day", "region": &"open", "year": 1478, "season": &"summer", "from": Vector2(665650, 212700), "way": Vector2(0, -1), "metres": 800.0, "pace": 9.0, "arrives_in": &"lucerne_1478", "seconds_most": 260.0, "trees_stay": 0.0, "most_leap": 0.5},
+{"name": "into Entlebuch by night", "region": &"open", "year": 1478, "season": &"summer", "hour": 23.0, "from": Vector2(644300, 192200), "way": Vector2(0, -1), "metres": 800.0, "pace": 9.0, "arrives_in": &"entlebuch_1478", "seconds_most": 260.0, "trees_stay": 0.0, "most_leap": 0.5}])

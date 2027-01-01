@@ -47,7 +47,6 @@ static func _plain_look() -> FigureLook:
 	it.has_cloak = false
 	it.armed = false
 	it.feather = false
-	it.slashed_sleeves = false
 	it.garment = FigureLook.Garment.TUNIC
 	return it
 
@@ -183,9 +182,9 @@ func _onlookers() -> void:
 
 func _physics_process(_delta: float) -> void:
 	if wrestler.look_for(player(), ring.middle()) != null:
-		wrestler.teach("swing_intro")
+		wrestler.teach("swing_intro", true)
 
 
 func swing() -> void:
 	wrestler.grip(player(), ring.middle())
-	wrestler.teach("swing_intro")
+	wrestler.teach("swing_intro", true)

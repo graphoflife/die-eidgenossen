@@ -16,7 +16,7 @@ var hours: float = start_hour
 
 
 func _process(delta: float) -> void:
-	if running:
+	if running and not Reading.holds_time():
 		var later: float = hours + delta * 24.0 / (minutes_per_day * 60.0)
 		if later >= 24.0:
 			Season.next_day()

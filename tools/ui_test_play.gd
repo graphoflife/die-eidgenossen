@@ -156,7 +156,11 @@ func _landscape() -> void:
 			await _wait(1.0)
 			await _send(_key(KEY_ESCAPE))
 			await _wait(0.4)
-			await _send(_key(KEY_DOWN))
+			for i: int in 12:
+				var line := get_viewport().gui_get_focus_owner() as MenuChoice
+				if line != null and line.text == "menu.light":
+					break
+				await _send(_key(KEY_DOWN))
 			await _send(_key(KEY_ENTER))
 			await _wait(0.4)
 			_check("%s: its lights stand in the pause" % card.id, Pause.menu.page() is LightPage, "")

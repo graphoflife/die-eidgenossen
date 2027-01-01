@@ -1,0 +1,28 @@
+{"id": "corviglia", "name": "Corviglia", "name_de": "Corviglia", "ground": "corviglia",
+ "notes": "Middle line of the course, Swiss coordinates LV03: metres east, metres north, half of the groomed width. Only the heights of start and finish are published; everything between is a guess, laid by hand where the measured ground (©swisstopo) invites one to ski. The names stand in their published order, their places are guessed. See docs/SKI_2026.md.",
+ "line": [
+  [781160, 153430, 9], [781160, 153420, 9], [781161, 153350, 11], [781163, 153280, 12], [781168, 153215, 13], [781200, 153145, 14], [781262, 153085, 15],
+  [781330, 153050, 15], [781410, 153035, 15], [781490, 153010, 14], [781560, 152965, 14], [781625, 152925, 13], [781690, 152890, 13], [781760, 152878, 14],
+  [781840, 152882, 14], [781915, 152875, 14], [781985, 152843, 13], [782040, 152801, 13], [782085, 152765, 13], [782140, 152732, 13], [782215, 152717, 14],
+  [782290, 152705, 14], [782355, 152660, 13], [782400, 152608, 13], [782445, 152575, 13], [782500, 152554, 13], [782562, 152544, 13], [782625, 152540, 13], [782668, 152522, 13], [782710, 152495, 13],
+  [782775, 152440, 13], [782850, 152415, 13], [782930, 152412, 13], [783000, 152390, 11], [783060, 152362, 12], [783130, 152345, 14], [783210, 152350, 15],
+  [783290, 152365, 15], [783345, 152371, 16], [783425, 152376, 16]],
+ "off_camber": 0.05,
+ "feel": {"speed": 1.0, "grip": 1.0, "hard_landing": 17.0, "hits_from": 6.0, "up_again": 1.3, "gates_apart": 95.0, "gate_open": 4.6},
+ "marks": [
+  {"id": "start", "name": "Start", "name_de": "Start", "at": [781160, 153420]},
+  {"id": "fall", "name": "Free Fall", "name_de": "Free Fall", "at": [781163, 153280]},
+  {"id": "lanigiro", "name": "Lanigiro", "name_de": "Lanigiro", "at": [781330, 153050]},
+  {"id": "mauritius", "name": "Mauritius", "name_de": "Mauritius", "at": [781690, 152890]},
+  {"id": "mauer", "name": "Mauer", "name_de": "Mauer", "at": [782046, 152797], "edge": true},
+  {"id": "band", "name": "White Band", "name_de": "Weisses Band", "at": [782215, 152717]},
+  {"id": "giop", "name": "Alp Giop", "name_de": "Alp Giop", "at": [782475, 152560]},
+  {"id": "rominger", "name": "Rominger jump", "name_de": "Romingersprung", "at": [782658, 152531], "edge": true},
+  {"id": "laerchen", "name": "Larch jump", "name_de": "Lärchensprung", "at": [782882, 152413], "edge": true},
+  {"id": "salastrains", "name": "Salastrains", "name_de": "Salastrains", "at": [783060, 152362]},
+  {"id": "finish", "name": "Finish", "name_de": "Ziel", "at": [783345, 152371]}],
+ "crowds": [["mauer", 10, 100, 24], ["laerchen", 10, 100, 20], ["finish", -40, 40, 44]],
+ "splits": ["mauritius", "mauer", "giop", "salastrains"],
+ "flat": [{"from": "salastrains", "after": 160, "long": 300, "lean": 0.05}],
+ "snow": [
+  {"from": "fall", "after": -90, "long": 90, "kind": "ICE"}]}

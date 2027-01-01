@@ -52,7 +52,8 @@ func _throw_around(version: StringName) -> void:
 		_rig.set("pitch", _rng.randf_range(0.05, 0.75))
 		_player.gear.choose(&"hook")
 		_player.gear.draw()
-		await _wait(0.08)
+		# Trunks and rocks around a new place become solid one after the other.
+		await _wait(0.5)
 		var hook := _player.skill as Hooking
 		if hook == null or hook.seen == null:
 			continue
@@ -70,6 +71,11 @@ func _throw_around(version: StringName) -> void:
 			var rope := _player.other_way as OnRope
 			if rope == null and seconds > 0.3 and _player.is_on_floor():
 				end = "stands"
+			elif rope != null and rope.state == OnRope.State.EDGE:
+				# From the edge one climbs on, and that must end well too.
+				Input.action_press(&"jump")
+				await _wait(0.05)
+				Input.action_release(&"jump")
 			elif rope != null and rope.state == OnRope.State.HANG:
 				end = "hangs"
 			elif rope != null and rope.state == OnRope.State.SWING and seconds > 2.5:
@@ -78,7 +84,7 @@ func _throw_around(version: StringName) -> void:
 		var at: Vector3 = _player.global_position
 		var deep: float = _shape.height_at(at.x, at.z) - at.y
 		if end == "" or deep > 0.6:
-			bad.append("%s -> %s ended at %s, %s, %.1f m deep" % [from, goal, at, end, deep])
+			bad.append("%s -> %s ended at %s, %s, %.1f m deep, %s" % [from, goal, at, end, deep, _where()])
 		else:
 			ends[end] += 1
 	_check("%s: %d throws end well" % [version, thrown], bad.is_empty() and thrown > throws * 0.5, "%s, longest %.1f s, ring in %d of %d views\n     %s" % [ends, longest, thrown, looked, "\n     ".join(bad)])
@@ -104,3 +110,10 @@ func _wait(seconds: float) -> void:
 func _check(what: String, good: bool, more: String) -> void:
 	print("%s %s  %s" % ["ok  " if good else "FAIL", what, more])
 	_failures += 0 if good else 1
+
+
+func _where() -> String:
+	var rope := _player.other_way as OnRope
+	if rope == null:
+		return "on foot, floor %s, move %d" % [_player.is_on_floor(), _player.moves.kind]
+	return "state %d, edge %s, stand %s, normal %s, leans %.2f" % [rope.state, rope.hold.edge, rope.hold.stand, rope.hold.normal, rope.hold.leans]

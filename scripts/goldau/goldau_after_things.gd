@@ -127,6 +127,7 @@ func _lean_to() -> void:
 	var boards: int = int(plan.size.x / 0.34)
 	for i: int in boards + 1:
 		site.block(middle + turn * Vector3((float(i) / boards - 0.5) * (plan.size.x + 0.3), 1.95 + site.rng.randf_range(0.0, 0.05), 0), Vector3(0.33, 0.045, plan.size.y * 1.32), site.shade(FRESH, 0.35), turn * Basis(Vector3.RIGHT, -lean))
+	site.solid(middle + turn * Vector3(0, 1.97, 0), Vector3(plan.size.x + 0.3, 0.05, plan.size.y * 1.32), turn * Basis(Vector3.RIGHT, -lean))
 	site.block(middle + turn * Vector3(0, 0.45, -half.y + 0.05), Vector3(plan.size.x, 1.1, 0.05), site.shade(BuildingParts.PLANK), turn)
 	site.solid(middle + turn * Vector3(0, 0.6, -half.y), Vector3(plan.size.x, 1.6, 0.2), turn)
 	StreetProps.bench(site.near, site.local(Transform3D(turn, middle + turn * Vector3(0.4, 0, -half.y + 0.5))), 2.4, site.rng)

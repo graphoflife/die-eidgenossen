@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/cloud_look.gd" id="1"]
+
+[node name="CloudLook" type="Node"]
+script = ExtResource("1")
+folder = "res://.godot/clouds"
+prefix = "unseen_"
+hour = 12.5
+weather = &"fair"
+spots = Array[Dictionary]([{
+"name": "night_seen", "at": Vector2(668500, 207500), "over": 45.0, "turn": 200.0, "pitch": 14.0, "hour": 23.0
+}, {
+"name": "dawn", "at": Vector2(668500, 207500), "over": 45.0, "turn": 90.0, "pitch": 8.0, "hour": 6.3
+}, {
+"name": "blizzard", "at": Vector2(668500, 207500), "over": 45.0, "turn": 200.0, "pitch": 5.0, "weather": &"blizzard"
+}, {
+"name": "fog", "at": Vector2(668500, 207500), "over": 45.0, "turn": 200.0, "pitch": 3.0, "hour": 8.0, "weather": &"valley_fog"
+}, {
+"name": "shadows", "at": Vector2(668500, 207500), "height": 2900.0, "turn": 200.0, "pitch": -35.0
+}, {
+"name": "shadows_down", "at": Vector2(668500, 203500), "height": 5200.0, "turn": 0.0, "pitch": -65.0
+}, {
+"name": "thick_fog", "at": Vector2(668500, 207500), "over": 45.0, "turn": 200.0, "pitch": 3.0, "hour": 8.0, "weather": &"thick_fog"
+}, {
+"name": "fog_ground", "at": Vector2(668500, 207500), "over": 3.0, "turn": 200.0, "pitch": 3.0, "hour": 8.0, "weather": &"valley_fog"
+}, {
+"name": "fog_rigi", "at": Vector2(679500, 212250), "height": 1700.0, "turn": 235.0, "pitch": -2.0, "hour": 8.0, "weather": &"valley_fog"
+}])

@@ -1,6 +1,6 @@
 class_name SwissMap
 extends Control
-## Switzerland, painted from our own height data, with pins. Shows and tells
+## Switzerland and the Alps around it, painted from our own height data, with pins. Shows and tells
 ## what is chosen; what a pin means is up to the page.
 ##
 ## A pin: middle = Swiss coordinates (LV03), name, anything else.
@@ -10,11 +10,15 @@ signal pin_chosen(index: int)
 signal land_chosen(point: Vector2)
 
 const NONE: int = -1
-const WIDEST: float = 330000.0
+## The whole country, and all there is.
+const COUNTRY: float = 330000.0
+const WIDEST: float = 1050000.0
 const PIN_REACH: float = 26.0
 ## The ring in the middle while the stick moves the map, pixels.
 const RING: float = 24.0
 const HOME := Vector2(660000, 185000)
+## The middle of the picture stays in here.
+const ROOM := Rect2(360000, -190000, 940000, 580000)
 
 @export var glide: float = 3.4
 ## So much land is seen at least across the picture, metres.
@@ -35,13 +39,14 @@ var spot := Vector2.INF
 
 ## Where the player stands, Swiss coordinates; INF = is not shown.
 var here := Vector2.INF
+## The way they look, radians, 0 = north, to the right; NAN = a ring instead of an arrow.
+var facing: float = NAN
 ## Somebody moves over the map with the stick.
 var ring: bool = false
-static var _usual: SwissLand
 var _middle := HOME
-var _wide: float = WIDEST
+var _wide: float = COUNTRY
 var _to_middle := HOME
-var _to_wide: float = WIDEST
+var _to_wide: float = COUNTRY
 var _hovered: int = NONE
 var _pressed_at := Vector2.INF
 var _moved: float = 0.0
@@ -52,16 +57,13 @@ var _paint := ShaderMaterial.new()
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	clip_contents = true
-	var land: SwissLand = SwissLand.shared()
-	if land.middle != SwissLand.MIDDLE:
-		# This place has a small square of its own; the map shows the usual one.
-		if _usual == null:
-			_usual = SwissLand.new()
-		land = _usual
+	# Also where a place has a small square of its own.
+	var land: SwissLand = SwissLand.big()
 	_paint.shader = preload("res://shaders/painted_map.gdshader")
 	_paint.set_shader_parameter(&"measured", preload("res://data/land/measured.png"))
 	for part: Array in [[&"middle", land.middle_heights, land.middle_lakes, SwissLand.MIDDLE_CORNER, SwissLand.MIDDLE_STEP],
-			[&"wide", land.wide_heights, land.wide_lakes, SwissLand.WIDE_CORNER, SwissLand.WIDE_STEP]]:
+			[&"wide", land.wide_heights, land.wide_lakes, SwissLand.WIDE_CORNER, SwissLand.WIDE_STEP],
+			[&"alps", AlpsLand.heights, AlpsLand.lakes, AlpsLand.CORNER, AlpsLand.STEP]]:
 		_paint.set_shader_parameter("%s_heights" % part[0], part[1])
 		_paint.set_shader_parameter("%s_lakes" % part[0], part[2])
 		_paint.set_shader_parameter("%s_frame" % part[0], Vector3(part[3].x, part[3].y, part[4]))
@@ -89,13 +91,20 @@ func look_at_land(point: Vector2, wide: float) -> void:
 	_to_wide = clampf(wide, closest, WIDEST)
 
 
+## At once, without gliding there.
+func begin_at(point: Vector2, wide: float) -> void:
+	look_at_land(point, wide)
+	_middle = _to_middle
+	_wide = _to_wide
+
+
 ## All pins in view, seen from above first.
 func show_all(from_above: bool = true) -> void:
 	if from_above:
 		_middle = HOME
-		_wide = WIDEST
+		_wide = COUNTRY
 	if pins.is_empty():
-		look_at_land(HOME, WIDEST * 0.92)
+		look_at_land(HOME, COUNTRY * 0.92)
 		return
 	var box := Rect2(pins[0].middle, Vector2.ZERO)
 	for pin: Dictionary in pins:
@@ -108,7 +117,7 @@ func show_all(from_above: bool = true) -> void:
 func roam(way: Vector2, delta: float) -> void:
 	ring = true
 	if way != Vector2.ZERO:
-		_to_middle = (_to_middle + Vector2(way.x, -way.y) * _wide * roam_speed * delta).clamp(Vector2(490000, 80000), Vector2(830000, 295000))
+		_to_middle = (_to_middle + Vector2(way.x, -way.y) * _wide * roam_speed * delta).clamp(ROOM.position, ROOM.end)
 		return
 	var pin: int = pin_below()
 	if pin != NONE:
@@ -163,7 +172,7 @@ func _gui_input(event: InputEvent) -> void:
 		if _pressed_at != Vector2.INF:
 			_moved += motion.relative.length()
 			var way: Vector2 = motion.relative * _wide / size.x
-			_to_middle = (_to_middle - Vector2(way.x, -way.y)).clamp(Vector2(490000, 80000), Vector2(830000, 295000))
+			_to_middle = (_to_middle - Vector2(way.x, -way.y)).clamp(ROOM.position, ROOM.end)
 			_middle = _to_middle if _moved > 6.0 else _middle
 			accept_event()
 		_hovered = _pin_at(motion.position)
@@ -190,7 +199,7 @@ func zoom(factor: float, about: Vector2) -> void:
 	var before: float = _to_wide
 	_to_wide = clampf(_to_wide * factor, closest, WIDEST)
 	var off: Vector2 = (about - size * eye) / size.x * (before - _to_wide)
-	_to_middle += Vector2(off.x, -off.y)
+	_to_middle = (_to_middle + Vector2(off.x, -off.y)).clamp(ROOM.position, ROOM.end)
 
 
 func _click(at: Vector2) -> void:
@@ -227,6 +236,9 @@ func _draw_marks() -> void:
 	for i: int in order:
 		var bright: bool = i == chosen or i == _hovered
 		_name_beside(to_picture(pins[i].middle), pins[i].name, 21 if bright else 18, Ink.PAPER, taken, bright, 18.0)
+	if here != Vector2.INF:
+		taken.append(Rect2(to_picture(here) - Vector2(17, 17), Vector2(34, 34)))
+		_name_beside(to_picture(here), tr("map.you"), 21, Ink.PAPER, taken, true, 24.0)
 	taken.append(covered)
 	_draw_lakes(taken)
 	_draw_towns(taken)
@@ -238,8 +250,22 @@ func _draw_marks() -> void:
 	if spot != Vector2.INF:
 		_draw_pin(to_picture(spot), true, true)
 	if here != Vector2.INF:
-		_marks.draw_arc(to_picture(here), 9.0, 0.0, TAU, 32, Color(Ink.DARK, 0.8), 6.0, true)
-		_marks.draw_arc(to_picture(here), 9.0, 0.0, TAU, 32, Ink.MADDER.lightened(0.25), 3.0, true)
+		_draw_here(to_picture(here))
+
+
+## Larger than every pin, and a slow ring goes out from it: one finds it at once.
+func _draw_here(at: Vector2) -> void:
+	var out: float = fposmod(Time.get_ticks_msec() * 0.0005, 1.0)
+	_marks.draw_arc(at, 16.0 + 26.0 * out, 0.0, TAU, 48, Color(Ink.MADDER.lightened(0.35), 0.9 * (1.0 - out)), 3.0, true)
+	if is_nan(facing):
+		_marks.draw_arc(at, 9.0, 0.0, TAU, 32, Color(Ink.DARK, 0.8), 6.0, true)
+		_marks.draw_arc(at, 9.0, 0.0, TAU, 32, Ink.MADDER.lightened(0.25), 3.0, true)
+		return
+	for part: Array in [[1.45, Color(Ink.DARK, 0.75)], [1.22, Ink.PAPER], [0.9, Ink.MADDER.lightened(0.12)]]:
+		var arrow := PackedVector2Array()
+		for corner: Vector2 in [Vector2(0, -15), Vector2(11, 12), Vector2(0, 6), Vector2(-11, 12)]:
+			arrow.append(at + (corner * float(part[0])).rotated(facing))
+		_marks.draw_colored_polygon(arrow, part[1])
 
 
 func _draw_pin(at: Vector2, bright: bool, is_chosen: bool) -> void:
@@ -274,7 +300,7 @@ func _draw_lakes(taken: Array[Rect2]) -> void:
 	var font: Font = Ink.font(&"light")
 	for lake: Dictionary in _lakes():
 		var box: Array = lake.box
-		if (box[2] - box[0]) / _wide * size.x < 90.0:
+		if (box[2] - box[0]) / _wide * size.x < 90.0 or not StandingWater.stands(lake):
 			continue
 		var at: Vector2 = to_picture(Vector2(lake.middle[0], lake.middle[1]))
 		var called: String = tr(lake.name)
@@ -292,6 +318,8 @@ static var _read_lakes: Array = []
 static func _lakes() -> Array:
 	if _read_lakes.is_empty():
 		_read_lakes = JSON.parse_string(FileAccess.get_file_as_string("res://data/land/lakes.json"))
+		# The lakes that only the measured heights know, if one sees them on the map at all.
+		_read_lakes += StandingWater.lakes().filter(func(lake: Dictionary) -> bool: return (lake.has("wide") or lake.has("abroad")) and lake.get("name", "") != "")
 	return _read_lakes
 
 

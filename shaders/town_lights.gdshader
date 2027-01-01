@@ -7,6 +7,8 @@ uniform float size_metres = 7.0;
 uniform float least_pixels = 3.2;     // never smaller, or the points would flicker
 uniform float strength = 1.5;
 uniform float round_earth = 0.0;      // 1 = the points sink with distance from the eye
+uniform float left_out = 0.0;         // as in far_house.gdshader
+uniform vec2 fades_in = vec2(0.0);    // metres from the eye: nearer the windows themselves are lit; 0 = always there
 varying float faint;
 const float DROP = 0.87 / (2.0 * 6371000.0);  // as in far_land.gdshader
 
@@ -18,10 +20,11 @@ void vertex() {
 	float wide = max(size_metres, pixel * least_pixels);
 	// A point drawn too large gives the same light, only spread out.
 	faint = clamp(size_metres / (pixel * least_pixels), 0.25, 1.0) * step(INSTANCE_CUSTOM.x, lit);
-	wide *= step(INSTANCE_CUSTOM.x, lit) * step(0.001, lit);
+	faint *= fades_in.y > 0.0 ? smoothstep(fades_in.x, fades_in.y, away) : 1.0;
+	wide *= step(0.001, faint) * step(INSTANCE_CUSTOM.x, lit) * step(0.001, lit) * step(left_out, max(abs(middle.x), abs(middle.z)));
 	vec4 seen = VIEW_MATRIX * vec4(middle, 1.0);
 	seen.xy += VERTEX.xy * wide;
-	seen.z += 6.0;  // in front of the wall
+	seen.z += INSTANCE_CUSTOM.y;  // in front of the wall
 	POSITION = PROJECTION_MATRIX * seen;
 	VERTEX = seen.xyz;
 }

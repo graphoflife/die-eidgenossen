@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/bow_look.gd" id="1"]
+
+[node name="BowLookCross" type="Node"]
+script = ExtResource("1")
+weapon = &"crossbow"
+draw_pictures = Array[int]([6, 30, 70, 110])
+loose_pictures = Array[int]([6, 18, 50])

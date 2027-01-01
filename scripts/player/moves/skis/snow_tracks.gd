@@ -22,6 +22,7 @@ static func of(node: Node) -> SnowTracks:
 
 func _ready() -> void:
 	add_to_group(&"snow_tracks")
+	add_to_group(ComesAlong.GROUP)
 	_material.shader = preload("res://shaders/snow_track.gdshader")
 	material_override = _material
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -40,6 +41,12 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_material.set_shader_parameter(&"fallen_snow", Weather.fallen_snow)
+
+
+func land_changed(by: Vector3) -> void:
+	if by != Vector3.ZERO:
+		for i: int in pieces:
+			multimesh.set_instance_transform(i, multimesh.get_instance_transform(i).translated(by))
 
 
 ## deep: 0-1.

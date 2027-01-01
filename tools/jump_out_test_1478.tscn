@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/jump_out_test.gd" id="1"]
+
+[node name="jump_out_test_1478" type="Node"]
+script = ExtResource("1")
+names = Array[String](["Lucerne", "Entlebuch"])
+spots = Array[Vector2]([Vector2(664600, 211650), Vector2(645250, 192150)])
+year = 1478
+begins = 20000.0
+limit = 900.0
+into = Array[StringName]([&"lucerne_1478", &"entlebuch_1478"])

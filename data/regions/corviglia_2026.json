@@ -1,0 +1,20 @@
+{
+ "id": "corviglia_2026",
+ "name": "Corviglia", "name_de": "Corviglia",
+ "middle": [782292, 152894],
+ "size": 2432,
+ "fine": "engadin",
+ "course": "corviglia",
+ "tree_line": 2250, "larches": 0.5, "lakes_freeze": 1700,
+ "from": 2026,
+ "status": 2,
+ "shape": "res://scripts/ski/downhill_shape.gd",
+ "scene": "res://scenes/corviglia_2026.tscn",
+ "words": "Up to Corviglia,\nthe lakes of the Upper Engadine below",
+ "words_de": "Hinauf auf Corviglia,\nunten die Seen des Oberengadins",
+ "notes": "Heights are measured, every 2 metres along the course (©swisstopo). Start and finish stand at their published heights; the way between, start house, nets and gates are guessed. Woods up to about 2250 metres with many larches: a round number without a source, where exactly they stand is made up. See docs/SKI_2026.md.",
+ "landmarks": [
+  {"id": "start", "en": "At the start", "de": "Am Start", "at": [781162, 153426], "turn": 180},
+  {"id": "mauer", "en": "At the wall", "de": "An der Mauer", "at": [782036, 152812], "turn": 128},
+  {"id": "finish", "en": "At the finish", "de": "Im Ziel", "at": [783368, 152376], "turn": 270}]
+}

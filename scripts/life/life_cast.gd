@@ -200,7 +200,7 @@ static var PLACES: Dictionary = {
 # --- Insects -------------------------------------------------------------------
 
 static func _butterflies(flowers: FlowerSpots) -> LifeKind:
-	var kind: LifeKind = _set_up(FlowerVisitors.new(), {fine_until = 4.5, flowers = flowers, nearest = 2.5, furthest = 12.0, leave = 26.0, unseen_from = 9.0,
+	var kind: LifeKind = _set_up(FlowerVisitors.new(), {is_insect = true, fine_until = 4.5, flowers = flowers, nearest = 2.5, furthest = 12.0, leave = 26.0, unseen_from = 9.0,
 		slow_from = 13.0, most_wind = 4.8, most_rain = 0.03, most_cloud = 0.75, least_warmth = 5.0, most_snow = 0.1,
 		size_min = 1.6, size_max = 2.1, casts_shadow = false})
 	for id: StringName in [&"orange_tip", &"brimstone", &"tortoiseshell", &"peacock", &"blue", &"red_admiral"]:
@@ -209,7 +209,7 @@ static func _butterflies(flowers: FlowerSpots) -> LifeKind:
 
 
 static func _bees(flowers: FlowerSpots) -> LifeKind:
-	var kind: LifeKind = _set_up(FlowerVisitors.new(), {fine_until = 2.5, flowers = flowers, nearest = 2.0, furthest = 7.0, leave = 20.0, unseen_from = 6.0,
+	var kind: LifeKind = _set_up(FlowerVisitors.new(), {is_insect = true, fine_until = 2.5, flowers = flowers, nearest = 2.0, furthest = 7.0, leave = 20.0, unseen_from = 6.0,
 		slow_from = 8.0, most_wind = 6.0, most_rain = 0.06, least_warmth = 3.0, most_snow = 0.2,
 		size_min = 1.5, size_max = 1.9, casts_shadow = false, pace = 1.7, flutter = 0.35, beat = 0.9, sit_min = 1.5, sit_max = 5.0, shyness = 0.0,
 		opens_wings = false, humming = true})
@@ -229,7 +229,7 @@ static func _sparrows() -> LifeKind:
 
 
 static func _pigeons() -> LifeKind:
-	var kind: LifeKind = _set_up(GroundBirds.new(), {fine_until = 10.0, most_snow = 1.1, nearest = 6.0, furthest = 30.0, leave = 90.0, unseen_from = 50.0,
+	var kind: LifeKind = _set_up(GroundBirds.new(), {wings = &"pigeon", fine_until = 10.0, most_snow = 1.1, nearest = 6.0, furthest = 30.0, leave = 90.0, unseen_from = 50.0,
 		most_wind = 9.0, most_rain = 0.35, size_min = 1.0, size_max = 1.1, shyness = 3.4, hops = false, nods = true, step_length = 0.15, walk_pace = 0.42, spread = 2.8, roam = 5.0,
 		flight_pace = 10.5, flight_high = 5.5, flap = 1.0, voice = &"pigeon", voices = 2, voice_db = -11.0, call_pause = 11.0, perches = _perches})
 	kind.add_skin(&"pigeon", {&"beats": 7.4})
@@ -255,7 +255,7 @@ static func _blackbird() -> LifeKind:
 
 
 static func _crows() -> LifeKind:
-	var kind: LifeKind = _set_up(GroundBirds.new(), {fine_until = 15.0, most_snow = 1.1, nearest = 17.0, furthest = 50.0, leave = 150.0, unseen_from = 95.0,
+	var kind: LifeKind = _set_up(GroundBirds.new(), {wings = &"big", fine_until = 15.0, most_snow = 1.1, nearest = 17.0, furthest = 50.0, leave = 150.0, unseen_from = 95.0,
 		slow_from = 75.0, most_wind = 12.0, most_rain = 0.7, shyness = 11.0, moves_on = 25.0, hops = false, step_length = 0.17, walk_pace = 0.42, spread = 5.0, roam = 9.0, look_time = 1.6,
 		flight_pace = 9.5, flight_high = 8.0, flap = 0.7, voice = &"crow", voices = 2, voice_db = -6.0, call_pause = 24.0})
 	kind.add_skin(&"crow", {&"beats": 4.7})
@@ -263,7 +263,7 @@ static func _crows() -> LifeKind:
 
 
 static func _choughs() -> LifeKind:
-	var kind: LifeKind = _set_up(GroundBirds.new(), {fine_until = 14.0, nearest = 8.0, furthest = 40.0, leave = 120.0, unseen_from = 80.0,
+	var kind: LifeKind = _set_up(GroundBirds.new(), {wings = &"big", fine_until = 14.0, nearest = 8.0, furthest = 40.0, leave = 120.0, unseen_from = 80.0,
 		slow_from = 60.0, most_wind = 10.0, most_snow = 1.1, shyness = 4.0, hops = false, step_length = 0.14, walk_pace = 0.45, spread = 3.5, roam = 7.0,
 		flight_pace = 9.0, flight_high = 7.0, flap = 0.7, voice = &"chough", voices = 2, voice_db = -7.0, call_pause = 9.0})
 	kind.add_skin(&"chough", {&"beats": 4.7})
@@ -271,7 +271,7 @@ static func _choughs() -> LifeKind:
 
 
 static func _heron() -> LifeKind:
-	var kind: LifeKind = _set_up(GroundBirds.new(), {most_snow = 1.1, fine_until = 24.0, searches = 4, nearest = 17.0, furthest = 60.0, leave = 170.0, unseen_from = 120.0, slow_from = 90.0, 
+	var kind: LifeKind = _set_up(GroundBirds.new(), {wings = &"big", most_snow = 1.1, fine_until = 24.0, searches = 4, nearest = 17.0, furthest = 60.0, leave = 170.0, unseen_from = 120.0, slow_from = 90.0, 
 		most_wind = 10.0, most_rain = 0.9, shyness = 13.0, moves_on = 150.0, hops = false, step_length = 0.42, walk_pace = 0.22, roam = 8.0, spread = 0.5, peck_chance = 0.10,
 		look_time = 9.0, flight_pace = 8.0, flight_high = 7.0, flap = 0.62, voice = &"heron", voices = 1, voice_db = -9.0, call_pause = 90.0})
 	kind.add_skin(&"heron", {&"beats": 2.3})
@@ -321,7 +321,7 @@ static func _snow_finches() -> LifeKind:
 
 ## Trusts its coat and lets people come close; then it bursts away.
 static func _ptarmigan() -> LifeKind:
-	var kind: LifeKind = _set_up(GroundBirds.new(), {fine_until = 12.0, searches = 2, nearest = 10.0, furthest = 42.0, leave = 110.0, unseen_from = 70.0, most_rain = 0.8, most_wind = 14.0, most_snow = 1.1, least_warmth = -30.0,
+	var kind: LifeKind = _set_up(GroundBirds.new(), {wings = &"pigeon", fine_until = 12.0, searches = 2, nearest = 10.0, furthest = 42.0, leave = 110.0, unseen_from = 70.0, most_rain = 0.8, most_wind = 14.0, most_snow = 1.1, least_warmth = -30.0,
 		shyness = 4.5, hops = false, step_length = 0.12, walk_pace = 0.25, spread = 2.5, roam = 6.0, peck_chance = 0.5, look_time = 2.4, moves_on = 160.0, flight_pace = 12.0, flight_high = 2.5, flap = 0.9})
 	kind.add_skin(&"ptarmigan", {&"beats": 8.0}, Vector4(0.6, 1, 0.6, 0))
 	kind.add_skin(&"ptarmigan_winter", {&"beats": 8.0}, Vector4(0.4, 0, 0.4, 1))
@@ -329,7 +329,7 @@ static func _ptarmigan() -> LifeKind:
 
 
 static func _black_grouse() -> LifeKind:
-	var kind: LifeKind = _set_up(GroundBirds.new(), {fine_until = 17.0, searches = 3, nearest = 20.0, furthest = 60.0, leave = 150.0, unseen_from = 95.0, most_rain = 0.7, most_wind = 11.0, most_snow = 1.1, least_warmth = -25.0,
+	var kind: LifeKind = _set_up(GroundBirds.new(), {wings = &"big", fine_until = 17.0, searches = 3, nearest = 20.0, furthest = 60.0, leave = 150.0, unseen_from = 95.0, most_rain = 0.7, most_wind = 11.0, most_snow = 1.1, least_warmth = -25.0,
 		shyness = 14.0, hops = false, step_length = 0.17, walk_pace = 0.35, spread = 5.0, roam = 8.0, peck_chance = 0.45, look_time = 2.0, moves_on = 140.0, flight_pace = 13.0, flight_high = 5.0, flap = 0.8})
 	kind.add_skin(&"black_cock", {&"beats": 7.0})
 	kind.add_skin(&"grey_hen", {&"beats": 7.0}, Vector4.ONE * 0.6)
@@ -337,7 +337,7 @@ static func _black_grouse() -> LifeKind:
 
 
 static func _capercaillie() -> LifeKind:
-	var kind: LifeKind = _set_up(GroundBirds.new(), {fine_until = 22.0, searches = 3, nearest = 18.0, furthest = 52.0, leave = 130.0, unseen_from = 75.0, most_rain = 0.7, most_wind = 11.0, most_snow = 1.1, least_warmth = -25.0,
+	var kind: LifeKind = _set_up(GroundBirds.new(), {wings = &"big", fine_until = 22.0, searches = 3, nearest = 18.0, furthest = 52.0, leave = 130.0, unseen_from = 75.0, most_rain = 0.7, most_wind = 11.0, most_snow = 1.1, least_warmth = -25.0,
 		shyness = 13.0, hops = false, step_length = 0.25, walk_pace = 0.35, spread = 6.0, roam = 9.0, peck_chance = 0.4, look_time = 2.6, moves_on = 200.0, flight_pace = 13.0, flight_high = 5.0, flap = 0.8})
 	kind.add_skin(&"capercaillie_cock", {&"beats": 5.0})
 	kind.add_skin(&"capercaillie_hen", {&"beats": 5.6}, Vector4.ONE * 0.8)
@@ -346,7 +346,7 @@ static func _capercaillie() -> LifeKind:
 
 ## Sits on a ridge at night. Those in the woods are only heard, see tree_singers.gd.
 static func _owl() -> LifeKind:
-	var kind: LifeKind = _set_up(GroundBirds.new(), {fine_until = 14.0, searches = 2, nearest = 8.0, furthest = 48.0, leave = 110.0, unseen_from = 60.0, most_rain = 0.4, most_wind = 8.0, most_snow = 1.1, least_warmth = -20.0,
+	var kind: LifeKind = _set_up(GroundBirds.new(), {wings = &"", fine_until = 14.0, searches = 2, nearest = 8.0, furthest = 48.0, leave = 110.0, unseen_from = 60.0, most_rain = 0.4, most_wind = 8.0, most_snow = 1.1, least_warmth = -20.0,
 		shyness = 6.0, on_roofs = 1.0, sings = true, hops = false, look_time = 3.0, flight_pace = 7.0, flight_high = 3.0, flap = 0.6, voice = &"owl", voices = 3, voice_db = 0.0, call_pause = 45.0, perches = _perches})
 	kind.add_skin(&"tawny_owl", {&"beats": 3.6})
 	return kind
@@ -551,7 +551,7 @@ static func _snails() -> LifeKind:
 # --- More of the seasons ----------------------------------------------------------
 
 static func _ladybirds(flowers: FlowerSpots) -> LifeKind:
-	var kind: LifeKind = _set_up(FlowerVisitors.new(), {flowers = flowers, nearest = 1.5, furthest = 5.0, leave = 11.0, unseen_from = 5.0,
+	var kind: LifeKind = _set_up(FlowerVisitors.new(), {is_insect = true, flowers = flowers, nearest = 1.5, furthest = 5.0, leave = 11.0, unseen_from = 5.0,
 		slow_from = 5.0, fine_until = 3.0, most_wind = 6.0, most_rain = 0.05, least_warmth = 7.0, most_snow = 0.05, size_min = 1.3, size_max = 1.6,
 		casts_shadow = false, sit_min = 25.0, sit_max = 80.0, shyness = 0.0, opens_wings = false})
 	kind.add_skin(&"ladybird")
@@ -559,14 +559,14 @@ static func _ladybirds(flowers: FlowerSpots) -> LifeKind:
 
 
 static func _grasshoppers() -> LifeKind:
-	var kind: LifeKind = _set_up(Hoppers.new(), {searches = 3, nearest = 1.5, furthest = 8.0, leave = 15.0, unseen_from = 6.0, slow_from = 7.0,
+	var kind: LifeKind = _set_up(Hoppers.new(), {is_insect = true, searches = 3, nearest = 1.5, furthest = 8.0, leave = 15.0, unseen_from = 6.0, slow_from = 7.0,
 		fine_until = 4.0, most_wind = 8.0, most_rain = 0.05, least_warmth = 9.0, most_snow = 0.05, size_min = 1.2, size_max = 1.6, casts_shadow = false})
 	kind.add_skin(&"grasshopper")
 	return kind
 
 
 static func _dragonflies() -> LifeKind:
-	var kind: LifeKind = _set_up(Dragonflies.new(), {searches = 4, nearest = 3.0, furthest = 16.0, leave = 30.0, unseen_from = 15.0, slow_from = 16.0,
+	var kind: LifeKind = _set_up(Dragonflies.new(), {is_insect = true, searches = 4, nearest = 3.0, furthest = 16.0, leave = 30.0, unseen_from = 15.0, slow_from = 16.0,
 		fine_until = 7.0, most_wind = 6.0, most_rain = 0.03, least_warmth = 10.0, most_snow = 0.05, size_min = 1.2, size_max = 1.5, casts_shadow = false})
 	kind.add_skin(&"dragonfly")
 	return kind

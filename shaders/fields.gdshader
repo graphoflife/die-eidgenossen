@@ -15,6 +15,7 @@ global uniform float wetness;
 varying vec3 lit_pos;
 varying float raised;
 varying float lifted;
+#define SNOWY_SURFACE
 #include "include/surface_light.gdshaderinc"
 
 void vertex() {

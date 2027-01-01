@@ -3,3 +3,5 @@
 *.ogg binary
 *.wav binary
 *.glb binary
+*.land binary
+*.webp binary

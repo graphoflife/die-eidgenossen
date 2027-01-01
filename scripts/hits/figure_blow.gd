@@ -73,7 +73,7 @@ func held() -> Transform3D:
 ## The owner is about to stand somewhere else: the body stays here and walks there.
 func walks_after(hurry: float = 1.0) -> void:
 	if not _away:
-		_held = _figure.global_transform.orthonormalized()
+		_held = Smooth.seen(_figure).orthonormalized()
 		_away = true
 	will.walk_home(hurry)
 
@@ -121,7 +121,7 @@ func take(hit: Hit) -> StringName:
 	_speed = Vector3.ZERO if fast else _way * lerpf(1.6, 4.2, clampf(bite / 2.0, 0.0, 1.0)) * hit.push
 	if hit.lifts > 0.0 and is_down():
 		_fly(hit.lifts)
-	SkillSounds.play(_figure, &"breath_out", _figure.global_position + Vector3.UP * 1.6, 4.0, 1.15 if _figure.look.woman else 0.92)
+	SkillSounds.play(_figure, &"feet/breath_out", _figure.global_position + Vector3.UP * 1.6, 6.0, 1.15 if _figure.look.woman else 0.92)
 	return &"flesh"
 
 
@@ -167,7 +167,7 @@ func _dodge(hit: Hit) -> void:
 
 func _begin(next: State) -> void:
 	if not _away:
-		_held = _figure.global_transform.orthonormalized()
+		_held = Smooth.seen(_figure).orthonormalized()
 		_away = true
 	state = next
 	_time = 0.0
@@ -199,7 +199,7 @@ func before(delta: float) -> void:
 	if not is_down():
 		life = minf(life + delta * full / HEALS, full)
 	if will.busy() and not _away:
-		_held = _figure.global_transform.orthonormalized()
+		_held = Smooth.seen(_figure).orthonormalized()
 		_away = true
 	if not _away:
 		return
@@ -234,12 +234,12 @@ func before(delta: float) -> void:
 			return
 	if state == State.WELL:
 		# Back to where its owner wants it.
-		var home: Transform3D = _figure.global_transform.orthonormalized()
+		var home: Transform3D = Smooth.seen(_figure).orthonormalized()
 		if not will.busy() and _held.origin.distance_to(home.origin) > 0.7:
 			will.wish = FigureWill.Wish.HOME
 		if will.busy():
 			_held = will.advance(delta, _held, home)
-			_bones.transform = _figure.global_transform.affine_inverse() * _held * Transform3D(Basis.from_scale(_size))
+			_bones.transform = Smooth.seen(_figure).affine_inverse() * _held * Transform3D(Basis.from_scale(_size))
 			_pose()
 			will.pose(delta)
 			return
@@ -255,7 +255,7 @@ func before(delta: float) -> void:
 	elif is_down():
 		var lying: float = _fallen()
 		place = Transform3D(Basis(Vector3.UP.cross(_way).normalized(), lying * 1.50) * _held.basis * Basis(Vector3.UP, _turned * lying), _held.origin + Vector3.UP * 0.12 * lying)
-	_bones.transform = _figure.global_transform.affine_inverse() * place * Transform3D(Basis.from_scale(_size))
+	_bones.transform = Smooth.seen(_figure).affine_inverse() * place * Transform3D(Basis.from_scale(_size))
 	if state != State.WELL:
 		_pose()
 
@@ -263,8 +263,7 @@ func before(delta: float) -> void:
 ## The whole weight comes down.
 func _lands() -> void:
 	var at: Vector3 = _held.origin + _way * 1.0
-	SkillSounds.play(_figure, &"fight_thud", at, 5.0, 0.55)
-	SkillSounds.play(_figure, &"land_dirt", at, 2.0, 0.75)
+	SkillSounds.play(_figure, &"arms/falls", at, 3.0)
 	if state == State.DEAD:
 		Blood.pool(_figure, _held.origin + _way * 1.15)
 

@@ -34,7 +34,7 @@ void vertex() {
 	}
 	if (abs(UV2.x - 7.0) < 0.5) {
 		// Bunches of leaves face the light.
-		vec2 corner = sign(fract(UV * 2.0) - 0.5) * CUSTOM0.w * MOST_CLUMP * length(MODEL_MATRIX[1].xyz);
+		vec2 corner = (fract(UV * 2.0) - 0.5) / 0.49 * CUSTOM0.w * MOST_CLUMP * length(MODEL_MATRIX[1].xyz);
 		VERTEX += INV_VIEW_MATRIX[0].xyz * corner.x + INV_VIEW_MATRIX[1].xyz * corner.y;
 	} else if (abs(UV2.x - 8.0) < 0.5 && piece.y < 0.4) {
 		VERTEX = root;

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://en18m6yyq2i0"
+path="res://.godot/imported/today_8_5.png-d2eb94bce0a5943cf0b83e8471dedf0a.image"
+
+[deps]
+
+source_file="res://data/land/cover/today_8_5.png"
+dest_files=["res://.godot/imported/today_8_5.png-d2eb94bce0a5943cf0b83e8471dedf0a.image"]
+
+[params]
+
