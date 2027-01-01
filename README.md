@@ -6,10 +6,10 @@ Adventures through old Switzerland, in true size: a beautiful land, and not alwa
 
 | Your computer | Download | Size |
 |---|---|---|
-| **Windows** 10 or 11 | [**Game-of-the-Alps-Windows-Setup.exe**](https://github.com/graphoflife/die-eidgenossen/releases/latest/download/Game-of-the-Alps-Windows-Setup.exe) | about 1 GB |
-| **Mac** with macOS 11 or newer | [**Game-of-the-Alps-Mac.dmg**](https://github.com/graphoflife/die-eidgenossen/releases/latest/download/Game-of-the-Alps-Mac.dmg) | about 1 GB |
-| **Linux:** Ubuntu, Debian, Mint | [**Game-of-the-Alps-Linux.deb**](https://github.com/graphoflife/die-eidgenossen/releases/latest/download/Game-of-the-Alps-Linux.deb) | about 1 GB |
-| **Linux:** all others | [**Game-of-the-Alps-Linux.tar.gz**](https://github.com/graphoflife/die-eidgenossen/releases/latest/download/Game-of-the-Alps-Linux.tar.gz) | about 1 GB |
+| **Windows** 10 or 11 | [**Game-of-the-Alps-Windows-Setup.exe**](https://github.com/graphoflife/die-eidgenossen/releases/latest/download/Game-of-the-Alps-Windows-Setup.exe) | 1.2 GB |
+| **Mac** with macOS 11 or newer | [**Game-of-the-Alps-Mac.dmg**](https://github.com/graphoflife/die-eidgenossen/releases/latest/download/Game-of-the-Alps-Mac.dmg) | 1.2 GB |
+| **Linux:** Ubuntu, Debian, Mint | [**Game-of-the-Alps-Linux.deb**](https://github.com/graphoflife/die-eidgenossen/releases/latest/download/Game-of-the-Alps-Linux.deb) | 1.2 GB |
+| **Linux:** all others | [**Game-of-the-Alps-Linux.tar.gz**](https://github.com/graphoflife/die-eidgenossen/releases/latest/download/Game-of-the-Alps-Linux.tar.gz) | 1.2 GB |
 
 All of Switzerland is in the download, in true size: nothing is loaded from the internet later. Keep about 3 GB free on your disk for installing; the downloaded file can be deleted afterwards.
 
