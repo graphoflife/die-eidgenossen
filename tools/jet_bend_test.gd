@@ -104,7 +104,7 @@ func _process(delta: float) -> void:
 		var lies: Basis = body.basis.orthonormalized()
 		_notes.append({"t": _clock, "eye": camera.global_position - body.origin, "lean": rad_to_deg(asin(clampf(lies.x.y, -1, 1))), "nose": rad_to_deg(asin(clampf(-lies.z.y, -1, 1))),
 				"view": rad_to_deg(camera.global_rotation.y), "up": rad_to_deg(camera.global_rotation.x), "roll": rad_to_deg(camera.global_rotation.z), "ms": (now - _real) / 1000.0,
-				"over": _jet.above(), "zero": _stream.moved_zero, "wide": camera.fov})
+				"over": _jet.above(), "zero": _stream.land.moved_zero, "wide": camera.fov})
 	_real = now
 
 

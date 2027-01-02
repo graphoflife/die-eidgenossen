@@ -6,7 +6,9 @@ render_mode cull_disabled;
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
 // Every piece of clothing has one calm colour, without weave, stains or seams.
 // From one rib of knitted wool to the next, metres.
-const float RIB = 0.016;
+const float RIB = 0.034;
+// How often the pattern of fur repeats, per metre: across and along.
+const vec2 FUR = vec2(9.0, 6.0);
 // What throws the shadow stands so much further from the light: no dotted lines beside trims and seams, metres.
 const float SHADOW_BACK = 0.045;
 // Snow that lies on hat and shoulders, 0-1.
@@ -69,13 +71,14 @@ void fragment() {
 			// Knitted: broad ribs that run down.
 			float rib = fract(UV.x / RIB) - 0.5;
 			float seen = smoothstep(0.55, 0.20, fwidth(UV.x / RIB));
-			color *= 1.0 + seen * (0.12 - 0.90 * rib * rib);
-			n = bumped(n, VERTEX, UV, vec2(-rib * 1.1 * seen, 0.0));
+			color *= 1.0 + seen * (0.05 - 0.44 * rib * rib);
+			n = bumped(n, VERTEX, UV, vec2(-rib * 0.7 * seen, 0.0));
 		}
 		if (kind == 9) {
-			float tuft = texture(noise_tex, UV * vec2(24.0, 11.0)).r;
-			color *= 0.45 + 1.15 * tuft;
-			n = bumped(n, VERTEX, UV, noise_slope(noise_tex, UV, vec2(24.0, 11.0), 0.005));
+			// Fur: a few large soft tufts.
+			float tuft = texture(noise_tex, UV * FUR).r;
+			color *= 0.78 + 0.42 * tuft;
+			n = bumped(n, VERTEX, UV, noise_slope(noise_tex, UV, FUR, 0.006));
 		}
 		// Wool fibres catch the light at the edge.
 		float edge = pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 3.0);

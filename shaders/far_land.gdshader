@@ -278,7 +278,7 @@ void fragment() {
 		float spread = sqrt(waves.spread);
 		float fresnel = water_fresnel(clamp(dot(top, eye), 0.0, 1.0), spread);
 		vec3 lit_land;
-		vec3 mirrored = land_and_sky(world_pos, mirrored_ray(eye, top, spread), spread, covered, away, fresnel, even * spread, 0.5, lit_land);
+		vec3 mirrored = land_and_sky(world_pos, mirrored_ray(eye, top, spread), spread, covered, away, fresnel, even * spread, 0.5, melted(even), lit_land);
 
 		// The shore: the same tray that the net digs where real water lies over it.
 		float depth = max(smoothstep(0.35, 0.90, lake) * LAKE_BED, 0.05);

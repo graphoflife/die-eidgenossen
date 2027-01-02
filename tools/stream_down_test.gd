@@ -106,7 +106,7 @@ func _case(when: When) -> void:
 	# Then the place comes in around, or it is there.
 	var landed: int = Time.get_ticks_msec()
 	# Near the end of the old place the next one stands ready beside it.
-	var is_ready := func() -> bool: return stream.state == WorldStream.State.COMING and stream.doing == "wait" and stream._shape.inner != null
+	var is_ready := func() -> bool: return stream.state == WorldStream.State.COMING and stream.doing == "wait" and stream.land.shape.inner != null
 	await _until(func() -> bool: return stream.state == WorldStream.State.HOME or stream.state == WorldStream.State.LEAVING or is_ready.call(), 90.0)
 	await _frames(30)
 	_check(_now().is_on_floor() and _over() > -1.0 and (stream.state == WorldStream.State.HOME or when == When.LEAVING), "%s: and still stands when the place is there, %.0f s later (%s %s, %.2f m over the land)" % [name_of, (Time.get_ticks_msec() - landed) / 1000.0, WorldStream.State.keys()[stream.state], stream.doing, _over()])

@@ -13,7 +13,7 @@
  "words_de": "Hinauf auf die Bella Lui,\ntief unten das Rhonetal",
  "notes": "Heights are measured, every 2 metres along the course (©swisstopo). Start, Cry d'Er and finish stand at their published heights; the way between, start house, nets and gates are guessed. See docs/SKI_2026.md.",
  "landmarks": [
-  {"id": "start", "en": "At the start", "de": "Am Start", "at": [603619, 132661], "turn": 200},
+  {"id": "start", "en": "At the start", "de": "Am Start", "at": [603591, 132656], "turn": 200},
   {"id": "mur", "en": "At the Mur des Mélèzes", "de": "An der Mur des Mélèzes", "at": [603884, 130985], "turn": 165},
   {"id": "finish", "en": "At the finish", "de": "Im Ziel", "at": [604400, 129912], "turn": 330}]
 }

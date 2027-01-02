@@ -17,9 +17,11 @@ const STANDS_FOR: Dictionary[StringName, float] = {&"axe": 0.180, &"pickaxe": 0.
 const LEFT: float = -0.15
 const SLIDES: float = 0.30
 ## Lifted: left hand and direction of the shaft, for both ways.
-const LIFTED: Array[Array] = [[Vector3(0.13, 1.27, -0.17), Vector3(0.44, 0.56, 0.70)], [Vector3(0.10, 1.82, -0.16), Vector3(0.10, 0.42, 0.90)]]
+const LIFTED: Array[Array] = [[Vector3(0.12, 1.34, -0.16), Vector3(0.50, 0.59, 0.63)], [Vector3(0.10, 1.82, -0.16), Vector3(0.10, 0.42, 0.90)]]
 ## Straight over the head, for DOWN.
 const TOP := Vector3(0.10, 0.99, -0.05)
+## From over the head the hands swing out ahead in a bow, not down before the face, metres.
+const BOW: float = 0.16
 ## At rest between two blows.
 const RESTS: Array = [Vector3(0.02, 0.93, -0.27), Vector3(0.30, 0.46, -0.84)]
 ## Best place of the goal: aside and ahead of the feet.
@@ -196,6 +198,8 @@ func _at(fall: float, inside: Transform3D) -> Transform3D:
 	goes = (goes - along * goes.dot(along)).normalized()
 	var ends: Vector3 = goal - last * (_edge.x - LEFT) - _edge_way(last) * (_edge.y - BITES)
 	var hand: Vector3 = (LIFTED[way][0] as Vector3).lerp(ends, pow(fall, 1.25))
+	if way == Way.DOWN:
+		hand.z -= BOW * sin(PI * minf(fall * 1.15, 1.0))
 	return Skill.pointing(hand - along * LEFT, along, goes)
 
 

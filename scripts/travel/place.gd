@@ -1,3 +1,4 @@
+class_name PlaceRoot
 extends Node3D
 ## Root of a place. Chooses the land before any other part of the scene exists
 ## and puts travellers where their road arrives.

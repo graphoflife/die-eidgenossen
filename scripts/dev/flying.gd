@@ -37,6 +37,14 @@ func goes_far() -> bool:
 	return true
 
 
+func is_flying() -> bool:
+	return true
+
+
+func is_landing() -> bool:
+	return sinks
+
+
 func _init() -> void:
 	runs_smooth = true
 

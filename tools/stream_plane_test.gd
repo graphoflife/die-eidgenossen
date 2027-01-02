@@ -87,8 +87,10 @@ func _ready() -> void:
 	var here: Vector3 = plane.global_position
 	_check(not plane.flying and _now().other_way is Piloting, "lands after %.1f s, %s, %.2f m over the land" % [(Time.get_ticks_msec() - began) / 1000.0, "on simple land" if stream.arrived == 0 else "in the place", plane.above()])
 	began = Time.get_ticks_msec()
-	while (stream.arrived == 0 or stream.is_away()) and Time.get_ticks_msec() - began < 45000:
+	# Rolled near the end of the place the next one is kept ready, as for a car.
+	while (stream.arrived == 0 or stream.is_away() and stream.doing != "wait") and Time.get_ticks_msec() - began < 45000:
 		await get_tree().physics_frame
+	print("      %.0f m before the end of the place, state %s %s" % [SettingOut.to_end(plane.global_position, stream.land_now().half), WorldStream.State.keys()[stream.state], stream.doing])
 	for i: int in 60:
 		await get_tree().physics_frame
 	_check(stream.arrived == 1 and is_instance_valid(plane) and _now().other_way is Piloting and (_now().other_way as Piloting).craft == plane and plane.driver == _now(), "the place comes in, still in the same aeroplane")

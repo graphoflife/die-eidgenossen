@@ -38,8 +38,7 @@ func _process(delta: float) -> void:
 	var to_end: float = TerrainShape.HALF - maxf(absf(at.x), absf(at.y))
 	_has_been_inside = _has_been_inside or to_end > border
 	var who := player as Player
-	# An aeroplane too, also while it still rolls.
-	var flies: bool = who.other_way is Flying or who.other_way is Piloting
+	var flies: bool = Going.is_flying(who)
 	if to_end < reads_within:
 		Journey.stream.prepare()
 	_arrived_for += 1.0 / checks_per_second
@@ -68,14 +67,14 @@ func _process(delta: float) -> void:
 ## The modelled region one gets into while it is built. At its very end its ground is that of the open land,
 ## further in it lies some metres higher or lower: the change has to be ready there.
 func _region_ahead(here: Vector2, velocity: Vector3) -> Dictionary:
-	var region: Dictionary = Regions.at(here, Journey.stream.into_inside)
+	var region: Dictionary = Regions.at(here, Journey.stream.INTO_INSIDE)
 	if not region.is_empty():
 		return region
 	# North is -z.
 	var way: Vector2 = Vector2(velocity.x, -velocity.z)
 	way = way.normalized() * clampf(way.length() * Journey.stream.takes(), SettingOut.EARLY.x, SettingOut.EARLY.y)
 	for share: float in [0.34, 0.67, 1.0]:
-		region = Regions.at(here + way * share, Journey.stream.into_inside)
+		region = Regions.at(here + way * share, Journey.stream.INTO_INSIDE)
 		if not region.is_empty():
 			return region
 	return {}

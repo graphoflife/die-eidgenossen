@@ -238,8 +238,11 @@ func _work() -> void:
 		return
 	var worked: float = Ahead.own_ms()
 	# The root of a scene chooses its land, so it comes first.
+	Ahead.at_work = "scene"
 	var made: Node3D = _files[_path].instantiate()
+	Ahead.at_work = "land"
 	TerrainShape.shared()
+	Ahead.at_work = ""
 	took[&"land_own"] = Ahead.own_ms() - worked
 	took[&"land"] = Time.get_ticks_msec() - began
 	if prepare.is_valid():

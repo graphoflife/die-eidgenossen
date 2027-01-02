@@ -21,6 +21,8 @@
 [ext_resource type="Script" path="res://scripts/entlebuch/finds.gd" id="20"]
 [ext_resource type="Script" path="res://scripts/travel/signpost.gd" id="21"]
 [ext_resource type="Script" path="res://scripts/hamlet/hedgerows.gd" id="22"]
+[ext_resource type="Script" path="res://scripts/lucerne/fields.gd" id="23"]
+[ext_resource type="Script" path="res://scripts/farm/farm_things.gd" id="24"]
 
 [node name="Entlebuch1478" type="Node3D"]
 script = ExtResource("17")
@@ -58,6 +60,14 @@ script = ExtResource("18")
 
 [node name="Hedgerows" type="Node3D" parent="World"]
 script = ExtResource("22")
+
+[node name="Fields" type="Node3D" parent="World"]
+script = ExtResource("23")
+deep_gold = true
+snow_covers = true
+
+[node name="FarmThings" type="Node3D" parent="World"]
+script = ExtResource("24")
 
 [node name="TrailMarks" type="Node3D" parent="World"]
 script = ExtResource("12")

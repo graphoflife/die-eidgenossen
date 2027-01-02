@@ -20,9 +20,8 @@ var _year: int = WorldTime.year
 var _there: Array[Vector2i] = []
 var _task: int = -1
 var _asked := NOWHERE
-var _made: Image
-var _made_water: Image
-var _made_streams: Image
+## The pictures of the tile that was asked for, once the task is done: cover, water, streams.
+var _made: Array[Image] = []
 var _counts: float = 0.0
 ## What the material was told last; telling it again every frame is dear.
 var _told: Array = []
@@ -54,9 +53,9 @@ func follow(at: Vector3, zero: Vector2, materials: Array[ShaderMaterial], delta:
 		_task = -1
 		if _asked != NOWHERE:
 			var layer: int = _asked.x % ACROSS + ACROSS * (_asked.y % ACROSS)
-			_picture.put(_made if _made != null else _none, layer)
-			_water.put(_made_water if _made != null and _made_water != null else _none, layer)
-			_streams.put(_made_streams if _made_streams != null else _no_stream, layer)
+			_picture.put(_made[0] if _made[0] != null else _none, layer)
+			_water.put(_made[1] if _made[0] != null and _made[1] != null else _none, layer)
+			_streams.put(_made[2] if _made[2] != null else _no_stream, layer)
 			_there[layer] = _asked
 			_asked = NOWHERE
 	if _year != WorldTime.year:
@@ -68,10 +67,8 @@ func follow(at: Vector3, zero: Vector2, materials: Array[ShaderMaterial], delta:
 		if tile.x < 0 or tile.y < 0 or tile.x >= CoverMap.COLUMNS or tile.y >= CoverMap.ROWS or _there.has(tile):
 			continue
 		_asked = tile
-		_task = Ahead.add(func() -> void:
-			_made = CoverMap.picture(tile)
-			_made_water = StandingWater.picture(tile)
-			_made_streams = StreamNet.picture(tile))
+		_made = []
+		_task = Ahead.add(CoverLayers._paint.bind(tile, _made))
 		break
 	if _there.has(middle) or not Rect2i(0, 0, CoverMap.COLUMNS, CoverMap.ROWS).has_point(middle):
 		_counts = move_toward(_counts, 1.0, delta / fade_seconds)
@@ -86,6 +83,12 @@ func hand_over() -> CoverLayers:
 
 func is_complete() -> bool:
 	return _counts >= 1.0 and _task < 0
+
+
+## RULE: a task of the pool never holds a RefCounted that waits for it at its own end (no lambda with own variables in it).
+## The pool keeps the task until somebody has waited, so that end never came, and at the end of the game it crashed.
+static func _paint(tile: Vector2i, into: Array[Image]) -> void:
+	into.assign([CoverMap.picture(tile), StandingWater.picture(tile), StreamNet.picture(tile)])
 
 
 func _begin() -> void:

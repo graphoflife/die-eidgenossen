@@ -298,4 +298,5 @@ func _choose_in_forest(spot: PlantSpot, dice: float, drift: float) -> int:
 
 
 func _drift(at: Vector2, scale_of: float, shift: float) -> float:
+	at += _drift_zero()
 	return _noise_at(at.x * 4.0 * scale_of + shift, at.y * 4.0 * scale_of - shift)

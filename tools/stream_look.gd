@@ -57,8 +57,10 @@ func _ready() -> void:
 	_leap(Vector3(0, 700, TerrainShape.HALF + 400.0))
 	_stream.leave()
 	while _stream.state != WorldStream.State.AWAY:
+		if _stream.state == WorldStream.State.HOME:
+			_stream.leave()  # says "ask again" while the shores are still on their way
 		await get_tree().process_frame
-	_stream._far_land.material().set_shader_parameter(&"middle_share", middle_counts)
+	_stream.land.far_land.material().set_shader_parameter(&"middle_share", middle_counts)
 	for spot: Dictionary in spots:
 		await _look(spot)
 	print("stream look: done")
@@ -90,19 +92,19 @@ func _stand(spot: Dictionary) -> void:
 	for i: int in 5:
 		await get_tree().process_frame
 	# From the same spot, only higher, no new relief is painted.
-	var relief: int = _stream._relief.shown if _stream._relief._is_old() else -1
+	var relief: int = _stream.land.relief.shown if _stream.land.relief._is_old() else -1
 	var began: int = Time.get_ticks_msec()
-	while (_is_waiting_for_heights() and Time.get_ticks_msec() < began + 25000) or not _stream._squares.is_complete() or _stream._relief.shown <= relief or not _stream._wide_towns.visible or not _stream._wide_towns.is_filled():
+	while (_is_waiting_for_heights() and Time.get_ticks_msec() < began + 25000) or not _stream.land.squares.is_complete() or _stream.land.relief.shown <= relief or not _stream.land.wide_towns.visible or not _stream.land.wide_towns.is_filled():
 		_stream._slow_for = 0.0
 		await get_tree().process_frame
-	print("%s: %d towns, %d houses, empty %s" % [spot.name, _stream._wide_towns.count(), _stream._wide_towns.houses(), _stream._wide_towns.empty_towns()])
+	print("%s: %d towns, %d houses, empty %s" % [spot.name, _stream.land.wide_towns.count(), _stream.land.wide_towns.houses(), _stream.land.wide_towns.empty_towns()])
 
 
 ## Until the tiles are there, have faded in, and the relief has been painted out of them.
 func _is_waiting_for_heights() -> bool:
-	var layers: TrueLayers = _stream._far_land.true_layers()
-	var cover: CoverLayers = _stream._far_land.cover_layers()
-	return cover != null and not cover.is_complete() or layers != null and (not layers.is_complete() or _stream._relief._is_old() or _stream._relief._busy)
+	var layers: TrueLayers = _stream.land.far_land.true_layers()
+	var cover: CoverLayers = _stream.land.far_land.cover_layers()
+	return cover != null and not cover.is_complete() or layers != null and (not layers.is_complete() or _stream.land.relief._is_old() or _stream.land.relief._busy)
 
 
 func _leap(to: Vector3) -> void:

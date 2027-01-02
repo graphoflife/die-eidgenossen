@@ -56,7 +56,7 @@ func _ready() -> void:
 	_player = get_tree().get_first_node_in_group(&"player")
 	_stream = Journey.stream
 	_stream.is_on = true
-	_stream.measures = true
+	_stream.work.is_on = true
 	Flying.toggle(_player)
 	(_player.other_way as Flying).top_after = 1.6
 	(_player.other_way as Flying).top_speed = speed
@@ -71,7 +71,7 @@ func _ready() -> void:
 		await _frame()
 	# Between two places one stands in none: that is called open. No other one has come in.
 	_check(TerrainShape.place == &"open" and _stream.arrived == 0 and get_tree().current_scene != null, "out of %s without another place" % home)
-	_check(_stream._far_land.fits_everywhere(), "the land is seen at every height")
+	_check(_stream.land.far_land.fits_everywhere(), "the land is seen at every height")
 	_errors_of("leaving")
 	var before: float = OS.get_static_memory_usage() / 1048576.0
 	if not leaps:
@@ -82,9 +82,9 @@ func _ready() -> void:
 			before = OS.get_static_memory_usage() / 1048576.0
 	var now: float = OS.get_static_memory_usage() / 1048576.0
 	_check(now - before < 150.0, "memory %.0f MB after the first corner, %.0f MB after the last" % [before, now])
-	_check(_stream.moved_zero >= int(corners.size() * 0.5), "zero came along %d times" % _stream.moved_zero)
+	_check(_stream.land.moved_zero >= int(corners.size() * 0.5), "zero came along %d times" % _stream.land.moved_zero)
 	await _end()
-	print("      longest %.1f ms: %s" % [_stream.longest_ms, _stream.longest_parts])
+	print("      longest %.1f ms: %s" % [_stream.work.longest_ms, _stream.work.longest_parts])
 	_spent.sort()
 	_frames.sort()
 	# Without a window one core does everything, see Ahead.add(): then the number says nothing.
@@ -113,9 +113,9 @@ func _corner(i: int) -> void:
 	# The leap itself costs what no flight does.
 	for frame: int in 3:
 		await _frame()
-	_stream.longest_ms = 0.0
+	_stream.work.longest_ms = 0.0
 	_last = 0
-	while not _stream._squares.is_complete() or _stream._wide_towns.count() == 0:
+	while not _stream.land.squares.is_complete() or _stream.land.wide_towns.count() == 0:
 		_steer(corners[i + 1])
 		await _frame()
 	var filled: float = (Time.get_ticks_msec() - began) / 1000.0
@@ -124,15 +124,15 @@ func _corner(i: int) -> void:
 	while Time.get_ticks_msec() - began < seconds_each * 1000.0:
 		_steer(corners[i + 1])
 		await _frame()
-		_holes += int(_stream._squares.holes() > 0)
+		_holes += int(_stream.land.squares.holes() > 0)
 	shape = TerrainShape.shared()
 	var point: Vector3 = _player.global_position
 	var here: Vector2 = shape.to_swiss(point.x, point.z)
-	_check(_holes == 0 and _under == 0 and _stream.state == WorldStream.State.AWAY and point.length() < _stream.zero_after * 1.6 and _stream._wide_towns.houses() > 0 and _stream._wide_towns.empty_towns().is_empty(),
-			"corner %d (%.0f, %.0f): %.0f m/s, land filled after %.1f s, %d towns with %d houses (empty: %s), frames with holes %d, under the ground %d" % [i, here.x / 1000.0, here.y / 1000.0, _player.velocity.length(), filled, _stream._wide_towns.count(), _stream._wide_towns.houses(), _stream._wide_towns.empty_towns(), _holes, _under])
+	_check(_holes == 0 and _under == 0 and _stream.state == WorldStream.State.AWAY and point.length() < _stream.zero_after * 1.6 and _stream.land.wide_towns.houses() > 0 and _stream.land.wide_towns.empty_towns().is_empty(),
+			"corner %d (%.0f, %.0f): %.0f m/s, land filled after %.1f s, %d towns with %d houses (empty: %s), frames with holes %d, under the ground %d" % [i, here.x / 1000.0, here.y / 1000.0, _player.velocity.length(), filled, _stream.land.wide_towns.count(), _stream.land.wide_towns.houses(), _stream.land.wide_towns.empty_towns(), _holes, _under])
 	_errors_of("corner %d" % i)
-	print("      longest %.1f ms: %s" % [_stream.longest_ms, _stream.longest_parts])
-	_stream.longest_ms = 0.0
+	print("      longest %.1f ms: %s" % [_stream.work.longest_ms, _stream.work.longest_parts])
+	_stream.work.longest_ms = 0.0
 	if pictures != "":
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_jpg("%s/%s_%02d.jpg" % [pictures, season, i], 0.9)
@@ -147,14 +147,14 @@ func _fly_through() -> void:
 	for frame: int in 3:
 		_steer(corners[1])
 		await _frame()
-	while not _stream._squares.is_complete():
+	while not _stream.land.squares.is_complete():
 		_steer(corners[1])
 		await _frame()
 	_last = 0
 	# Only the flight itself counts, not the leap to its beginning.
 	_spent.clear()
 	_frames.clear()
-	_stream.longest_ms = 0.0
+	_stream.work.longest_ms = 0.0
 	var began: int = Time.get_ticks_msec()
 	for i: int in range(1, corners.size()):
 		_holes = 0
@@ -168,20 +168,20 @@ func _fly_through() -> void:
 			if here.distance_to(corners[i]) < speed * 3.0:
 				break
 			_steer(corners[i])
-			var zeros: int = _stream.moved_zero
+			var zeros: int = _stream.land.moved_zero
 			was = _player.global_position
 			var steps: int = Engine.get_physics_frames()
 			await _frame()
 			steps = Engine.get_physics_frames() - steps
 			frames += 1
-			if _stream._squares.holes() > 0:
+			if _stream.land.squares.holes() > 0:
 				_holes += 1
 				if _holes % 20 == 1:
-					print("      %.1f s: %d squares of woods missing, the nearest %.0f m away, %d being planned" % [(Time.get_ticks_msec() - began) / 1000.0, _stream._squares.holes(), _stream._squares.nearest_hole(), _stream._squares._tasks.size()])
-			if _stream.moved_zero == zeros:
+					print("      %.1f s: %d squares of woods missing, the nearest %.0f m away, %d being planned" % [(Time.get_ticks_msec() - began) / 1000.0, _stream.land.squares.holes(), _stream.land.squares.nearest_hole(), _stream.land.squares._tasks.size()])
+			if _stream.land.moved_zero == zeros:
 				furthest = maxf(furthest, _player.global_position.distance_to(was) - speed * steps / Engine.physics_ticks_per_second)
-		_check(_holes == 0 and _under == 0 and furthest < 2.0 and _stream.state == WorldStream.State.AWAY and _stream._wide_towns.empty_towns().is_empty(),
-				"%4.0f s, way %d done: %d frames, with holes %d, under the ground %d, greatest jump %.1f m, %d houses, memory %.0f MB" % [(Time.get_ticks_msec() - began) / 1000.0, i, frames, _holes, _under, furthest, _stream._wide_towns.houses(), OS.get_static_memory_usage() / 1048576.0])
+		_check(_holes == 0 and _under == 0 and furthest < 2.0 and _stream.state == WorldStream.State.AWAY and _stream.land.wide_towns.empty_towns().is_empty(),
+				"%4.0f s, way %d done: %d frames, with holes %d, under the ground %d, greatest jump %.1f m, %d houses, memory %.0f MB" % [(Time.get_ticks_msec() - began) / 1000.0, i, frames, _holes, _under, furthest, _stream.land.wide_towns.houses(), OS.get_static_memory_usage() / 1048576.0])
 		_errors_of("way %d" % i)
 
 
@@ -243,7 +243,7 @@ func _frame() -> void:
 	var now: int = Time.get_ticks_usec()
 	if _last > 0:
 		_frames.append((now - _last) / 1000.0)
-		_spent.append(_stream.spent_ms)
+		_spent.append(_stream.work.last_ms)
 	_last = now
 
 

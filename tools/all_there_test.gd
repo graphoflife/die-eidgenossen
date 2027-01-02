@@ -38,7 +38,7 @@ func _each_picture(who: Player) -> void:
 	var missing: Dictionary[String, float] = _there.missing(who)
 	_not_whole += int(not missing.is_empty())
 	for what: String in missing:
-		var key: String = "%-12s %s" % [what, WorldStream.State.keys()[stream.state] + (" changed" if stream._is_changed else "")]
+		var key: String = "%-12s %s" % [what, WorldStream.State.keys()[stream.state] + (" changed" if stream.is_changed() else "")]
 		var row: Array = _found.get_or_add(key, [0, INF, 0.0])
 		row[0] += 1
 		row[1] = minf(row[1], missing[what])

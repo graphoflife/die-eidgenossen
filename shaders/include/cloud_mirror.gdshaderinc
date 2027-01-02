@@ -20,6 +20,12 @@ float cloud_seen_at(vec2 at) {
 	return textureLod(mountain_shadow, at / near * 0.5 + 0.5, 0.0).b;
 }
 
+// Under a closed cover no white cloud and no bright gap: heavy overhead, lighter towards the horizon.
+vec3 under_cover(vec3 seen, vec3 ray, float cloud) {
+	float heavy = smoothstep(0.02, 0.30, ray.y) * (0.35 + 0.35 * cloud);
+	return mix(seen, sky_cover.rgb * mix(COVER_THIN, 1.0, heavy), sky_cover.a);
+}
+
 // sky = colour of the open sky along this ray, from = a spot on the water.
 // rough = slope of the waves nobody sees, which blur the clouds; jitter = 0-1.
 vec3 with_clouds(vec3 sky, vec3 from, vec3 ray, float rough, float jitter) {
@@ -41,7 +47,5 @@ vec3 with_clouds(vec3 sky, vec3 from, vec3 ray, float rough, float jitter) {
 	vec3 below = white;
 	set_on_fire(white, below, 4.0, ray, sun_dir);
 	vec3 seen = mix(sky, white, cloud * smoothstep(0.03, 0.16, ray.y) * 0.8);
-	// Under a closed cover no white cloud and no bright gap: heavy overhead, lighter towards the horizon.
-	float heavy = smoothstep(0.02, 0.30, ray.y) * (0.35 + 0.35 * cloud);
-	return mix(seen, sky_cover.rgb * mix(COVER_THIN, 1.0, heavy), sky_cover.a);
+	return under_cover(seen, ray, cloud);
 }

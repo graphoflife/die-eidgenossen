@@ -1,5 +1,9 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+// For most pieces of ground GroundLook puts a word here: NO_BORDER away from the border of the place, where the land
+// around it is not painted, and NO_STONE as well where there is no rock, scree or ice of the maps. What is left out
+// makes up most of the whole shader and costs time even where it is not used: all that the chip has to keep in mind
+// for it does not fit into its registers.
 // Mountains with gullies and ribs, see alp_form.gd. Their wide slopes would be red all over with shrubs.
 uniform float alpine = 0.0;
 #define SHRUBS (0.8 - 0.65 * alpine)
@@ -36,7 +40,12 @@ uniform float skirt_depth = 8.0;
 uniform float ways_built = 1.0;  // 0 = trails that feet and hoofs alone have made
 global uniform float wetness;
 global uniform float rain_amount;
-const float RINGS_TO = 13.0;  // metres from the eye up to which rings of drops are drawn
+const float RINGS_TO = 16.0;  // metres from the eye up to which rings of drops are drawn
+// Puddles: between these depths of a hollow (0-1) water begins; what it mirrors looking straight down; how
+// bright the rings of the drops are in it.
+const vec2 WATER_EDGE = vec2(0.48, 0.60);
+const float PUDDLE_MIRRORS = 0.16;
+const float RING_SHINE = 4.5;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -53,9 +62,9 @@ varying vec3 lit_pos;
 #include "include/glacier.gdshaderinc"
 #include "include/mountain_ground.gdshaderinc"
 // For the rock and rubble of the maps, as far_land.gdshader has them.
+#include "include/sky_gradient.gdshaderinc"
 global uniform vec3 sun_dir;
-global uniform float sky_pastel;
-#include "include/burning_sky.gdshaderinc"
+global uniform vec4 sky_cover;         // closed cover of grey days, see cloud_mirror.gdshaderinc
 #include "include/far_ground.gdshaderinc"
 uniform float maps_inside = 0.0;   // 1 = nobody has modelled this land: rock and rubble of the maps everywhere
 uniform float melt = 0.0;          // width of the band where the place becomes the land around it, metres; 0 = none
@@ -317,6 +326,7 @@ void fragment() {
 			own_steep = 1.0 - lies_so.y;
 			lay = Lay(own_steep, (medium - 0.5) * 0.10 + (fine - 0.5) * 0.10, world_pos.y * climate_share - tree_line, vast, broad, medium, 0.5, tongues_at(land, seen));
 			float open = mapped * (1.0 - dug) * smoothstep(1.2, 3.0, to_lane);
+#ifndef NO_STONE
 			crag = mapped_rock(map, lay) * open;
 			rubble = mapped_scree(map, lay) * open * (1.0 - forest * 0.7);
 			if (near > 0.0) {
@@ -329,6 +339,7 @@ void fragment() {
 				rubble = ragged(rubble, tufts);
 			}
 			granite = cover_granite(xz);
+#endif
 			// Its rule stands for the ones below, which know nothing of the maps.
 			rocky *= 1.0 - open;
 			crag = max(crag, rocky * cover_counts);
@@ -352,7 +363,7 @@ void fragment() {
 			// Broad tones only, and the small ones from the side.
 			meadow = mix(meadow, meadow_color(xz * 0.12, world_pos.y, noise_tex) * (0.62 + 0.76 * soft), side);
 		}
-		vec3 color = tended_color(wild_meadow(meadow, max(wild, 0.0), max(-wild, 0.0)), farmed) * mix(1.0, 0.50 + 0.85 * furrow_at(xz, farmed.a), farmed.b * near) * (0.80 + 0.4 * grain) * mix(1.0, 0.22 + 1.62 * turf.y, near);
+		vec3 color = tended_color(wild_meadow(meadow, max(wild, 0.0), max(-wild, 0.0)), farmed) * (0.80 + 0.4 * grain) * mix(1.0, 0.22 + 1.62 * turf.y, near);
 		float spots = unsmeared(texture(noise_tex, xz * 0.057 + 0.31).r, world_pos, faces, side, 0.057, longest);
 		color *= mix(vec3(0.70, 0.92, 0.72), vec3(1.22, 1.08, 0.92), smoothstep(0.30, 0.70, spots * 0.6 + grain * 0.4));
 
@@ -429,6 +440,7 @@ void fragment() {
 			relief = mix(relief, rock_bend, rocky);
 		}
 		float hard = max(crag, rubble);
+#ifndef NO_STONE
 		if (hard > 0.0) {
 			vec3 p = vec3(land.x, world_pos.y, land.y);
 			// Close by the painted grain of stone lies on the calm faces, weakly.
@@ -467,6 +479,7 @@ void fragment() {
 			color = mix(color, ice_color(glacier, land, seen * (3.0 + 6.0 * slope), slope, world_pos.y + 434.0, cleft, dirt), covered);
 			relief *= 1.0 - covered;
 		}
+#endif
 		float snow = old_snow(xz, world_pos.y, noise_tex) * smoothstep(0.62, 0.78, n.y) * (1.0 - forest * 0.6);
 		snow *= snowy;
 		if (alpine > 0.0) {
@@ -495,20 +508,20 @@ void fragment() {
 			if (!paved) {
 				float patches = textureLod(noise_tex, xz * 0.034 + 0.7, 0.0).r;
 				vec4 pebbles = close > 0.0 ? pattern(xz * 0.47, GRAVEL) : vec4(0.5, 0.5, 0.0, 0.0);
-				float gravel = smoothstep(0.42, 0.66, pebbles.x + (patches - 0.62) * 2.4 - worn * 0.10) * ways_built;
+				float gravel = smoothstep(0.42, 0.66, pebbles.x + (patches - 0.62) * 2.4 - worn * 0.10) * ways_built * (1.0 - farmed.b);
 				dirt = mix(dirt, vec3(0.36, 0.32, 0.26) * (0.22 + 1.25 * pebbles.y), gravel * 0.85);
 				lane_relief = mix(lane_relief, vec3(pebbles.z, 0.0, pebbles.w) * close, gravel);
 				// A few flat stones where the ground is soft.
 				if (near > 0.0 && patches < 0.45 && street < 0.02) {
 					vec4 slabs = pattern(xz * 0.29 + 0.21, SLABS);
-					float laid = smoothstep(0.45, 0.60, slabs.x + (0.36 - patches) * 2.4) * near * worn * ways_built;
+					float laid = smoothstep(0.45, 0.60, slabs.x + (0.36 - patches) * 2.4) * near * worn * ways_built * (1.0 - farmed.b);
 					dirt = mix(dirt, vec3(0.31, 0.288, 0.245) * (0.20 + 1.35 * slabs.y) * (0.75 + 0.5 * grain), laid);
 					lane_relief = mix(lane_relief, vec3(slabs.z, 0.0, slabs.w) * near, laid);
 				}
 				// The sides of the tracks catch the light.
 				if (close > 0.0 && to_lane > 0.02 && to_lane < 1.3) {
 					vec2 slope = vec2(lane_distance(xz + vec2(0.4, 0.0)) - to_lane, lane_distance(xz + vec2(0.0, 0.4)) - to_lane) / 0.4;
-					lane_relief.xz -= slope * (1.0 - street) * close * 0.18 * smoothstep(0.02, 0.25, to_lane) * smoothstep(1.3, 0.6, to_lane);
+					lane_relief.xz -= slope * (1.0 - street) * (1.0 - farmed.b) * close * 0.18 * smoothstep(0.02, 0.25, to_lane) * smoothstep(1.3, 0.6, to_lane);
 				}
 			}
 			// In rubble a way is only paler and firmer.
@@ -563,7 +576,10 @@ void fragment() {
 		hollow = max(hollow, lane_bed * smoothstep(0.49, 0.41, textureLod(noise_tex, xz * 0.047 + 0.6, 0.0).r) * smoothstep(0.90, 0.995, n.y));
 		float puddle = smoothstep(0.55, 1.0, wetness) * hollow * (1.0 - forest * 0.7) * step(under, -0.3);
 		color *= mix(1.0, 0.56, wetness);
-		color = mix(color, vec3(0.030, 0.028, 0.022), puddle * 0.75);
+		// Mud around it, and the water itself with a clear edge.
+		color *= mix(1.0, 0.70, puddle);
+		puddle = smoothstep(WATER_EDGE.x, WATER_EDGE.y, puddle + (grain - 0.5) * 0.10 + (spots - 0.5) * 0.10);
+		color = mix(color, color * 0.45 + vec3(0.012, 0.011, 0.009), puddle);
 
 		// Snow fills flat ground first and slides off steep rock.
 		float cover = fresh_snow(world_pos.y) * snowy;
@@ -591,9 +607,18 @@ void fragment() {
 		float film = max(puddle, lane * 0.30 * smoothstep(0.5, 1.0, wetness) * (1.0 - white));
 		float to_eye = distance(world_pos, CAMERA_POSITION_WORLD);
 		if (rain_amount > 0.01 && film > 0.02 && to_eye < RINGS_TO) {
-			rings = (rain_rings(xz, 4.3) + rain_rings(xz.yx + 4.7, 6.1)) * min(rain_amount * 1.4, 1.0) * smoothstep(RINGS_TO, RINGS_TO * 0.4, to_eye) * film;
+			rings = (rain_rings(xz, 2.5) + rain_rings(xz.yx + 4.7, 3.7) + rain_rings(xz + 9.1, 5.3)) * min(rain_amount * 1.4, 1.0) * smoothstep(RINGS_TO, RINGS_TO * 0.4, to_eye) * film;
 		}
 		bump.xz += rings * 0.35;
+		// What the puddle mirrors: the sky, brighter at a flat angle; each ring catches it like a small wave.
+		if (puddle > 0.01) {
+			vec3 look = (CAMERA_POSITION_WORLD - world_pos) / max(to_eye, 0.01);
+			vec3 up_there = reflect(-look, normalize(vec3(-rings.x * 0.35, 1.0, -rings.y * 0.35)));
+			up_there.y = max(up_there.y, 0.05);
+			vec3 mirrored = mix(sky_gradient(up_there, sun_dir), sky_cover.rgb * mix(1.9, 1.0, smoothstep(0.02, 0.6, up_there.y) * 0.5), sky_cover.a);
+			float flat_look = PUDDLE_MIRRORS + (0.55 - PUDDLE_MIRRORS) * pow(1.0 - clamp(look.y, 0.0, 1.0), 3.0);
+			EMISSION = mirrored * puddle * flat_look * max(1.0 + dot(rings, normalize(look.xz + 0.0001)) * RING_SHINE, 0.25);
+		}
 		vec3 shaded = normalize(n + bump);
 		shaded = mix(shaded, vec3(0.0, 1.0, 0.0), puddle * 0.8);
 
@@ -614,6 +639,7 @@ void fragment() {
 	outside *= smoothstep(1.0, 3.5, to_lane) * smoothstep(-0.1, -0.6, under);
 	AO = 1.0;
 	AO_LIGHT_AFFECT = 0.0;
+#ifndef NO_BORDER
 	if (outside > 0.0) {
 		FarGround around = far_ground(world_pos, dx, dy, longest, away, surface_at(xz).y, own_steep);
 		ALBEDO = mix(ALBEDO, around.color, outside);
@@ -624,6 +650,7 @@ void fragment() {
 		ROUGHNESS = mix(ROUGHNESS, mix(0.95, 0.70, wetness), outside);
 		SPECULAR = mix(SPECULAR, 0.25, outside);
 		NORMAL = normalize(mix(NORMAL, VIEW_MATRIX[1].xyz, outside));
-		EMISSION = alpenglow_on(around.color, around.n, world_pos) * outside;
+		EMISSION = mix(EMISSION, alpenglow_on(around.color, around.n, world_pos), outside);
 	}
+#endif
 }

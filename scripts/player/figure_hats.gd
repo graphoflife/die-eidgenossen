@@ -11,6 +11,12 @@ const OUTLINE: Array[Vector4] = [Vector4(-0.150, 0.056, 0.070, 0.070), Vector4(-
 const CROWN: float = 0.1300
 ## Knots, ribbons and edges are this much darker than the cloth.
 const DEEP: float = 0.80
+## How far a veil falls in beside the jaw, metres.
+const JAW: float = 0.026
+## The same at its front edge, as a multiple: the hand at the bow lies there.
+const AT_CHEEK: float = 1.7
+## Half thickness of the padded roll of a rich lady.
+const ROLL: float = 0.028
 
 var look: FigureLook
 var sketch: BodySketch
@@ -205,14 +211,15 @@ func _veil() -> void:
 	sketch.part = FigureRig.Part.NECKLINE
 	sketch.loft([BodySketch.ring(1.450, 0.088, 0.034, 0.080, linen * 0.85, 0.0, 0.0, 0.008), BodySketch.ring(1.474, 0.090, 0.066, 0.090, linen * 0.95, 0.0, 0.0, 0.010), BodySketch.ring(1.510, 0.070, 0.068, 0.074, linen, 0.0, 0.0, 0.008),
 			BodySketch.ring(1.548, 0.066, 0.080, 0.074, linen, 0.0, 0.0, -0.006), BodySketch.ring(1.558, 0.068, 0.092, 0.080, linen, 0.0, 0.0, -0.004), BodySketch.ring(1.570, 0.070, 0.090, 0.084, linen, 0.0, 0.0, -0.002)], 36, BodySketch.Stuff.LINEN, false, 2)
-	_drape(linen, Vector3(0.050, -0.235, -0.300), 0.0145, 0.085)
+	_drape(linen, Vector3(0.050, -0.235, -0.300), 0.0145, 0.085, BodySketch.Stuff.LINEN, Vector2(0.20, 0.52), JAW)
 
 
 ## A soft cloth over the head that hangs down from its widest place and falls into a few broad
 ## folds. lowest: its edge at the forehead, beside the neck and in the middle of the back.
 ## flare: how much wider it is at the hem. opening: where the edge climbs from the side to the
 ## forehead, as cos of the angle from the face.
-func _drape(color: Color, lowest: Vector3, thick: float, flare: float, stuff: int = BodySketch.Stuff.LINEN, opening := Vector2(0.20, 0.52)) -> void:
+## tuck: how far it falls in beside the jaw.
+func _drape(color: Color, lowest: Vector3, thick: float, flare: float, stuff: int = BodySketch.Stuff.LINEN, opening := Vector2(0.20, 0.52), tuck: float = 0.0) -> void:
 	const WIDEST: float = 0.034
 	sketch.part = FigureRig.Part.NECKLINE
 	var around: int = sketch.sides(56)
@@ -235,7 +242,10 @@ func _drape(color: Color, lowest: Vector3, thick: float, flare: float, stuff: in
 			var out: float = thick * full + flare * down * down + fold
 			# Down the back it lies closer to the nape first, then on the shoulders.
 			var nape: float = 0.4 * minf(flare, 0.040) * sin(PI * clampf(down * 1.4, 0.0, 1.0)) * maxf(cos(a), 0.0)
-			row.append(Vector3(sin(a) * (size.x + out), EYES + up + thick * (1.0 - full), cos(a) * (_depth(size, cos(a)) + out * 0.80 - nape) + 0.002))
+			var ahead: float = smoothstep(-0.15, 0.25, front)
+			# Beside the jaw it falls in towards the neck: room for a hand at the cheek, with the bow.
+			var jaw: float = tuck * sin(PI * clampf(down * lerpf(1.5, 1.25, ahead), 0.0, 1.0)) * lerpf(1.0, AT_CHEEK, ahead)
+			row.append(Vector3(sin(a) * (size.x + out - jaw), EYES + up + thick * (1.0 - full), cos(a) * (_depth(size, cos(a)) + out * 0.80 - nape) + 0.002))
 			shades.append(color * clampf(1.0 + fold * 14.0, 0.8, 1.1))
 		rows.append(row)
 		tints.append(shades)
@@ -325,23 +335,32 @@ func _flat_hat() -> void:
 	_feather(root + Vector3(0.004, -0.004, 0.006), Vector3(0.080, 0.110, 0.290), 0.050, look.trim_color)
 
 
-## A padded roll in gold cloth over fine linen that falls on the back.
+## A padded roll in gold cloth over fine linen that falls on the back; her hair shows below it.
 func _roll_veil() -> void:
-	_drape(look.apron_color, Vector3(0.072, -0.200, -0.330), 0.0120, 0.075)
+	_drape(look.apron_color, Vector3(0.072, -0.200, -0.330), 0.0165, 0.088, BodySketch.Stuff.LINEN, Vector2(0.10, 0.56), JAW)
 	sketch.part = FigureRig.HEAD
 	var ring: Array[Vector3] = []
 	var radii: Array[float] = []
-	for i: int in 25:
-		var a: float = TAU * i / 24.0
-		ring.append(Vector3(sin(a) * 0.098, 1.764 - cos(a) * 0.022 + 0.030 * absf(sin(a)), cos(a) * 0.112))
-		radii.append(0.028)
+	for i: int in 34:  # one piece over the seam
+		ring.append(_on_roll(TAU * i / 32.0))
+		radii.append(ROLL)
 	sketch.rope(ring, radii, 14, BodySketch.Stuff.CLOTH, look.hat_color, 1.0, 1)
 	for i: int in 6:  # a broad ribbon wound round it
 		var a: float = TAU * (i + 0.5) / 6.0
-		var at := Vector3(sin(a) * 0.098, 1.764 - cos(a) * 0.022 + 0.030 * absf(sin(a)), cos(a) * 0.112)
 		var out := Vector3(sin(a), 0.0, cos(a))
-		var along := Vector3(cos(a), 0.0, -sin(a)) * 0.012
-		sketch.rope([at + Vector3.DOWN * 0.027 - along, at + out * 0.028 - along * 0.3, at + Vector3.UP * 0.028 + along], [0.0120, 0.0120, 0.0120], 6, BodySketch.Stuff.CLOTH, look.trim_color, 0.4, 3)
+		var along: Vector3 = (_on_roll(a + 0.05) - _on_roll(a - 0.05)).normalized()
+		var turn: Array[Vector3] = []
+		var broad: Array[float] = []
+		for k: int in 14:
+			var b: float = TAU * k / 12.0
+			turn.append(_on_roll(a) + (out * cos(b) + Vector3.UP * sin(b)) * (ROLL - 0.0025) + along * 0.010 * cos(b))
+			broad.append(0.0075)
+		sketch.rope(turn, broad, 6, BodySketch.Stuff.CLOTH, look.trim_color, 1.0, 1)
+
+
+## Middle of the padded roll in this direction; it rises softly over the ears.
+static func _on_roll(a: float) -> Vector3:
+	return Vector3(sin(a) * 0.098, 1.764 - cos(a) * 0.022 + 0.030 * sin(a) * sin(a), cos(a) * 0.112)
 
 
 ## Low cloth cap: a stiff band, a soft flat top that hangs a little over it.

@@ -78,7 +78,7 @@ func _leg(leg: Array) -> void:
 	var landed_at: float = _now().global_position.y - TerrainShape.shared().height_at(_now().global_position.x, _now().global_position.z)
 	_check(_now().other_way == null and stream.arrived == places, "%s: stands on simple land after %.1f s, before a place is there" % [name_of, (Time.get_ticks_msec() - began) / 1000.0])
 	# At the change the simple trees are gone, a moment before the place counts as there.
-	if stream._squares != null:
+	if stream.land.squares != null:
 		_ask_free(name_of, where)
 	for i: int in 90:
 		await get_tree().physics_frame
@@ -112,7 +112,7 @@ func _leg(leg: Array) -> void:
 		if stream.state == WorldStream.State.HOME:
 			goes_on += 1
 	Input.action_release(&"move_forward")
-	print("      at %s walked %.0f m, over the land %.2f to %.2f m, longest step %.2f m, ground late in %d frames, place %s" % [_swiss().round(), walked, least, most, jump, stream._ground.late if is_instance_valid(stream._ground) else 0, TerrainShape.place])
+	print("      at %s walked %.0f m, over the land %.2f to %.2f m, longest step %.2f m, ground late in %d frames, place %s" % [_swiss().round(), walked, least, most, jump, stream.land.ground.late if is_instance_valid(stream.land.ground) else 0, TerrainShape.place])
 	_check(stream.arrived == places + 1 and stream.state == WorldStream.State.HOME, "%s: the place has come in around the player, %.0f s later" % [name_of, (Time.get_ticks_msec() - began) / 1000.0])
 	var same: Player = _now()
 	for i: int in 180:
@@ -137,11 +137,11 @@ func _ask_free(name_of: String, where: Vector2) -> void:
 	var stream: WorldStream = Journey.stream
 	var here := Vector2(_now().global_position.x, _now().global_position.z)
 	var tree: float = INF
-	for one: Vector2 in stream._squares.trees_near(here, 60.0):
+	for one: Vector2 in stream.land.squares.trees_near(here, 60.0):
 		tree = minf(tree, one.distance_to(here))
 	var wall: float = INF
-	if is_instance_valid(stream._wide_towns):
-		for house: Transform3D in stream._wide_towns.houses_near(here, 60.0):
+	if is_instance_valid(stream.land.wide_towns):
+		for house: Transform3D in stream.land.wide_towns.houses_near(here, 60.0):
 			wall = minf(wall, StreamTowns.from_wall(house, here))
 	_check(tree > 3.0 and wall > 2.0, "%s: in the open, next tree %.0f m, next wall %.0f m, moved %.0f m" % [name_of, tree, wall, _swiss().distance_to(where)])
 

@@ -139,8 +139,8 @@ func _jump_over(what: String, spot: Vector2) -> void:
 				straight = straight + 1 if absf(off_by) < 0.15 else 0
 				if turned > 0 and straight == Engine.physics_ticks_per_second * 3:
 					guess = _swiss(hangs.lands_about())
-		if _stream.state == WorldStream.State.COMING and (built.is_empty() or built[-1] != _stream._builds_at.get_center()):
-			built.append(_stream._builds_at.get_center())
+		if _stream.next != null and _stream.next.covers.has_area() and (built.is_empty() or built[-1] != _stream.next.covers.get_center()):
+			built.append(_stream.next.covers.get_center())
 			print("      %5.1f s: a place is built round %s" % [_since(steps), built[-1].round()])
 		var time: float = _since(steps)
 		var has: bool = _has_ground()
@@ -155,7 +155,7 @@ func _jump_over(what: String, spot: Vector2) -> void:
 			all_from = time if all_from < 0.0 else all_from
 		else:
 			all_from = -1.0
-		if place_from < 0.0 and (_stream.arrived > arrived or _stream.state == WorldStream.State.COMING and _stream._is_changed):
+		if place_from < 0.0 and (_stream.arrived > arrived or _stream.state == WorldStream.State.COMING and _stream.is_changed()):
 			place_from = time
 		if pictures != "" and time > shots * 8.0:
 			shots += 1
@@ -234,7 +234,7 @@ func _nearest_house() -> Transform3D:
 	var here := Vector2(_player.global_position.x, _player.global_position.z)
 	var best := Transform3D()
 	var nearest: float = INF
-	for house: Transform3D in _stream._houses_near(here, 250.0):
+	for house: Transform3D in _stream.land.houses_near(here, 250.0):
 		var away: float = Vector2(house.origin.x, house.origin.z).distance_to(here)
 		if away < nearest:
 			nearest = away
@@ -255,7 +255,7 @@ func _tell_states() -> void:
 
 
 func _in_real_place() -> bool:
-	return _stream.state == WorldStream.State.HOME or _stream.state == WorldStream.State.LEAVING or _stream._shape != null and _stream._shape.inner != null and not _stream._is_outside()
+	return _stream.state == WorldStream.State.HOME or _stream.state == WorldStream.State.LEAVING or _stream.land.shape != null and _stream.land.shape.inner != null and not _stream.land.is_outside(_stream._player)
 
 
 func i_am_first() -> bool:
@@ -310,7 +310,7 @@ func _over() -> float:
 
 
 func _nearest_hole() -> float:
-	return _stream._squares.nearest_hole() if is_instance_valid(_stream._squares) and not _stream._is_changed else INF
+	return _stream.land.squares.nearest_hole() if is_instance_valid(_stream.land.squares) and not _stream.is_changed() else INF
 
 
 ## Asked of the physics itself: whatever stands there, a square of the stream or a place.
@@ -324,11 +324,11 @@ func _has_ground() -> bool:
 
 ## What is not there yet around whoever falls; "" = everything.
 func _missing() -> String:
-	if _stream._is_changed or _stream.state == WorldStream.State.HOME or _stream.state == WorldStream.State.LEAVING:
+	if _stream.is_changed() or _stream.state == WorldStream.State.HOME or _stream.state == WorldStream.State.LEAVING:
 		return ""
 	if _nearest_hole() < around + StreamSquares.SIDE:
 		return "woods %.0f m away" % _nearest_hole()
-	var towns: StreamTowns = _stream._wide_towns
+	var towns: StreamTowns = _stream.land.wide_towns
 	if is_instance_valid(towns):
 		var here := Vector2(_player.global_position.x, _player.global_position.z)
 		for i: int in towns._all.size():
@@ -338,10 +338,10 @@ func _missing() -> String:
 
 
 func _solid_count() -> String:
-	if _stream._is_changed or _stream.state == WorldStream.State.HOME:
+	if _stream.is_changed() or _stream.state == WorldStream.State.HOME:
 		return "in the real place"
 	var here := Vector2(_player.global_position.x, _player.global_position.z)
-	return "%d boxes and posts around, %d houses and %d trees within 60 m" % [_stream._solids._shapes.size(), _stream._houses_near(here, 60.0).size(), _stream._squares.trees_near(here, 60.0).size()]
+	return "%d boxes and posts around, %d houses and %d trees within 60 m" % [_stream.land.solids._shapes.size(), _stream.land.houses_near(here, 60.0).size(), _stream.land.squares.trees_near(here, 60.0).size()]
 
 
 func _shoot(as_name: String) -> void:

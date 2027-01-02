@@ -33,6 +33,13 @@ float evened(float over, float covered) {
 	return smoothstep(EVEN_ABOVE.x, EVEN_ABOVE.y, over) * smoothstep(EVEN_PIXEL.x, EVEN_PIXEL.y, covered);
 }
 
+// From high above the many waves in one pixel each mirror something else: no single cloud and no cliff is
+// seen in the lake any more, only the even light of the sky. 0 = clear picture, 1 = none.
+const vec2 PICTURE_MELTS = vec2(0.05, 0.60);  // evened() between which that happens
+float melted(float even) {
+	return smoothstep(PICTURE_MELTS.x, PICTURE_MELTS.y, even);
+}
+
 // Waves too small to see still turn the mirror away at a flat angle.
 float water_fresnel(float facing, float spread) {
 	return 0.02 + 0.98 * pow(1.0 - facing, 5.0 * exp(-2.69 * spread)) / (1.0 + 22.7 * pow(spread, 1.5));
@@ -112,16 +119,20 @@ vec3 mirrored_land(vec3 q, float wide, out vec3 n) {
 
 // Mountains and sky along a mirrored ray. spread = slope of the waves nobody sees: it blurs the skyline.
 // covered = metres of water per pixel, away = metres to the eye. strength = how much of it is seen at all.
-// sunlit = what the sun adds when it shines, for light().
-vec3 land_and_sky(vec3 from, vec3 ray, float spread, float covered, float away, float strength, float rough, float jitter, out vec3 sunlit) {
-	vec3 color = with_clouds(sky_gradient(ray, sun_dir), from, ray, rough, jitter);
+// melts = melted(). sunlit = what the sun adds when it shines, for light().
+vec3 land_and_sky(vec3 from, vec3 ray, float spread, float covered, float away, float strength, float rough, float jitter, float melts, out vec3 sunlit) {
+	vec3 sky = sky_gradient(ray, sun_dir);
 	sunlit = vec3(0.0);
+	if (melts > 0.99) {
+		return under_cover(sky, ray, 0.0);
+	}
+	vec3 color = mix(with_clouds(sky, from, ray, rough, jitter), under_cover(sky, ray, 0.0), melts);
 	if (strength < DIM_MIRROR) {
 		return color;
 	}
 	// How far the land rises over the ray, as a slope: its largest value is the skyline. Every look takes
 	// part in it, so that no single step shows.
-	float soft = 0.006 + spread * 0.22;
+	float soft = 0.006 + spread * 0.22 + melts * 0.10;
 	float growth = pow(LAND_TO / LAND_FROM, 1.0 / float(max(land_steps - 1, 1)));
 	float d = LAND_FROM;
 	float most = -1.0;
@@ -175,7 +186,7 @@ vec3 land_and_sky(vec3 from, vec3 ray, float spread, float covered, float away, 
 			most = max(most, (mirror_ground(q.xz) - q.y - SHORE_FREE * smoothstep(1500.0, 200.0, at)) / at);
 		}
 	}
-	float share = smoothstep(-soft, soft, most) * smoothstep(DIM_MIRROR, DIM_MIRROR * 1.8, strength);
+	float share = smoothstep(-soft, soft, most) * smoothstep(DIM_MIRROR, DIM_MIRROR * 1.8, strength) * (1.0 - melts);
 	if (share <= 0.0) {
 		return color;
 	}

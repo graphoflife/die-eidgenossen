@@ -55,7 +55,7 @@ func _look(place: StringName, how: String) -> void:
 	var ground: ShaderMaterial = null
 	for node: Node in world.get_node(^"Terrain").find_children("*", "GeometryInstance3D", true, false):
 		var material := (node as GeometryInstance3D).material_override as ShaderMaterial
-		if material != null and material.shader.resource_path.ends_with("/terrain.gdshader"):
+		if material != null and material.shader in GroundLook.Kind.values().map(GroundLook.shader):
 			ground = material
 	_check(ground != null and (float(ground.get_shader_parameter(&"painted_look")) > 0.5) == painted, "%s: paths" % where)
 	var found: Array[String] = _errors.take()

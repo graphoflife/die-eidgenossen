@@ -12,6 +12,8 @@ const STEEL := Color(0.14, 0.13, 0.12, 0.0)
 ## Feet of an arch stand so far outside the groomed snow, metres.
 const ARCH_OUT: float = 1.5
 const ARCH_HIGH: float = 5.6
+## Height of the board with the word, metres.
+const BOARD: float = 1.7
 ## Railway bridge: from snow to the rails, thickness of the deck, half the opening.
 const RAILS_AT: float = 5.6
 const DECK: float = 0.7
@@ -39,11 +41,11 @@ static func arch(course: SkiCourse, down: float, word: String) -> Node3D:
 	var half: float = course.half_at(down) + ARCH_OUT
 	for side: float in [-1.0, 1.0]:
 		s.stick(Vector3(side * half, -2.5, 0), Vector3(side * half, ARCH_HIGH, 0), 0.13, 0.10, 8, Color(0.60, 0.58, 0.52, 0.0), true)
-	s.box(Vector3(0, ARCH_HIGH - 0.5, 0), Vector3(half * 2.0, 1.0, 0.12), DARK)
-	s.box(Vector3(0, ARCH_HIGH - 1.06, 0), Vector3(half * 2.0, 0.10, 0.14), RED)
+	s.box(Vector3(0, ARCH_HIGH - BOARD * 0.5, 0), Vector3(half * 2.0, BOARD, 0.12), DARK)
+	s.box(Vector3(0, ARCH_HIGH - BOARD - 0.06, 0), Vector3(half * 2.0, 0.10, 0.14), RED)
 	BuildingParts.add_mesh(node, s)
 	for turn: float in [0.0, PI]:
-		node.add_child(Station.write(word, Vector3(0, ARCH_HIGH - 0.5, 0.08 if turn == 0.0 else -0.08), turn, 0.024))
+		node.add_child(Station.write(word, Vector3(0, ARCH_HIGH - BOARD * 0.5, 0.08 if turn == 0.0 else -0.08), turn, 0.024 * BOARD))
 	return node
 
 

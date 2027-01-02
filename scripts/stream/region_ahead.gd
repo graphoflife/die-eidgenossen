@@ -21,7 +21,27 @@ var beside: float = 500.0
 ## Whoever goes away keeps a finished place in sight so far, metres; whoever turns round finds it again.
 var stays: float = 3500.0
 
+## In an open place somebody flies towards a modelled one only from this speed and height on, m/s and metres.
+var sets_out: float = 8.0
+var sets_out_over: float = 20.0
+
 var _took: Dictionary[String, float] = {}
+
+
+## The one that has to be begun now for this player; empty = none. land: what they fly over.
+func for_flier(who: Player, land: TrueShape, besides: String = "") -> Dictionary:
+	if not Going.is_flying(who) or Going.is_landing(who):
+		return {}
+	var at: Vector3 = who.global_position
+	return due(land.to_swiss(at.x, at.z), Going.over_the_map(who), at.y - land.height_at(at.x, at.z), besides)
+
+
+## The same out of an open place where somebody has taken off: only once they really are on their way.
+func to_set_out_for(who: Player, land: TrueShape) -> Dictionary:
+	var at: Vector3 = who.global_position
+	if Going.over_the_map(who).length() < sets_out or at.y - land.height_at(at.x, at.z) < sets_out_over:
+		return {}
+	return for_flier(who, land)
 
 
 ## The place with the nearest end; empty = none. besides: this one is known already.

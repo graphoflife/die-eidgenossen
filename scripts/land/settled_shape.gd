@@ -73,14 +73,21 @@ func _shape_land() -> void:
 				way.tread = lane[2]
 			grader.grade(way)
 			ways.append(way)
+		_lay_farmland(grader)
 	if shelter_at != Vector2.INF:
 		var spur := GradedWay.new(PackedVector2Array([roads.shelter_turn(), shelter_at]), GradedWay.Kind.FOOT, FOOT_HALF)
 		grader.grade(spur)
 		ways.append(spur)
 
 
+## For a place whose people farm by rule, see FarmRule.
+func _lay_farmland(_grader: WayGrader) -> void:
+	pass
+
+
 func _make_trodden_image() -> Image:
-	return Trodden.new().paint(ways, building_distance, hamlet.area() if hamlet != null else Rect2())
+	var picture: Image = Trodden.new().paint(ways, building_distance, hamlet.area() if hamlet != null else Rect2())
+	return picture if fields == null else fields.without_grass(picture)
 
 
 ## Natural height before anybody built here; the plots are levelled to it.

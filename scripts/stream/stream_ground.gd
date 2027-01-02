@@ -41,6 +41,8 @@ var hole: float = 0.0:
 				_tiles[tile].queue_free()
 				_tiles.erase(tile)
 		hole = value
+		if hole == 0.0:
+			place = null
 		_wanted_for = NOWHERE
 ## Steps in which somebody stood where the ground was late, for tests.
 var late: int = 0
@@ -64,10 +66,20 @@ var _wanted_over: float = INF
 var _lock := Mutex.new()
 ## As in StreamSquares: a view of the land for each core.
 var _views: Array[SquareLand] = []
+var _grass: StreamGrass
+## The place that stands in the hole, null = none.
+var place: TrueShape
+var _grass_task: int = -1
 
 
 func _init(land: StreamShape) -> void:
 	shape = land
+
+
+func _ready() -> void:
+	place = TerrainShape.shared() as TrueShape if hole > 0.0 else null
+	_grass = StreamGrass.new(self)
+	_grass_task = Ahead.add(Ahead.build.bind(_grass), false, "grass outside")
 
 
 ## at and velocity in the world, once per frame.
@@ -76,6 +88,10 @@ func follow(at: Vector3, velocity: Vector3) -> void:
 		if Vector2(at.x - _patch_at.x, at.z - _patch_at.z).length() > PATCH_REACH:
 			stand_on(_next, at)
 		return
+	if _grass_task >= 0 and WorkerThreadPool.is_task_completed(_grass_task):
+		WorkerThreadPool.wait_for_task_completion(_grass_task)
+		_grass_task = -1
+		add_child(_grass)
 	_hang_up()
 	var here: Vector3 = at - position
 	var point := Vector2(here.x, here.z)
@@ -117,6 +133,21 @@ func _look_around(point: Vector2, way: Vector2, lead: Vector2, far: float) -> vo
 		_wanted.append(one[1])
 
 
+## Also a square inside of the place, right at its end.
+func has_heights(tile: Vector2i) -> bool:
+	return _tiles.has(tile) or _is_in_hole(tile) and _farthest(tile) > hole - CELL
+
+
+## In cells, not in metres; no number where a place stands. See _points().
+func heights_of(tile: Vector2i) -> PackedFloat32Array:
+	if not _tiles.has(tile):
+		var nothing := PackedFloat32Array()
+		nothing.resize((CELLS + 1) * (CELLS + 1))
+		nothing.fill(NAN)
+		return nothing
+	return ((_tiles[tile].get_child(0) as CollisionShape3D).shape as HeightMapShape3D).map_data
+
+
 ## Can one stand here?
 func is_there(at: Vector3) -> bool:
 	return _tiles.has(_tile_of(Vector2(at.x - position.x, at.z - position.z)))
@@ -134,6 +165,7 @@ func make_sure(at: Vector3) -> void:
 func stand_on(next: TrueShape, at: Vector3) -> void:
 	if _next != next:
 		_keep_beside(next)
+		_grass.end()
 	_next = next
 	_wanted.clear()
 	_patch_at = at
@@ -166,14 +198,15 @@ func _keep_beside(next: TrueShape) -> void:
 
 ## Not needed any more. What one could stand on goes at once, the rest, far away, by and by.
 func go(at: Vector3) -> void:
+	_grass.end()
 	for body: Node3D in get_children():
-		if Vector2(body.global_position.x - at.x, body.global_position.z - at.z).length() < SIDE * 2.0:
+		if body != _grass and Vector2(body.global_position.x - at.x, body.global_position.z - at.z).length() < SIDE * 2.0:
 			body.queue_free()
 	GentleEnd.let_go(self)
 
 
 func is_idle() -> bool:
-	return _tasks.values().all(WorkerThreadPool.is_task_completed)
+	return _tasks.values().all(WorkerThreadPool.is_task_completed) and (_grass_task < 0 or WorkerThreadPool.is_task_completed(_grass_task))
 
 
 func _is_in_hole(tile: Vector2i) -> bool:
@@ -196,6 +229,10 @@ func _exit_tree() -> void:
 	for tile: Vector2i in _tasks:
 		Ahead.wait_for(_tasks[tile])
 	_tasks.clear()
+	if _grass_task >= 0:
+		Ahead.wait_for(_grass_task)
+		_grass_task = -1
+		_grass.free()
 
 
 func _tile_of(point: Vector2) -> Vector2i:

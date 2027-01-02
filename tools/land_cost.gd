@@ -21,7 +21,7 @@ func _ready() -> void:
 func _look(spot: Dictionary) -> void:
 	await _stand(spot)
 	_stream.set_process(false)
-	var land: FarLand = _stream._far_land
+	var land: FarLand = _stream.land.far_land
 	var net: Vector3 = land._fine_net
 	var scale: float = get_viewport().scaling_3d_scale
 	var times: Dictionary[String, Array] = {}

@@ -27,6 +27,8 @@ func _run() -> void:
 		# As a journey does: nothing may be half done.
 		await Journey.stream.settle()
 		await Journey.stream.clear_up()
+		# Meanwhile the old place may have let go of the player again: no journey holds it back here.
+		await Journey.stream.settle()
 		if get_tree().current_scene != null:
 			get_tree().unload_current_scene()
 			await get_tree().process_frame

@@ -78,8 +78,12 @@ static func warm_up(urgent: bool = false) -> void:
 	if not _lock.try_lock():
 		return
 	if _warming < 0 and (_big == null or _big.year != WorldTime.year):
-		_warming = Ahead.add(func() -> void: _warm = SwissLand.new(), urgent, "the big map")
+		_warming = Ahead.add(SwissLand._read_warm, urgent, "the big map")
 	_lock.unlock()
+
+
+static func _read_warm() -> void:
+	_warm = SwissLand.new()
 
 
 static func _take_warm() -> void:
@@ -323,6 +327,24 @@ func is_lake(east: float, north: float) -> bool:
 	if not has_fine(east, north):
 		return false
 	return _middle_lakes[_nearest(east, north)] == 255
+
+
+## Pieces of the picture in which is_lake() can be true, one row high and at most so wide, Swiss coordinates. Whole dry
+## rows are passed over at once.
+func lake_rows(area: Rect2, wide: float) -> Array[Rect2]:
+	var found: Array[Rect2] = []
+	var across: int = middle.get_width()
+	var from: int = clampi(floori((area.position.x - corner.x) / MIDDLE_STEP), 0, across)
+	var to: int = clampi(ceili((area.end.x - corner.x) / MIDDLE_STEP) + 1, 0, across)
+	var piece: int = maxi(int(wide / MIDDLE_STEP), 1)
+	for row: int in range(clampi(floori((corner.y - area.end.y) / MIDDLE_STEP), 0, middle.get_height()), clampi(ceili((corner.y - area.position.y) / MIDDLE_STEP) + 1, 0, middle.get_height())):
+		if not _middle_lakes.slice(row * across + from, row * across + to).has(255):
+			continue
+		for first: int in range(from, to, piece):
+			var last: int = mini(first + piece, to)
+			if _middle_lakes.slice(row * across + first, row * across + last).has(255):
+				found.append(Rect2(corner.x + (first - 0.5) * MIDDLE_STEP, corner.y - (row + 0.5) * MIDDLE_STEP, (last - first) * MIDDLE_STEP, MIDDLE_STEP))
+	return found
 
 
 ## Surface of the lake at a point where is_lake() is true. Never blended with the

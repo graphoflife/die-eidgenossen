@@ -67,3 +67,8 @@ func _four(lines: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, c
 
 func _on(at: Vector3) -> Vector3:
 	return _shape.on_ground(Vector2(at.x, at.z), 0.07)
+
+
+## See ComesAlong.
+func land_changed(_by: Vector3) -> void:
+	_shape = Journey.stream.land_now()

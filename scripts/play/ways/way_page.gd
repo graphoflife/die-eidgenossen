@@ -8,6 +8,8 @@ var _title: String
 var _lines: Array
 var _first: int
 var _then: Callable
+## After this question comes another one: next(which) gives its page. Going back leads here again.
+var next: Callable
 
 
 ## lines: [name, what is told about it]; then(which) is called when the menu has closed; first: this one is offered first.
@@ -33,6 +35,9 @@ func _fill() -> void:
 
 
 func _take(which: int) -> void:
+	if next.is_valid():
+		asked.emit(next.call(which))
+		return
 	_tell_when_closed(_then.bind(which))
 
 

@@ -7,4 +7,4 @@ script = ExtResource("1")
 legs = Array[Dictionary]([{"name": "swimming", "region": &"open", "season": &"summer", "from": Vector2(673500, 208000), "way": Vector2(1, -0.35), "begins": 200.0, "ride": &"swim", "metres": 500.0, "pace": 10.0},
 {"name": "diving", "region": &"open", "season": &"summer", "from": Vector2(673500, 208000), "way": Vector2(1, -0.35), "begins": 200.0, "ride": &"dive", "metres": 500.0, "pace": 10.0},
 {"name": "motor boat", "region": &"open", "season": &"summer", "from": Vector2(673500, 208000), "way": Vector2(1, -0.35), "begins": 200.0, "ride": &"boat", "metres": 700.0, "pace": 20.0},
-{"name": "log", "region": &"open", "season": &"summer", "ride": &"log", "trees_stay": 0.85, "from": Vector2(672878, 231469), "way": Vector2(0, 1), "metres": 600.0, "pace": 14.0}])
+{"name": "log", "region": &"open", "season": &"summer", "ride": &"log", "trees_stay": 0.85, "from": Vector2(673004, 231469), "way": Vector2(0, 1), "metres": 600.0, "pace": 14.0}])

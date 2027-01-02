@@ -39,8 +39,8 @@ func _fly(speed: float, long: float, begins: Vector2) -> void:
 	var next: float = 2.0
 	var last: int = Time.get_ticks_usec()
 	var own: float = Ahead.own_ms()
-	_stream.measures = true
-	var relief_first: int = _stream._relief.shown
+	_stream.work.is_on = true
+	var relief_first: int = _stream.land.relief.shown
 	while gone < long:
 		await get_tree().process_frame
 		var now: int = Time.get_ticks_usec()
@@ -50,7 +50,7 @@ func _fly(speed: float, long: float, begins: Vector2) -> void:
 		frames.append(step * 1000.0)
 		works.append(Ahead.own_ms() - own)
 		own = Ahead.own_ms()
-		streams.append(_stream.spent_ms)
+		streams.append(_stream.work.last_ms)
 		# Straight on at this speed, whatever the pilot would do.
 		var shape := TerrainShape.shared() as TrueShape
 		var to: Vector2 = shape.from_swiss(begins + on * speed * gone)
@@ -64,7 +64,7 @@ func _fly(speed: float, long: float, begins: Vector2) -> void:
 	works.sort()
 	streams.sort()
 	print("REACH %3.0f m/s: pictures usual %.1f, 99 of 100 below %.1f, longest %.0f ms; own work usual %.1f, 99 of 100 below %.1f, longest %.0f; stream longest %.1f ms; relief painted %d times" % [speed, frames[frames.size() >> 1],
-			frames[int(frames.size() * 0.99)], frames[-1], works[works.size() >> 1], works[int(works.size() * 0.99)], works[-1], streams[-1], _stream._relief.shown - relief_first])
+			frames[int(frames.size() * 0.99)], frames[-1], works[works.size() >> 1], works[int(works.size() * 0.99)], works[-1], streams[-1], _stream.land.relief.shown - relief_first])
 	for i: int in WHAT.size():
 		var row: Array = samples.map(func(one: Array) -> float: return one[i])
 		row.sort()
@@ -79,7 +79,7 @@ const LOW_IS_BAD: Array[int] = [0, 3, 9]
 ## What is not there now, in the order of WHAT.
 func _missing(on: Vector2) -> Array[float]:
 	var found: Array[float] = []
-	var squares: StreamSquares = _stream._squares
+	var squares: StreamSquares = _stream.land.squares
 	var ahead: float = 1500.0
 	var count: int = 0
 	for square: Vector2i in squares._around(squares._flier, 1500.0):
@@ -90,7 +90,7 @@ func _missing(on: Vector2) -> Array[float]:
 				ahead = minf(ahead, maxf(off.length() - StreamSquares.SIDE * 0.5, 0.0))
 	found.append(ahead)
 	found.append(count)
-	var towns: StreamTowns = _stream._wide_towns
+	var towns: StreamTowns = _stream.land.wide_towns
 	var here := Vector2(_player.global_position.x - towns.position.x, _player.global_position.z - towns.position.z)
 	var late: int = 0
 	var nearest: float = 45000.0
@@ -101,7 +101,7 @@ func _missing(on: Vector2) -> Array[float]:
 			nearest = minf(nearest, away)
 	found.append(late)
 	found.append(nearest)
-	var layers: TrueLayers = _stream._far_land.true_layers()
+	var layers: TrueLayers = _stream.land.far_land.true_layers()
 	var levels: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
 	if layers != null:
 		var zero: Vector2 = (TerrainShape.shared() as TrueShape).zero
@@ -114,10 +114,10 @@ func _missing(on: Vector2) -> Array[float]:
 					if TrueLayers._away(tile, at) < layers.reach[level] and layers._heights.has_tile(tile) and not layers._lies(tile):
 						levels[mini(level, 4)] += 1.0
 	found.append_array(levels)
-	var relief: StreamRelief = _stream._relief
+	var relief: StreamRelief = _stream.land.relief
 	var off: Vector2 = Vector2(_player.global_position.x, _player.global_position.z) - relief._middle
 	found.append(relief._side * 0.5 - off.dot(on))
-	var cover: CoverLayers = _stream._far_land.cover_layers()
+	var cover: CoverLayers = _stream.land.far_land.cover_layers()
 	found.append(float(cover != null and not cover.is_complete()))
 	return found
 

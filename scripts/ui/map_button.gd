@@ -45,6 +45,10 @@ func _tap() -> void:
 	if Pause.menu != null:
 		if Pause.menu.page() is PlacePage or Pause.menu.page() is MapPage:
 			Pause.close()
+	elif DebugPanel.is_open:
+		# The maker's panel: the same button closes it again.
+		if Device.kind == Device.Kind.PAD:
+			_send(&"debug_panel")
 	elif _can_open():
 		_open()
 	elif get_tree().get_first_node_in_group(&"player") != null:

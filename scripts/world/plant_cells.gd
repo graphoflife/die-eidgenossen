@@ -108,10 +108,16 @@ func is_idle() -> bool:
 
 func _process(_delta: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
-	if camera == null or not visible:
+	if camera != null:
+		lay_around(camera.global_position)
+
+
+## eye: in the numbers of this land. Also while the place still sleeps, see NewGrowth.
+func lay_around(eye: Vector3) -> void:
+	if not visible:
 		return
-	var at := Vector2(camera.global_position.x, camera.global_position.z)
-	var passes: bool = Passing.is_on(get_tree())
+	var at := Vector2(eye.x, eye.z)
+	var passes: bool = Passing.is_on(get_tree()) or not can_process()
 	if at.distance_to(_seen_from) > cell_size and not passes:
 		_hurry = true
 	_seen_from = at
@@ -128,7 +134,7 @@ func _process(_delta: float) -> void:
 				break
 	_put_up(time_after_jump if _hurry else time_per_frame)
 	# From high above none of them can be seen.
-	if camera.global_position.y - _shape.height_at(at.x, at.y) > reach * (0.6 if passes else 1.5):
+	if eye.y - _shape.height_at(at.x, at.y) > reach * (0.6 if passes else 1.5):
 		return
 	var here := Vector2i(floori(at.x / cell_size), floori(at.y / cell_size)) + Vector2i.ONE * (_row >> 1)
 	var ring: int = ceili(reach / cell_size)
@@ -165,13 +171,20 @@ func stands_ready() -> bool:
 ## Runs on another thread; every cell has its own random numbers.
 func _plan(cell: int) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 303 + cell * 13
+	rng.seed = _dice_of(cell)
 	var found: Array = []
 	for kind: int in _meshes.size():
 		found.append([[] as Array[Transform3D], [] as Array[Color]])
 	_fill_cell(_corner(cell), rng, found)
 	_found[cell] = found
 	_prepare(cell, found)
+
+
+## Open places overlap: there a cell has the dice of its spot in the country, and the same plants whichever place it lies in.
+func _dice_of(cell: int) -> int:
+	if not _shape is OpenShape:
+		return 303 + cell * 13
+	return hash(Vector2i(((_corner(cell) + (_shape as TrueShape).pattern_zero()) / cell_size).round())) + 303
 
 
 ## Also on the other thread: all that takes long and draws nothing yet.
@@ -233,6 +246,11 @@ func _middle(cell: int) -> Vector3:
 func _add(found: Array, kind: int, place: Transform3D, custom: Color) -> void:
 	(found[kind][0] as Array[Transform3D]).append(place)
 	(found[kind][1] as Array[Color]).append(custom)
+
+
+## Where drifts of the same plant are counted from, metres: see _dice_of().
+func _drift_zero() -> Vector2:
+	return (_shape as TrueShape).pattern_zero() if _shape is OpenShape else Vector2.ZERO
 
 
 ## Soft noise 0-1 for drifts of the same plant. x, y in steps of the image.

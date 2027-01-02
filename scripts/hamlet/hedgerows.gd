@@ -20,7 +20,10 @@ func build_ahead() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1596
 	var trees := PlantedTrees.new()
-	for at: Vector2 in shape.hamlet.mosaic.hedges():
+	var line := PackedVector2Array()
+	for pair: Vector2i in shape.hamlet.mosaic.hedged:
+		line.append_array(shape.hamlet.mosaic.border_line(pair))
+	for at: Vector2 in line:
 		at += Vector2(rng.randfn(0.0, 0.25), rng.randfn(0.0, 0.25))
 		if rng.randf() < gaps or shape.trodden_distance(at.x, at.y) < beside_way or shape.building_distance(at.x, at.y) < beside_house \
 				or shape.is_wet(at.x, at.y, 1.0) or shape.forest_at(at.x, at.y, shape.height_at(at.x, at.y)) > 0.5:

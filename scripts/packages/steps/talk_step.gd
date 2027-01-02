@@ -5,6 +5,7 @@ extends QuestStep
 ##   lines    what they say, one at each press; the last may have up to three
 ##            `answers`, each a sign with a `reply` and `goes`, where it leads
 ##   done     where it goes on, if there are no answers
+##   unless   a fact or a list: once one is known they no longer speak of it
 ##   dead     where it goes on when they are dead: the player can hit everybody
 ## Whoever walks away in the middle hears it from the beginning later.
 
@@ -22,9 +23,10 @@ static func targets(what: Dictionary) -> Array[String]:
 
 
 static func check(what: Dictionary, quest: Dictionary, c: PackageCheck) -> void:
-	c.only(what, COMMON + (["to", "lines", "done", "dead"] as Array[String]))
+	c.only(what, COMMON + (["to", "lines", "done", "dead", "unless"] as Array[String]))
 	c.one_of(what, "to", QuestFile.names(quest, "cast"))
 	QuestFile.check_way(what, "dead", quest, c)
+	check_unless(what, quest, c)
 	var ids: Dictionary = {}
 	var lines: Array = c.list(what, "lines", 1, 12)
 	var asks: bool = false
@@ -60,6 +62,9 @@ func _process(_delta: float) -> void:
 		run.lose(step.to)
 		in_vain = true
 		over.emit(step.dead)
+	elif is_off():
+		set_process(false)
+		_let_go()
 	elif not _asked and _talker.errand.is_empty():
 		# Another thread may want something from the same person: one after the other.
 		_asked = true
@@ -74,6 +79,11 @@ func _on_told(answer: int) -> void:
 
 
 func _exit_tree() -> void:
+	_let_go()
+
+
+func _let_go() -> void:
 	if _asked and is_instance_valid(_talker):
 		_talker.errand.clear()
 		_talker.errand_done.disconnect(_on_told)
+	_asked = false

@@ -7,7 +7,7 @@ extends QuestStep
 ##   done               where it goes on
 
 ## Further back than this the hour is not "to come" but "just past", hours.
-const JUST_PAST: float = 8.0
+const JUST_PAST: float = 6.0
 
 var _from: float
 var _hours: float = 0.0

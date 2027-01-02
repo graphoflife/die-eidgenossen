@@ -47,6 +47,9 @@ const KINDS: Array[Dictionary] = [
 ## The same for ParticleProcessMaterial.
 const PARTICLE_KINDS: Array[Dictionary] = [{}, {emission_shape = 3}]
 
+## The shorter ones made of terrain.gdshader have no files of their own, see GroundLook.
+const GROUND: String = "ground %d"
+
 static var _ready_made: Dictionary[String, bool] = {}
 ## Held for ever: with the last material of a kind Godot throws the shader away. And only a
 ## shader with a material is written to disk for the next time.
@@ -97,6 +100,13 @@ static func _make_all(stop: Callable) -> void:
 			return
 		if ResourceLoader.has_cached(path):
 			_make(path)
+		for kind: GroundLook.Kind in GroundLook.Kind.values() if path == GroundLook.FULL.resource_path else []:
+			var id: String = GROUND % kind
+			if not _ready_made.has(id) and not stop.call():
+				_ready_made[id] = true
+				var ground := ShaderMaterial.new()
+				ground.shader = GroundLook.shader(kind)
+				_one(ground, ground.shader.get_rid)
 	while _kinds_made < KINDS.size() + PARTICLE_KINDS.size() and not stop.call():
 		var number: int = _kinds_made
 		_kinds_made += 1

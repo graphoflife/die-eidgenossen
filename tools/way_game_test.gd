@@ -94,6 +94,10 @@ func _fly() -> void:
 	await _wait(0.3)
 	_game = _find()
 	_check("the creative page asks how hard", _game != null and Pause.menu != null and Pause.menu.page() is WayPage, "")
+	# A jet that found no runway is in the air already: then it asks first where to begin.
+	if _game.craft.flying:
+		await _ui(&"ui_down")
+		await _ui(&"ui_accept")
 	await _picture("level")
 	await _ui(&"ui_accept")
 	_check("easy is taken", WayGame.was_easy and _game.state != WayGame.State.OFF and not get_tree().paused, "")
@@ -148,8 +152,11 @@ func _fly() -> void:
 	await _wait(0.4)
 	_check("found: praise and the next one", run.found == 1 and run.here == goal and sheet._praise.visible, sheet._praise.text)
 	await _picture("found")
-	await _until(func() -> bool: return Pause.menu != null, 5.0)
+	await _until(func() -> bool: return Pause.menu != null, 15.0)
+	# The page must have opened before it takes a press.
+	await _wait(0.4)
 	await _ui(&"ui_accept")
+	await _until(func() -> bool: return Pause.menu == null, 3.0)
 	_check("chosen again, one flies on", Pause.menu == null and run.way == run.offers[0], "")
 	await _until(func() -> bool: return Pause.can_open(), 3.0)
 	await _tap(&"equip")
@@ -158,6 +165,7 @@ func _fly() -> void:
 	await _wait(0.2)
 	_check("held: it ends", WayRun.now == null and _game.state == WayGame.State.OFF and _game._sheet == null and not PlaceNames.is_quiet, "")
 	await _hard()
+	await _here()
 
 
 ## Nothing but the name of the goal, whatever one presses.
@@ -165,6 +173,10 @@ func _hard() -> void:
 	WayGame.was_easy = false
 	_game.begin()
 	await _wait(0.4)
+	await _picture("where")
+	_check("in the air it asks first where to begin", Pause.menu != null and (Pause.menu.page() as WayPage)._title == "ways.where", "")
+	await _ui(&"ui_down")
+	await _ui(&"ui_accept")
 	await _ui(&"ui_accept")
 	await _until(func() -> bool: return _game.state == WayGame.State.FLIES, 40.0)
 	var run: WayRun = WayRun.now
@@ -182,6 +194,55 @@ func _hard() -> void:
 	await _wait(0.4)
 	_check("hard: found, the next name", run.found == 1 and run.here == goal, _game._sheet._words.text)
 	_game.end()
+
+
+## Begun where one flies: nothing changes under one, the first goals lie around, and it works out of every way to be in the air.
+func _here() -> void:
+	for easy: bool in [false, true]:
+		var what: String = "here, %s: " % ("easy" if easy else "hard")
+		await _until(func() -> bool: return Pause.can_open(), 5.0)
+		WayGame.was_easy = easy
+		WayGame.was_here = true
+		var craft: Aircraft = _game.craft
+		Creative.give(_player, &"way_game")
+		await _wait(0.4)
+		_check(what + "the page leaves one in the same aircraft", is_instance_valid(craft) and _find() == _game and _game.craft == craft, "")
+		var at: Vector2 = _swiss()
+		await _ui(&"ui_accept")
+		await _ui(&"ui_accept")
+		await _wait(0.3)
+		var run: WayRun = WayRun.now
+		_check(what + "it begins at once, no cloud", run != null and run.is_easy == easy and _game.state == WayGame.State.FLIES and _game._veil == 0.0 and craft.is_physics_processing(), "")
+		if run == null:
+			return
+		_check(what + "one is still where one was", _swiss().distance_to(at) < 1500.0, "%.0f m on" % _swiss().distance_to(at))
+		_check(what + "the goals lie around", run.offers.size() == (3 if easy else 1) and run.offers.all(func(way: FlightNet.Way) -> bool: return way.km > 3.9 and way.km < 60.0), str(run.offers.map(func(way: FlightNet.Way) -> String: return "%s %.0f km" % [FlightNet.title_of(way.lower), way.km])))
+		if easy:
+			await _until(func() -> bool: return Pause.menu != null, 5.0)
+			await _wait(0.4)
+			await _picture("here_choose")
+			await _ui(&"ui_accept")
+			await _wait(0.4)
+		_check(what + "the words are right", _game._sheet._words.text == run.words() and not run.words().contains("ways."), run.words())
+		await _picture("here_" + ("easy" if easy else "hard"))
+		var goal: int = run.goal
+		_leap(run.goal_at())
+		await _wait(0.4)
+		_check(what + "found, and on from there", run.found == 1 and run.here == goal and run.way.other(goal) == run.goal, "")
+		_game.end()
+	# Out of free fall, with the wings on.
+	Creative.give(_player, &"wingsuit")
+	await _wait(0.5)
+	var high: float = _player.global_position.y
+	await _until(func() -> bool: return Pause.can_open(), 5.0)
+	Creative.give(_player, &"way_game")
+	await _wait(0.5)
+	_game = _find()
+	_check("falling: the page puts one into a jet up there and asks where", _game != null and _game.craft.flying and Pause.menu != null and (Pause.menu.page() as WayPage)._title == "ways.where", "from %.0f to %.0f m" % [high, _player.global_position.y])
+
+
+func _swiss() -> Vector2:
+	return (TerrainShape.shared() as TrueShape).to_swiss(_game.craft.global_position.x, _game.craft.global_position.z)
 
 
 func _leap(swiss: Vector2) -> void:
@@ -217,7 +278,8 @@ func _ui(action: StringName) -> void:
 func _hold(action: StringName) -> void:
 	_send(action, true)
 	var began: int = Time.get_ticks_msec()
-	for i: int in 20:
+	# TapOrHold counts pictures of the game, and a busy computer makes few of them in a second.
+	for i: int in 60:
 		await get_tree().process_frame
 	while Time.get_ticks_msec() - began < 1200:
 		await get_tree().process_frame

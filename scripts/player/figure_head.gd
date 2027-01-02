@@ -15,11 +15,11 @@ const OLD: float = 0.6
 ## What FigureLook.eyes is when nobody changes it.
 const PLAYER_EYES := Color(0.105, 0.150, 0.185)
 const HATS: Array[int] = [FigureLook.Headwear.FELT_HAT, FigureLook.Headwear.STRAW_HAT, FigureLook.Headwear.CAP, FigureLook.Headwear.CHAPERON, FigureLook.Headwear.PEAKED_CAP, FigureLook.Headwear.KNIT_CAP, FigureLook.Headwear.BOWLER, FigureLook.Headwear.LADY_HAT, FigureLook.Headwear.BALL_CAP, FigureLook.Headwear.IRON_HAT, FigureLook.Headwear.FLAT_HAT, FigureLook.Headwear.RAIN_HAT]
-const CLOTHS: Array[int] = [FigureLook.Headwear.COIF, FigureLook.Headwear.VEIL, FigureLook.Headwear.KERCHIEF, FigureLook.Headwear.HOOD, FigureLook.Headwear.HEADSCARF]
+const CLOTHS: Array[int] = [FigureLook.Headwear.COIF, FigureLook.Headwear.VEIL, FigureLook.Headwear.KERCHIEF, FigureLook.Headwear.HOOD, FigureLook.Headwear.HEADSCARF, FigureLook.Headwear.ROLL_VEIL]
 ## No hair shows under these.
-const COVERING: Array[int] = [FigureLook.Headwear.COIF, FigureLook.Headwear.HOOD, FigureLook.Headwear.VEIL, FigureLook.Headwear.SKI_HELMET, FigureLook.Headwear.ROLL_VEIL]
+const COVERING: Array[int] = [FigureLook.Headwear.COIF, FigureLook.Headwear.HOOD, FigureLook.Headwear.VEIL, FigureLook.Headwear.SKI_HELMET]
 ## Of these the ones that leave the temples free: no tone of hair on the skin there.
-const OPEN_CLOTHS: Array[int] = [FigureLook.Headwear.VEIL, FigureLook.Headwear.ROLL_VEIL]
+const OPEN_CLOTHS: Array[int] = [FigureLook.Headwear.VEIL]
 ## Hair that lies over the ears: they would show through it.
 const OVER_THE_EARS: Array[StringName] = [&"page", &"parted", &"shaggy", &"bob", &"shoulder", &"loose", &"long_waves", &"water_waves", &"over_ears"]
 ## Hair that hangs over the neck or lower.

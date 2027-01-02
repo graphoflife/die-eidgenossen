@@ -151,6 +151,19 @@ func _note(strip: Strip) -> void:
 	strip.painted.clear()
 
 
+## The picture of trodden ground without grass on ploughed land.
+func without_grass(picture: Image) -> Image:
+	var values: PackedByteArray = picture.get_data()
+	var side: int = picture.get_width()
+	var bare: int = int((1.0 - BARE / Trodden.REACH) * 255.0)
+	for spot: int in sown_pixels:
+		@warning_ignore("integer_division")
+		var first: int = (spot / pixels_wide * side + spot % pixels_wide) * Trodden.PER_METRE * 2
+		for i: int in [first, first + 2, first + side * 2, first + side * 2 + 2]:
+			values[i] = maxi(values[i], bare)
+	return Image.create_from_data(side, side, false, Image.FORMAT_RG8, values)
+
+
 ## One more straight strip, after lay_out(): just this crop just here.
 func add_strip(from: Vector2, to: Vector2, half: float, crop: FieldsPlan.Crop) -> void:
 	var strip := Strip.new()

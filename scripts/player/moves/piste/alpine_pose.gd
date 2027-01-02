@@ -9,6 +9,11 @@ const APART: float = 0.150
 ## While skating and in the herringbone step the skis point so far outwards, radians.
 const SKATE_OUT: float = 0.22
 const CLIMB_OUT: float = 0.34
+## Pushing off: so tall one stands between two pushes, so much the body dips with each one, metres,
+## and how far the trunk bends, always and with each push, radians. Never as if one sat on a chair.
+const PUSH_TALL: float = 0.93
+const PUSH_DIPS: float = 0.065
+const PUSH_BEND := Vector2(0.34, 0.26)
 ## Between the tails, from middle to ski, metres; and half a step ahead and back.
 const CLEAR: float = 0.06
 const STRIDE: float = 0.17
@@ -29,6 +34,7 @@ var _tuck: float = 0.0
 var _lean: float = 0.0
 var _time: float = 0.0
 var _lie: float = 0.0
+var _has_pole: Array[bool] = [false, false]
 var _air: float = 0.0
 var _bed: float = 0.0
 ## 1 = stands and waits: upright, poles in the snow beside the boots.
@@ -49,8 +55,10 @@ func _init(way: AlpineSkiing) -> void:
 ## After a leap to another place nothing swings.
 func jump() -> void:
 	_n = _a.run.normal
-	_hips.set_to(Vector3(0, 0.80, 0.05))
-	_trunk.set_to(Vector3(0, 0.55, 0))
+	# Whoever stands begins upright, he does not get up out of the knees first.
+	var still: bool = _a.run.speed() < 0.5
+	_hips.set_to(Vector3(0, 0.955 if still else 0.80, 0.02 if still else 0.05))
+	_trunk.set_to(Vector3(0, 0.12 if still else 0.55, 0))
 	_hand_l.set_to(Vector3(-0.36, 1.0, -0.42))
 	_hand_r.set_to(Vector3(0.36, 1.0, -0.42))
 	_lie = 0.0
@@ -168,7 +176,7 @@ func _move_body(delta: float) -> void:
 	long = lerpf(long, clampf(r.height, 0.45, 0.62) if r.absorb else lerpf(0.70, 0.56, _tuck), _air)
 	long -= 0.13 * r.want_brake * fast
 	# Between the pushes the legs are nearly straight, with each push the body falls onto the poles.
-	long = lerpf(long, 0.90 - 0.11 * absf(sin(r.beat)), glides)
+	long = lerpf(long, PUSH_TALL - PUSH_DIPS * absf(sin(r.beat)), glides)
 	long = lerpf(long, 0.88, r.climbing)
 	long = lerpf(long, 0.955 + 0.005 * sin(_time * 1.7), rests)
 	long -= 0.06 * _a.knock + 0.05 * r.climbing * stroke
@@ -187,7 +195,7 @@ func _move_body(delta: float) -> void:
 
 	var slope_ahead: float = atan2(n.z, n.y)
 	var bend: float = lerpf(0.72, 1.32, _tuck) - 0.24 * stands + 0.20 * _a.knock + 0.16 * r.climbing * stroke + 0.20 * clampf(0.8 - long, 0.0, 0.4)
-	bend = lerpf(bend, 0.40 + 0.34 * absf(sin(r.beat)), glides)
+	bend = lerpf(bend, PUSH_BEND.x + PUSH_BEND.y * absf(sin(r.beat)), glides)
 	bend -= slope_ahead * lerpf(0.35, 0.85, fast)
 	bend = lerpf(bend, 0.12 + 0.02 * sin(_time * 1.7), rests)
 	var shaky: float = 1.0 - r.balance
@@ -306,6 +314,9 @@ func _arms(delta: float, n: Vector3, fast: float, stands: float, shaky: float, r
 		# The bow of a downhill pole lies around the hip: outwards.
 		var out: Vector3 = Vector3(side, 0, 0) - axis * axis.x * side
 		var x: Vector3 = axis.cross(out.normalized())
+		# No pole stands by itself: it is there as soon as the hand is.
+		_has_pole[i] = _has_pole[i] or _a.motion.has_taken(i)
+		_a.gear.poles[i].visible = _has_pole[i]
 		_a.gear.poles[i].global_transform = _a.figure.global_transform * Transform3D(Basis(x, axis, x.cross(axis)), pole.origin)
 	_a.motion.grips = grips
 	_a.motion.grip_weight = Vector2.ONE

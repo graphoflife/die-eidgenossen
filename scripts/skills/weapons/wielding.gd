@@ -16,6 +16,8 @@ signal opened
 @export var last_of_row: float = 1.5
 ## At work the tool is lifted so long, seconds: the eye must see it go over the shoulder.
 @export var lifts_at_work: float = 0.36
+## And swings down for so long: quicker, one sees no swing at all.
+@export var falls_at_work: float = 0.24
 @export var row_ends: float = 0.55
 ## A button pressed too early is remembered, seconds.
 @export var remembers: float = 0.22
@@ -50,6 +52,8 @@ signal opened
 ## The weapon sinks after so long without a blow, seconds.
 @export var lowers_after: float = 3.5
 
+## With a weapon held up the body turns so quickly to where one walks, per second.
+const TURNS_HELD: float = 9.0
 ## A blow that goes round meets so much ahead at first, half an angle; and it walks on, m/s.
 ## The step to a tree or a rock, at most, metres.
 const MOST_TO_WORK: float = 0.7
@@ -98,6 +102,8 @@ var _opening: float = 0.0
 var _way := Vector3.FORWARD
 var _lunge := Vector3.ZERO
 var _lunge_for: float = 0.0
+## The stick has turned the body while the blow was held back.
+var _led: bool = false
 ## Whom the step goes to; the blow waits for the legs, at most so long.
 var _goal: HitSpot
 ## The chop has met the ground already.
@@ -236,7 +242,7 @@ func _work(delta: float) -> void:
 		if hears and Input.is_action_just_pressed(&"aim"):
 			_dash()
 	if hears:
-		_strike()
+		_strike(delta)
 		_step()
 	_go_into_it(delta)
 	if _must_wait(own):
@@ -259,7 +265,7 @@ func _work(delta: float) -> void:
 
 # --- Blows -------------------------------------------------------------------------
 
-func _strike() -> void:
+func _strike(delta: float) -> void:
 	if pressed():
 		_asked_for = remembers
 	if _asked_for > 0.0 and play.may_chain() and play.can_act():
@@ -271,12 +277,19 @@ func _strike() -> void:
 		play.strike(_row.row[_count % 3] as SwordPlay.Cut if _job == null else SwordPlay.Cut.RIGHT if _job.way == WorkSwing.Way.SIDE else SwordPlay.Cut.ABOVE)
 		if _job != null:
 			play.lifts_for(lifts_at_work)
+			play.falls_for(falls_at_work)
 		play.held_back = held()
+		_led = false
 		if _count == way.row - 1 or not player.is_on_floor():
 			play.force = last_of_row
 			if player.is_on_floor() and _job == null:
 				play.go_round()
 		_aim_blow()
+	if play.held_back and _job == null and target == null and player.other_way == null and Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back").length() > 0.3:
+		# One walks ahead with it, not sideways like a crab.
+		var turns: float = _way.signed_angle_to(_wanted(), Vector3.UP)
+		_way = _way.rotated(Vector3.UP, turns * (1.0 - exp(-TURNS_HELD * delta)))
+		_led = true
 	if play.held_back and (not held() or play.held_for > held_most):
 		var ripe: bool = play.held_for > strong_after
 		play.let_fall(ripe)
@@ -317,7 +330,8 @@ func _aim_blow() -> void:
 	if _job != null:
 		_step_to_work()
 		return
-	var wanted: Vector3 = _wanted()
+	# Whoever has walked with the weapon held up strikes ahead, not back to where the camera looks.
+	var wanted: Vector3 = _way if _led else _wanted()
 	_way = wanted
 	_lunge_for = 0.0
 	_goal = null

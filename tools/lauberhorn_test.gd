@@ -27,7 +27,7 @@ const STEEPEST: Dictionary[String, Array] = {"lauberhorn": [&"hundschopf", 0.8],
 const SHOTS: Dictionary = {
 	"start": [&"start", 1.0], "eiger": [&"start", 0.0, 128.0], "upper": [&"start", 190.0], "kurve": [&"kurve", 5.0], "hundschopf_before": [&"hundschopf", -55.0], "hundschopf": [&"hundschopf", -3.0], "hundschopf_air": [&"hundschopf", 22.0],
 	"minsch": [&"minsch", 2.0], "alpweg": [&"alpweg", 15.0], "kernen": [&"kernen", 5.0], "water": [&"water", -45.0], "langen": [&"langen", 30.0],
-	"hanegg": [&"hanegg", 60.0], "silber": [&"silber", 5.0], "ziel_s": [&"ziel_s", 5.0], "schuss": [&"schuss", 10.0], "finish": [&"finish", -30.0]}
+	"langen_hut": [&"langen", 285.0], "hanegg": [&"hanegg", 60.0], "seilers": [&"seiler", -75.0], "silber": [&"silber", 5.0], "ziel_s": [&"ziel_s", 5.0], "schuss": [&"schuss", 10.0], "finish": [&"finish", -30.0], "finish_right": [&"finish", 5.0, 75.0], "finish_end": [&"finish", 35.0, -10.0]}
 
 var _player: Player
 var _rig: Node3D
@@ -136,7 +136,7 @@ func _test_fittings() -> void:
 			if i > 0:
 				long += net[i].distance_to(net[i - 1])
 			var at: Vector2 = course.nearest(net[i].x, net[i].y)
-			if at != Vector2.INF:
+			if at != Vector2.INF and at.x < course.long:
 				inside = minf(inside, absf(at.y) - course.half_at(at.x))
 	_check("nets stand beside the piste, never on it", nets.size() > 3 and inside > 1.0, "%d nets, %.0f m, %.1f m from the piste" % [nets.size(), long, inside])
 	var people: int = 0
@@ -315,10 +315,11 @@ func _begin(tuck: float) -> void:
 func _take_pictures() -> void:
 	get_window().size = Vector2i(1600, 900)
 	DirAccess.make_dir_recursive_absolute(pictures)
-	for id: String in SHOTS:
+	var shots: Dictionary = SHOTS if which == "lauberhorn" else _each_mark()
+	for id: String in shots:
 		if not parts.is_empty() and id not in parts:
 			continue
-		var down: float = _run.course.marks[SHOTS[id][0]] + float(SHOTS[id][1])
+		var down: float = _run.course.marks[shots[id][0]] + float(shots[id][1])
 		_begin(0.6)
 		var from: float = maxf(down - 70.0, _run.course.marks[&"start"] - 3.0)
 		if from > _run.course.marks[&"start"]:
@@ -331,11 +332,11 @@ func _take_pictures() -> void:
 		await _until(func() -> bool:
 			var at: Vector3 = _player.global_position
 			return _run.course.nearest(at.x, at.z).x >= down, 12.0)
-		if (SHOTS[id] as Array).size() > 2:
+		if (shots[id] as Array).size() > 2:
 			_pilot.on = false
 			SkiPilot.let_go()
 			_player.on_foot()
-			_rig.set("yaw", -deg_to_rad(SHOTS[id][2]))
+			_rig.set("yaw", -deg_to_rad(shots[id][2]))
 			_rig.set("pitch", 0.06)
 			_rig.call("snap")
 			await _wait(0.4)
@@ -343,6 +344,15 @@ func _take_pictures() -> void:
 		get_viewport().get_texture().get_image().save_jpg(pictures.path_join(id + ".jpg"), 0.9)
 		_pilot.on = false
 		SkiPilot.let_go()
+
+
+## For a course without places of its own in SHOTS: every mark, a little behind it, and the end.
+func _each_mark() -> Dictionary:
+	var found: Dictionary = {}
+	for mark: Dictionary in _run.course.card.marks:
+		found[mark.id] = [StringName(mark.id), 2.0]
+	found["finish_before"] = [&"finish", -45.0]
+	return found
 
 
 func _measure() -> void:

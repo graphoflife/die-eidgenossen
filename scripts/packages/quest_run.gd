@@ -14,6 +14,9 @@ signal ended(id: String)
 ## The player has found out something new, or done it.
 signal learned(fact: String)
 
+## After this hour the time no longer goes on by itself for so many hours.
+const HELD_FOR: float = 4.0
+
 ## After an end so long until its last words, seconds.
 @export var end_pause: float = 4.2
 
@@ -29,6 +32,8 @@ var steps: Dictionary[String, QuestStep] = {}
 var end: String = ""
 
 var _lost: Array[String] = []
+## The last words of an end with a last picture have been said.
+var _is_told: bool = false
 var _things := Node3D.new()
 
 
@@ -62,6 +67,7 @@ func _begin() -> void:
 		DayClock.set_hours(quest.begins.hour)
 		Prompt.reading.forget()
 	end = ""
+	_is_told = false
 	TownStates.forget()
 	facts = []
 	_lost = []
@@ -259,11 +265,24 @@ func _finish(id: String) -> void:
 		await _show_later(quest.ends[id].later)
 	if end == id:
 		tell(words(quest.ends[id], "text"))
+		_is_told = true
 
 
-## After an end one may begin again; Esc leads back to the title.
+## "no_later": a night that is needed does not end while somebody takes their time.
+func _hold_time() -> void:
+	for fact: String in quest.get("no_later", {}):
+		var past: float = fposmod(DayClock.hours - float(quest.no_later[fact]), 24.0)
+		if facts.has(fact) and past > 0.0 and past < HELD_FOR:
+			DayClock.set_hours(quest.no_later[fact])
+
+
+## After an end one may begin again, but not before its last picture; Esc leads back to the title.
 func _process(_delta: float) -> void:
 	_count_the_dead()
+	if end == "":
+		_hold_time()
+	elif quest.ends[end].has("later") and not _is_told:
+		return
 	if end == "" or not quest.ends[end].get("again", false) or get_tree().paused or Talking.has_button():
 		return
 	Prompt.offer("Once more", &"interact")

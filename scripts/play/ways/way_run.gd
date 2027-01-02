@@ -14,6 +14,9 @@ const LONG := Vector2(4.0, 45.0)
 ## Where one has been among the last so many, one is hardly sent again.
 const REMEMBERS: int = 16
 
+## Who begins where they fly is sent to one of the so many nearest knots.
+const AROUND: int = 12
+
 ## So many goals one may choose from in the easy game.
 const OFFERS: int = 3
 
@@ -24,6 +27,7 @@ static var now: WayRun
 var is_easy: bool = false
 ## What there is to choose from. The first one counts until somebody chooses.
 var offers: Array[FlightNet.Way] = []
+## FlightNet.OPEN_SKY until the first goal is found, for whoever began where they flew.
 var here: int
 var goal: int
 var way: FlightNet.Way
@@ -33,14 +37,18 @@ var _been: Array[int] = []
 var _dice := RandomNumberGenerator.new()
 
 
-## chance: the same number gives the same round, for tests.
-func _init(easy: bool = false, chance: int = -1) -> void:
+## chance: the same number gives the same round, for tests. from: begin there, Swiss coordinates; else at any knot.
+func _init(easy: bool = false, chance: int = -1, from: Vector2 = Vector2.INF) -> void:
 	is_easy = easy
 	FlightNet.read()
 	if chance >= 0:
 		_dice.seed = chance
 	else:
 		_dice.randomize()
+	if from.is_finite():
+		here = FlightNet.OPEN_SKY
+		_look_around(from)
+		return
 	while true:
 		here = _dice.randi_range(0, FlightNet.knots.size() - 1)
 		var knot: FlightNet.Knot = FlightNet.knots[here]
@@ -72,6 +80,20 @@ func flew(from: Vector2, to: Vector2) -> bool:
 	return true
 
 
+## The first goals for whoever begins where they fly. Not the one right below: that would be found at once.
+func _look_around(from: Vector2) -> void:
+	var near: Array[FlightNet.Way] = []
+	for knot: int in FlightNet.knots.size():
+		if FlightNet.knots[knot].neighbours() >= 2 and from.distance_to(FlightNet.knots[knot].at) > LONG.x * 1000.0:
+			near.append(FlightNet.way_from(from, knot))
+	near.sort_custom(func(a: FlightNet.Way, b: FlightNet.Way) -> bool: return a.km < b.km)
+	near.resize(AROUND)
+	var weights := PackedFloat32Array()
+	for one: FlightNet.Way in near:
+		weights.append(LIKES[FlightNet.knots[one.lower].kind])
+	_offer_some(near, weights)
+
+
 func _go_on() -> void:
 	var before: int = _been.back() if not _been.is_empty() else -1
 	_been.append(here)
@@ -94,6 +116,10 @@ func _go_on() -> void:
 		elif to in _been:
 			weight *= 0.03
 		weights.append(weight)
+	_offer_some(choices, weights)
+
+
+func _offer_some(choices: Array[FlightNet.Way], weights: PackedFloat32Array) -> void:
 	offers.clear()
 	for i: int in OFFERS if is_easy else 1:
 		var which: int = _dice.rand_weighted(weights)

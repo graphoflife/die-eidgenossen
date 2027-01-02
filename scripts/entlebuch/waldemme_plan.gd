@@ -3,33 +3,7 @@ extends HamletPlan
 ## The invented hamlet on the terrace above the Waldemme, 1478. Farms stand
 ## singly in the meadows, as the sources describe the valley; only inn, chapel
 ## and four houses are close together at the road. See docs/ENTLEBUCH_1478.md.
-
-const P := FieldMosaic.Kind.PASTURE
-const H := FieldMosaic.Kind.HAY
-const G := FieldMosaic.Kind.GRAIN
-## Pieces of land: point, and what grows there. Pasture lies round the farms,
-## hay further out, and grain only on a few small fields (documented: little grain).
-const LAND: Array[Array] = [
-	[Vector2(-162, 14), P], [Vector2(-160, 58), P], [Vector2(-160, 126), P], [Vector2(-184, 92), H], [Vector2(-118, 38), H],
-	[Vector2(-122, 100), H], [Vector2(-142, 84), G], [Vector2(-190, -24), H], [Vector2(-146, -8), H], [Vector2(-92, -28), P],
-	[Vector2(-126, -30), G], [Vector2(-186, -74), P], [Vector2(-134, -78), H], [Vector2(-74, -80), H], [Vector2(-44, -34), H],
-	[Vector2(-64, 26), H], [Vector2(-70, 60), P], [Vector2(-14, 34), P], [Vector2(-22, 82), H], [Vector2(8, -18), H], [Vector2(44, 32), H],
-	[Vector2(-76, 124), H], [Vector2(-30, 146), P], [Vector2(20, 116), H], [Vector2(74, 168), P], [Vector2(40, 146), G], [Vector2(30, 196), H],
-	[Vector2(-128, 158), H], [Vector2(-82, 182), H], [Vector2(-34, 204), H], [Vector2(-172, 184), G], [Vector2(-150, 212), P], [Vector2(-96, 238), P], [Vector2(-40, 254), H],
-	[Vector2(-152, 262), H], [Vector2(-166, 316), P], [Vector2(-116, 306), H], [Vector2(-196, 346), H],
-	[Vector2(-240, 62), P], [Vector2(-242, 20), P], [Vector2(-246, -26), H], [Vector2(-250, -76), P], [Vector2(-238, 132), P], [Vector2(-236, 184), H], [Vector2(-246, 230), P], [Vector2(-240, 286), H],
-	[Vector2(-190, 232), H], [Vector2(-186, 276), P],
-	# Beyond the Rotbach: large common pasture and wild hay.
-	[Vector2(24, -132), H], [Vector2(92, -128), P], [Vector2(158, -130), H], [Vector2(226, -132), P], [Vector2(296, -124), H],
-	[Vector2(-6, -196), P], [Vector2(62, -202), H], [Vector2(128, -196), P], [Vector2(196, -204), H], [Vector2(262, -198), H], [Vector2(324, -190), P],
-	[Vector2(150, -262), H], [Vector2(222, -266), P], [Vector2(290, -258), H], [Vector2(-54, -236), H],
-]
-## Numbers of two pieces above with a hedge between them.
-const HEDGES: Array[Vector2i] = [
-	Vector2i(1, 4), Vector2i(0, 4), Vector2i(2, 5), Vector2i(0, 8), Vector2i(7, 11), Vector2i(8, 12), Vector2i(9, 14), Vector2i(9, 13), Vector2i(4, 15), Vector2i(16, 15), Vector2i(16, 18),
-	Vector2i(17, 18), Vector2i(17, 20), Vector2i(21, 22), Vector2i(22, 23), Vector2i(24, 26), Vector2i(23, 25), Vector2i(27, 31), Vector2i(28, 32), Vector2i(32, 33), Vector2i(27, 28),
-	Vector2i(31, 34), Vector2i(34, 36), Vector2i(35, 36), Vector2i(39, 40), Vector2i(40, 41), Vector2i(42, 43), Vector2i(43, 44), Vector2i(46, 47), Vector2i(6, 5), Vector2i(38, 39), Vector2i(48, 49), Vector2i(50, 51), Vector2i(49, 55), Vector2i(56, 57), Vector2i(51, 57), Vector2i(53, 54),
-]
+## What the land between them carries: FarmRule.
 
 
 func _init() -> void:
@@ -116,11 +90,4 @@ func _init() -> void:
 	trees = [["lime_tree", Vector2(-194.5, 80.0), 0.95], ["pear", Vector2(-228.5, 90.0), 1.0], ["cherry", Vector2(-210.6, 22.0), 1.05], ["cherry", Vector2(-188.0, 38.0), 0.95],
 		["apple", Vector2(-214.0, 108.0), 0.9], ["ash", Vector2(-180.0, 14.0), 0.95], ["maple", Vector2(-62.0, 88.0), 1.1], ["maple", Vector2(-128.0, 66.0), 1.1], ["oak", Vector2(-6.0, 50.0), 1.0]]
 	add_orchards()
-	mosaic = FieldMosaic.new()
-	# Along the foot of the slope, as one ploughs.
-	mosaic.along = Vector2(0.16, 0.987).normalized()
-	for piece: Array in LAND:
-		mosaic.spots.append(piece[0])
-		mosaic.kinds.append(piece[1])
-	mosaic.hedged.assign(HEDGES)
 	add_up()

@@ -92,7 +92,8 @@ func _ready() -> void:
 
 func build_ahead() -> void:
 	add_to_group(NewGrowth.GROUP)
-	_shape = TerrainShape.shared()
+	if _shape == null:
+		_shape = TerrainShape.shared()
 	if PlantStyle.painted():
 		blade_height = PlantStyle.BLADE.x
 		blade_width = PlantStyle.BLADE.y
@@ -102,19 +103,10 @@ func build_ahead() -> void:
 	material.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
 	material.set_shader_parameter(&"stalk_share", _stalk_share)
 	material.set_shader_parameter(&"painted_look", 1.0 if PlantStyle.painted() else 0.0)
-	DrawnGround.use(material, _shape)
-	material.set_shader_parameter(&"forest_tex", _shape.forest_texture)
-	material.set_shader_parameter(&"water_tex", _shape.water_texture)
-	material.set_shader_parameter(&"trodden_tex", _shape.trodden_texture)
-	material.set_shader_parameter(&"tended_tex", _shape.tended_texture)
-	if _shape.tended_texture != null:
-		material.set_shader_parameter(&"tended_along", _shape.hamlet.mosaic.along)
-	material.set_shader_parameter(&"tended", 0.0 if _shape.tended_texture == null else 1.0)
-	material.set_shader_parameter(&"reed_line", _reed_line() if _shape.has_reeds() else 0.001)
+	_read_land(material)
 	material.set_shader_parameter(&"grazed", _shape.grazed)
 	material.set_shader_parameter(&"grazed_too", _shape.grazed_too)
 	material.set_shader_parameter(&"turf_holds", _shape.turf_holds)
-	material.set_shader_parameter(&"land_pixels", float(TerrainShape.RES))
 	_make_levels()
 	var ring: int = ceili(reach / tile_size)
 	for z: int in range(-ring, ring + 1):
@@ -128,6 +120,23 @@ func build_ahead() -> void:
 	Ahead.listen(Quality.changed, _apply_quality)
 	Ahead.listen(Season.changed, _on_season_changed.unbind(1))
 	_apply_quality()
+
+
+## What the shader has to know of the land. StreamGrass has other pictures for it.
+func _read_land(material: ShaderMaterial) -> void:
+	DrawnGround.use(material, _shape)
+	material.set_shader_parameter(&"forest_tex", _shape.forest_texture)
+	material.set_shader_parameter(&"water_tex", _shape.water_texture)
+	material.set_shader_parameter(&"trodden_tex", _shape.trodden_texture)
+	material.set_shader_parameter(&"tended_tex", _shape.tended_texture)
+	material.set_shader_parameter(&"tended", 0.0 if _shape.tended_texture == null else 1.0)
+	material.set_shader_parameter(&"reed_line", _reed_line() if _shape.has_reeds() else 0.001)
+	material.set_shader_parameter(&"land_pixels", float(TerrainShape.RES))
+	if _shape is TrueShape:
+		material.set_shader_parameter(&"melt", TrueShape.MELT)
+		material.set_shader_parameter(&"melt_winds", TrueShape.RAGGED)
+		material.set_shader_parameter(&"pattern_zero", (_shape as TrueShape).pattern_zero())
+		material.set_shader_parameter(&"tree_line", (_shape as TrueShape).tree_line)
 
 
 func _new_tile() -> MultiMeshInstance3D:
@@ -186,13 +195,22 @@ func _look_for_reeds() -> void:
 
 
 func _process(_delta: float) -> void:
-	_look_for_reeds()
 	var camera: Camera3D = get_viewport().get_camera_3d()
-	if camera == null:
-		return
-	var at := Vector2(camera.global_position.x, camera.global_position.z)
+	if camera != null:
+		lay_around(camera.global_position)
+
+
+## eye: in the numbers of this land. Also while the place still sleeps, see NewGrowth.
+func lay_around(eye: Vector3) -> void:
+	_look_for_reeds()
+	_follow(eye)
+
+
+## eye: in the numbers of this land.
+func _follow(eye: Vector3) -> void:
+	var at := Vector2(eye.x, eye.z)
 	# From so high no blade is drawn: whoever flies over needs none laid out.
-	if camera.global_position.y - _shape.height_at(at.x, at.y) > reach + tile_size and _center != Vector2i(99999, 99999):
+	if eye.y - _shape.height_at(at.x, at.y) > reach + tile_size and _center != Vector2i(99999, 99999):
 		return
 	var center := Vector2i((at / tile_size).floor())
 	if center != _center:

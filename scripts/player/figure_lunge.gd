@@ -8,10 +8,12 @@ extends RefCounted
 const AHEAD: float = 0.40
 const BEHIND: float = 0.42
 const DEEP: float = 0.15
-## A planted foot lets the body go so far, then it is dragged along.
-const LETS: float = 0.20
+## A planted foot lets the body go so far, then it is dragged along: the one in front lets it pass
+## over, the one behind is soon as far off as a leg reaches.
+const LETS_AHEAD: float = 0.28
+const LETS_BEHIND: float = 0.11
 const WIDE: float = 0.115
-const HEEL_UP: float = 0.62
+const HEEL_UP: float = 0.50
 ## A usual blow is so much of all this; the last of a row, a strong and a heavy one all.
 const LIGHT: float = 0.55
 const WORK: float = 0.5
@@ -20,9 +22,12 @@ const WORK: float = 0.5
 const WEIGHT_BACK: float = 0.13
 const WEIGHT_AHEAD: float = 0.15
 const HIPS_TURN := Vector2(-0.42, 0.34)
-const WORK_SINKS: float = 0.09
+const WORK_SINKS: float = 0.045
+const WORK_SINKS_OVER_HEAD: float = 0.075
+## How much later than the arms the trunk comes down from over the head.
+const LATER: float = 4.0
 ## The knees give a little when the iron meets, metres and seconds.
-const KNEES_GIVE: float = 0.045
+const KNEES_GIVE: float = 0.028
 const GIVES_FOR: float = 0.26
 const WORK_RATE: float = 32.0
 ## As soon as the body walks on while a blow is held back or over, the legs walk again: from this
@@ -30,11 +35,19 @@ const WORK_RATE: float = 32.0
 const WALKS_FROM: float = 0.35
 const CHANGES: float = 7.0
 ## A foot never steps quicker than this into its place, shares of the step per second.
-const STEPS: float = 11.0
+const STEPS: float = 8.0
+## A step is lifted so high, metres, a shorter one than this less; at work only a little.
+const STEP_HIGH: float = 0.10
+const STEP_HIGH_AT_WORK: float = 0.045
+const FULL_STEP: float = 0.40
+## After a blow at work the feet stay as they are for so long, seconds: the next one comes soon.
+const STAYS: float = 1.3
 ## A foot that the body pulls along faster than this, m/s, is lifted so high, metres, instead of
 ## scraping over the ground; and it gets up onto a step so quickly, m/s.
 const PULLED_FROM: float = 0.6
 const FOLLOWS_HIGH: float = 0.07
+## The one behind stays on its toes and only brushes the ground.
+const DRAGS_HIGH: float = 0.015
 const LIFTS_AT: float = 1.6
 const UP_STEPS_AT: float = 4.0
 
@@ -77,6 +90,7 @@ var _from: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _spots: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _shown: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _last: float = -1.0
+var _rested: float = 100.0
 var _turn_before: float = 0.0
 
 
@@ -108,11 +122,15 @@ func advance(delta: float, speed: float) -> void:
 	_walks = move_toward(_walks, 1.0 if not _bound and speed > WALKS_FROM else 0.0, CHANGES * (2.0 if _bound else 1.0) * delta)
 	if into > 0.0 or coil > 0.0:
 		share = lerpf(share, 1.0, 1.0 - exp(-24.0 * delta))
+		_rested = 0.0
+	elif works and _rested < STAYS and _walks <= 0.0:
+		_rested += delta
 	else:
 		share = move_toward(share, 0.0, delta * 3.6)
 	# At work the feet are planted wide while the tool goes up, and then stay.
 	if _walks > 0.5:
 		_step = 0.0
+		_rested = STAYS
 	_step = maxf(_step, minf(coil if works else into, _step + STEPS * delta))
 	if works:
 		_body = _body.lerp(_at_work(), 1.0 - exp(-WORK_RATE * delta))
@@ -124,9 +142,11 @@ func advance(delta: float, speed: float) -> void:
 
 
 func _at_work() -> Vector4:
-	var bends: float = (0.16 if over_head else 0.05) * coil - (0.26 if over_head else 0.22) * into
+	# Over the head the hands come down first and the trunk follows, or they would meet the face.
+	var gone: float = pow(into, LATER) if over_head else into
+	var bends: float = (0.16 if over_head else 0.05) * coil - (0.26 if over_head else 0.22) * gone
 	var turns: float = 0.0 if over_head else lerpf(HIPS_TURN.x * coil, HIPS_TURN.y * into, _hips)
-	return Vector4(bends, 0.02 * coil + WORK_SINKS * into + KNEES_GIVE * _give, WEIGHT_AHEAD * _hips * into - WEIGHT_BACK * coil, turns)
+	return Vector4(bends, 0.02 * coil + (WORK_SINKS_OVER_HEAD if over_head else WORK_SINKS) * into + KNEES_GIVE * _give, WEIGHT_AHEAD * _hips * gone - WEIGHT_BACK * coil, turns)
 
 
 ## Radians for the trunk: forward (negative) and over to the left.
@@ -189,22 +209,22 @@ func leg(i: int, foot: FigureFeet.Foot, feet: FigureFeet, hip: Vector3) -> void:
 	if front and _step < 0.98:
 		var gone: float = smoothstep(0.0, 1.0, _step)
 		at = (feet.inside * _from[i]).lerp(goal, gone)
-		up = 0.10 * sin(PI * gone)
+		up = (STEP_HIGH_AT_WORK if works else STEP_HIGH) * sin(PI * gone) * clampf(((goal - feet.inside * _from[i]) * Vector3(1, 0, 1)).length() / FULL_STEP, 0.0, 1.0)
 		_spots[i] = feet.place * at
 	else:
 		# It stands; the body may go on a little, then the foot comes along.
 		at = feet.inside * _spots[i]
 		var off: Vector3 = (at - goal) * Vector3(1, 0, 1)
-		var lets: float = lerpf(0.60, LETS, into)
+		var lets: float = lerpf(0.60, LETS_AHEAD if front else LETS_BEHIND, into)
 		if off.length() > lets:
 			pulled = (off.length() - lets) / maxf(_delta, 0.001)
 			at = goal + off.normalized() * lets
 			_spots[i] = feet.place * at
 	at.y = feet.floor_at(at)
-	_lifted[i].x = move_toward(_lifted[i].x, FOLLOWS_HIGH if pulled > PULLED_FROM else 0.0, LIFTS_AT * _delta)
+	_lifted[i].x = move_toward(_lifted[i].x, (FOLLOWS_HIGH if front else DRAGS_HIGH) if pulled > PULLED_FROM else 0.0, LIFTS_AT * _delta)
 	var tilt: float = 0.0 if front else -HEEL_UP * (0.7 * into if works else maxf(into, 0.4 * _step))
 	if front:
-		tilt = 0.30 * up / 0.10 * (1.0 - _step)
+		tilt = 0.30 * up / STEP_HIGH * (1.0 - _step)
 	var turned := Basis(Vector3.RIGHT, tilt)
 	var pivot: Vector3 = FigureFeet.HEEL if tilt > 0.0 else FigureFeet.BALL
 	var ankle: Vector3 = at + Vector3.UP * (FigureFeet.ANKLE + up + _lifted[i].x) + pivot - turned * pivot
@@ -216,7 +236,8 @@ func leg(i: int, foot: FigureFeet.Foot, feet: FigureFeet, hip: Vector3) -> void:
 	foot.tilt = lerpf(foot.tilt, tilt, much)
 	foot.yaw = lerpf(foot.yaw, -own * (0.08 if front else 0.45), much)
 	foot.toes = lerpf(foot.toes, maxf(-tilt, 0.0), much)
-	if much < 1.0 and _walks > 0.0:
+	# Once the blow falls the step has begun: to begin it anew in each picture would hurl the foot ahead.
+	if much < 1.0 and _walks > 0.0 and not _bound:
 		_stands(i, foot.ankle, feet)
 	else:
 		_shown[i] = feet.place * at

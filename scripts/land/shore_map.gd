@@ -10,6 +10,8 @@ const STEP: float = SwissLand.MIDDLE_STEP
 const FAR: float = 100000.0
 const SMOOTH_WITHIN: float = 230.0  ## further from the shore steps of 25 metres do no harm
 const CELL: float = 24.0          ## river pieces are sorted into cells of this size
+## The bars of gravel come and go along a river, so much finer than the pattern.
+const WINDING: float = 0.8
 const GRAVEL_SHARE: float = 2.0    ## widest gravel bar, as a share of half the river
 const GRAVEL_MOST: float = 15.0
 const RIVER_REACH: float = 40.0   ## metres beside a river that still ask for it
@@ -138,7 +140,10 @@ func gravel_width(x: float, z: float, half: float) -> float:
 	var room: float = 1.0
 	for narrow: Vector2 in narrows:
 		room = minf(room, smoothstep(10.0, 26.0, narrow.distance_to(Vector2(x, z))))
-	return room * minf(half * GRAVEL_SHARE, GRAVEL_MOST) * smoothstep(-0.12, 0.34, _winding.get_noise_2d(x * 0.8 + 900.0, z * 0.8))
+	# The pattern adds its own zero in full: what is finer has to leave out the rest of it, or the bars lie elsewhere
+	# for every place.
+	var rest: Vector3 = _winding.offset * (1.0 - WINDING)
+	return room * minf(half * GRAVEL_SHARE, GRAVEL_MOST) * smoothstep(-0.12, 0.34, _winding.get_noise_2d(x * WINDING + 900.0 - rest.x, z * WINDING - rest.y))
 
 
 func _spline(t: float) -> PackedFloat32Array:

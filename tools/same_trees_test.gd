@@ -80,7 +80,7 @@ func _compare(spot: Vector2) -> void:
 	_check(same >= seen.size() * least, "%s: %.1f %% of what one sees stands there" % [spot, 100.0 * same / maxf(seen.size(), 1.0)])
 	_check(same >= stands * (least - 0.05), "%s: %.1f %% of what stands there was seen" % [spot, 100.0 * same / maxf(stands, 1.0)])
 	_check(alike >= same * 0.97, "%s: the same trees, %.1f %%" % [spot, 100.0 * alike / maxf(same, 1.0)])
-	var woods: StreamSquares = Journey.stream.woods
+	var woods: StreamSquares = Journey.stream.land.woods
 	_check(woods != null and woods.count() > 20, "%s: woods stand outside" % spot)
 
 

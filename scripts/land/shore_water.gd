@@ -26,6 +26,8 @@ var _colors := PackedColorArray()
 var _indices := PackedInt32Array()
 var _rows: Array[Array] = []
 var _known: Dictionary[Vector3, int] = {}
+## Where there can be water at all: the far cells are tens of thousands, and nearly all of them are dry.
+var _wet: WetBlocks
 
 
 func _ready() -> void:
@@ -38,6 +40,8 @@ func build_ahead() -> void:
 	if _shape.shores.has_lake:
 		for i: int in cells.size():
 			_known.clear()
+			# Around the place cells are looked at from their middle, see _level_near().
+			_wet = WetBlocks.new(_shape.land, _shape.zero, reaches[i], (cells[i] * 0.5 + SHORE_DIP) * sqrt(2.0)) if i > 0 else null
 			_add_lakes(cells[i], reaches[i], reaches[i - 1] if i > 0 else 0.0)
 	for river: Rivers in _shape.shores.rivers:
 		_add_river(river)
@@ -119,9 +123,12 @@ func _level_at(at: Vector2, size: float) -> float:
 ## Further out: is there water in the cell or close beside it? The land dips
 ## under the shore a little before the first point of the lake.
 func _level_near(middle: Vector2, size: float) -> float:
+	Breath.take()
 	var half: float = size * 0.5 + SHORE_DIP
 	var looks: int = ceili(2.0 * half / LOOK_EVERY)
 	var here: Vector2 = _shape.to_swiss(middle.x, middle.y)
+	if not _wet.has(here):
+		return -1000.0
 	if _shape.land.is_water(here.x, here.y):
 		return _shape.land.water_level_at(here.x, here.y) - TrueShape.SEA_LEVEL_OF_ZERO
 	for row: int in looks + 1:

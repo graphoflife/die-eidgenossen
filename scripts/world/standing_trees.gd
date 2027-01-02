@@ -44,8 +44,6 @@ class Store:
 static var _now := Store.new()
 ## Those of the next place while it is built and the old one still stands; null = there is none.
 static var _next: Store
-## Those of the place just left: to take apart thousands of lists takes 10 ms and more.
-static var _left: Store
 
 
 static func forget() -> void:
@@ -65,14 +63,19 @@ static func begin_next() -> void:
 static func end_next(takes_over: bool) -> void:
 	if takes_over and _next != null:
 		PreparedTree.forget()
-		_left = _now
 		_now = _next
 	_next = null
 
 
-## The trees of the place that goes, cell by cell until then. True = none are left.
-static func gives_back(until_usec: int) -> bool:
-	var cells: Dictionary[Vector2i, Cell] = (_left if _left != null else _now).cells
+## The register that is being filled just now: a forest keeps its own, and empties no other.
+static func store() -> Store:
+	return _store()
+
+
+## The trees of a place that goes, cell by cell until then: to take apart thousands of lists takes 10 ms and more.
+## True = none are left.
+static func gives_back(of: Store, until_usec: int) -> bool:
+	var cells: Dictionary[Vector2i, Cell] = of.cells
 	for key: Vector2i in cells.keys():
 		if Time.get_ticks_usec() >= until_usec:
 			return false
@@ -80,9 +83,10 @@ static func gives_back(until_usec: int) -> bool:
 	return true
 
 
-## After the change, once the old place has gone.
-static func drop_left() -> void:
-	_left = null
+## A forest has gone. If another one stands already, that one is no matter of its.
+static func leave(of: Store) -> void:
+	if of == _now:
+		forget()
 
 
 static func _store() -> Store:

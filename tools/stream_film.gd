@@ -21,7 +21,7 @@ func _look(spot: Dictionary) -> void:
 	way.top_after = 1.6
 	Input.action_press(&"move_forward")
 	Input.action_press(&"run")
-	_stream.measures = true
+	_stream.work.is_on = true
 	var pictures: Array[Image] = []
 	var frames: Array[Array] = []
 	var spent: float = 0.0
@@ -41,7 +41,7 @@ func _look(spot: Dictionary) -> void:
 		await get_tree().process_frame
 		var now: int = Time.get_ticks_usec()
 		spent += (now - last) / 1.0e6
-		frames.append([(now - last) / 1000.0, Ahead.own_ms() - own, drawn, _stream.spent_ms, spent])
+		frames.append([(now - last) / 1000.0, Ahead.own_ms() - own, drawn, _stream.work.last_ms, spent])
 		if spent > next:
 			next += every
 			await RenderingServer.frame_post_draw

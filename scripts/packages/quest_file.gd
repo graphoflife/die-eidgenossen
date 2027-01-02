@@ -39,7 +39,7 @@ const NAMED_TOWN: String = "res://data/%s/town_places.json"
 ## Instead of a step or an end: this thread is finished, the others go on.
 const NOTHING: String = "nothing"
 const SEASONS: Array[String] = ["spring", "summer", "autumn", "winter"]
-const FIELDS: Array[String] = ["name", "name_de", "text", "text_de", "minutes", "begins", "points", "courses", "cast", "things", "quiet", "vehicles", "street", "first", "steps", "ends"]
+const FIELDS: Array[String] = ["name", "name_de", "text", "text_de", "minutes", "begins", "points", "courses", "cast", "things", "quiet", "vehicles", "street", "no_later", "first", "steps", "ends"]
 const END_FIELDS: Array[String] = ["text", "text_de", "again", "later"]
 ## Whoever of the cast dies makes a fact of their name and this.
 const DEAD: String = "_dead"
@@ -78,6 +78,11 @@ static func check(quest: Dictionary, id: String, c: PackageCheck) -> void:
 		if not facts(quest).has(fact):
 			c.say("names the fact \"%s\", but nothing sets it" % fact)
 		c.one_of(quest.street, fact, TownStates.PEOPLE)
+	c.at("%s, no_later" % file)
+	for fact: String in c.object(quest, "no_later", false):
+		if not facts(quest).has(fact):
+			c.say("names the fact \"%s\", but nothing sets it" % fact)
+		c.number(quest.no_later, fact, 0.0, 24.0)
 	c.at(file)
 	var steps: Dictionary = c.object(quest, "steps")
 	var ends: Dictionary = c.object(quest, "ends")

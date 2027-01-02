@@ -49,6 +49,10 @@ func goes_far() -> bool:
 	return true
 
 
+func lies_deep() -> bool:
+	return true
+
+
 func carries() -> Array[Node3D]:
 	return [log_]
 
@@ -87,7 +91,7 @@ func _advance(delta: float) -> void:
 	# The press that began the ride must not end it.
 	if _pressed:
 		_pressed = Input.is_action_pressed(&"interact")
-	elif Input.is_action_just_pressed(&"interact"):
+	elif Input.is_action_just_pressed(&"interact") and not Talking.has_button():
 		player.on_foot()
 		return
 	var wish: Vector2 = stick()

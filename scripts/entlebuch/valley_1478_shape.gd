@@ -17,6 +17,9 @@ const SWELL_LENGTH: float = 1.3
 ## The Rotbach has cut through the terrace.
 const ROTBACH_CUT := Vector2(14.0, 62.0)
 
+## Most strips run this way, along the foot of the slope.
+const STRIPS_ALONG := Vector2(0.16, 0.987)
+
 const RIVER_SPOT := Vector2(-304.0, 108.0)
 const LOOKOUT := Vector2(126.0, 432.0)
 ## From there towards the hamlet, and so many metres.
@@ -122,6 +125,10 @@ func _prepare() -> void:
 		_levels.append(shores.level_near(_waldemme[k], k - HALF))
 	hamlet = WaldemmePlan.new()
 	hamlet.level_plots(_wild_height)
+
+
+func _lay_farmland(grader: WayGrader) -> void:
+	FarmRule.new(self).lay(STRIPS_ALONG, grader)
 
 
 ## For each metre along one axis: where the river is on the other one.

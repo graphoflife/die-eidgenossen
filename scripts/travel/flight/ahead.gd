@@ -15,6 +15,8 @@ const BUILT: StringName = &"built_ahead"
 
 ## What each part of the last build() took, for tools/slices_look.gd: [name, milliseconds, of them this core's own work].
 static var times: Array[Array] = []
+## The part another core builds just now, for tools/smooth_test.gd.
+static var at_work: String = ""
 static var _lock := Mutex.new()
 
 ## May other cores make meshes, textures and materials while this one does? Without a window
@@ -48,11 +50,16 @@ static var _running: int = 0
 static func add(job: Callable, urgent: bool = false, what: String = "") -> int:
 	if side_by_side:
 		_count_running(1)
-		return WorkerThreadPool.add_task(func() -> void:
-			job.call()
-			_count_running(-1), urgent, what)
+		return WorkerThreadPool.add_task(Ahead._work.bind(job), urgent, what)
 	do_here(job)
 	return WorkerThreadPool.add_task(_nothing)
+
+
+## RULE: never a lambda here. The pool keeps a task until somebody has waited for it, at the latest to the very end of
+## the game. GDScript is gone by then, and a lambda that is thrown away without it makes the game crash.
+static func _work(job: Callable) -> void:
+	job.call()
+	_count_running(-1)
 
 
 ## The same for add_group_task(): job(i) for each i below count.
@@ -76,6 +83,7 @@ static func _few() -> int:
 static func compute(job: Callable, count: int) -> void:
 	if gently:
 		for i: int in count:
+			Breath.take()
 			job.call(i)
 	else:
 		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, count))
@@ -223,7 +231,9 @@ static func build(from: Node) -> void:
 		return
 	var began: int = Time.get_ticks_usec()
 	var worked: float = own_ms()
+	at_work = from.name
 	from.call(&"build_ahead")
+	at_work = ""
 	from.set_meta(BUILT, true)
 	_lock.lock()
 	times.append([String(from.name) if not String(from.name).begins_with("@") else (from.get_script() as Script).resource_path.get_file(), (Time.get_ticks_usec() - began) / 1000.0, own_ms() - worked])

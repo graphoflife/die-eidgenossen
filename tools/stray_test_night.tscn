@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/stray_test.gd" id="1"]
+
+[node name="StrayTestNight" type="Node"]
+script = ExtResource("1")
+ends = Array[StringName]([&"night_pressed_twice", &"killed_by_day"])

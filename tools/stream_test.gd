@@ -33,6 +33,8 @@ var _seconds: float = 0.0
 var _holes: int = 0
 var _under: int = 0
 var _deepest := Vector2(INF, INF)
+## On the way down, radians.
+@export var looks_up: float = 0.6
 ## Frames in which one looked through other eyes, or not as far as the place wants.
 var _wrong_eye: int = 0
 var _way: float = 0.0
@@ -88,6 +90,8 @@ func _ready() -> void:
 	var began: int = Time.get_ticks_msec()
 	while (Journey.stream.is_away() or _now().other_way != null) and Time.get_ticks_msec() - began < 90000:
 		_look(false)
+		# Looking up the eye hangs just over the ground, where finer land would swallow it.
+		_player.get_node(^"CameraRig").set("pitch", looks_up)
 		await _frame()
 	_tell("down to the ground")
 	_player = _now()
@@ -185,7 +189,7 @@ func _look(steers: bool) -> void:
 		rig.set("yaw", atan2(-way.x, way.y))
 		var soon: Vector3 = at + _player.velocity * 2.0
 		rig.set("pitch", clampf((maxf(shape.compute_height(soon.x, soon.z), shape.compute_height(at.x, at.z)) + over_ground - at.y) / 250.0, -0.6, 0.6))
-	var squares: StreamSquares = Journey.stream._squares
+	var squares: StreamSquares = Journey.stream.land.squares
 	if Journey.stream.state == WorldStream.State.AWAY and squares != null and squares.holes() > 0:
 		_holes += 1
 		if _holes % 200 == 1:
@@ -209,7 +213,7 @@ func _frame() -> void:
 		_seconds += ms / 1000.0
 		_longest = maxf(_longest, ms)
 		if ms > limit_ms:
-			_long.append("%4.0f ms, own work %.0f, %s%s" % [ms, Ahead.own_ms() - _own, Journey.stream.doing, "/" + Journey.stream._loader.doing if is_instance_valid(Journey.stream._loader) else ""])
+			_long.append("%4.0f ms, own work %.0f, %s%s" % [ms, Ahead.own_ms() - _own, Journey.stream.doing, "/" + Journey.stream.next.loader.doing if Journey.stream.next != null else ""])
 	_last = now
 	_own = Ahead.own_ms()
 	if pictures and _seconds >= _next_picture:

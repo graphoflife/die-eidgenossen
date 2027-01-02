@@ -164,7 +164,7 @@ func _changes() -> String:
 	var stream: WorldStream = Journey.stream
 	if stream == null:
 		return ""
-	var land: FarLand = stream._far_land if stream.state != WorldStream.State.HOME and is_instance_valid(stream._far_land) else null
+	var land: FarLand = stream.land.far_land if stream.state != WorldStream.State.HOME and is_instance_valid(stream.land.far_land) else null
 	if land == null and get_tree().current_scene != null:
 		if is_instance_valid(_land) and _land.is_inside_tree():
 			land = _land

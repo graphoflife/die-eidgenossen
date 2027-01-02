@@ -76,7 +76,9 @@ static func add_standing(standing: Dictionary, at: Vector3) -> void:
 ## All dead wood in one cell. cell = corner of the cell / CELL.
 static func sites(cell: Vector2i, shape: TerrainShape) -> Array[Site]:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(cell) + 4711
+	# Open places overlap: there the same wood lies on the same spot in each of them.
+	var key: Vector2i = cell + Vector2i(((shape as TrueShape).pattern_zero() / CELL).round()) if shape is OpenShape else cell
+	rng.seed = hash(key) + 4711
 	var found: Array[Site] = []
 	for i: int in FOREST_TRIES:
 		_try_forest((Vector2(cell) + Vector2(rng.randf(), rng.randf())) * CELL, shape, rng, found)

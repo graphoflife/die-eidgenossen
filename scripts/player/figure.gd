@@ -165,9 +165,9 @@ func _tell_motion() -> void:
 	else:
 		motion.skirt_share = USUAL_SKIRT
 	motion.skirt_slack = DRESS_SLACK if look.has_knee_skirt() else 0.0
-	if not motion.long_skirt:  # nothing left of a long skirt worn before
-		for hem: int in range(FigureRig.HEM_L, FigureRig.HEM_BR + 1):
-			_bones.set_bone_pose_rotation(hem, Quaternion.IDENTITY)
+	for hem: int in range(FigureRig.HEM_L, FigureRig.HEM_BR + 1):  # nothing left of the skirt worn before
+		_bones.set_bone_pose_rotation(hem, Quaternion.IDENTITY)
+		_bones.set_bone_pose_position(hem, FigureRig.offset(hem))
 	motion.carries = look.carries
 	motion.has_sword = look.armed
 	motion.has_cape = look.cape

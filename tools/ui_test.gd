@@ -179,6 +179,10 @@ func _panel_words() -> void:
 				names.append(found.get_string(1))
 	names.append_array(BridgeTimes.VISITS.values().map(func(visit: Array) -> String: return visit[5]))
 	names.append_array((Season.SHARES.keys() + Quality.LEVELS.keys() + Weather.states.keys()).map(func(id: StringName) -> String: return String(id).capitalize()))
+	var line := RegEx.create_from_string("(?:_add_(?:check|slider|heading)\\(|\\[|, \\[|\\.text = )\"([^\"]+)\"")
+	for found: RegExMatch in line.search_all(FileAccess.get_file_as_string("res://scripts/ui/debug_panel.gd")):
+		names.append(found.get_string(1))
+	names.erase("%d    %d / %d, %d m")
 	var missing: Array = names.filter(func(text: String) -> bool: return not _is_known(text) and RegEx.create_from_string("[a-z]").search(text) != null)
 	_check("the F1 panel has German names", missing.is_empty(), str(missing))
 

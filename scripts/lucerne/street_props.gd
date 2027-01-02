@@ -207,7 +207,7 @@ static func well(sketch: MeshSketch, place: Transform3D, rng: RandomNumberGenera
 
 
 ## Heap of hay with a fork in it.
-static func hay(sketch: MeshSketch, place: Transform3D, rng: RandomNumberGenerator, size: float = 1.0) -> void:
+static func hay(sketch: MeshSketch, place: Transform3D, rng: RandomNumberGenerator, size: float = 1.0, loose: int = 16) -> void:
 	var foot: Vector3 = place.origin
 	var straw := Color(0.300, 0.245, 0.105, 0.35)
 	const LAYERS: int = 9
@@ -223,7 +223,7 @@ static func hay(sketch: MeshSketch, place: Transform3D, rng: RandomNumberGenerat
 		var top: Vector3 = foot + (lean * float(i + 1) / LAYERS + Vector3.UP * rings[i + 1].y) * size
 		sketch.stick(low, top, rings[i].x * size, rings[i + 1].x * size, 14, BuildingParts.shade(straw, rng, 0.05))
 		# Loose stalks hang down along the outside.
-		for k: int in 16:
+		for k: int in loose:
 			var out: Vector3 = Basis(Vector3.UP, rng.randf() * TAU).z
 			var aside: Vector3 = out.cross(Vector3.UP) * rng.randf_range(-0.10, 0.10)
 			var from: Vector3 = top + out * (rings[i + 1].x + 0.01) * size

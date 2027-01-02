@@ -62,31 +62,31 @@ static func _note(found: Dictionary[String, float], what: String, away: float) -
 ## The square of the place that is seen, in the numbers of the world.
 func _stands(land: TrueShape) -> Rect2:
 	var half: float = 0.0
-	if _stream.state == WorldStream.State.HOME or _stream._is_changed:
+	if _stream.state == WorldStream.State.HOME or _stream.is_changed():
 		half = land.half
-	elif _stream._shape.inner != null:
-		half = _stream._shape.inner.half
-	elif _stream.is_shown:
+	elif _stream.land.shape.inner != null:
+		half = _stream.land.shape.inner.half
+	elif _stream.is_shown():
 		half = TerrainShape.built().half
 	return Rect2(-Vector2.ONE * half, Vector2.ONE * half * 2.0)
 
 
 func _woods() -> StreamSquares:
-	var woods: StreamSquares = _stream.woods if is_instance_valid(_stream.woods) else null
+	var woods: StreamSquares = _stream.land.woods if is_instance_valid(_stream.land.woods) else null
 	return woods if woods != null and woods.is_visible_in_tree() else null
 
 
 func _layers() -> TrueLayers:
-	if not is_instance_valid(_stream._far_land) or not _stream._far_land.is_inside_tree():
+	if not is_instance_valid(_stream.land.far_land) or not _stream.land.far_land.is_inside_tree():
 		return null
-	return _stream._far_land.true_layers()
+	return _stream.land.far_land.true_layers()
 
 
 ## Heights every 2 m on the card, faded in, and a net fine enough to show them. Without a window nobody can say.
 func _is_fine(layers: TrueLayers, swiss: Vector2) -> bool:
 	if DisplayServer.get_name() == "headless":
 		return true
-	if layers == null or not is_instance_valid(_stream._far_land._fine) or not _stream._far_land._fine.visible:
+	if layers == null or not is_instance_valid(_stream.land.far_land._fine) or not _stream.land.far_land._fine.visible:
 		return false
 	var tile: Vector3i = TrueHeights.tile_at(swiss.x, swiss.y, 0)
 	return not layers._heights.has_tile(tile) or layers._lies(tile) and layers._table[TrueLayers._layer_of(tile)].z >= 1.0
@@ -106,7 +106,7 @@ func _look_at_trees(found: Dictionary[String, float], woods: StreamSquares, at: 
 
 
 func _look_for_houses(found: Dictionary[String, float], eye: Vector3, place: Rect2) -> void:
-	var towns: StreamTowns = _stream._wide_towns if is_instance_valid(_stream._wide_towns) else null
+	var towns: StreamTowns = _stream.land.wide_towns if is_instance_valid(_stream.land.wide_towns) else null
 	if towns == null or not towns.visible or _stream.state == WorldStream.State.HOME:
 		return
 	var here := Vector2(eye.x - towns.position.x, eye.z - towns.position.z)
@@ -120,7 +120,7 @@ func _look_for_houses(found: Dictionary[String, float], eye: Vector3, place: Rec
 func _look_for_grass(found: Dictionary[String, float], land: TrueShape, eye: Vector3, here: Vector2, place: Rect2) -> void:
 	if place.size.x > GRASS * 2.0 and place.grow(-GRASS).has_point(Vector2(eye.x, eye.z)):
 		return
-	var carpet: Node = _stream.get_node_or_null(^"StreamGrass")
+	var carpet: Node = _stream.land.ground.get_node_or_null(^"StreamGrass") if is_instance_valid(_stream.land.ground) else null
 	var first := Vector2i(((here - Vector2.ONE * GRASS) / GRASS_STEP).ceil())
 	for row: int in int(GRASS * 2.0 / GRASS_STEP) + 1:
 		for column: int in int(GRASS * 2.0 / GRASS_STEP) + 1:

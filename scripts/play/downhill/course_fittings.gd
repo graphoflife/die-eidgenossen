@@ -31,6 +31,9 @@ const DROP: float = 8.0
 const STEP: float = 5.0
 ## Both sides of the finish have a net, from so far before the line to so far after it, metres.
 const FINISH_NET := Vector2(45.0, 45.0)
+## A last net stands across the way, so far behind the end of the groomed snow, metres: behind it
+## are houses. Between it and those at the sides one walks out.
+const END_NET: float = 3.0
 ## Spectators stand so far behind a net: the first row, and row after row.
 const BEHIND_NET: float = 2.2
 const ROWS_APART: float = 1.0
@@ -96,6 +99,11 @@ static func nets(course: SkiCourse) -> Array[PackedVector2Array]:
 			if line.size() > 3:
 				lines.append(line)
 			line = PackedVector2Array()
+	var across := PackedVector2Array()
+	var half: float = course.half_at(course.long) + NET_OUT
+	for aside: float in [-half, 0.0, half]:
+		across.append(_beside(course, course.long + END_NET, aside))
+	lines.append(across)
 	return lines
 
 

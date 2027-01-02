@@ -57,7 +57,7 @@ func _ready() -> void:
 	_all_up()
 	at = craft.global_position
 	var high: float = at.y - stream.land_now().height_at(at.x, at.z)
-	_check(not craft.flying and (not roof or high > stream.roof_from), "sets down after %.1f s, %s, %.2f m over the land" % [(Time.get_ticks_msec() - began) / 1000.0, "on simple land" if stream.arrived == 0 else "in the place", high])
+	_check(not craft.flying and (not roof or high > Arriving.ROOF_FROM), "sets down after %.1f s, %s, %.2f m over the land" % [(Time.get_ticks_msec() - began) / 1000.0, "on simple land" if stream.arrived == 0 else "in the place", high])
 	var on_simple: bool = stream.arrived == 0
 	var here: Vector2 = _swiss()
 	await _until(func() -> bool: return stream.arrived > 0 and not stream.is_away(), 100.0)
@@ -66,7 +66,7 @@ func _ready() -> void:
 	high = at.y - TerrainShape.shared().height_at(at.x, at.z)
 	_check(stream.arrived == 1 and is_instance_valid(craft) and _now().other_way is Piloting and (_now().other_way as Piloting).craft == craft and craft.driver == _now(), "the place comes in, still in the same helicopter")
 	_check(OwnHelicopter.of(_now()).craft == craft and OwnHelicopter.of(_now()).is_next, "and it still hears the whistle")
-	_check(not craft.flying and absf(craft.above()) < 0.3 and _jump < 25.0, "it stands on %s (%.2f m over the land), moved %.1f m" % ["a roof" if high > stream.roof_from else "the ground", high, here.distance_to(_swiss())])
+	_check(not craft.flying and absf(craft.above()) < 0.3 and _jump < 25.0, "it stands on %s (%.2f m over the land), moved %.1f m" % ["a roof" if high > Arriving.ROOF_FROM else "the ground", high, here.distance_to(_swiss())])
 	# Set down between real trees is what the pilot wanted; only what comes in later must keep away.
 	if on_simple:
 		_check(_touches(craft).is_empty(), "nothing stands in its rotor %s" % [_touches(craft).slice(0, 2)])
@@ -129,15 +129,15 @@ func _over_a_roof(craft: Helicopter) -> void:
 	var at := Vector2(craft.global_position.x, craft.global_position.z)
 	var best := Vector2.INF
 	# The simple villages stand some seconds after the old place is gone.
-	await _until(func() -> bool: return not stream._houses_near(at, 900.0).is_empty(), 25.0)
-	for house: Transform3D in stream._houses_near(at, 900.0):
+	await _until(func() -> bool: return not stream.land.houses_near(at, 900.0).is_empty(), 25.0)
+	for house: Transform3D in stream.land.houses_near(at, 900.0):
 		var there := Vector2(house.origin.x, house.origin.z)
 		if there.distance_to(at) < best.distance_to(at):
 			best = there
 	_check(best != Vector2.INF, "a house is near, %.0f m" % best.distance_to(at))
 	if best == Vector2.INF:
 		return
-	craft.global_position = Vector3(best.x, stream._shape.height_at(best.x, best.y) + 45.0, best.y)
+	craft.global_position = Vector3(best.x, stream.land.shape.height_at(best.x, best.y) + 45.0, best.y)
 	await get_tree().create_timer(2.0).timeout
 	_jump = 0.0
 

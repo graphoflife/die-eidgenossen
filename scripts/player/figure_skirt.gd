@@ -31,6 +31,17 @@ const DRAWN_ALONG: float = 0.50
 const LONG: float = 0.36
 ## The hem behind bends away from the upper length by this much at most, radians: no corner sticks out.
 const BEND_MOST: float = 0.26
+## Skirts that end at the knee. Both thighs raised this far: somebody sits, radians.
+const SITS := Vector2(0.75, 1.20)
+## How much of its drawn slant the cloth loses on the lap, radians.
+const LAP: float = 0.05
+## How far the hem falls over the knee and is drawn under the thighs, radians.
+const OVER_KNEE: float = 1.50
+const UNDER_THIGH: float = 1.20
+## Astride the cloth in front rises over the bow of the saddle, radians.
+const OVER_SADDLE: float = 0.26
+## Where it bends, as a share of the way from the waist to the bend of a long skirt.
+const SHORT_BEND: float = 0.74
 ## Never further than this.
 const MOST: float = 1.9
 
@@ -97,6 +108,16 @@ func lower(k: int) -> float:
 static func aside(side: float, knee: Vector3, ankle: Vector3) -> float:
 	var most: float = 0.0
 	for p: Vector3 in [knee, knee.lerp(ankle, 0.5), ankle]:
+		var down: float = maxf(-p.y, 0.15)
+		most = maxf(most, atan2(p.x * side + LEG_ASIDE - WIDE.x - WIDE.y * down, down))
+	return most * side
+
+
+## The same for a skirt that ends at the knee: only the thigh pushes it outwards.
+static func aside_to_knee(side: float, hip: Vector3, knee: Vector3) -> float:
+	var most: float = 0.0
+	for share: float in [0.4, 0.7, 1.0]:
+		var p: Vector3 = hip.lerp(knee, share)
 		var down: float = maxf(-p.y, 0.15)
 		most = maxf(most, atan2(p.x * side + LEG_ASIDE - WIDE.x - WIDE.y * down, down))
 	return most * side

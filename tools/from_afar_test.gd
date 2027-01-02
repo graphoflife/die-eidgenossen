@@ -101,14 +101,14 @@ func _fly(one: Vector2) -> void:
 		who.velocity = Vector3(on.x, 0.0, -on.y) * one.x
 		# Before the square positive, behind it negative.
 		var before: float = -(at - (_place().middle as Vector2)).dot(on) - half
-		if not _stream._from_afar.is_empty() and was.is_empty():
-			if _stream._from_afar.id == String(region):
+		if not _stream.from_afar().is_empty() and was.is_empty():
+			if _stream.from_afar().id == String(region):
 				begun.append(before)
 				clock = Time.get_ticks_msec()
 			else:
-				others[_stream._from_afar.id] = true
-		was = _stream._from_afar
-		var stands: bool = _stream.is_shown and _stream._from_afar.get("id", "") == String(region) or TerrainShape.place == region
+				others[_stream.from_afar().id] = true
+		was = _stream.from_afar()
+		var stands: bool = _stream.is_shown() and _stream.from_afar().get("id", "") == String(region) or TerrainShape.place == region
 		if stands and not was_shown:
 			seen.append(before)
 			took = (Time.get_ticks_msec() - clock) / 1000.0

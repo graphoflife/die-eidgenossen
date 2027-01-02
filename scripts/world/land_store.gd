@@ -116,5 +116,6 @@ static func _read_folder(folder: String, lines: PackedStringArray) -> void:
 		elif file.ends_with(".png") or file.ends_with(".webp") or file.ends_with(".res") or file.ends_with(".land"):
 			lines.append("%s %d %d" % [path, FileAccess.get_modified_time(path), FileAccess.get_size(path)])
 	for inner: String in DirAccess.get_directories_at(folder):
-		if inner != "dialogue":
+		# The hints are made from the forests, not the other way round.
+		if inner != "dialogue" and folder + "/" + inner + "/" != TreeHints.FOLDER:
 			_read_folder("%s/%s" % [folder, inner], lines)

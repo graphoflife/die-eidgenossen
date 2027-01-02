@@ -411,7 +411,7 @@ func _dust_here() -> float:
 	if camera == null:
 		return 1.0
 	var at: Vector3 = camera.global_position
-	var land: TerrainShape = TerrainShape.between if TerrainShape.between != null else _shape
+	var land: TerrainShape = Journey.stream.land_now()
 	var up: float = maxf(smoothstep(dust_over_lakes.x, dust_over_lakes.y, at.y),
 			smoothstep(dust_over_ground.x, dust_over_ground.y, at.y - land.height_at(at.x, at.z)))
 	return lerpf(1.0, dust_up_there, up)

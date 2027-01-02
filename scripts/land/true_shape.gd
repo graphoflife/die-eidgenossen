@@ -172,6 +172,7 @@ func _on_net(x: float, z: float) -> float:
 
 
 func compute_height(x: float, z: float) -> float:
+	Breath.take()
 	var edge: float = maxf(absf(x), absf(z))
 	var found: float = _known_at(x, z, edge)
 	if not is_nan(found):

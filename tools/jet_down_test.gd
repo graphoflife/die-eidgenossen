@@ -32,7 +32,7 @@ func _jump_over(what: String, spot: Vector2) -> void:
 			down = _since(steps)
 		if rests < 0.0 and down >= 0.0 and _jet.velocity.length() < 1.0:
 			rests = _since(steps)
-		if place_from < 0.0 and (_stream.arrived > arrived or _stream._is_changed):
+		if place_from < 0.0 and (_stream.arrived > arrived or _stream.is_changed()):
 			place_from = _since(steps)
 	Input.action_release(&"sneak")
 	Input.action_release(&"move_forward")

@@ -112,6 +112,14 @@ func goes_far() -> bool:
 	return true
 
 
+func is_falling() -> bool:
+	return true
+
+
+func soon_at(_seconds: float) -> Vector3:
+	return lands_about()
+
+
 func land_changed(by: Vector3) -> void:
 	super(by)
 	_trails.shift(by)

@@ -44,7 +44,7 @@ func _ready() -> void:
 		stream.leave()
 		for k: int in 90:
 			await get_tree().process_frame
-		stood += int(is_instance_valid(stream._squares) or stream.state == WorldStream.State.HOME)
+		stood += int(is_instance_valid(stream.land.squares) or stream.state == WorldStream.State.HOME)
 		if stream.state == WorldStream.State.LEAVING:
 			stream._turn_back()
 	var said: Array = _errors.take()

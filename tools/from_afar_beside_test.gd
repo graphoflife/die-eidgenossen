@@ -97,7 +97,7 @@ func _until(done: Callable) -> void:
 
 
 func _is_seen() -> bool:
-	return _stream.is_shown and _stream._from_afar.get("id", "") == String(region) or TerrainShape.place == region
+	return _stream.is_shown() and _stream.from_afar().get("id", "") == String(region) or TerrainShape.place == region
 
 
 func _where() -> String:

@@ -128,5 +128,9 @@
 {"id": "maker.stop_at_a_hit", "de": "Halt beim Treffer", "en": "Stop at a hit", "reviewed": false},
 {"id": "maker.camera_push", "de": "Stoss der Kamera", "en": "Camera push", "reviewed": false},
 {"id": "maker.help_with_aim", "de": "Hilfe beim Zielen", "en": "Help with aim", "reviewed": false},
-{"id": "maker.opponents_bear", "de": "Gegner halten aus", "en": "Opponents bear", "reviewed": false}
+{"id": "maker.opponents_bear", "de": "Gegner halten aus", "en": "Opponents bear", "reviewed": false},
+{"id": "maker.stream", "de": "Flug (F2) ohne Laden durchs ganze Land", "en": "Fly (F2) across the country without loading", "reviewed": false},
+{"id": "maker.mouse_jet", "de": "Die Maus fliegt den Alpensegler", "en": "The mouse flies the Alpine Swift", "reviewed": false},
+{"id": "maker.mouse_plane", "de": "Die Maus fliegt auch das Kleinflugzeug", "en": "The mouse flies the small aeroplane too", "reviewed": false},
+{"id": "maker.minds_mountains", "de": "Der Alpensegler zieht vor Bergen selbst hoch", "en": "The Alpine Swift pulls up by itself before mountains", "reviewed": false}
 ]

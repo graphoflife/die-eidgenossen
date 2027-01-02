@@ -50,7 +50,9 @@ func _process(delta: float) -> void:
 	motion.whistles = move_toward(motion.whistles, 1.0 if _lips > 0.25 else 0.0, delta * 5.0)
 	if not enabled or not _player.is_physics_processing():
 		return
-	if Input.is_action_just_pressed(&"whistle"):
+	# In an aircraft the same button of the controller shows the mountains.
+	var is_meant: bool = Device.kind == Device.Kind.KEYS or not _player.other_way is Piloting
+	if Input.is_action_just_pressed(&"whistle") and is_meant:
 		brings = false
 		# Heard at every press, also in the middle of a tune.
 		whistled.emit()

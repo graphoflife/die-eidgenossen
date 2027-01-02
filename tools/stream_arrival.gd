@@ -30,7 +30,7 @@ func _look(spot: Dictionary) -> void:
 		var now: int = Time.get_ticks_usec()
 		var eye: Camera3D = get_viewport().get_camera_3d()
 		wrong_eye += int(eye == null or not _stream._player.is_ancestor_of(eye))
-		var loader: PlaceLoader = _stream._loader if is_instance_valid(_stream._loader) else null
+		var loader: PlaceLoader = _stream.next.loader if _stream.next != null else null
 		frames.append([(now - last) / 1000.0, Ahead.own_ms() - own, drawn, frames.size(), _stream.doing + ("/" + loader.doing if loader != null else "") + (" late" if _late() else "")])
 		if now >= next and after < pictures_after:
 			next = now + int(every * 1.0e6)

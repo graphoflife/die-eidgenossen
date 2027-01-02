@@ -106,7 +106,7 @@ func _go() -> void:
 	RenderingServer.frame_post_draw.connect(_draw_ends)
 	get_tree().physics_frame.connect(_steps_begin)
 	get_tree().process_frame.connect(_steps_end)
-	Journey.stream.measures = true
+	Journey.stream.work.is_on = true
 	_mark_with(-100000, 1)
 	_mark_with(100000, 2)
 	if calls_the_roll:
@@ -173,13 +173,13 @@ func _each_picture(who: Player) -> void:
 	_going += who.get_process_delta_time()
 	if _own > 0.0 and _going > skips_seconds:
 		var parts: Dictionary = {}
-		for part: String in stream.longest_parts:
-			if stream.longest_parts[part] > 1.0:
-				parts[part] = snappedf(stream.longest_parts[part], 0.1)
-		_rows.append({objects = _object_yards.min() if not _object_yards.is_empty() else 0.0, yard = _yards.min() if not _yards.is_empty() else 0.0, all = now - _own, shares = _shares.duplicate(), names = _names.duplicate(), steps = _in_steps, physics = _in_physics, drawing = _in_drawing, stream = stream.longest_ms, parts = parts, clock = (clock - _clock) / 1000.0,
-				where = "%s %s" % [WorldStream.State.keys()[stream.state], stream.doing], loader = stream._loader.doing if is_instance_valid(stream._loader) else "", at = who.global_position.round(), number = _rows.size()})
-	stream.longest_ms = 0.0
-	stream.longest_parts.clear()
+		for part: String in stream.work.longest_parts:
+			if stream.work.longest_parts[part] > 1.0:
+				parts[part] = snappedf(stream.work.longest_parts[part], 0.1)
+		_rows.append({objects = _object_yards.min() if not _object_yards.is_empty() else 0.0, yard = _yards.min() if not _yards.is_empty() else 0.0, all = now - _own, shares = _shares.duplicate(), names = _names.duplicate(), steps = _in_steps, physics = _in_physics, drawing = _in_drawing, stream = stream.work.longest_ms, parts = parts, clock = (clock - _clock) / 1000.0,
+				where = "%s %s" % [WorldStream.State.keys()[stream.state], stream.doing], loader = stream.next.loader.doing if stream.next != null else "", builds = Ahead.at_work, at = who.global_position.round(), number = _rows.size()})
+	stream.work.longest_ms = 0.0
+	stream.work.longest_parts.clear()
 	_names.clear()
 	_yards.clear()
 	_object_yards.clear()
@@ -220,7 +220,22 @@ func _tell() -> void:
 		print("SMOOTH   %-18s %4d pictures, usual %.1f, longest %.1f; on average %.2f = %.2f physics (scripts %.2f) + %.2f drawing + %.2f stream + rest (waits %.2f, scripts %.2f, after %.2f)" % [where, some.size(), some[some.size() >> 1], some[-1],
 				mean.call(func(row: Dictionary) -> float: return row.all), mean.call(func(row: Dictionary) -> float: return row.physics), mean.call(func(row: Dictionary) -> float: return row.steps), mean.call(func(row: Dictionary) -> float: return row.drawing),
 				mean.call(func(row: Dictionary) -> float: return row.stream), mean.call(func(row: Dictionary) -> float: return row.shares[0]), mean.call(func(row: Dictionary) -> float: return row.shares[1]), mean.call(func(row: Dictionary) -> float: return row.shares[2])])
+	_tell_builds(rows)
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.all > b.all)
 	for row: Dictionary in rows.slice(0, 14):
 		if row.all >= tells_from:
 			print("SMOOTH   no. %4d %5.1f ms (yards %.2f, %.2f) = %4.1f physics (scripts %.1f) + %4.1f drawing + %4.1f stream + %4.1f rest (waits %.1f, scripts %.1f, after %.1f); %s %s %s at %s %s" % [row.number, row.all, row.yard, row.objects, row.physics, row.steps, row.drawing, row.stream, row.all - row.physics - row.drawing - row.stream, row.shares[0], row.shares[1], row.shares[2], row.where, row.loader, row.parts, row.at, row.names])
+
+
+## Which part of the next place another core built in the long pictures.
+func _tell_builds(rows: Array[Dictionary]) -> void:
+	var by: Dictionary[String, Array] = {}
+	for row: Dictionary in rows:
+		if row.loader == "build":
+			(by.get_or_add(row.builds, []) as Array).append(row)
+	for part: String in by:
+		var own: Array = by[part].map(func(row: Dictionary) -> float: return row.all)
+		var asks: Array = by[part].map(func(row: Dictionary) -> float: return row.objects)
+		own.sort()
+		asks.sort()
+		print("SMOOTH   while %-16s is built: %3d pictures, usual %.1f, longest %.1f, over %.0f: %d; asking an object usual %.2f, longest %.2f" % [part, own.size(), own[own.size() >> 1], own[-1], goal, own.filter(func(one: float) -> bool: return one > goal).size(), asks[asks.size() >> 1], asks[-1]])

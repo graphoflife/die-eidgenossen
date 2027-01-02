@@ -37,6 +37,9 @@ class Way:
 		return lower if than == upper else upper
 
 
+## Instead of a knot: a way that begins somewhere in the air.
+const OPEN_SKY: int = -1
+
 static var knots: Array[Knot] = []
 static var ways: Array[Way] = []
 
@@ -85,6 +88,17 @@ static func read() -> void:
 		ways.append(way)
 
 
+## Straight to a knot, from wherever somebody is.
+static func way_from(at: Vector2, to: int) -> Way:
+	var way := Way.new()
+	way.upper = OPEN_SKY
+	way.lower = to
+	way.km = at.distance_to(knots[to].at) / 1000.0
+	way.points = [at, knots[to].at]
+	way.is_view = true
+	return way
+
+
 # --- In words ------------------------------------------------------------------------
 
 const TO: Dictionary[Kind, String] = {Kind.TOWN: "ways.to_town", Kind.PASS: "ways.to_pass", Kind.PEAK: "ways.to_peak", Kind.MOUTH: "ways.to_mouth"}
@@ -100,7 +114,8 @@ static func name_of(knot: int) -> String:
 	var one: Knot = knots[knot]
 	if one.kind == Kind.MOUTH:
 		return say(TO[one.kind]) % Array(one.name.split("|"))
-	return say(TO[one.kind]) % one.name
+	# The word for a pass stands before it already.
+	return say(TO[one.kind]) % one.name.trim_suffix(" Passhöhe")
 
 
 ## Only the name, to stand alone.
@@ -116,7 +131,7 @@ static func compass(from: Vector2, to: Vector2) -> String:
 static func words(way: Way, from: int) -> String:
 	var goal: int = way.other(from)
 	if way.along.is_empty():
-		return say("ways.view" if way.is_view else "ways.valley") % [compass(knots[from].at, knots[goal].at), name_of(goal)]
+		return say("ways.view" if way.is_view else "ways.valley") % [compass(way.points[0] if from == OPEN_SKY else knots[from].at, knots[goal].at), name_of(goal)]
 	var parts: Array = way.along.duplicate()
 	if from == way.lower:
 		parts.reverse()

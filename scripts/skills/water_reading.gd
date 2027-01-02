@@ -233,3 +233,8 @@ func _rise_bubbles(delta: float) -> void:
 			var at: Vector3 = _bubbles.multimesh.get_instance_transform(i).origin
 			_marks.ring(at, 0.22, 1.5, 1.2)
 			_bubbles.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), at))
+
+
+## See ComesAlong. Another water or none: it is read anew.
+func land_changed(_by: Vector3) -> void:
+	_shape = Journey.stream.land_now()

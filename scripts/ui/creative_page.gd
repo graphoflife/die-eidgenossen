@@ -35,6 +35,23 @@ func _fill() -> void:
 	column.add_child(row)
 	for part: Array in COLUMNS:
 		row.add_child(_list(part[0], part[1]))
+	_join_columns(row)
+
+
+## Left and right lead to the column beside, also from a line below its last one; up and down stay in
+## the column, they would jump aslant into a longer one and leave the short ones out.
+func _join_columns(row: Control) -> void:
+	var columns: Array = row.get_children().map(func(list: Node) -> Array: return list.get_children().filter(func(one: Node) -> bool: return one is MenuChoice))
+	for c: int in columns.size():
+		for i: int in columns[c].size():
+			var line: MenuChoice = columns[c][i]
+			if i == 0:
+				line.focus_neighbor_top = ^"."
+			if i == columns[c].size() - 1:
+				line.focus_neighbor_bottom = ^"."
+			for way: Array in [[SIDE_LEFT, c - 1], [SIDE_RIGHT, c + 1]]:
+				var beside: Array = columns[way[1]] if way[1] >= 0 and way[1] < columns.size() else [line]
+				line.set_focus_neighbor(way[0], line.get_path_to(beside[mini(i, beside.size() - 1)]))
 
 
 func _list(title: String, things: Array) -> Control:

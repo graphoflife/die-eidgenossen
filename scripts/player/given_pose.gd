@@ -26,6 +26,8 @@ var closed: float = 0.35
 ## Hands that lie on something: where the fingers point and where the palm looks. ZERO = hands hang as they like.
 var fingers := Vector3.ZERO
 var palm := Vector3.DOWN
+## Sits astride on a saddle, 0-1: a skirt lies over its bow instead of over the knees.
+var saddle: float = 0.0
 
 ## The pose of the physics step before, see keep().
 var _before: GivenPose
@@ -54,7 +56,7 @@ func now() -> GivenPose:
 func _mix(a: GivenPose, b: GivenPose, share: float) -> void:
 	hips = a.hips.lerp(b.hips, share)
 	turn = a.turn.slerp(b.turn, share)
-	for id: StringName in [&"curl", &"head", &"twist", &"look", &"closed"]:
+	for id: StringName in [&"curl", &"head", &"twist", &"look", &"closed", &"saddle"]:
 		set(id, lerpf(a.get(id), b.get(id), share))
 	for i: int in 2:
 		ankles[i] = a.ankles[i].lerp(b.ankles[i], share)
@@ -74,6 +76,7 @@ func plain() -> void:
 	look = 0.0
 	closed = 0.35
 	fingers = Vector3.ZERO
+	saddle = 0.0
 	for i: int in 2:
 		tilts[i] = 0.0
 		yaws[i] = 0.0

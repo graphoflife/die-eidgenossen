@@ -34,8 +34,8 @@ func _run() -> void:
 
 ## The same without one part after the other: which of them costs?
 func _without(stream: WorldStream) -> void:
-	var land: FarLand = stream._far_land
-	for one: Array in [["fine nets", land._fine], ["wide nets", land._nets], ["woods", stream._squares]]:
+	var land: FarLand = stream.land.far_land
+	for one: Array in [["fine nets", land._fine], ["wide nets", land._nets], ["woods", stream.land.squares]]:
 		var part: Node3D = one[1]
 		if part == null:
 			continue

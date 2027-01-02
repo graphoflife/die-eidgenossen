@@ -7,6 +7,7 @@
 	"quiet": true,
 	"vehicles": false,
 	"street": {"evening": "indoors"},
+	"no_later": {"evening": 2.5},
 	"begins": {
 		"place": "valley",
 		"year": 1478,
@@ -354,12 +355,13 @@
 			"other": 4
 		}
 	},
-	"first": ["morning", "carpenter", "look_cut", "bell_answered", "soup", "lights", "look_spruce", "over_there", "look_kegs", "look_rack", "look_holes", "both_seen", "after_dark", "the_other_side", "lanterns", "may_leave", "gap", "nobody_left", "gap_alone", "door", "way_through", "nobody_inside"],
+	"first": ["morning", "carpenter", "look_cut", "bell_answered", "soup", "lights", "look_spruce", "over_there", "look_kegs", "look_rack", "look_holes", "look_rock", "both_seen", "kegs_seen", "rack_seen", "after_dark", "the_other_side", "lanterns", "may_leave", "gap", "nobody_left", "gap_alone", "door", "way_through", "nobody_inside"],
 	"steps": {
 		"morning": {
 			"do": "talk",
 			"to": "innkeeper",
 			"dead": "nothing",
+			"unless": "evening",
 			"lines": [
 				{
 					"id": "morning_1",
@@ -395,7 +397,7 @@
 							"sign": "nod",
 							"de": "Nicken",
 							"en": "Nod",
-							"goes": "nothing",
+							"goes": "morning_again",
 							"reply": {
 								"id": "morning_nod",
 								"speaker": "innkeeper",
@@ -411,7 +413,7 @@
 							"sign": "point",
 							"de": "Zum Pfahl drüben zeigen",
 							"en": "Point at the post over there",
-							"goes": "nothing",
+							"goes": "morning_again",
 							"reply": {
 								"id": "morning_point",
 								"speaker": "innkeeper",
@@ -427,7 +429,7 @@
 							"sign": "shrug",
 							"de": "Mit den Schultern zucken",
 							"en": "Shrug",
-							"goes": "nothing",
+							"goes": "morning_again",
 							"reply": {
 								"id": "morning_shrug",
 								"speaker": "innkeeper",
@@ -443,10 +445,40 @@
 				}
 			]
 		},
+		"morning_again": {
+			"do": "talk",
+			"to": "innkeeper",
+			"dead": "nothing",
+			"unless": "evening",
+			"done": "nothing",
+			"lines": [
+				{
+					"id": "morning_again_1",
+					"speaker": "innkeeper",
+					"gsw": "Ond gang mer ned zor Brogg. Die esch hee.",
+					"de": "Und geh mir nicht zur Brücke. Die ist kaputt.",
+					"en": "And don't you go to the bridge. It's broken.",
+					"feeling": "worried",
+					"audio": null,
+					"reviewed": false
+				},
+				{
+					"id": "morning_again_2",
+					"speaker": "innkeeper",
+					"gsw": "Hender de Möli, de Wäg ue. ... Aber det hesch nüt verlore.",
+					"de": "Hinter der Mühle, den Weg hinauf. ... Aber dort hast du nichts verloren.",
+					"en": "Behind the mill, up the path. ... But you've no business there.",
+					"feeling": "doubtful",
+					"audio": null,
+					"reviewed": false
+				}
+			]
+		},
 		"carpenter": {
 			"do": "talk",
 			"to": "carpenter",
 			"dead": "nothing",
+			"unless": "evening",
 			"done": "nothing",
 			"sets": ["worms"],
 			"lines": [
@@ -488,6 +520,7 @@
 			"do": "talk",
 			"to": "carpenter",
 			"dead": "nothing",
+			"unless": "evening",
 			"done": "nothing",
 			"lines": [
 				{
@@ -563,11 +596,55 @@
 		},
 		"way_home": {
 			"do": "arrive",
-			"to": "home",
-			"near": 7.0,
+			"to": "powder_store",
+			"away": true,
+			"near": 180,
+			"unless": "evening",
 			"done": "evening",
 			"words": "Eight empty kegs, five missing drills. And the mountain came down by itself.",
 			"words_de": "Acht leere Fässer, fünf fehlende Bohrer. Und der Berg kam von selbst."
+		},
+		"kegs_seen": {
+			"do": "wait",
+			"facts": ["kegs_empty"],
+			"done": "leaves_kegs"
+		},
+		"leaves_kegs": {
+			"do": "arrive",
+			"to": "powder_store",
+			"away": true,
+			"near": 180,
+			"unless": ["drills_gone", "evening"],
+			"done": "evening",
+			"words": "Eight empty kegs. And the mountain came down by itself.",
+			"words_de": "Acht leere Fässer. Und der Berg kam von selbst."
+		},
+		"rack_seen": {
+			"do": "wait",
+			"facts": ["drills_gone"],
+			"done": "leaves_rack"
+		},
+		"leaves_rack": {
+			"do": "arrive",
+			"to": "powder_store",
+			"away": true,
+			"near": 180,
+			"unless": ["kegs_empty", "evening"],
+			"done": "evening",
+			"words": "Five missing drills. And the mountain came down by itself.",
+			"words_de": "Fünf fehlende Bohrer. Und der Berg kam von selbst."
+		},
+		"look_rock": {
+			"do": "look",
+			"at": "rock_front",
+			"above": 0.6,
+			"near": 3.2,
+			"unless": "evening",
+			"offer": "Look at the stones",
+			"offer_de": "Die Steine ansehen",
+			"words": "One block holds the next. Nothing moves, not yet.",
+			"words_de": "Ein Block hält den anderen. Noch rührt sich nichts.",
+			"done": "nothing"
 		},
 		"evening": {
 			"do": "pass",

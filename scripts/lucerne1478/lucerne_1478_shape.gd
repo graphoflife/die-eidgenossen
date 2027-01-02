@@ -249,17 +249,7 @@ func _make_trodden_image() -> Image:
 		all.append(GradedWay.new(PackedVector2Array([work.at - out * long, work.at + out * long]), GradedWay.Kind.FOOT, minf(half_size.x, half_size.y) + 1.4, false))
 		if work.road != Vector2.INF:
 			all.append(GradedWay.new(PackedVector2Array([work.at, work.road]), GradedWay.Kind.FOOT, 2.0, false))
-	var picture: Image = Trodden.new().paint(all, _yard_distance, Rect2(-480, -200, 610, 560))
-	# No grass on ploughed land.
-	var values: PackedByteArray = picture.get_data()
-	var side: int = picture.get_width()
-	var bare: int = int((1.0 - FieldMap.BARE / Trodden.REACH) * 255.0)
-	for spot: int in fields.sown_pixels:
-		@warning_ignore("integer_division")
-		var first: int = (spot / fields.pixels_wide * side + spot % fields.pixels_wide) * Trodden.PER_METRE * 2
-		for i: int in [first, first + 2, first + side * 2, first + side * 2 + 2]:
-			values[i] = maxi(values[i], bare)
-	return Image.create_from_data(side, side, false, Image.FORMAT_RG8, values)
+	return fields.without_grass(Trodden.new().paint(all, _yard_distance, Rect2(-480, -200, 610, 560)))
 
 
 ## Bare ground beside the houses and along the quays; gardens behind.

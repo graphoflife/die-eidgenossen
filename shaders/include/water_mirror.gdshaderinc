@@ -12,8 +12,8 @@ float view_depth(vec2 uv, mat4 inv_projection) {
 
 // ray = mirrored direction in the world, blur = height of the smear that
 // waves too small to see draw out, as a share of the picture. rough = the same
-// for clouds outside the picture, as a slope; 0 = sharp. spread, covered and sunlit: see land_and_sky().
-vec3 mirror_image(vec3 from, vec3 view_from, vec3 ray, vec2 screen_uv, vec2 pixel, float blur, float strength, float rough, float spread, float covered, out vec3 sunlit, mat4 view, mat4 projection, mat4 inv_projection) {
+// for clouds outside the picture, as a slope; 0 = sharp. spread, covered, melts and sunlit: see land_and_sky().
+vec3 mirror_image(vec3 from, vec3 view_from, vec3 ray, vec2 screen_uv, vec2 pixel, float blur, float strength, float rough, float spread, float covered, float melts, out vec3 sunlit, mat4 view, mat4 projection, mat4 inv_projection) {
 	vec3 view_ray = (view * vec4(ray, 0.0)).xyz;
 	float jitter = fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
 	float stride = 0.35;
@@ -21,7 +21,7 @@ vec3 mirror_image(vec3 from, vec3 view_from, vec3 ray, vec2 screen_uv, vec2 pixe
 	bool found = false;
 	vec2 last_uv = screen_uv;
 	// Looking steeply down there is hardly any reflection, so no search is needed.
-	int steps = strength > 0.035 ? reflection_steps : 0;
+	int steps = strength > 0.035 && melts < 0.99 ? reflection_steps : 0;
 	float growth = 1.33 * pow(30.0 / float(max(reflection_steps, 1)), 0.75);
 	// In water like glass one sees every step: twice as many, half as long.
 	if (steps > 0 && blur < GLASSY) {
@@ -82,11 +82,11 @@ vec3 mirror_image(vec3 from, vec3 view_from, vec3 ray, vec2 screen_uv, vec2 pixe
 	// would lie on the lake in terraces, seen from high above.
 
 	// What the picture does not show: mountains and sky out of the maps.
-	bool in_picture = (found || open_sky) && border > 0.99;
+	bool in_picture = (found || open_sky) && border > 0.99 && melts < 0.01;
 	vec3 mirrored = vec3(0.0);
 	sunlit = vec3(0.0);
 	if (!in_picture) {
-		mirrored = land_and_sky(from, ray, spread, covered, length(view_from), strength, rough, jitter, sunlit);
+		mirrored = land_and_sky(from, ray, spread, covered, length(view_from), strength, rough, jitter, melts, sunlit);
 	}
 	if (found || open_sky) {
 		vec3 seen = textureLod(screen_tex, last_uv, 0.0).rgb;
@@ -100,7 +100,7 @@ vec3 mirror_image(vec3 from, vec3 view_from, vec3 ray, vec2 screen_uv, vec2 pixe
 			}
 			seen /= float(looks);
 		}
-		border = in_picture ? 1.0 : border;
+		border = (in_picture ? 1.0 : border) * (1.0 - melts);
 		mirrored = mix(mirrored, found ? through_air(seen, from, ray, along) : seen, border);
 		sunlit *= 1.0 - border;
 	}

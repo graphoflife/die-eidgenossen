@@ -4,6 +4,10 @@ extends Node3D
 
 @export var cell_size: float = 256.0
 @export var reach: float = 1000.0
+## Ripe grain in a deeper gold, as in the painted look.
+@export var deep_gold: bool = false
+## Under closed snow the ridges go down into the ground, so that one cover lies over all.
+@export var snow_covers: bool = false
 @export_group("Crops near the camera")
 @export var tile_size: float = 12.0
 @export var tufts_per_tile: int = 1900
@@ -60,7 +64,8 @@ func _finish_strips() -> void:
 	material.shader = preload("res://shaders/fields.gdshader")
 	material.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
 	material.set_shader_parameter(&"pattern_tex", Patterns.stack())
-	material.set_shader_parameter(&"painted_look", 1.0 if PlantStyle.painted() else 0.0)
+	material.set_shader_parameter(&"painted_look", 1.0 if deep_gold or PlantStyle.painted() else 0.0)
+	material.set_shader_parameter(&"sinks_in_snow", 1.0 if snow_covers else 0.0)
 	for i: int in _cells.size():
 		var instance := MeshInstance3D.new()
 		instance.mesh = _meshes[i]
@@ -119,7 +124,7 @@ func _draw_cell(index: int) -> void:
 func _make_tiles() -> void:
 	_crop_material.shader = preload("res://shaders/crops.gdshader")
 	_crop_material.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
-	_crop_material.set_shader_parameter(&"painted_look", 1.0 if PlantStyle.painted() else 0.0)
+	_crop_material.set_shader_parameter(&"painted_look", 1.0 if deep_gold or PlantStyle.painted() else 0.0)
 	_crop_material.set_shader_parameter(&"height_tex", _shape.height_texture)
 	_crop_material.set_shader_parameter(&"field_tex", _shape.fields.texture())
 	var rng := RandomNumberGenerator.new()

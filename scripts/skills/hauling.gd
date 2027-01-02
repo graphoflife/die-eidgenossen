@@ -202,3 +202,10 @@ func _pose(delta: float) -> void:
 	hold(_tool, -0.20, 0.10)
 	if not hooked:
 		motion.grip_weight.x = 0.0
+
+
+## Dragged on into the next place, see ComesAlong.
+func land_changed(by: Vector3) -> void:
+	_shape = Journey.stream.land_now()
+	_front += by
+	_rear += by

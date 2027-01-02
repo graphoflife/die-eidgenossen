@@ -36,6 +36,8 @@ var home_heights := PackedVector2Array()
 @export var leave: float = 70.0
 ## From here on nobody sees it appear.
 @export var unseen_from: float = 60.0
+## An animal settles so much nearer than its place at most, as a squirrel on its trunk.
+@export var settles_nearer: float = 1.5
 @export var slow_from: float = 40.0
 ## Kinds whose homes are narrow or rare look at more spots each time.
 @export var searches: int = 1
@@ -272,7 +274,7 @@ func _try_to_appear(tries: int) -> void:
 		if place == NOWHERE or not sense.is_inside_land(place.x, place.z) or not fits_height(place):
 			continue
 		var unseen: bool = sense.arrived or sense.hidden(place, 1.5)
-		if unseen or place.distance_to(sense.eye) > unseen_from:
+		if unseen or place.distance_to(sense.eye) > unseen_from + settles_nearer:
 			_begin_group(place, unseen)
 			return
 

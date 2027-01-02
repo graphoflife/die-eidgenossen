@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/sixty.gd" id="1"]
+
+[node name="Sixty" type="Node"]
+script = ExtResource("1")
+scene = "res://scenes/open.tscn"
+tag = "sixty_wood"
+level = &"high"
+alone = true
+settle_seconds = 6.0
+rounds = 12
+point = Vector2(642000, 212000)
+looks = Array[Array]([["wood", Vector3(43.1, 1.9, 40.3), Vector3(0, 2, 10), &"summer", 11.0, &"clear", 62.0]])
+cost_at = Array[String](["wood"])

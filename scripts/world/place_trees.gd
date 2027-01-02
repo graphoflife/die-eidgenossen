@@ -2,8 +2,7 @@ class_name PlaceTrees
 extends RefCounted
 ## The trees of a place somebody has modelled, for the open land around it: whoever leaves it or sees it
 ## from outside finds the same trees in its square, see TreeSpots. Kept while the game runs; else read
-## from what forest.gd has stored on disk. Of a place nobody has been to yet nothing is known: then the
-## maps say where trees stand. Any core may ask.
+## from what forest.gd has stored on disk, and of a place nobody has been to yet from TreeHints. Any core may ask.
 
 ## Its square, Swiss coordinates.
 var box: Rect2
@@ -16,7 +15,7 @@ var _zero: Vector2
 ## Cell of TreeSpots -> [kind, place].
 var _trees: Dictionary[Vector2i, Array] = {}
 
-## Place and year -> its trees; null = nothing is stored.
+## Place and year -> its trees; null = nothing is known, then the maps say where trees stand.
 static var _known: Dictionary[String, PlaceTrees] = {}
 static var _lock := Mutex.new()
 
@@ -47,13 +46,27 @@ static func touching(square: Rect2) -> Array[PlaceTrees]:
 	return found
 
 
+## As far as it is known already; null = not at all.
+static func known(place: StringName) -> PlaceTrees:
+	return _known.get(_key(place, WorldTime.year))
+
+
+## Kind -> places, in one cell, as forest.gd has them.
+func all_trees() -> Dictionary:
+	var kinds: Dictionary = {}
+	for one: Array in _trees.values() + young:
+		(kinds.get_or_add(one[0], [] as Array[Transform3D]) as Array[Transform3D]).append(one[1])
+	return {Vector2i.ZERO: kinds}
+
+
 static func _of(place: StringName, side: float) -> PlaceTrees:
 	var key: String = _key(place, WorldTime.year)
 	_lock.lock()
 	if not _known.has(key):
 		var store: LandStore = LandStore.open(about(place, WorldTime.year, side))
 		var plan: Array = store.recall(&"trees", func() -> Array: return [])
-		_known[key] = PlaceTrees.new(Regions.find(place).middle, side, plan[0]) if not plan.is_empty() else null
+		var trees: Dictionary = plan[0] if not plan.is_empty() else TreeHints.read(place)
+		_known[key] = PlaceTrees.new(Regions.find(place).middle, side, trees) if not trees.is_empty() else null
 	var one: PlaceTrees = _known[key]
 	_lock.unlock()
 	return one
@@ -87,6 +100,16 @@ func _put(kind: String, place: Transform3D) -> void:
 
 func holds(cell: Vector2i) -> bool:
 	return box.has_point((Vector2(cell) + Vector2(0.5, 0.5)) * TreeSpots.STEP)
+
+
+## How closely they stand here, Swiss coordinates: 0 = open, 1 = a wood, under which hardly any grass grows.
+func wood_at(point: Vector2) -> float:
+	var middle := Vector2i((point / TreeSpots.STEP).floor())
+	var count: int = 0
+	for y: int in range(-1, 2):
+		for x: int in range(-1, 2):
+			count += int(_trees.has(middle + Vector2i(x, y)))
+	return smoothstep(0.5, 3.0, count)
 
 
 ## [kind, place in metres from this zero], or nothing; its height is still that of the modelled place.

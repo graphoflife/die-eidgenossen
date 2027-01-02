@@ -1,7 +1,7 @@
 class_name WayGame
 extends Node
-## The way-finding game, for whoever sits in an aircraft: hangs below Piloting. One is set down somewhere in the sky and
-## gets one goal after the other; whether one is right shows only there. See WayRun for the round itself.
+## The way-finding game, for whoever sits in an aircraft: hangs below Piloting. One begins where one flies, or
+## is set down somewhere in the sky, and gets one goal after the other; whether one is right shows only there. See WayRun for the round itself.
 ## In the hard game there is no hint, no net and no name.
 ##   equip (R, LB): tapped = the net over the land, held = begin or end the game
 ##   remind (Tab, cross left): tapped = where does it lie? held = the words above off or on
@@ -22,6 +22,7 @@ enum State {OFF, CLOUDS, FLIES}
 
 ## How it was played the last time.
 static var was_easy: bool = true
+static var was_here: bool = true
 ## Whoever wants to look only at the land hides the direction; it stays so from goal to goal.
 static var hides_words: bool = false
 
@@ -113,14 +114,35 @@ func begin() -> void:
 	if not TerrainShape.shared() is TrueShape:
 		Prompt.tell("ways.not_here", 3.0)
 		return
-	var page := WayPage.new("creative.way_game", [["ways.easy", tr("ways.easy_is")], ["ways.hard", tr("ways.hard_is")]], _set_out, 0 if was_easy else 1)
+	if state == State.CLOUDS:
+		return
+	if not craft.flying:
+		Pause.open("", _ask_level(false))
+		return
+	var page := WayPage.new("ways.where", [["ways.here", tr("ways.here_is")], ["ways.away", tr("ways.away_is")]], Callable(), 0 if was_here else 1)
+	page.next = func(which: int) -> WayPage:
+		was_here = which == 0
+		return _ask_level(was_here)
 	Pause.open("", page)
 
 
-func _set_out(level: int) -> void:
+func _ask_level(from_here: bool) -> WayPage:
+	return WayPage.new("creative.way_game", [["ways.easy", tr("ways.easy_is")], ["ways.hard", tr("ways.hard_is")]], _set_out.bind(from_here), 0 if was_easy else 1)
+
+
+func _set_out(level: int, from_here: bool) -> void:
 	was_easy = level == 0
+	WayRun.now = null
 	show_net(false)
 	hides_words = false
+	if from_here:
+		var at: Vector2 = (TerrainShape.shared() as TrueShape).to_swiss(craft.global_position.x, craft.global_position.z)
+		WayRun.now = WayRun.new(was_easy, -1, at)
+		_offers_in = offers_after
+		_show()
+		_fly_off(tr("ways.from_here"))
+		return
+	_offers_in = -1.0
 	_show()
 	state = State.CLOUDS
 	_waited = 0.0
@@ -232,13 +254,17 @@ func _change_the_sky(delta: float) -> void:
 	if _waited > 0.5 and Journey.stream.is_settled() or _waited > waits_most:
 		craft.set_physics_process(true)
 		Journey.stream.hide(false)
-		state = State.FLIES
-		_last = Vector2.INF
 		_offers_in = offers_after
 		_write()
-		if was_easy:
-			_sheet.praise(tr("ways.start") % FlightNet.title_of(WayRun.now.here))
-			Prompt.hints(HowTo.pairs(HowTo.find(&"way_game")), 9.0)
+		_fly_off(tr("ways.start") % FlightNet.title_of(WayRun.now.here))
+
+
+func _fly_off(words: String) -> void:
+	state = State.FLIES
+	_last = Vector2.INF
+	if was_easy:
+		_sheet.praise(words)
+		Prompt.hints(HowTo.pairs(HowTo.find(&"way_game")), 9.0)
 
 
 ## Out of the place one is in, high above its end: from there the whole country is open, see WorldStream.

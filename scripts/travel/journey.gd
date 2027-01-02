@@ -281,7 +281,7 @@ func _step_over(hour: float) -> void:
 	var arrive: Callable = func(now: bool) -> Vector3:
 		if now:
 			player.put_at(there)
-			place.call(&"step_free", player)
+			(place as PlaceRoot).step_free(player)
 			if hour >= 0.0:
 				DayClock.set_hours(hour)
 		return there + Vector3.UP * 2.0

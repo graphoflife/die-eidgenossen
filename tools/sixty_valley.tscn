@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/sixty.gd" id="1"]
+
+[node name="Sixty" type="Node"]
+script = ExtResource("1")
+scene = "res://scenes/valley.tscn"
+tag = "sixty_valley"
+level = &"high"
+alone = true
+settle_seconds = 6.0
+rounds = 12
+year = 1478
+looks = Array[Array]([["market", Vector3(20, 2, 20), Vector3(-12, 3, -8), &"summer", 12.5, &"clear", 62.0], ["wood", Vector3(-132, 1.7, -91), Vector3(-185, 2, -108), &"summer", 12.5, &"clear", 62.0]])
+cost_at = Array[String](["market", "wood"])

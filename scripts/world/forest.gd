@@ -58,6 +58,8 @@ var _woods: StreamSquares
 var _rng := RandomNumberGenerator.new()
 var _trunk := CapsuleShape3D.new()
 var _bodies: Array[RID] = []
+## Which tree stands where in this forest.
+var _register: StandingTrees.Store
 ## Bodies that are not solid yet, the nearest last, and the middle of each.
 var _waiting: Array[RID] = []
 var _middles: Dictionary[RID, Vector3] = {}
@@ -75,7 +77,7 @@ func _ready() -> void:
 			_make_solid()
 	set_process(true)
 	if _woods != null:
-		Journey.stream.keep_woods(_woods, owner if owner != null else self)
+		Journey.stream.land.keep_woods(_woods, owner if owner != null else self)
 		_woods = null
 	add_to_group(Hit.GROUP)
 	FirstBlow.prepare(self)
@@ -139,6 +141,7 @@ func build_ahead() -> void:
 	_trunk.height = 5.0
 	_standing = DeadWoodPlan.begin(_shape)
 	StandingTrees.forget()
+	_register = StandingTrees.store()
 	_plant_forest()
 	_plant_outer_forest()
 	leaf_map = ImageTexture.create_from_image(_leaf_image)
@@ -161,7 +164,7 @@ func gives_back(until_usec: int) -> bool:
 	_waiting.clear()
 	while not _bodies.is_empty() and Time.get_ticks_usec() < until_usec:
 		PhysicsServer3D.free_rid(_bodies.pop_back())
-	return _bodies.is_empty() and StandingTrees.gives_back(until_usec)
+	return _bodies.is_empty() and StandingTrees.gives_back(_register, until_usec)
 
 
 func _exit_tree() -> void:
@@ -171,9 +174,9 @@ func _exit_tree() -> void:
 	for body: RID in _bodies:
 		PhysicsServer3D.free_rid(body)
 	_bodies.clear()
+	StandingTrees.leave(_register)
 	if Ahead.next_stands:
 		return
-	StandingTrees.forget()
 	TreeKinds.forget()
 	DrawnGround.forget()
 
@@ -310,6 +313,8 @@ func _add_by_water_or_house(cells: Dictionary, cell: Vector2i) -> void:
 		return
 	var y: float = _shape.height_at(x, z)
 	var by_house: bool = _is_orchard(x, z, _shape.forest_at(x, z, y))
+	if by_house and _spots.is_orchard(x, z):
+		return
 	if by_house and _rng.randf() > orchard_share / maxf(shore_share, orchard_share) or not by_house and (not _shape.is_wet(x, z, 1.5) or _spots.is_by_river(x, z)):
 		return
 	if _shape.is_wet(x, z, 0.5) or not _shape.is_free(x, z, 5.0) or RockField.of(_shape).stands_at(x, z, 0.45):

@@ -11,6 +11,8 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
 // Between these distances the stalks give way to the raised surface.
 uniform vec2 stalks_end = vec2(22.0, 40.0);
+// 1 = the ridges go down into the ground under closed snow.
+uniform float sinks_in_snow = 0.0;
 global uniform float wetness;
 varying vec3 lit_pos;
 varying float raised;
@@ -23,6 +25,7 @@ void vertex() {
 	raised = smoothstep(stalks_end.x, stalks_end.y, distance(world, CAMERA_POSITION_WORLD));
 	lifted = COLOR.r;
 	VERTEX.y += crop_height(UV2.x) * 0.86 * raised * step(0.5, COLOR.r) * (0.90 + 0.2 * textureLod(noise_tex, world.xz * 0.05, 0.0).r);
+	VERTEX.y -= sinks_in_snow * 0.5 * smoothstep(0.75, 0.98, fresh_snow(world.y));
 	lit_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 

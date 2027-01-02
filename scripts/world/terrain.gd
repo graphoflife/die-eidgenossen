@@ -22,10 +22,11 @@ extends Node3D
 ## The walls that nobody sees stand so far inside the end, metres: less than WorldStream.into_inside, or whoever comes
 ## in would be pushed on.
 const WALLS_IN: float = 2.0
-const GROUND_SHADER: Shader = preload("res://shaders/terrain.gdshader")
 
 var _shape: TerrainShape
 var _material: ShaderMaterial
+## The same with less in the shader, for most pieces; by GroundLook.Kind.
+var _materials: Dictionary[GroundLook.Kind, ShaderMaterial] = {}
 
 
 func _ready() -> void:
@@ -34,14 +35,17 @@ func _ready() -> void:
 
 func build_ahead() -> void:
 	_shape = TerrainShape.shared()
-	_material = _make_material()
+	for kind: GroundLook.Kind in GroundLook.Kind.values():
+		_materials[kind] = _make_material(GroundLook.shader(kind))
+	_material = _materials[GroundLook.Kind.FULL]
 	_build_chunks()
 	if _shape.is_true_size():
 		var far := FarLand.new()
-		_material.set_shader_parameter(&"melt", TrueShape.MELT)
-		_material.set_shader_parameter(&"melt_winds", TrueShape.RAGGED)
-		_material.set_shader_parameter(&"maps_inside", 1.0 if _shape is OpenShape else 0.0)
-		far.paint_also(_material)
+		for material: ShaderMaterial in _materials.values():
+			material.set_shader_parameter(&"melt", TrueShape.MELT)
+			material.set_shader_parameter(&"melt_winds", TrueShape.RAGGED)
+			material.set_shader_parameter(&"maps_inside", 1.0 if _shape is OpenShape else 0.0)
+			far.paint_also(material)
 		add_child(far)
 	elif not _shape.stands_alone():
 		add_child(Backdrop.new())
@@ -55,9 +59,9 @@ func ground_material() -> ShaderMaterial:
 	return _material
 
 
-func _make_material() -> ShaderMaterial:
+func _make_material(shader: Shader) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
-	material.shader = GROUND_SHADER
+	material.shader = shader
 	material.set_shader_parameter(&"noise_tex", NoiseTextures.soft())
 	material.set_shader_parameter(&"grain_tex", NoiseTextures.grain())
 	material.set_shader_parameter(&"pattern_tex", Patterns.stack())
@@ -67,8 +71,6 @@ func _make_material() -> ShaderMaterial:
 	material.set_shader_parameter(&"water_tex", _shape.water_texture)
 	material.set_shader_parameter(&"trodden_tex", _shape.trodden_texture)
 	material.set_shader_parameter(&"tended_tex", _shape.tended_texture)
-	if _shape.tended_texture != null:
-		material.set_shader_parameter(&"tended_along", _shape.hamlet.mosaic.along)
 	material.set_shader_parameter(&"tended", 0.0 if _shape.tended_texture == null else 1.0)
 	material.set_shader_parameter(&"bank_tex", _shape.bank_texture)
 	material.set_shader_parameter(&"skirt_depth", skirt_depth)
@@ -87,16 +89,18 @@ func _build_chunks() -> void:
 		nets.append(_make_net(spacings[level], reaches[level] if level < reaches.size() else 0.0))
 	var size: float = chunk_size
 	var chunks_per_side: int = roundi(TerrainShape.SIZE / size)
+	var look := GroundLook.new(_shape, chunk_size)
 	for row: int in chunks_per_side:
 		for column: int in chunks_per_side:
 			var span: Vector2 = _lowest_and_highest(column, row)
 			# The middle of the box, because the engine measures the distance from there.
 			var middle := Vector3((column + 0.5) * size - TerrainShape.HALF, (span.x - skirt_depth + span.y) * 0.5, (row + 0.5) * size - TerrainShape.HALF)
+			var painted: ShaderMaterial = _materials[look.kind_of(column, row)]
 			var tall: float = span.y - span.x + skirt_depth + 1.0
 			for level: int in nets.size():
 				var chunk := MeshInstance3D.new()
 				chunk.mesh = nets[level]
-				chunk.material_override = _material
+				chunk.material_override = painted
 				chunk.position = middle
 				chunk.custom_aabb = AABB(Vector3(-size, -tall, -size) * 0.5, Vector3(size, tall, size))
 				chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -107,7 +111,7 @@ func _build_chunks() -> void:
 				# Hills throw soft long shadows: the coarsest net is enough for them.
 				var shade := MeshInstance3D.new()
 				shade.mesh = nets[-1]
-				shade.material_override = _material
+				shade.material_override = painted
 				shade.position = middle
 				shade.custom_aabb = AABB(Vector3(-size, -tall, -size) * 0.5, Vector3(size, tall, size))
 				shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY

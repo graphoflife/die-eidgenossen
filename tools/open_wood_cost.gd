@@ -35,7 +35,7 @@ func _densest() -> Vector2:
 func _costs(tree: SceneTree, screen: RID, id: String) -> void:
 	print("LOAD %s" % FileAccess.open("/proc/loadavg", FileAccess.READ).get_line())
 	await super(tree, screen, id)
-	var woods: Node = Journey.stream.woods
+	var woods: Node = Journey.stream.land.woods
 	if is_instance_valid(woods):
 		await _compare(tree, screen, id, "woods outside the place", func(on: bool) -> void: (woods as Node3D).visible = on)
 	var own: StringName = level

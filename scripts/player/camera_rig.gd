@@ -1,3 +1,4 @@
+class_name CameraRig
 extends Node3D
 ## Over-the-shoulder camera. Turns with mouse or right stick. It breathes with
 ## speed and landscape: closer in the woods, wider over open country, a little
@@ -12,6 +13,8 @@ extends Node3D
 @export var shoulder_offset: float = 0.55
 ## So far to the free side while somebody runs along a wall.
 @export var wall_offset: float = 1.25
+## So far the eye stays over the ground, metres.
+@export var eye_over_ground: float = 0.15
 @export var distance: float = 2.9
 ## Closer behind the player inside a room.
 @export var room_distance: float = 1.9
@@ -151,6 +154,16 @@ var _next_look: float = 0.0
 var _query := PhysicsRayQueryParameters3D.new()
 
 
+static func of(who: Player) -> CameraRig:
+	return who.get_node(^"CameraRig") as CameraRig
+
+
+## In a new place: its own distance, and it is the eye again.
+func look_as_far_as(metres: float) -> void:
+	_camera.far = metres
+	_camera.make_current()
+
+
 ## Something large falls close by. much: 0 to 1; as strong as "camera push" allows.
 func quake(much: float) -> void:
 	_quake = maxf(_quake, 0.06 * much * FightStyle.now.push)
@@ -163,6 +176,8 @@ func _ready() -> void:
 	_arm.spring_length = distance
 	# The arm only holds the camera; what is in its way is felt by CameraWay.
 	_arm.set_physics_process_internal(false)
+	# The engine turns it on again whenever the player goes over into another place: two would set the camera then.
+	_arm.tree_entered.connect(_arm.set_physics_process_internal.bind(false))
 	_way = CameraWay.new(_player)
 	_query.exclude = [_player.get_rid()]
 	_camera.fov = field_of_view
@@ -237,6 +252,7 @@ func _process(delta: float) -> void:
 	if not dives and ceiling == INF:
 		_stay_dry()
 	_reach_back(delta)
+	_stay_over_ground()
 	# Pressed against a wall the camera would sit inside the head.
 	_body.visible = free_length > 0.8 and not (_player.other_way != null and _player.other_way.hides_figure())
 	_camera.fov = lerpf(_camera.fov, lerpf(lerpf(field_of_view, run_field_of_view, wide), aim_field_of_view, _aiming) + rush - (frame.narrow * _framed if frame != null else 0.0), 1.0 - exp(-4.0 * delta))
@@ -338,6 +354,7 @@ func snap() -> void:
 	global_position = _goal()
 	_slope = 0.0
 	_at_once = true
+	_stay_over_ground()
 
 
 ## Zero has moved, or the player was put a little aside: the camera comes along as if nothing had happened.
@@ -346,11 +363,47 @@ func shift(by: Vector3) -> void:
 	global_position += by
 	if _goal_before != Vector3.INF:
 		_goal_before += by
+	_stay_over_ground()
 
 
 ## Other land holds, and the player is drawn anew where they are, even if zero has not moved. shift() has done the rest.
 func land_changed(_by: Vector3) -> void:
 	_shifted_in = Engine.get_physics_frames()
+
+
+## Walls push the arm in softly, but nobody may see the earth from inside: not when one comes down fast, not when
+## finer land has just come that is some decimetres higher. So the ground shortens the arm at once.
+func _stay_over_ground() -> void:
+	var land: TerrainShape = Journey.stream.land_now() if Journey.stream.is_away() else TerrainShape.shared()
+	var from: Vector3 = _arm.global_position
+	# In a cellar, in a cave.
+	if from.y < _ground_at(land, from):
+		return
+	var over: float = _eye_over(land)
+	while over < eye_over_ground and free_length > 0.06:
+		var before := Vector2(free_length, over)
+		_set_free(maxf(free_length - 0.25, 0.05))
+		over = _eye_over(land)
+		if over > eye_over_ground:
+			# Between the two, not in steps.
+			_set_free(lerpf(free_length, before.x, (over - eye_over_ground) / (over - before.y)))
+			return
+
+
+func _eye_over(land: TerrainShape) -> float:
+	var eye: Vector3 = _camera.global_position
+	return eye.y - _ground_at(land, eye)
+
+
+## The simple land is seen as flat triangles, up to half a metre beside its exact height.
+func _ground_at(land: TerrainShape, at: Vector3) -> float:
+	return (land as StreamShape).drawn_at(at.x, at.z) if land is StreamShape else land.height_at(at.x, at.z)
+
+
+func _set_free(length: float) -> void:
+	free_length = length
+	_pushed = Vector2(_arm.spring_length - length, 0.0)
+	_camera.position.z = length
 
 
 ## The picture is over; the camera goes back behind the player.

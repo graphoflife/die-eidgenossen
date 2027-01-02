@@ -42,6 +42,6 @@ func _stand(spot: Dictionary) -> void:
 	var until: int = Time.get_ticks_msec() + int(land_wait * 1000.0)
 	for i: int in 5:
 		await get_tree().process_frame
-	while not _stream._squares.is_complete() and Time.get_ticks_msec() < until:
+	while not _stream.land.squares.is_complete() and Time.get_ticks_msec() < until:
 		_stream._slow_for = 0.0
 		await get_tree().process_frame

@@ -1,6 +1,6 @@
 shader_type spatial;
-// One falling drop where it hits: a short jet and a few fine droplets that fly
-// apart and fall back. Only on bare ground, stone and water: grass swallows them.
+// One falling drop where it hits: a little crown of water, a short jet and a few
+// droplets that fly apart and fall back. Only on bare ground, stone and water: grass swallows them.
 render_mode unshaded, world_vertex_coords, cull_disabled, depth_draw_never, shadows_disabled;
 #include "include/dry_places.gdshaderinc"
 
@@ -13,8 +13,8 @@ uniform float reach = 11.0;
 uniform float land_size = 1024.0;
 uniform float land_pixels = 513.0;
 
-const float HIGH = 0.075;        // metres, how high and wide the droplets fly at most
-const float DROPLET = 0.0030;    // metres, half the size of a droplet
+const float HIGH = 0.15;        // metres, how high and wide the droplets fly at most
+const float DROPLET = 0.0042;    // metres, half the size of a droplet
 const float BARE_WITHIN = 0.9;   // metres from the middle of a lane that is trodden bare
 
 varying flat vec3 fate;          // age 0-1, a random number, size of the quad in metres
@@ -62,6 +62,15 @@ void fragment() {
 	}
 	// The jet in the middle, only for a blink.
 	float jet = smoothstep(wide * 1.2, 0.0, abs(p.x)) * smoothstep(fate.z * 0.5, 0.0, p.y) * smoothstep(0.34, 0.0, age);
-	ALBEDO = rain_color * 1.15;
+	// The crown opens like a cup, thin at its rim, and sinks back.
+	float open = age / 0.45;
+	float jagged = 0.55 + 0.45 * sin(p.x / fate.z * 21.0 + fate.y * 40.0) * sin(p.x / fate.z * 34.0 + fate.y * 17.0);
+	float tall = fate.z * 0.40 * sin(min(open, 1.0) * PI) * (0.6 + 0.4 * jagged) + 0.0001;
+	float up_it = p.y / tall;
+	float side = fate.z * (0.05 + 0.26 * open) * (0.35 + 0.65 * up_it * up_it);
+	float crown = smoothstep(wide * 2.0, wide * 0.3, abs(abs(p.x) - side)) * 0.7 + 0.16 * smoothstep(side, side * 0.6, abs(p.x));
+	crown *= step(open, 1.0) * smoothstep(1.0, 0.25, up_it);
+	shape = max(shape, crown * 0.75);
+	ALBEDO = rain_color * 1.35;
 	ALPHA = max(shape * (1.0 - age * 0.6), jet * 0.8) * mix(0.35, 0.75, seen) * seen;
 }

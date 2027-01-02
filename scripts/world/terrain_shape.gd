@@ -291,6 +291,8 @@ func _compute_water_row(row: int) -> void:
 	var line := PackedFloat32Array()
 	line.resize(COARSE_RES)
 	for i: int in COARSE_RES:
+		if i % 32 == 0:
+			Breath.take()
 		line[i] = water_level_at(i * COARSE_STEP - HALF, row * COARSE_STEP - HALF)
 	_rows[row] = line
 
@@ -329,6 +331,8 @@ func _compute_forest_row(row: int, pixels: int) -> void:
 	line.resize(pixels * 3)
 	var z: float = (row + 0.5) / pixels * SIZE - HALF
 	for i: int in pixels:
+		if i % 16 == 0:
+			Breath.take()
 		var x: float = (i + 0.5) / pixels * SIZE - HALF
 		line[i * 3] = clampf(forest_at(x, z, height_at(x, z)), 0.0, 1.0)
 		line[i * 3 + 1] = bare_at(x, z)

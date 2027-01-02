@@ -3,10 +3,16 @@ extends CanvasLayer
 ## F1: one column on the left. On top the map of Switzerland: wheel = zoom at the
 ## pointer, drag = move, click = travel there. Below it sliders for time, every
 ## weather state and wind, plus live values; the wheel scrolls them.
+## With a controller (map button held) the cross goes through the lines, left and right move a
+## slider, A presses, B closes; the map above moves with the stick, the shoulders zoom it and X
+## travels to its middle. The body stands still meanwhile: its buttons are the same ones.
 
 const PANEL_WIDTH: float = 400.0
 const MAP_HEIGHT: float = 300.0
 const EDGE: float = 16.0
+## One push of the cross moves a slider by so much of its length; held, it goes on after the first time.
+const PUSH: float = 0.04
+const PUSH_AGAIN := Vector2(0.4, 0.07)
 ## While it is open the mouse belongs to it and not to the camera or the hands.
 static var is_open: bool = false
 ## Years that can be chosen: the oath of legend, before the chapel bridge, the story, a year nobody has
@@ -24,32 +30,118 @@ var _under := Label.new()
 var _live: Dictionary = {}
 ## Buttons that show a choice, each with the question whether it is the chosen one.
 var _choices: Dictionary = {}
+var _by_pad: bool = false
+var _push_in: float = 0.0
+## Who was stopped while the controller works here.
+var _still: Array[Node] = []
 
 
 func _ready() -> void:
 	_build_panel()
 	_panel.visible = false
+	Device.changed.connect(func(_kind: Device.Kind) -> void:
+		if _panel.visible:
+			_give_to_pad(Device.kind == Device.Kind.PAD))
+
+
+## Before the lines of the panel: a slider itself would creep by hundredths.
+func _input(event: InputEvent) -> void:
+	if not _by_pad or not event is InputEventJoypadButton and not event is InputEventJoypadMotion:
+		return
+	var is_stick: bool = event is InputEventJoypadMotion
+	var aside: bool = event.is_action(&"ui_left") or event.is_action(&"ui_right")
+	if is_stick or aside and get_viewport().gui_get_focus_owner() is HSlider:
+		Device.hear(event)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_open(false)
+	elif event.is_action_pressed(&"interact"):
+		get_viewport().set_input_as_handled()
+		var pin: int = _map.pin_below()
+		await _open(false)
+		if pin != SwissMap.NONE:
+			_map.pin_chosen.emit(pin)
+		else:
+			_map.land_chosen.emit(_map.land_below())
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _by_pad and event is InputEventJoypadButton:
+		return
 	if event.is_action_pressed(&"fly") and (Landscape.running() == null or Device.kind == Device.Kind.KEYS):
 		var player := get_tree().get_first_node_in_group(&"player") as Player
-		if player != null:
+		# On the cross it lies beside the hint and the names: no slip of the thumb throws one out of an aircraft.
+		if player != null and not (Device.kind == Device.Kind.PAD and player.other_way is Piloting):
 			Flying.toggle(player)
 	if event.is_action_pressed(&"debug_panel"):
-		_panel.visible = not _panel.visible
-		is_open = _panel.visible
-		_show_map()
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if _panel.visible else Input.MOUSE_MODE_CAPTURED
+		_open(not _panel.visible)
+
+
+func _open(on: bool) -> void:
+	_panel.visible = on
+	is_open = on
+	_show_map()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if on else Input.MOUSE_MODE_CAPTURED
+	await _give_to_pad(on and Device.kind == Device.Kind.PAD)
 
 
 func _exit_tree() -> void:
 	is_open = false
 
 
-func _process(_delta: float) -> void:
+# --- Controller ---------------------------------------------------------------------
+
+func _give_to_pad(on: bool) -> void:
+	if on == _by_pad:
+		return
+	_by_pad = on
+	var lines: Array[Node] = _rows.find_children("*", "BaseButton", true, false) + _rows.find_children("*", "HSlider", true, false)
+	for line: Control in lines:
+		line.focus_mode = Control.FOCUS_ALL if on else Control.FOCUS_NONE
+	(_rows.get_parent() as ScrollContainer).follow_focus = on
+	_map.ring = on
+	if on:
+		(_rows.find_children("*", "BaseButton", true, false)[0] as Control).grab_focus()
+		var player := get_tree().get_first_node_in_group(&"player") as Player
+		_still.clear()
+		if player != null:
+			_still.append(player)
+		if player != null and player.other_way is Driving:
+			_still.append((player.other_way as Driving).what)
+		for one: Node in _still:
+			one.process_mode = Node.PROCESS_MODE_DISABLED
+		return
+	# The button that closes it must not make him roll as well.
+	var let_go: Array[Node] = _still
+	_still = []
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	for one: Node in let_go:
+		if is_instance_valid(one):
+			one.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+func _work_with_pad(delta: float) -> void:
+	_map.roam(Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back").limit_length(1.0), delta)
+	_map.closer(Input.get_axis(&"wider", &"closer"), delta)
+	var slider := get_viewport().gui_get_focus_owner() as HSlider
+	var way: float = (1.0 if Input.is_action_pressed(&"ui_right") else 0.0) - (1.0 if Input.is_action_pressed(&"ui_left") else 0.0)
+	# The stick moves the map and no slider.
+	if slider == null or way == 0.0 or Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back") != Vector2.ZERO:
+		_push_in = 0.0
+		return
+	_push_in -= delta
+	if _push_in <= 0.0:
+		_push_in = PUSH_AGAIN.x if Input.is_action_just_pressed(&"ui_right") or Input.is_action_just_pressed(&"ui_left") else PUSH_AGAIN.y
+		slider.value += way * (slider.max_value - slider.min_value) * PUSH
+
+
+func _process(delta: float) -> void:
 	if not _panel.visible:
 		return
+	if _by_pad:
+		_work_with_pad(delta)
 	_show_land_below()
 	for button: Button in _choices:
 		button.set_pressed_no_signal((_choices[button] as Callable).call())
@@ -344,6 +436,10 @@ func _add_slider(text: String, low: float, high: float, read: Callable, write: C
 	slider.max_value = high
 	slider.step = 0.01
 	slider.focus_mode = Control.FOCUS_NONE
+	# The chosen one has a frame like the buttons; its own brighter knob is hardly seen.
+	slider.draw.connect(func() -> void:
+		if slider.has_focus():
+			slider.draw_rect(Rect2(Vector2(-3, -3), slider.size + Vector2(6, 6)), Color.WHITE, false, 2.0))
 	# Else the wheel turns the slider under the pointer instead of scrolling the menu.
 	slider.scrollable = false
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL

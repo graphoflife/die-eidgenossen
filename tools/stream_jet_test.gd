@@ -53,7 +53,7 @@ func _ready() -> void:
 	_player = get_tree().get_first_node_in_group(&"player")
 	_stream = Journey.stream
 	_stream.is_on = true
-	_stream.measures = true
+	_stream.work.is_on = true
 	_take_off()
 	for i: int in range(1, stops.size()):
 		await _fly_to(i)
@@ -105,28 +105,28 @@ func _fly_to(i: int) -> void:
 		if way.length() < 1500.0:
 			break
 		_steer(atan2(-way.x, way.y), at, shape)
-		var zeros: int = _stream.moved_zero
+		var zeros: int = _stream.land.moved_zero
 		var steps: int = Engine.get_physics_frames()
 		await _frame()
 		steps = Engine.get_physics_frames() - steps
 		frames += 1
-		if _stream.longest_ms > tells_from:
+		if _stream.work.longest_ms > tells_from:
 			# What takes long, where: the same place again and again, or only a busy computer?
-			print("      %.0f ms of own work at %s: %s" % [_stream.longest_ms, shape.to_swiss(at.x, at.z).round(), _stream.longest_parts])
-		_longest = maxf(_longest, _stream.longest_ms)
-		_stream.longest_ms = 0.0
-		if _stream.moved_zero == zeros:
+			print("      %.0f ms of own work at %s: %s" % [_stream.work.longest_ms, shape.to_swiss(at.x, at.z).round(), _stream.work.longest_parts])
+		_longest = maxf(_longest, _stream.work.longest_ms)
+		_stream.work.longest_ms = 0.0
+		if _stream.land.moved_zero == zeros:
 			jump = maxf(jump, _jet.global_position.distance_to(at) - _jet.fastest * 1.05 * steps / Engine.physics_ticks_per_second)
 		var over: float = _jet.above()
 		lowest = minf(lowest, over)
 		overs.append(over)
-		if _stream.state == WorldStream.State.AWAY and _stream._squares.holes() > 0:
+		if _stream.state == WorldStream.State.AWAY and _stream.land.squares.holes() > 0:
 			holes += 1
-			nearest = minf(nearest, _stream._squares.nearest_hole())
+			nearest = minf(nearest, _stream.land.squares.nearest_hole())
 	overs.sort()
 	_check("%s to %s" % [names[i - 1], names[i]], holes == 0 and lowest > 5.0 and jump < 3.0 and _stream.arrived == opened,
 			"%.0f s, %d pictures, woods missing in %d (nearest %.0f m), over the land lowest %.0f, usual %.0f m, greatest jump %.1f m, places opened %d, ground late %d, memory %.0f MB" % [
-			float(Engine.get_physics_frames() - began) / Engine.physics_ticks_per_second, frames, holes, nearest, lowest, overs[overs.size() >> 1], maxf(jump, 0.0), _stream.arrived - opened, _stream._ground.late if is_instance_valid(_stream._ground) else 0,
+			float(Engine.get_physics_frames() - began) / Engine.physics_ticks_per_second, frames, holes, nearest, lowest, overs[overs.size() >> 1], maxf(jump, 0.0), _stream.arrived - opened, _stream.land.ground.late if is_instance_valid(_stream.land.ground) else 0,
 			OS.get_static_memory_usage() / 1048576.0])
 	var said: Array = _errors.take()
 	_check("no errors on the way", said.is_empty(), str(said.slice(0, 3)))

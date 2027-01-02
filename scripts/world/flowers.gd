@@ -204,7 +204,8 @@ func _try(at: Vector2, able: PackedInt32Array, spot: PlantSpot, rng: RandomNumbe
 		var species: PlantBook.Species = _species[k]
 		if not species.suits(spot) or rng.randf() > species.common * species.at_height(spot.sea):
 			continue
-		if _noise_at(at.x * 2.3 + k * 53.0, at.y * 2.3 + k * 91.0) > DRIFT_FROM + rng.randf() * 0.12:
+		var drift: Vector2 = (at + _drift_zero()) * 2.3
+		if _noise_at(drift.x + k * 53.0, drift.y + k * 91.0) > DRIFT_FROM + rng.randf() * 0.12:
 			_plant_group(k, spot, rng, found)
 			return
 

@@ -289,6 +289,11 @@ func grip_now(i: int) -> Transform3D:
 	return _grips_before[i].interpolate_with(grips[i], Engine.get_physics_interpolation_fraction())
 
 
+## The hand has reached what it shall hold.
+func has_taken(i: int) -> bool:
+	return _grips.share(i) > 0.9
+
+
 func holds_tool() -> bool:
 	return _grips.busy()
 
@@ -796,6 +801,7 @@ func _move_skirt(delta: float) -> void:
 	var hang: float = -pelvis.basis.get_euler().x * lerpf(0.1, 1.0, stands)
 	var rest_behind: float = -clampf(hang, 0.0, 1.2)
 	var needs: Array[float] = [0.0, 0.0, rest_behind, rest_behind]
+	var outs: Array[float] = [0.0, 0.0]
 	var upright: Basis = pelvis.basis.transposed()
 	for i: int in 2:
 		var thigh: int = FigureRig.THIGH_L if i == 0 else FigureRig.THIGH_R
@@ -806,9 +812,12 @@ func _move_skirt(delta: float) -> void:
 			var back: Vector3 = p - FigureRig.offset(FigureRig.SKIRT_BL)
 			needs[i] = maxf(needs[i], atan2(-front.z, -front.y) + 0.02 - skirt_slack)
 			needs[2 + i] = maxf(needs[2 + i], atan2(back.z, -back.y) - 0.05 - skirt_slack)
+		outs[i] = FigureSkirt.aside_to_knee(-1.0 if i == 0 else 1.0, FigureRig.offset(thigh), knee)
 	# It hangs down straight, whichever hip is higher.
 	var plumb: float = -pelvis.basis.get_euler().z * stands
 	var swing: Vector3 = _late(_skirt, Vector3(_weight.value.x * -1.2 + wind.y * 0.02 + feet.speed * 0.02, turning * -0.05 + 0.05 * cos(feet.phase - 0.9) * moving + wind.x * 0.02, 0.0), delta)
+	var astride: float = _in_saddle()
+	var sat: float = smoothstep(FigureSkirt.SITS.x, FigureSkirt.SITS.y, minf(needs[0], needs[1])) * (1.0 - astride)
 	for k: int in 4:
 		var left: bool = k % 2 == 0
 		var own: float = needs[k]
@@ -818,7 +827,28 @@ func _move_skirt(delta: float) -> void:
 		var way: float = open if k < 2 else -open
 		var free: float = hang - swing.x
 		way = maxf(way, free) if k < 2 else minf(way, free)
-		turn(FigureRig.SKIRT_FL + k, Quaternion(Vector3.RIGHT, way) * Quaternion(Vector3.BACK, swing.y + plumb))
+		if k < 2:
+			way += FigureSkirt.OVER_SADDLE * astride
+			# On the lap it lies flat, without the slant it is drawn with.
+			way -= FigureSkirt.LAP * smoothstep(FigureSkirt.SITS.x, FigureSkirt.SITS.y, way) * (1.0 - astride)
+		turn(FigureRig.SKIRT_FL + k, Quaternion(Vector3.BACK, outs[k % 2]) * Quaternion(Vector3.RIGHT, way) * Quaternion(Vector3.BACK, swing.y + plumb))
+		_fold_hem(k, sat)
+
+
+## Astride on a horse, 0-1.
+func _in_saddle() -> float:
+	return given.saddle if act == &"given" else 0.0
+
+
+## Somebody sits: a skirt to the knee falls over the knee in front and lies under the thighs behind.
+func _fold_hem(k: int, sat: float) -> void:
+	var hem: int = (FigureRig.HEM_L if k < 2 else FigureRig.HEM_BL) + k % 2
+	var bend := Quaternion(Vector3.RIGHT, sat * (-FigureSkirt.OVER_KNEE if k < 2 else FigureSkirt.UNDER_THIGH))
+	# The bone itself lies lower, where long skirts bend.
+	var at: Vector3 = FigureRig.offset(hem)
+	var bends_at: Vector3 = at * FigureSkirt.SHORT_BEND
+	turn(hem, bend)
+	_bones.set_bone_pose_position(hem, bends_at + bend * (at - bends_at))
 
 
 ## A long skirt: strips that hang and swing, see FigureSkirt.
@@ -836,11 +866,13 @@ func _hang_skirt(delta: float) -> void:
 	# All in the space of the hips; straight down is tilted there.
 	var swing: Vector3 = _late(_skirt, Vector3(_weight.value.x * -1.2 + wind.y * 0.02, turning * -0.05 + 0.07 * cos(feet.phase - 1.1) * moving + wind.x * 0.02, 0.0), delta)
 	_hanging.advance(delta, self, knees, ankles, -tilted.x - swing.x)
+	var outs: Array[float] = [FigureSkirt.aside(-1.0, knees[0], ankles[0]), FigureSkirt.aside(1.0, knees[1], ankles[1])]
+	var lifted: float = FigureSkirt.OVER_SADDLE * _in_saddle()
 	for k: int in 4:
 		var hem: int = (FigureRig.HEM_L if k < 2 else FigureRig.HEM_BL) + k % 2
-		var out: float = FigureSkirt.aside(-1.0 if k % 2 == 0 else 1.0, knees[k % 2], ankles[k % 2])
-		turn(FigureRig.SKIRT_FL + k, Quaternion(Vector3.BACK, swing.y - tilted.z + out) * Quaternion(Vector3.RIGHT, _hanging.upper(k)))
-		turn(hem, Quaternion(Vector3.RIGHT, _hanging.lower(k) - _hanging.upper(k)))
+		var upper: float = _hanging.upper(k) + (lifted if k < 2 else 0.0)
+		turn(FigureRig.SKIRT_FL + k, Quaternion(Vector3.BACK, swing.y - tilted.z + outs[k % 2]) * Quaternion(Vector3.RIGHT, upper))
+		turn(hem, Quaternion(Vector3.RIGHT, _hanging.lower(k) - upper))
 
 
 ## A place in the figure's own space that goes along when the chest bends and turns.

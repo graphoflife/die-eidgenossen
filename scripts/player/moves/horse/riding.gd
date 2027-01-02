@@ -313,6 +313,7 @@ func _sit(delta: float) -> void:
 	var bend: float = minf(0.05 + 0.36 * fast + (0.10 if kind == HorseGait.Kind.TROT else 0.0) + (0.20 if horse.flying else 0.0) + clampf(pitch, 0.0, 0.5) * 0.6, 0.68) - 0.20 * float(horse.hauling) * smoothstep(0.5, 4.0, horse.speed)
 	var trunk: Vector3 = _trunk.follow(Vector3(bend, clampf(horse.turning * horse.speed * 0.018, -0.2, 0.2), clampf(horse.turning * 0.25, -0.35, 0.35)), delta)
 	_pose.hips = hips
+	_pose.saddle = 1.0
 	_pose.turn = Quaternion(Vector3.UP, -_aims * 0.7) * Quaternion(Vector3.BACK, trunk.y + horse.body.rotation.z * 0.5) * Quaternion(Vector3.RIGHT, -trunk.x * 0.75)
 	# A straight back that leans from the hips.
 	_pose.curl = rad_to_deg(trunk.x) * 0.25 + 3.0
@@ -346,6 +347,7 @@ func _climb(share: float) -> void:
 	var ground: float = _from.y
 	var hips: Vector3 = _way(t, [Vector3(_from.x, ground + 0.88, _from.z), Vector3(s * 0.60, 0.98, -0.02), Vector3(s * 0.42, 1.52, -0.02), Vector3(s * 0.10, 1.72, -0.04), HorseBody.SEAT + Vector3(0, 0.105, 0)])
 	_pose.hips = into * hips
+	_pose.saddle = smoothstep(0.6, 1.0, t)
 	var bend: float = 0.55 * sin(PI * clampf(t * 1.15, 0.0, 1.0))
 	_pose.turn = Quaternion(Vector3.RIGHT, -bend * 0.6)
 	_pose.curl = 5.0 + 28.0 * bend

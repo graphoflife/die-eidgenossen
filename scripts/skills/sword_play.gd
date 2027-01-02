@@ -126,6 +126,8 @@ var _blade := Follower.new(4.6, 0.72)
 var _shield := Follower.new(4.2, 0.78)
 var _twist: float = 0.0
 var _wind_up: float = 0.24
+## This blow falls for so long until it meets, seconds; 0 = as the weapon does.
+var _falls: float = 0.0
 var _stab: int = 0
 ## The last swing has not come to rest: over the head into this one.
 var _carries_on: bool = false
@@ -197,6 +199,7 @@ func strike(which: Cut, how_fast: float = 1.0, heavy: bool = false, raised: bool
 	is_heavy = heavy
 	force = 1.0
 	damage = 2 if heavy else 1
+	_falls = 0.0
 	_wind_up = _beat().x * flows * (0.45 if raised else 1.0)
 	_from = [_hand.value, _blade.value.normalized()]
 	time = 0.0
@@ -257,7 +260,8 @@ func show_threat(which: Cut, share: float) -> void:
 
 func _beat() -> Vector3:
 	var usual: Vector3 = weapon.heavy if is_heavy else weapon.light
-	return style.beat(usual, is_heavy) if style != null else usual
+	var beat: Vector3 = style.beat(usual, is_heavy) if style != null else usual
+	return beat if _falls <= 0.0 else Vector3(beat.x, _falls / MEETS_AT, beat.z)
 
 
 ## Seconds from the button to the hit, if nobody holds it back.
@@ -278,6 +282,11 @@ func from_where() -> Array[Vector3]:
 ## This blow is lifted at least so long, seconds.
 func lifts_for(seconds: float) -> void:
 	_wind_up = maxf(_wind_up, seconds)
+
+
+## And falls for so long until it meets, seconds.
+func falls_for(seconds: float) -> void:
+	_falls = seconds
 
 
 ## Somebody else leads the weapon for a while: from here it goes on.

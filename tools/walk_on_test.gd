@@ -91,7 +91,7 @@ func _trees_around(far: float, smallest: float = 0.4) -> Dictionary[Vector2i, bo
 	var at: Vector3 = _player().global_position
 	var here := Vector2(at.x, at.z)
 	for tree: StandingTrees.One in StandingTrees.around(at, far):
-		if tree.kind != "young" and tree.place.basis.y.length() > smallest and (Journey.stream._is_changed or Journey.stream._shape == null or Journey.stream._shape.inner != null) and here.distance_to(Vector2(tree.foot().x, tree.foot().z)) < far:
+		if tree.kind != "young" and tree.place.basis.y.length() > smallest and (Journey.stream.is_changed() or Journey.stream.land.shape == null or Journey.stream.land.shape.inner != null) and here.distance_to(Vector2(tree.foot().x, tree.foot().z)) < far:
 			found[spots.cell_at(tree.foot().x, tree.foot().z)] = true
 			_kinds[spots.cell_at(tree.foot().x, tree.foot().z)] = "%s %.2f of the place" % [tree.kind, tree.place.basis.y.length()]
 	for woods: Node in get_tree().root.find_children("*", "Node3D", true, false):
@@ -161,11 +161,12 @@ func _go() -> void:
 	var usual: Array[int] = []
 	var spent_before: float = 0.0
 	var trees_from := Vector3.ZERO
+	var zero_before := Vector2.ZERO
 	# To count a few thousand trees takes 40 to 70 ms: in a window, where pictures are timed, one would measure that.
 	var counts_trees: bool = DisplayServer.get_name() == "headless"
 	while walked < metres and played < most:
 		# The trees around, just before the change and just after it.
-		if stream._is_changed and not is_changed and not trees.is_empty():
+		if stream.is_changed() and not is_changed and not trees.is_empty():
 			var after: Dictionary[Vector2i, bool] = _trees_around(COUNTS + 20.0, 0.15)
 			var stay: int = trees.keys().filter(func(one: Vector2i) -> bool: return after.has(one)).size()
 			# Since the count before one has gone on: farther away nobody had looked.
@@ -176,7 +177,13 @@ func _go() -> void:
 				if not after.has(one):
 					lost[known[one]] = lost.get(known[one], 0) + 1
 			if not lost.is_empty():
-				print("      lost: %s" % lost)
+				print("      lost: %s, cells %s, between zero %s and now %s" % [lost, trees.keys().filter(func(one: Vector2i) -> bool: return not after.has(one)).slice(0, 8), zero_before, stream.land_now().zero])
+			if fresh > FEW_TREES:
+				var new_kinds: Dictionary[String, int] = {}
+				for one: Vector2i in _trees_around(COUNTS - gone_on):
+					if not trees.has(one):
+						new_kinds[_kinds.get(one, "of the woods around")] = new_kinds.get(_kinds.get(one, "of the woods around"), 0) + 1
+				print("      new: %s" % new_kinds)
 			print("      %d trees within %.0f m before the change, %d of them stay, %d new ones; went on %.0f m since" % [trees.size(), COUNTS, stay, fresh, gone_on])
 			# Of a modelled place nobody has been to nothing is known: its trees come with it.
 			if TerrainShape.place == &"open":
@@ -188,9 +195,10 @@ func _go() -> void:
 			trees_at = Time.get_ticks_msec()
 			_kinds.clear()
 			trees = _trees_around(COUNTS)
+			zero_before = stream.land.shape.inner.zero if stream.land.shape.inner != null else Vector2.ZERO
 			known = _kinds.duplicate()
 			trees_from = _swiss()
-		is_changed = stream._is_changed
+		is_changed = stream.is_changed()
 		was_away = was_away or stream.state == WorldStream.State.AWAY
 		if turns > 0.0 and walked > turns:
 			turns = 0.0
@@ -213,7 +221,7 @@ func _go() -> void:
 		if on_skis:
 			var skis := who.other_way as AlpineSkiing
 			if skis == null:
-				_check(false, "still on skis")
+				_check(false, "still on skis, water %.1f m deep here" % stream.land_now().water_depth_at(who.global_position.x, who.global_position.z))
 				break
 			skis.run.yaw = atan2(-ahead.x, -ahead.z)
 			skis.run.velocity = ahead * pace + Vector3.UP * skis.run.velocity.y
@@ -264,9 +272,9 @@ func _go() -> void:
 		elif Time.get_ticks_msec() - waits_since > 15000:
 			waits_since = Time.get_ticks_msec()
 			var other: OtherWay = who.other_way
-			print("      %4.0f m: waits long: can change %s, %.0f m inside of the next place, outside of the old one %s, %s steady %s state %s" % [walked, stream._can_change(),
-					stream._inside(TerrainShape.built()), stream._shape.inner == null or stream._is_outside(), other, other == null or other.is_steady(), other.get(&"state") if other != null else ""])
-			print("           awake %s, on the floor %s, busy %s (%s), a floor %.2f m below" % [who.is_physics_processing(), who.is_on_floor(), who.moves.busy(), Moves.Kind.keys()[who.moves.kind], who.global_position.y - (stream._shape as StreamShape).drawn_at(who.global_position.x, who.global_position.z) if stream._shape != null else 0.0])
+			print("      %4.0f m: waits long: can change %s, %.0f m inside of the next place, outside of the old one %s, %s steady %s state %s" % [walked, Going.can_change(who),
+					stream.next.inside(), stream.land.shape.inner == null or stream.land.is_outside(stream._player), other, other == null or other.is_steady(), other.get(&"state") if other != null else ""])
+			print("           awake %s, on the floor %s, busy %s (%s), a floor %.2f m below" % [who.is_physics_processing(), who.is_on_floor(), who.moves.busy(), Moves.Kind.keys()[who.moves.kind], who.global_position.y - (stream.land.shape as StreamShape).drawn_at(who.global_position.x, who.global_position.z) if stream.land.shape != null else 0.0])
 		if took > 60:
 			var where: String = "%s %s" % [WorldStream.State.keys()[stream.state], stream.doing]
 			if not slow.has(where):
@@ -281,7 +289,7 @@ func _go() -> void:
 			usual.append(took)
 		spent_on.take()
 		cost = _cost()
-		doing_before = stream._loader.doing if is_instance_valid(stream._loader) else ""
+		doing_before = stream.next.loader.doing if stream.next != null else ""
 		tick = Time.get_ticks_msec()
 		# Whoever falls or slides down a slope is quick, but does not leap.
 		# After a long picture the drawn motion catches up one picture later.
@@ -290,6 +298,7 @@ func _go() -> void:
 		spent_before = spent
 		if further > maxf(leap, 0.5):
 			print("      %4.0f m: a leap of %.2f m, %s %s, %s" % [walked, further, WorldStream.State.keys()[stream.state], stream.doing, now - before])
+			print("        " + "\n        ".join(trail.slice(-5)))
 		leap = maxf(leap, further)
 		walked += Vector2(now.x - before.x, now.z - before.z).length()
 		before = now
@@ -300,7 +309,7 @@ func _go() -> void:
 			trail.pop_front()
 		if sink < 1.0 and land.height_at(who.global_position.x, who.global_position.z) - who.global_position.y > 1.0:
 			print("      into the ground:\n        " + "\n        ".join(trail))
-		if stream.state != WorldStream.State.HOME and not stream._is_changed and is_instance_valid(stream._far_land) and not stream._far_land.fits_everywhere():
+		if stream.state != WorldStream.State.HOME and not stream.is_changed() and is_instance_valid(stream.land.far_land) and not stream.land.far_land.fits_everywhere():
 			unseen += 1
 		sink = maxf(sink, maxf(land.height_at(who.global_position.x, who.global_position.z), land.water_level_at(who.global_position.x, who.global_position.z) - 3.0) - who.global_position.y)
 		var yaw: float = who.get_node(^"CameraRig").get("yaw")
@@ -354,7 +363,7 @@ func _go() -> void:
 		times.sort()
 		times.reverse()
 		print("        %s: %d over 60 ms, the longest %s" % [where, times.size(), times.slice(0, 6)])
-	print("      slow parts: %s" % [stream._loader.slow_parts if is_instance_valid(stream._loader) else stream.slow_parts])
+	print("      slow parts: %s" % [stream.next.loader.slow_parts if stream.next != null else stream.slow_parts])
 	if not is_instance_valid(who) or changes == first and needs_changes > 0:
 		return
 	if ride != &"":
@@ -499,7 +508,10 @@ func _way_round(who: Player, ahead: Vector3, room: float) -> Vector3:
 			if _in_water():
 				there.y = land.water_level_at(there.x, there.z)
 			return there - who.global_position
-	return side * 1.5 + Vector3.UP * 0.6
+	# Nowhere is free: a step aside, on the ground there. Let fall from above, it would count as a leap.
+	var aside: Vector3 = who.global_position + side * 1.5
+	aside.y = maxf(land.height_at(aside.x, aside.z), land.water_level_at(aside.x, aside.z) if _in_water() else -INF) + 0.1
+	return aside - who.global_position
 
 
 func _in_water() -> bool:

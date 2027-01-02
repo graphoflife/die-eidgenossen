@@ -98,6 +98,10 @@ func stands_at(x: float, z: float, margin: float = 0.0) -> bool:
 	return false
 
 
+## No rock is tried for farther from the middle of a place than this, metres.
+const LAST_ROCK: float = 505.0
+## Side of the squares with their own dice in the open land, metres. Places there lie on a grid of 256 m.
+const ROCK_SQUARE: float = 64.0
 const _NOTHING: PackedVector3Array = []
 const FIRST_SEED: int = 41
 
@@ -135,13 +139,39 @@ func _lay_out_part() -> void:
 		_rng.seed = FIRST_SEED
 	if _shape is LucerneShape:
 		_built_lines = GroundsPlan.LAKE_WALLS + GroundsPlan.STOCKADES + ([LucernePlan.KAPELLBRUECKE, LucernePlan.HOFBRUECKE, LucernePlan.SPREUERBRUECKE, LucernePlan.REUSSBRUECKE] as Array[PackedVector2Array])
-	for i: int in TRIES:
-		_try_spot(Vector2(_rng.randf_range(-505.0, 505.0), _rng.randf_range(-505.0, 505.0)))
+	if _shape is OpenShape:
+		_try_cells(_rng.seed - FIRST_SEED)
+	else:
+		for i: int in TRIES:
+			_try_spot(Vector2(_rng.randf_range(-LAST_ROCK, LAST_ROCK), _rng.randf_range(-LAST_ROCK, LAST_ROCK)))
 	_line_waters(WATER_STONES)
 	if _shape is LucerneShape:
 		for i: int in WALL_FAMILIES:
 			var x: float = _rng.randf_range(-290.0, 80.0)
 			_family(Vector2(x, _rng.randf_range(-288.0, -240.0)), _rng.randf_range(0.35, 1.0))
+
+
+## Open places overlap: each square of the country has its own dice, so the same rocks lie in every place that holds it.
+## part: this one of PARTS; the squares are shared out.
+func _try_cells(part: int) -> void:
+	var dice: int = _rng.seed
+	var tries: int = roundi(float(TRIES * PARTS) * ROCK_SQUARE * ROCK_SQUARE / (4.0 * LAST_ROCK * LAST_ROCK))
+	var zero := Vector2i(((_shape as TrueShape).pattern_zero() / ROCK_SQUARE).round())
+	var half: int = ceili(TerrainShape.HALF / ROCK_SQUARE)
+	for number: int in range(part, 4 * half * half, PARTS):
+		@warning_ignore("integer_division")
+		var square := Vector2i(number % (2 * half) - half, number / (2 * half) - half)
+		_rng.seed = hash(square + zero) + FIRST_SEED
+		for i: int in tries:
+			var luck: int = _rng.randi()
+			var after: int = _rng.randi()
+			_rng.seed = luck
+			var at: Vector2 = (Vector2(square) + Vector2(_rng.randf(), _rng.randf())) * ROCK_SQUARE
+			if maxf(absf(at.x), absf(at.y)) < LAST_ROCK:
+				_try_spot(at)
+			# What one spot needs of the dice does not change the next one.
+			_rng.seed = after
+	_rng.seed = dice
 
 
 func _try_spot(at: Vector2) -> void:

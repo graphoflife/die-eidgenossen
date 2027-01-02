@@ -36,6 +36,14 @@ func goes_far() -> bool:
 	return true
 
 
+func floats() -> bool:
+	return what.floats or super()
+
+
+func room_needed() -> float:
+	return 1.7
+
+
 func carries() -> Array[Node3D]:
 	return [what]
 

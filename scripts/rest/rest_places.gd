@@ -38,7 +38,8 @@ func _process(_delta: float) -> void:
 		if not Talking.has_button():
 			_feed_from_seat(resting)
 		return
-	if _player.skill != null or not _player.is_on_floor() or Talking.has_button():
+	# In an aircraft the same button of the controller shows the names, and nobody gets up to sit down.
+	if not _player.is_walking() or Talking.has_button():
 		return
 	if Input.is_action_just_pressed(&"rest"):
 		sit_down()

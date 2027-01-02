@@ -22,6 +22,7 @@ var _pole_tip := Follower.new(2.6, 0.8)
 var _pole_top := Follower.new(2.6, 0.8)
 var _heights: Array[float] = [0.0, 0.0]
 var _lie: float = 0.0
+var _has_pole: bool = false
 var _time: float = 0.0
 ## 1 = stands and waits: upright, the pole beside him, one hand hangs down.
 var _rests: float = 1.0
@@ -254,6 +255,9 @@ func _arms(delta: float, shaky: float, fast: float) -> void:
 	var axis: Vector3 = (top - tip).normalized()
 	var pole: Transform3D = Skill.pointing(tip, axis, Vector3.FORWARD)
 	_gear.pole.global_transform = s.stands * pole
+	# Nothing stands in the air by itself: it is there as soon as the hand is.
+	_has_pole = _has_pole or _s.motion.has_taken(1)
+	_gear.pole.visible = _has_pole
 
 	# Each hand takes the pole where it is nearest to its shoulder.
 	var chest: Vector3 = hips + _pose.turn * Vector3(0, 0.46, -0.06)

@@ -23,6 +23,15 @@ uniform float turf_holds = 0.0;  // see terrain_shape.gd
 uniform vec4 grazed = vec4(0.0);  // place x, z, radius in metres, share that is eaten: short grass
 uniform vec4 grazed_too = vec4(0.0);  // a second such place
 uniform float reed_line = 24.0;  // no reeds on higher ground
+// Outside of a place, see stream_grass.gd: the pictures lie around land_middle, their points land_step metres apart.
+uniform float outside = 0.0;
+uniform vec2 land_middle = vec2(0.0);
+uniform float land_step = 1.0;
+uniform vec2 pattern_zero = vec2(0.0);
+uniform float tree_line = 450.0;
+// As in terrain.gdshader: there the ground of a place takes the colour of the land around it.
+uniform float melt = 0.0;
+uniform float melt_winds = 6.0;
 global uniform vec3 player_position;
 global uniform float wetness;
 
@@ -41,6 +50,31 @@ vec2 land_uv(vec2 xz) {
 	return ((xz / LAND_SIZE + 0.5) * (land_pixels - 1.0) + 0.5) / land_pixels;
 }
 
+// The meadow as far_ground.gdshaderinc paints it close by, or the blades would stand out from it.
+// As in terrain.gdshader; everywhere 1 for grass that stands outside.
+float border_melt(vec2 xz) {
+	float inside = (LAND_SIZE * 0.5 - max(abs(xz.x), abs(xz.y))) / max(melt, 1.0);
+	if (melt <= 0.0 || inside >= 1.0) {
+		return outside;
+	}
+	inside = max(inside, 0.0);
+	vec2 land = xz + pattern_zero;
+	float winds = textureLod(noise_tex, land * 0.0031 + 0.31, 2.0).r * 0.55 + textureLod(noise_tex, land * 0.013, 2.0).r * 0.45 - 0.5;
+	return 1.0 - smoothstep(0.25, 0.75, inside + winds * melt_winds * inside * (1.0 - inside));
+}
+
+vec3 outside_meadow(vec2 land, float height, float dry, float bog) {
+	float cold = height * climate_share;
+	float broad = textureLod(noise_tex, land * 0.0031 + 0.31, 0.0).r;
+	float medium = textureLod(noise_tex, land * 0.013, 0.0).r;
+	vec3 color = meadow_color(land * 0.4, height, noise_tex) * (0.75 + 0.5 * medium);
+	vec3 pasture = mix(by_season(vec3(0.088, 0.140, 0.030), vec3(0.074, 0.128, 0.026), vec3(0.112, 0.122, 0.032), vec3(0.150, 0.132, 0.070)),
+			by_season(vec3(0.150, 0.165, 0.045), vec3(0.122, 0.158, 0.038), vec3(0.176, 0.142, 0.046), vec3(0.200, 0.168, 0.096)), smoothstep(0.35, 0.65, broad));
+	color = mix(color, pasture * (0.7 + 0.6 * medium), 0.6);
+	color = mix(color, by_season(vec3(0.150, 0.130, 0.058), vec3(0.112, 0.138, 0.044), vec3(0.172, 0.112, 0.046), vec3(0.160, 0.130, 0.076)) * (0.7 + 0.6 * medium), smoothstep(tree_line - 80.0, tree_line + 30.0, cold + (broad - 0.5) * 80.0) * 0.8);
+	return wild_meadow(color, dry, bog);
+}
+
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
 	vec3 viewer = CAMERA_POSITION_WORLD;
@@ -48,6 +82,7 @@ void vertex() {
 	vec2 stem = (mat3(MODEL_MATRIX) * vec3(CUSTOM0.x, 0.0, CUSTOM0.y)).xz;
 	vec2 wide = VERTEX.xz - root.xz - stem;
 	float dist = distance(root.xz, viewer.xz);
+	vec2 spot = (root.xz - land_middle) / land_step;
 	// Values above 1 are the extra tufts right around the viewer.
 	float keep = mix(1.0, 0.10, smoothstep(5.0, reach * 0.8, dist)) * mix(2.4, 1.0, smoothstep(3.5, 10.0, dist));
 	float size = smoothstep(keep, keep * 0.8, INSTANCE_CUSTOM.x) * smoothstep(reach, reach * 0.72, dist);
@@ -64,18 +99,18 @@ void vertex() {
 	// A stalk right before the eye would break up into dashes against the sky.
 	size *= UV2.x > 0.5 && painted_look > 0.5 ? smoothstep(1.2, 2.2, dist) : 1.0;
 	// Between the trees lie leaves and moss: only a few tufts stand there, the others are left out at once.
-	size *= size < 0.01 ? 0.0 : step(INSTANCE_CUSTOM.y, 1.0 - IN_THE_WOOD_LESS * smoothstep(0.25, 0.75, textureLod(forest_tex, root.xz / LAND_SIZE + 0.5, 0.0).r));
+	size *= size < 0.01 ? 0.0 : step(INSTANCE_CUSTOM.y, 1.0 - IN_THE_WOOD_LESS * smoothstep(0.25, 0.75, textureLod(forest_tex, spot / LAND_SIZE + 0.5, 0.0).r));
 	// Tufts that are thinned out here cost nothing more.
 	if (size < 0.01) {
 		VERTEX = root - vec3(0.0, 50.0, 0.0);
 	} else {
 		// Exactly the ground that is drawn here, or the roots would float and flicker.
-		float ground = dist < NEAR_GROUND ? drawn_height_near(root.xz) : drawn_height(root.xz, viewer);
-		ivec2 point = ivec2(floor(root.xz + LAND_SIZE * 0.5));
+		float ground = dist < NEAR_GROUND ? drawn_height_near(spot) : drawn_height(spot, viewer);
+		ivec2 point = ivec2(floor(spot + LAND_SIZE * 0.5));
 		vec2 slope = vec2(stored_height(point - ivec2(2, 0)) - stored_height(point + ivec2(2, 0)), stored_height(point - ivec2(0, 2)) - stored_height(point + ivec2(0, 2)));
-		vec3 ground_normal = normalize(vec3(slope.x, 4.0, slope.y));
+		vec3 ground_normal = normalize(vec3(slope.x, 4.0 * land_step, slope.y));
 
-		vec3 grows = textureLod(forest_tex, root.xz / LAND_SIZE + 0.5, 0.0).rgb;
+		vec3 grows = textureLod(forest_tex, spot / LAND_SIZE + 0.5, 0.0).rgb;
 		float dry_land = max(grows.b * 2.0 - 1.01, 0.0);
 		float bog = max(0.99 - grows.b * 2.0, 0.0);
 		float forest = grows.r;
@@ -93,17 +128,17 @@ void vertex() {
 		height *= 1.0 - 0.35 * dry_land + 0.35 * bog;
 		size *= step(INSTANCE_CUSTOM.y, 1.0 - 0.45 * dry_land);
 		vec4 farmed = tended_at(root.xz);
-		height *= tended_height(root.xz, farmed);
+		height *= tended_height(farmed);
 		// Woodland floor: only thin tufts.
 		height *= mix(1.0, 0.7, forest);
 		size *= smoothstep(0.80, 0.86, ground_normal.y + turf_holds);
 		size *= 1.0 - smoothstep(0.1, 0.5, old_snow(root.xz, ground, noise_tex));
-		float to_lane = (1.0 - textureLod(trodden_tex, root.xz / LAND_SIZE + 0.5, 0.0).r) * 6.0;
+		float to_lane = (1.0 - textureLod(trodden_tex, spot / LAND_SIZE + 0.5, 0.0).r) * 6.0;
 		size *= smoothstep(0.75, 2.2, to_lane + (INSTANCE_CUSTOM.y - 0.5) * 0.9);
 		// Nobody walks or mows right beside the way: a taller fringe.
 		height *= 1.0 + 0.45 * smoothstep(1.4, 2.4, to_lane) * (1.0 - smoothstep(3.2, 5.0, to_lane)) * INSTANCE_CUSTOM.z;
 		// No grass in the water, but reeds in calm shallows and along the shore.
-		float under = textureLod(water_tex, land_uv(root.xz), 0.0).r - ground;
+		float under = textureLod(water_tex, land_uv(spot), 0.0).r - ground;
 		float reed_patch = smoothstep(0.50, 0.60, textureLod(noise_tex, root.xz * 0.031 + 0.2, 0.0).r);
 		float reeds = reed_patch * smoothstep(-0.45, -0.2, under) * (1.0 - smoothstep(0.45, 0.7, under)) * (1.0 - smoothstep(reed_line * 0.8, reed_line, ground));
 		// Steep brooks run too fast for reeds.
@@ -174,7 +209,14 @@ void vertex() {
 		VERTEX.xz = root.xz + side + push * tip * up;
 		VERTEX.y = ground - 0.03 + up * (1.0 - 0.45 * tip * dot(push, push));
 
-		vec3 base = tended_color(wild_meadow(meadow_color(root.xz, ground, noise_tex), dry_land, bog), farmed);
+		float melted = border_melt(root.xz);
+		vec3 base = vec3(0.0);
+		if (melted < 1.0) {
+			base = tended_color(wild_meadow(meadow_color(root.xz, ground, noise_tex), dry_land, bog), farmed);
+		}
+		if (melted > 0.0) {
+			base = mix(base, outside_meadow(root.xz + pattern_zero, ground, dry_land, bog), melted);
+		}
 		// Deep green between the blades, light tips; a gust shows their silver side.
 		float blade = fract(INSTANCE_CUSTOM.y + UV2.y);
 		// Blades only a pixel wide must look alike, or the meadow sparkles.

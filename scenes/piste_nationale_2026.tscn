@@ -19,7 +19,7 @@
 
 [node name="PisteNationale2026" type="Node3D"]
 script = ExtResource("18")
-arrival = Vector3(-401, -1391, 200)
+arrival = Vector3(-429, -1386, 200)
 
 [node name="Sky" parent="." instance=ExtResource("1")]
 
@@ -63,7 +63,7 @@ script = ExtResource("7")
 script = ExtResource("10")
 
 [node name="Player" parent="." instance=ExtResource("2")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -401, 0, -1391)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -429, 0, -1386)
 
 [node name="Footprints" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("11")

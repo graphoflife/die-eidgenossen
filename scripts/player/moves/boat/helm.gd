@@ -24,6 +24,10 @@ func goes_far() -> bool:
 	return true
 
 
+func floats() -> bool:
+	return true
+
+
 func carries() -> Array[Node3D]:
 	return [boat]
 

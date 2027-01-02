@@ -146,6 +146,49 @@ func in_water() -> bool:
 	return false
 
 
+# How one moves, for everybody who must not ask for the kind of way: see Going.
+
+## In the air and steering. On wheels a craft does not fly yet.
+func is_flying() -> bool:
+	return false
+
+
+func is_falling() -> bool:
+	return false
+
+
+## Flies down to get off here.
+func is_landing() -> bool:
+	return false
+
+
+## Goes by the surface of the water.
+func floats() -> bool:
+	return lies_deep()
+
+
+func lies_deep() -> bool:
+	return in_water()
+
+
+## Half the width that has to be free around, metres.
+func room_needed() -> float:
+	return 0.7
+
+
+func soon_at(seconds: float) -> Vector3:
+	return player.global_position + player.velocity * seconds
+
+
+func craft_around() -> Aircraft:
+	return null
+
+
+## Who comes down: to this spot, the real place stands there now.
+func aim(_at: Vector3) -> void:
+	pass
+
+
 func _begin() -> void:
 	pass
 

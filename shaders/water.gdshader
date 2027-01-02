@@ -212,7 +212,7 @@ void fragment() {
 	vec3 ray = mirrored_ray(eye, n, spread);
 	float blur = min(spread * 0.55 * abs(PROJECTION_MATRIX[1][1]) * 0.5, 0.10);
 	vec3 lit_land;
-	vec3 mirrored = mirror_image(world_pos, VERTEX, ray, SCREEN_UV, FRAGCOORD.xy, blur, fresnel, even * spread, spread, covered, lit_land, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+	vec3 mirrored = mirror_image(world_pos, VERTEX, ray, SCREEN_UV, FRAGCOORD.xy, blur, fresnel, even * spread, spread, covered, melted(even), lit_land, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
 
 	// Foam: at the edge, around stones, on rapids, on storm waves.
 	float t = TIME * current_speed;

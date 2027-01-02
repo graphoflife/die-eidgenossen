@@ -30,7 +30,7 @@ func _ready() -> void:
 			for material: Material in _materials(node as GeometryInstance3D):
 				if material is ShaderMaterial:
 					var shader: Shader = (material as ShaderMaterial).shader
-					if shader != null and not shader.resource_path.begins_with(ShaderShelf.FOLDER + "/"):
+					if shader != null and not shader in GroundLook.Kind.values().map(GroundLook.shader) and not shader.resource_path.begins_with(ShaderShelf.FOLDER + "/"):
 						missing["shader " + shader.resource_path] = str(node.get_path())
 					continue
 				var kind: String = _kind_of(material)

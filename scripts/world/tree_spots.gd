@@ -24,6 +24,9 @@ const BESIDE_HOUSE: float = 5.0
 ## Along a river: how many cells of its banks have a tree, and where, metres behind the widest gravel.
 const BANK_SHARE: float = 0.07
 const BANK := Vector2(-4.0, 4.0)
+## Fruit trees on open grass by the real houses: how many cells have one, and how far from the wall, metres.
+const ORCHARD_SHARE: float = 0.032
+const ORCHARD := Vector2(7.0, 34.0)
 
 
 class One:
@@ -62,11 +65,14 @@ func cell_at(x: float, z: float) -> Vector2i:
 
 ## The tree of a cell; null = none. only_lone: there is no wood here, that is known already.
 func tree(cell: Vector2i, only_lone: bool = false) -> One:
+	Breath.take()
 	var place: PlaceTrees = place_of(cell)
 	if place != null:
 		return _own_tree(place, cell)
 	var found: One = _of_the_land(cell, only_lone)
-	return found if found != null else _by_river(cell)
+	if found == null:
+		found = _by_river(cell)
+	return found if found != null else _by_house(cell)
 
 
 ## The modelled place that has its own tree in this cell, or none there; null = open land.
@@ -114,6 +120,32 @@ func _by_river(cell: Vector2i) -> One:
 	one.size = rng.randf_range(0.70, 1.15)
 	one.place = stand_up(rng, one.kind, at, one.size)
 	return one
+
+
+## Apple, cherry and pear trees round the houses that really stand there.
+func _by_house(cell: Vector2i) -> One:
+	rng.seed = hash(cell) + 13
+	if rng.randf() > ORCHARD_SHARE or not RealHouses.stand():
+		return null
+	var x: float = (cell.x + rng.randf()) * STEP - land.zero.x
+	var z: float = land.zero.y - (cell.y + rng.randf()) * STEP
+	if not is_orchard(x, z):
+		return null
+	var at := Vector3(x, land.compute_height(x, z), z)
+	if land.sea_height(at.y) > PlantBook.of(&"apple").high or land.forest_at(x, z, at.y) > 0.1 or _normal(at).y < STEEPEST \
+			or not land.is_dry_far(x, z) or is_by_river(x, z):
+		return null
+	var one := One.new()
+	one.kind = kind_of(at, 0.0, false, true)
+	one.size = rng.randf_range(0.70, 1.15)
+	one.place = stand_up(rng, one.kind, at, one.size)
+	return one
+
+
+## Round a real house the fruit trees are those of tree(), for every place alike.
+func is_orchard(x: float, z: float) -> bool:
+	var away: float = land.real_distance(x, z)
+	return away > ORCHARD.x and away < ORCHARD.y
 
 
 func _of_the_land(cell: Vector2i, only_lone: bool) -> One:

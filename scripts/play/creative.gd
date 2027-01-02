@@ -44,6 +44,10 @@ static func title(id: StringName) -> String:
 ## False when it cannot be done here; the player has been told why.
 static func give(player: Player, id: StringName) -> bool:
 	if id == &"way_game":
+		# Whoever flies already plays it in what they sit in.
+		if player.other_way is Piloting:
+			(player.other_way as Piloting).game.begin.call_deferred()
+			return true
 		WayGame.is_asked_for = WayRun.now == null
 		return give(player, &"jet")
 	if id in VEHICLES:

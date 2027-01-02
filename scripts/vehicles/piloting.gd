@@ -4,6 +4,7 @@ extends Driving
 ## forward is down and back is up. Interact in the air: out, with the parachute.
 
 var craft: Aircraft
+var game: WayGame
 
 ## So much of the lean of the craft the view leans too.
 @export var view_leans: float = 0.12
@@ -30,11 +31,24 @@ func _begin() -> void:
 	super()
 	Journey.stream.prepare()
 	add_child(PlaceNames.new())
-	add_child(WayGame.new(craft))
+	game = WayGame.new(craft)
+	add_child(game)
 	_by_hand = float(rig.get("by_hand"))
 	_height_follow = float(rig.get("follow_height"))
 	_hud.more = func() -> String:
 		return SpeedHud.over_sea(craft.global_position.y) if what.flying else ""
+
+
+func is_flying() -> bool:
+	return craft.flying
+
+
+func room_needed() -> float:
+	return craft.stands_on
+
+
+func craft_around() -> Aircraft:
+	return craft
 
 
 ## In the air it goes on as well.
