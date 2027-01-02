@@ -121,7 +121,7 @@ func put_up(old_place: Node3D) -> void:
 	await loader.put_up(_remember_layers)
 	Ahead.old_is_seen = false
 	phase = Phase.WAIT
-	far_lands = loader.place.find_children("*", "FarLand", true, false)
+	far_lands = FarLand.below(loader.place)
 	_grows = NewGrowth.of(loader.place)
 
 

@@ -170,8 +170,11 @@ func stand_on(next: TrueShape, at: Vector3) -> void:
 	_wanted.clear()
 	_patch_at = at
 	var last: int = next.res - 1
-	var from := Vector2i(clampi(floori(at.x + next.half) - PATCH, 0, last - 1), clampi(floori(at.z + next.half) - PATCH, 0, last - 1))
-	var to := Vector2i(clampi(from.x + PATCH * 2, 1, last), clampi(from.y + PATCH * 2, 1, last))
+	# Near the end of the place it is moved inwards, never cut: the engine turns a map that is not square into
+	# single triangles, which took 43 ms in the picture of the change.
+	var side: int = mini(PATCH * 2, last)
+	var from := Vector2i(clampi(floori(at.x + next.half) - PATCH, 0, last - side), clampi(floori(at.z + next.half) - PATCH, 0, last - side))
+	var to: Vector2i = from + Vector2i.ONE * side
 	var points := PackedFloat32Array()
 	for z: int in range(from.y, to.y + 1):
 		points.append_array(next.heights.slice(z * next.res + from.x, z * next.res + to.x + 1))

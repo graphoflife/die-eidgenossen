@@ -194,6 +194,7 @@ func _forget_oldest() -> void:
 		if _asked.get(tile, 0) <= limit:
 			_tiles.erase(tile)
 			_asked.erase(tile)
+			_measured.erase(tile)
 
 
 func _unpacked(tile: Vector3i) -> PackedByteArray:

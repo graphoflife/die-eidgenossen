@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/memory_tour.gd" id="1"]
+
+[node name="MemoryTour" type="Node"]
+script = ExtResource("1")
+stops = Array[Array]([[&"lucerne_1478", 1478], [&"lauberhorn_2026", 2026], [&"pilatus", 2025], [&"lucerne_1950", 1950]])
+starts = &"valley"
+rounds = 6
+stays = 2.0
+limit = 230.0

@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/walk_on_test.gd" id="1"]
+
+[node name="WalkOnTest" type="Node"]
+script = ExtResource("1")
+region = &"open"
+year = 2026
+season = &"summer"
+ride = &"jet"
+from = Vector2(560000, 190000)
+way = Vector2(1, 0.25)
+metres = 90000.0
+pace = 250.0
+needs_changes = 0
+seconds_most = 300.0
+most_leap = 50.0
+memory_every = 15.0

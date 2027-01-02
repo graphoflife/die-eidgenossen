@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/memory_tour.gd" id="1"]
+
+[node name="MemoryTour" type="Node"]
+script = ExtResource("1")
+stops = Array[Array]([[Vector2(660000, 205000), 2026], [Vector2(739000, 146000), 2026], [Vector2(694000, 207000), 2026], [Vector2(721000, 210000), 2026], [Vector2(616000, 207000), 2026], [Vector2(603000, 237000), 2026], [Vector2(720000, 163000), 2026], [Vector2(659000, 154000), 2026], [Vector2(720000, 199000), 2026], [Vector2(721000, 180000), 2026], [Vector2(638000, 159000), 2026], [Vector2(638000, 196000), 2026], [Vector2(699000, 224000), 2026], [Vector2(603000, 215000), 2026], [Vector2(616000, 150000), 2026], [Vector2(610000, 168000), 2026], [Vector2(607000, 235000), 2026], [Vector2(668000, 190000), 2026], [Vector2(699000, 221000), 2026], [Vector2(709000, 180000), 2026]])
+starts = &"valley"
+rounds = 1
+stays = 2.0
+limit = 230.0

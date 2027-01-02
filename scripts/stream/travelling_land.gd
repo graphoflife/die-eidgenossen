@@ -51,7 +51,7 @@ func begin(place: Node3D, home: TrueShape, big: SwissLand, shores: ShoreMap) -> 
 	shape.inner = home
 	TerrainShape.stands_in = TerrainShape.place
 	TerrainShape.between = shape
-	far_land = place.find_children("*", "FarLand", true, false)[0]
+	far_land = FarLand.below(place)[0]
 	far_land.reparent(place)
 	far_land.close_hole()
 	far_land.fit_everywhere()

@@ -13,6 +13,8 @@ extends Node3D
 @export var look_ahead: float = 6.0
 @export var tasks_at_once: int = 3
 @export var looks_per_second: float = 4.0
+## Everything stands, and whoever looks has not gone so far since: then nothing can be missing, metres. A look takes 5 ms.
+@export var looks_after: float = 60.0
 ## Shadows of squares no further away than this, metres.
 @export var shadows_within: float = 500.0
 
@@ -30,6 +32,7 @@ var _tasks: Dictionary[Vector3i, Array] = {}
 var _wait: float = 0.0
 var _filled: bool = false
 var _left_out: float = 0.0
+var _looked_at := Vector2.INF
 var _solids := HouseSolids.new()
 
 
@@ -92,6 +95,9 @@ func follow(at: Vector3, velocity: Vector3, delta: float) -> void:
 	if _wait > 0.0 and not is_new:
 		return
 	_wait = 1.0 / looks_per_second
+	if _filled and not is_new and _looked_at.distance_to(here) < looks_after:
+		return
+	_looked_at = here
 	for square: Vector3i in _squares.keys():
 		if not _tasks.has(square) and _away(square, here) > reaches[square.z] * keeps + RealHouses.SIDES[mini(square.z + 1, 2)] * 1.5:
 			_squares[square].queue_free()

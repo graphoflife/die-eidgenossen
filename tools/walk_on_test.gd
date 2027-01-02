@@ -21,6 +21,8 @@ extends Node
 @export var seconds_most: float = 0.0
 ## Says so often how it goes, seconds of the game; 0 = never.
 @export var trace_every: float = 0.0
+## Says so often what the game holds in memory, seconds; 0 = never.
+@export var memory_every: float = 0.0
 ## Pictures into .godot/walk_on/, every so many metres; 0 = none.
 @export var pictures_every: float = 0.0
 @export var needs_changes: int = 1
@@ -58,6 +60,8 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	if memory_every > 0.0:
+		add_child(MemoryWatch.new(memory_every))
 	await _open()
 	await _go()
 

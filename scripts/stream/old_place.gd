@@ -29,9 +29,10 @@ func _note_layer(part: Node) -> void:
 		_layers.append(part)
 
 
-## It is still there, but nobody sees it, and nothing in it goes on.
+## It is still there, but nobody sees it, and nothing in it goes on. In the picture of the change itself PictureMelt
+## still covers everything: the 8 ms of hiding can wait for the next one.
 func hide() -> void:
-	node.visible = false
+	_hide_soon()
 	node.process_mode = Node.PROCESS_MODE_DISABLED
 	if node is PlaceRoot:
 		(node as PlaceRoot).forgets = false
@@ -39,6 +40,15 @@ func hide() -> void:
 		if is_instance_valid(layer) and node.is_ancestor_of(layer):
 			(layer as CanvasLayer).visible = false
 	_layers.clear()
+
+
+func _hide_soon() -> void:
+	var tree: SceneTree = node.get_tree()
+	# The first of these still comes before the picture of the change is drawn.
+	await tree.process_frame
+	await tree.process_frame
+	if is_instance_valid(node):
+		node.visible = false
 
 
 func take_away(budget_ms: float) -> void:

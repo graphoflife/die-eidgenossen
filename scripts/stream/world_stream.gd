@@ -518,7 +518,8 @@ func _change_over(one: NextPlace, old: OldPlace, shores: ShoreMap) -> Arriving:
 		_place.get_node(^"World").add_child(late)
 		late.begin(land.wide_towns, shape)
 	one.loader.show_up()
-	_place.propagate_call(&"take_over_light")
+	# Only the shadow of the mountains takes part, and it hangs in the sky: to ask the whole place took 7 ms.
+	_place.get_node(^"Sky").propagate_call(&"take_over_light")
 	var along: Array[Node] = ComesAlong.move(_player, _place)
 	arriving.stand(_place as PlaceRoot, shape)
 	for part: Node in along:
@@ -536,6 +537,8 @@ func _change_over(one: NextPlace, old: OldPlace, shores: ShoreMap) -> Arriving:
 
 ## The parts of the new place begin to live, and the old one is taken away.
 func _wake_up(one: NextPlace, arriving: Arriving, old: OldPlace) -> void:
+	# The picture of the change is long enough.
+	await get_tree().process_frame
 	await one.loader.wake(&"Player")
 	for part: Node in ComesAlong.of(_player) + [_player]:
 		part.process_mode = Node.PROCESS_MODE_INHERIT

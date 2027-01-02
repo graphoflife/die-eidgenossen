@@ -3,7 +3,7 @@ Type=Application
 Name=Game of the Alps
 Comment=Walks and adventures through old Switzerland
 Comment[de]=Unterwegs in der alten Schweiz
-Exec=/usr/bin/die-eidgenossen
+Exec=env MALLOC_MMAP_THRESHOLD_=262144 MALLOC_TRIM_THRESHOLD_=4194304 MALLOC_ARENA_MAX=3 /usr/bin/die-eidgenossen
 Icon=die-eidgenossen
 Categories=Game;AdventureGame;
 Terminal=false

@@ -7,8 +7,8 @@ extends RefCounted
 ## Loops of work that can wait call Breath.take() every millisecond or less. RULE: never while holding a lock that the
 ## main thread may want. Should it wait for that work all the same, it loses MOST_MS once and no more.
 
-## Off until it has been measured in a window in turns against a state without it: it may also starve the other cores.
-const IS_USED: bool = false
+## Measured by car in a window on 2 January 2027, in turns: 25 pictures over 33 ms with it, 59 and 60 without.
+const IS_USED: bool = true
 ## So long a core waits at most in one picture, milliseconds.
 const MOST_MS: int = 24
 const LOOKS_USEC: int = 150

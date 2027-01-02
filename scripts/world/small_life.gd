@@ -39,6 +39,8 @@ var _swarms: Array[InsectSwarm] = []
 var _turn: int = 0
 var _turns: int = 1
 var _took_ms: float = 0.0
+## Where the next picture goes on when this one had no time for all kinds.
+var _first: int = 0
 
 
 static func share() -> float:
@@ -132,12 +134,18 @@ func _process(delta: float) -> void:
 		for kind: LifeKind in _to_come:
 			kind.comes_anew()
 	sense.arrived = false
+	var all: Array = kinds.values()
+	var until: int = began + int(most_ms * 1500.0)
 	for i: int in steps:
-		var number: int = _turn
-		for kind: LifeKind in kinds.values():
-			number += 1
-			if number % turns == 0 and not kind in _to_come:
-				kind.live(minf(delta / steps * turns, longest_step))
+		for k: int in all.size():
+			var number: int = (_first + k) % all.size()
+			if (number + _turn + 1) % turns == 0 and not all[number] in _to_come:
+				(all[number] as LifeKind).live(minf(delta / steps * turns, longest_step))
+			if Time.get_ticks_usec() > until:
+				_first = (number + 1) % all.size()
+				break
+		if Time.get_ticks_usec() > until:
+			break
 	_come_in(minf(delta, longest_step))
 	sense.arrived = arrived
 	for swarm: InsectSwarm in _swarms:

@@ -18,6 +18,8 @@ extends Node3D
 ## Inside or outside of the national border, by tools/cover/make_country.py, and its metres.
 const COUNTRY: Texture2D = preload("res://data/land/switzerland.png")
 const COUNTRY_SIZE := Vector2(384000.0, 256000.0)
+## Everybody of this kind in the scene, see below().
+const GROUP: StringName = &"far_land"
 ## Brighter than 1, or it is grey on the screen; much brighter, and it glows over the land.
 const PAPER_WHITE: float = 1.75
 const PAPER_WIDE: float = 4000000.0
@@ -73,7 +75,13 @@ const SHARED: Array[StringName] = [&"middle_heights", &"middle_lakes", &"wide_la
 var _rests: float = 0.0
 
 
+## Those below this node. By group: to search a whole place takes 10 ms.
+static func below(place: Node) -> Array[Node]:
+	return place.get_tree().get_nodes_in_group(GROUP).filter(func(one: Node) -> bool: return place.is_ancestor_of(one))
+
+
 func _ready() -> void:
+	add_to_group(GROUP)
 	Ahead.finish(self)
 	_paint_reliefs()
 

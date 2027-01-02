@@ -79,6 +79,8 @@ var _plan: Array[Array] = []
 var _sky: Node
 var _built: int = 0
 var _parts: int = 1
+## While the old place is looked through: since when this picture works at it.
+var _looked_since: int = 0
 
 
 func _enter_tree() -> void:
@@ -141,12 +143,13 @@ func take_down(old: Node) -> void:
 	var began: int = Time.get_ticks_msec()
 	old.process_mode = Node.PROCESS_MODE_DISABLED
 	var parts: Array[Node] = []
-	_collect(old, parts)
+	_looked_since = Time.get_ticks_usec()
+	await _collect(old, parts)
 	var count: int = parts.size()
-	var frame: int = Time.get_ticks_usec()
+	var frame: int = _looked_since
 	for i: int in count:
-		var part: Node = parts[i]
-		if is_instance_valid(part):
+		if is_instance_valid(parts[i]):
+			var part: Node = parts[i]
 			while is_instance_valid(part) and part.has_method(&"is_idle") and not part.call(&"is_idle"):
 				await get_tree().process_frame
 				frame = Time.get_ticks_usec()
@@ -164,18 +167,34 @@ func take_down(old: Node) -> void:
 	_tell(&"take_down", 1.0)
 
 
-## Last ones first, children before their parents where there are many.
+## Last ones first, children before their parents where there are many. To look at a whole place in one go took 12 ms:
+## this too is spread out. What goes by itself meanwhile is left out.
 func _collect(from: Node, into: Array[Node]) -> void:
 	var children: Array[Node] = from.get_children()
 	children.reverse()
-	for child: Node in children:
-		if child.get_child_count() > many:
-			_collect(child, into)
-		elif child.name == &"World":
-			_collect(child, into)
+	for child: Variant in children:
+		if Time.get_ticks_usec() - _looked_since > budget_ms * 1000.0:
+			await get_tree().process_frame
+			_looked_since = Time.get_ticks_usec()
+		if not is_instance_valid(child):
+			continue
+		var part: Node = child
+		if _is_large(part) or part.name == &"World":
+			await _collect(part, into)
 		else:
-			into.append(child)
-	into.append(from)
+			into.append(part)
+	if is_instance_valid(from):
+		into.append(from)
+
+
+## Also with one child that has many: the far towns, 1145 nodes, took 12 ms to free.
+func _is_large(part: Node) -> bool:
+	if part.get_child_count() > many:
+		return true
+	for i: int in part.get_child_count():
+		if part.get_child(i).get_child_count() > many:
+			return true
+	return false
 
 
 ## The land and all parts, on another core. The year must be right already.
